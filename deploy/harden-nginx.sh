@@ -48,6 +48,12 @@ if grep -rqsE 'listen[^;]*default_server' $ETC/sites-enabled $ETC/conf.d 2>/dev/
   say "ok already: a default_server is declared in $(grep -rlsE 'listen[^;]*default_server' $ETC/sites-enabled $ETC/conf.d | tr '\n' ' ')"
   say "(check that it answers 444 and not a site: grep -A6 default_server on those files)"
 else
+  # With a default server, a name is answered only if some server block lists it.
+  # Until now nginx gave an unlisted name to whichever block came first, so a site
+  # reached by a name nobody wrote down (a www., an old domain) would stop answering.
+  echo "  Names this box answers to today (after this change, ONLY these):"
+  nginx -T 2>/dev/null | awk '/^[ \t]*server_name/ { gsub(/;/, ""); for (i = 2; i <= NF; i++) if ($i != "_") print $i }' | sort -u | tr '\n' ' ' | fold -s -w 96 | sed 's/^/    /'; echo
+  echo "  If a site of yours is reached by a name NOT in that list, add it to its server_name first."
   write $ETC/conf.d/00-default-server.conf <<'CONF'
 # Anything not addressed to one of this box's names: closed, not answered.
 server {
@@ -86,7 +92,8 @@ for f in $ETC/sites-enabled/*; do
   grep -qE "server_name[^;]*($OURS)" "$real" || continue
   # In each server block that names one of ours: the includes it lacks, placed on the
   # line after its server_name. HSTS only where the block listens on 443.
-  plan=$(awk -v ours="$OURS" -v have_probes="$([ -f $SN/harden-probes.conf ] || [ $APPLY = 0 ] && echo 1 || echo 0)" '
+  plan=$(OURS_RE="$OURS" awk -v have_probes="$([ -f $SN/harden-probes.conf ] || [ $APPLY = 0 ] && echo 1 || echo 0)" '
+    BEGIN { ours = ENVIRON["OURS_RE"] }
     function flush(   i, tls, mine, hp, hs, out) {
       if (n == 0) return
       for (i = 1; i <= n; i++) { if (b[i] ~ /listen[^;]*443/) tls = 1; if (b[i] ~ /server_name/ && b[i] ~ ours) mine = 1
@@ -100,10 +107,11 @@ for f in $ETC/sites-enabled/*; do
     /^[ \t]*server[ \t]*\{/ { flush() }
     { b[++n] = $0 }
     END { flush(); print "#ADDS " adds + 0 > "/dev/stderr" }' "$real" 2> /tmp/harden-adds.$$)
-  adds=$(sed 's/#ADDS //' /tmp/harden-adds.$$); rm -f /tmp/harden-adds.$$
+  adds=$(sed -n 's/^#ADDS //p' /tmp/harden-adds.$$); rm -f /tmp/harden-adds.$$
   if [ "$adds" = 0 ]; then say "ok already: $real"; continue; fi
   say "$([ $APPLY = 1 ] && echo edit || echo would edit): $real ($adds include lines)"
-  diff <(cat "$real") <(printf '%s\n' "$plan") | grep '^>' | sed 's/^/      /' || true
+  # (The file is rewritten line for line; a last line with no newline gains one.)
+  diff <(cat "$real"; [ -z "$(tail -c1 "$real")" ] || echo) <(printf '%s\n' "$plan") | grep '^[<>]' | sed 's/^/      /' || true
   if [ $APPLY = 1 ]; then keep "$real"; printf '%s\n' "$plan" > "$real"; fi
 done
 
