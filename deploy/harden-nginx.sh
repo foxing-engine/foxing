@@ -44,8 +44,10 @@ write() { # write <path>  (content on stdin), only if different
 echo "## nginx $(nginx -v 2>&1 | sed 's/.*\///'), host $(hostname)"
 
 echo "## 1. the default server"
-if grep -rqsE 'listen[^;]*default_server' $ETC/sites-enabled $ETC/conf.d 2>/dev/null; then
-  say "ok already: a default_server is declared in $(grep -rlsE 'listen[^;]*default_server' $ETC/sites-enabled $ETC/conf.d | tr '\n' ' ')"
+# (-R, not -r: sites-enabled is symlinks, and -r does not follow them. The web server's
+# 00-default was missed that way on 11-28, and nginx's test caught the duplicate.)
+if grep -RqsE 'listen[^;]*default_server' $ETC/sites-enabled $ETC/conf.d 2>/dev/null; then
+  say "ok already: a default_server is declared in $(grep -RlsE 'listen[^;]*default_server' $ETC/sites-enabled $ETC/conf.d | tr '\n' ' ')"
   say "(check that it answers 444 and not a site: grep -A6 default_server on those files)"
 else
   # With a default server, a name is answered only if some server block lists it.
