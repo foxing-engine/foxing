@@ -416,7 +416,7 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
         ));
     }
     lines.push(format!(
-        "The Conclave's holidays, on each of which it does not sit and something is left at the Threshold: {}. Every Sunday (UTC) is the Clerks' Sabbath, and it does not sit then either.",
+        "The Conclave's holidays, on each of which it does not sit and something is left at the Threshold: {}. Every Wednesday (UTC; it was Sunday until 30 November 2026) is the Clerks' Sabbath, and it does not sit then either.",
         days.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>().join("; ")
     ));
     (

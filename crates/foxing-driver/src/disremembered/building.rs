@@ -1156,16 +1156,35 @@ pub fn register(world: &mut World, curves: super::Curves) {
             "Give up one of your chunks so something lasts. Alone (kept names only), the room you stand in: its memory's half-life grows by the chunk's (any dug room, yours or another's). With a creature here, the creature keeps the chunk: its level is what it holds, and at 60 it has a name and knows who keeps it. Either way your name is kept with it.",
         )
         .param("chunk", ParamType::Entity, true, "a chunk of yours; it is spent")
-        .param("target", ParamType::Entity, false, "a creature here, by kind or by name; or a thing you made (item-12, or its name): what it holds grows by the chunk, and at sixty it can be named"),
+        .param("target", ParamType::Entity, false, "a creature here, by kind or by name; or a thing you made (item-12, or its name): what it holds grows by the chunk, and at sixty it can be named")
+        .param("sure", ParamType::Text, false, "`anyway`, to spend the one memory the bearer keeps for you (it warns once first)"),
         Box::new(move |w: &mut World, ctx, args: &Args| {
             let f = me(w, ctx)?;
             let here = room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             // A passing name may feed a creature (the creature keeps it) but not a room
             // (the room would keep the name).
-            if args.str("target").filter(|s| !s.trim().is_empty()).is_none() {
+            // David, 11-29: "remember should warn on using commended memory". Two
+            // testers gave theirs up on one line and lost their place with the bearer
+            // for good. Said once, before anything is spent; `anyway` goes on.
+            let word = |k: &str| args.str(k).map(|s| s.trim().to_lowercase()).unwrap_or_default();
+            let anyway = word("sure") == "anyway" || word("target") == "anyway";
+            let target = args.str("target").filter(|s| !s.trim().is_empty() && !s.trim().eq_ignore_ascii_case("anyway"));
+            if !anyway {
+                if let Ok(c) = super::memory::resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window, f.palace]) {
+                    if super::vellum::is_borne(w, c) {
+                        let into = target.map(|t| format!(" {t}")).unwrap_or_default();
+                        return Err(CommandError::precondition(format!(
+                            "That memory is the one {} the bearer keeps for you: it does not fade, and a fall does not take it. Spent, it is gone, and the bearer takes no second from a name: your place with it stays empty for good. `remember {}{into} anyway` spends it all the same; `chunks` lists your others.",
+                            super::vellum::NAME,
+                            args.str("chunk").unwrap_or("").trim()
+                        )));
+                    }
+                }
+            }
+            if target.is_none() {
                 super::kept_only(w, ctx, "remember a chunk into a room")?;
             }
-            if let Some(what) = args.str("target").filter(|s| !s.trim().is_empty()) {
+            if let Some(what) = target {
                 let Some(creature) = super::mind::find_here(w, here, what) else {
                     // Not a creature: a thing of yours, or a fixture here.
                     let Ok(item) = super::craft::resolve_object(w, &ctx.actor, f.citizen, what) else {

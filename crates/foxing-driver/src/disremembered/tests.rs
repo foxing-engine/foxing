@@ -11224,6 +11224,26 @@ fn the_calendar_knows_sundays_and_the_named_days() {
     assert_eq!(life::holiday_at(nov8), Some(life::SABBATH));
     assert_eq!(life::next_working_moment(nov8), nov8 + 86_400_000);
     assert_eq!(life::next_working_moment(nov5 + 1000), nov5 + 1000);
+    // David, 11-29: the Sabbath is Wednesday from Monday 30 November. Sunday the
+    // 29th was the last of the old; Wednesday 2 December the first of the new.
+    let day = 86_400_000;
+    assert_eq!(
+        life::holiday_at(nov5 + 24 * day),
+        Some(life::SABBATH),
+        "Sun 29 Nov"
+    );
+    assert_eq!(life::civil(nov5 + 27 * day), (2026, 12, 2, 3));
+    assert_eq!(
+        life::holiday_at(nov5 + 27 * day),
+        Some(life::SABBATH),
+        "Wed 2 Dec"
+    );
+    assert_eq!(life::holiday_at(nov5 + 31 * day), None, "Sun 6 Dec");
+    assert_eq!(
+        life::holiday_at(nov5 + 34 * day),
+        Some(life::SABBATH),
+        "Wed 9 Dec"
+    );
 }
 
 #[test]
@@ -18431,6 +18451,18 @@ fn the_vellum_way_ends_at_a_bearer_who_keeps_the_oldest_memory() {
     // And the Way can be walked again.
     let again = ok(&mut w, "dave", "commend", json!([]));
     assert_eq!(again.result["chunk"], json!(first.0));
+    // `remember` warns before it spends the commended one, and spends nothing.
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "remember",
+        json!([format!("chunk-{}", first.0), "Tacit"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("anyway") && e.contains("takes no second"), "{e}");
+    assert!(vellum::is_borne(&w, first));
     // Spent or given away, the place stays taken: no second memory while it lives.
     w.record(Actor::Driver, StoreEvent::EntityRemoved { id: first })
         .unwrap();

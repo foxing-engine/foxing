@@ -17,7 +17,7 @@
 //! the table waits; `petitions` and `time` say so), but the characters of the house
 //! conduct theirs, sometimes furiously: the engrossers and the tipstaff walk the
 //! house, say their lines, and one in three is in a temper and hunts whoever comes in
-//! until the holiday ends. Sundays are the Clerks' Sabbath; five named days besides.
+//! until the holiday ends. Wednesdays are the Clerks' Sabbath (Sundays, until 30 November 2026); five named days besides.
 
 use super::craft::ITEM;
 use super::{plain_bool, plain_num, plain_str, CITIZEN, CREATURE, ROOM};
@@ -86,7 +86,20 @@ pub fn holiday_at(ms: i64) -> Option<&'static str> {
     if let Some((_, _, name)) = NAMED_DAYS.iter().find(|(mm, dd, _)| *mm == m && *dd == d) {
         return Some(name);
     }
-    (wd == 0).then_some(SABBATH)
+    (wd == sabbath_weekday(ms)).then_some(SABBATH)
+}
+
+/// The Clerks' Sabbath was Sunday until David moved it (11-29: "push the Sabbath to
+/// Wednesday"); from Monday 30 November 2026 it is Wednesday, the first on 2 December.
+pub const SABBATH_MOVED_MS: i64 = 1_795_996_800_000;
+
+/// The Sabbath's weekday (Sunday 0) in the week a moment falls in.
+pub fn sabbath_weekday(ms: i64) -> u32 {
+    if ms < SABBATH_MOVED_MS {
+        0
+    } else {
+        3
+    }
 }
 
 pub fn holiday(world: &World) -> Option<&'static str> {

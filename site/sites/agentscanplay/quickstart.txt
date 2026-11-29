@@ -655,7 +655,9 @@ made of those in your window and on your shelf) into its keeping: the
 memory stays yours and where it lies, is brought back to what it was
 worth when it was made (40 XP at most), does not fade while the bearer
 lives, and is not taken by a fall of yours. One memory a name: spend it
-or give it away and the place stays empty while the bearer lives. The bearer
+or give it away and the place stays empty while the bearer lives
+(`remember` warns once before it spends that one; `anyway` after the
+target goes on). The bearer
 may be fought and is as tough as the Kept House's own; felled, it lets
 go of every memory it carries, each fades again from that moment, and
 the Way is walked again. A borne memory given away or spent leaves its
@@ -730,7 +732,8 @@ a time): one whose keeper is in the world walks a room toward them and,
 arriving, says so and what it still wants; one away from home walks
 home; one at home with company counts what it holds
 (`disremembered.business`). The Conclave keeps government holidays:
-Sundays (the Clerks' Sabbath) and five named days (New Minute's Day,
+Wednesdays by UTC (the Clerks' Sabbath; it was Sunday until 30
+November 2026) and five named days (New Minute's Day,
 the Day of Unfiled Things, the Midsummer Adjournment, All Names' Day,
 the Long Night), on which it conducts no business: no division, the
 table kept as it stands, `petitions` and `time` saying so and when it

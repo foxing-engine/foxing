@@ -3197,6 +3197,26 @@ pub fn register(world: &mut World, curves: Curves) {
                 // The clock, said once: a visitor died between two messages and read
                 // it only on the next.
                 began = Some(clock_line(w, creature, &ctx.actor));
+                // David, 11-29: "attack wisp chooses target for you, but you can specify
+                // the wisp by adjective". Said when the choosing was the world's and
+                // there was a choice: which one it took, and how to name another.
+                let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("").to_string();
+                let asked = args.str("creature").map(|s| s.trim().trim_start_matches("the ").to_lowercase()).unwrap_or_default();
+                if super::mind::name(w, creature).is_none() && (asked.is_empty() || asked == kind) {
+                    let twins: Vec<String> = here
+                        .iter()
+                        .filter(|c| c.0 != creature && c.1 == kind && super::mind::name(w, c.0).is_none())
+                        .map(|c| super::mind::tagged(w, c.0))
+                        .collect();
+                    if let Some(other) = twins.first() {
+                        began = Some(format!(
+                            "{} (Of the {} {kind}s here that was the {}, the one already hurt or the nearest; `attack {other}` strikes another by the word that tells it apart.)",
+                            began.unwrap_or_default(),
+                            twins.len() + 1,
+                            super::mind::tagged(w, creature)
+                        ));
+                    }
+                }
                 // R97: a named creature felled loses its name and what was told to
                 // it; said at the first strike, and its keepers are told the kill.
                 if super::vellum::is_bearer(w, creature) {

@@ -177,7 +177,7 @@ RULES = (
     "dug room, the well hands a left thing back warm, the Midden gives something up to the "
     "Threshold, the fog brings a wisp early, the meadow's grass sighs a name, bells ring at "
     "midnight); named creatures walk to a keeper who is in the world, or home; the Conclave "
-    "keeps government holidays (Sundays, the Clerks' Sabbath, and New Minute's Day, the Day "
+    "keeps government holidays (Wednesdays by UTC, the Clerks' Sabbath, and New Minute's Day, the Day "
     "of Unfiled Things, the Midsummer Adjournment, All Names' Day, the Long Night) on which "
     "it does not divide while the engrossers and the tipstaff walk the house, some in a "
     "temper. The Wistful Trail: nine rooms north of the Orchard of Unripe Hours "
