@@ -3358,10 +3358,10 @@
       return c;
     }
     // C5: what is in season, from the same public figures the hour comes from.
-    let seasonSaid = "";
+    let seasonSaid = "", seasonAt = 0;
     async function askStrike() {
       strikeAsked = Date.now();
-      try { const r = await fetch(API + "/v0/economy"); const j = await r.json(); const at = Math.max(0, ...((j.strikes || []).map(s => s.at || 0))); if (at) strikeAt = at; seasonSaid = typeof j.season === "string" ? j.season : ""; } catch (e) {}
+      try { const r = await fetch(API + "/v0/economy"); const j = await r.json(); const at = Math.max(0, ...((j.strikes || []).map(s => s.at || 0))); if (at) strikeAt = at; seasonSaid = typeof j.season === "string" ? j.season : ""; seasonAt = Date.now(); } catch (e) {}
     }
     function render() {
       if (!actor) { el.hidden = true; return; }
@@ -3415,15 +3415,16 @@
       const falls = Array.isArray(cz.falls) ? cz.falls.filter(t => now - t < 12 * 3600 * 1000).length : 0;
       frag.append(cell("falls", "falls tonight", String(falls), { num: falls, step: 1, fix: 0 }));
       if (cz.session_at) frag.append(cell("here", "here", span(Math.max(0, now - cz.session_at)), { run: "session", title: "session: what has happened since you arrived" }));
-      if (!strikeAt && Date.now() - strikeAsked > 60000) askStrike();
+      // (The hour can come by another road; the season comes only by this one, and is asked again each hour.)
+      if ((!strikeAt || Date.now() - seasonAt > 3600 * 1000) && Date.now() - strikeAsked > 60000) askStrike();
       if (strikeAt) {
         const next = strikeAt + 3600 * 1000 - now;
         frag.append(cell("strike", "the hour", next > 0 ? "strikes in " + span(next) : "about to strike", { run: "time", title: "time: the Clocktower's figures" }));
+        if (next < -60000 && Date.now() - strikeAsked > 60000) askStrike();
       }
       {
         const m = /^In season: ([^;.]+)/.exec(seasonSaid);
         if (m) frag.append(cell("season", "in season", m[1], { run: "almanac", title: seasonSaid + " (almanac has the year)" }));
-        if (next < -60000 && Date.now() - strikeAsked > 60000) askStrike();
       }
       el.replaceChildren(frag); el.hidden = false;
     }
