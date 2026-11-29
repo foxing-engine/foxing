@@ -93,6 +93,16 @@ pub fn holiday_at(ms: i64) -> Option<&'static str> {
 /// Wednesday"); from Monday 30 November 2026 it is Wednesday, the first on 2 December.
 pub const SABBATH_MOVED_MS: i64 = 1_795_996_800_000;
 
+/// The Sabbath's day in words, as it stands at a moment: through its last Sunday the
+/// card and the almanac said "every Wednesday" on a Sunday it was shut for.
+pub fn sabbath_said(ms: i64) -> &'static str {
+    if ms < SABBATH_MOVED_MS {
+        "its Sabbath is Sunday for the last time on 29 November 2026, and every Wednesday after"
+    } else {
+        "its Sabbath is every Wednesday"
+    }
+}
+
 /// The Sabbath's weekday (Sunday 0) in the week a moment falls in.
 pub fn sabbath_weekday(ms: i64) -> u32 {
     if ms < SABBATH_MOVED_MS {

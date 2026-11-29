@@ -18466,8 +18466,14 @@ fn the_vellum_way_ends_at_a_bearer_who_keeps_the_oldest_memory() {
     assert!(e.contains("anyway") && e.contains("takes no second"), "{e}");
     assert!(vellum::is_borne(&w, first));
     // Spent or given away, the place stays taken: no second memory while it lives.
-    w.record(Actor::Driver, StoreEvent::EntityRemoved { id: first })
-        .unwrap();
+    // (`anyway` comes over the gate as the target's last word: "Tacit anyway".)
+    let spent = ok(
+        &mut w,
+        "dave",
+        "remember",
+        json!([format!("chunk-{}", first.0), "Tacit anyway"]),
+    );
+    assert!(spent.summary.contains("You give up"), "{}", spent.summary);
     vellum::tick(&mut w).unwrap();
     let e = call(&mut w, "dave", ActorKind::Citizen, "commend", json!([]))
         .unwrap_err()
@@ -18533,6 +18539,28 @@ fn decembers_seasons_have_things_of_their_own() {
     almanac::turn(&mut w).unwrap();
     almanac::turn(&mut w).unwrap();
     assert_eq!(turned(&w), 1, "a season is rung once");
+    // One season read whole, by a word of its name.
+    let lees = ok(&mut w, "dave", "almanac", json!(["lees"]));
+    assert!(
+        lees.summary.contains("the Midden") && lees.summary.contains("begins in 20 days"),
+        "{}",
+        lees.summary
+    );
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "almanac",
+        json!(["nonesuch"])
+    )
+    .is_err());
+    let year = ok(&mut w, "dave", "almanac", json!([]));
+    assert!(
+        year.summary
+            .contains("with ripe hours falling in the Orchard"),
+        "{}",
+        year.summary
+    );
     almanac::DATE.with(|c| c.set(Some((12, 9))));
     assert!(
         almanac::brief(&w).contains("the Lean Weeks"),

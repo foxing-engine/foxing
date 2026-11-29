@@ -935,7 +935,8 @@ buckler too, for the other arm (the first blow of a fight lands a point
 lighter).
 
 `almanac` is the world's calendar (UTC): what is in season, what it
-changes, and what comes next. The Fog Month (November): the fog
+changes, and what comes next; `almanac lees` (any word of a season's
+name) reads that one season whole. The Fog Month (November): the fog
 thickens at the Fogbank before anything else happens, twice an hour,
 and brings a wisp more than the room keeps. The Ripe Week (16 to 22
 November): a ripe hour falls in the Orchard about twice an hour, three

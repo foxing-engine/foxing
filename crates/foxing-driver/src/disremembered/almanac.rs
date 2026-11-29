@@ -182,7 +182,7 @@ pub const SEASONS: &[Season] = &[
         name: "the Lean Weeks",
         from: (12, 8),
         to: (12, 14),
-        does: "the stores run down and a favor is worth more: a want met, a story a creature wanted or a word carried for it, pays half again as much. And what burns is tallow: `gather` where a lantern or a lamp burns gives a tallow end, of which a tallow candle is made (`recipes candle`), a lantern's light that asks no memory",
+        does: "the stores run down and a favor is worth more: a want met, a story a creature wanted or a word carried for it, pays half again as much. And what burns is tallow, these seven days only: `gather` where a lantern or a lamp burns gives a tallow end and not an ember, of which a tallow candle is made (`recipes candle`), a lantern's light that asks no memory",
         turn: Turn::Wants(1.5),
     },
     Season {
@@ -190,7 +190,7 @@ pub const SEASONS: &[Season] = &[
         name: "the Long Night's Keeping",
         from: (12, 21),
         to: (12, 21),
-        does: "on the Long Night what is made is made to last: a memory made now fades twice as slowly as one made any other day. And night-moths are abroad, this night only, in Lantern Row, at the Orchard Wall and in the Clocktower: the memory of one keeps twice as long again",
+        does: "on the Long Night what is made is made to last: a memory made now fades twice as slowly as one made any other day. And night-moths are abroad from midnight to midnight (UTC) and no other day, two each in Lantern Row, at the Orchard Wall and in the Clocktower: unnamed creatures to be fought as a mothwing is, and the memory of one fades four times as slowly as a memory made on another day",
         turn: Turn::Keeps(2.0),
     },
     Season {
@@ -749,15 +749,24 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
             ahead
                 .iter()
                 .skip(3)
-                .map(|(_, s, _)| s.split(": ").next().unwrap_or(s).to_string())
+                .map(|(_, s, v)| {
+                    let head = s.split(": ").next().unwrap_or(s).to_string();
+                    match OWN.iter().find(|(k, _)| v["key"] == *k) {
+                        Some((_, own)) => format!("{head}, with {own}"),
+                        None => head,
+                    }
+                })
                 .collect::<Vec<_>>()
                 .join("; ")
         ));
     }
     lines.push(format!(
-        "The Conclave's holidays, on each of which it does not sit and something is left at the Threshold: {}. Every Wednesday (UTC; it was Sunday until 30 November 2026) is the Clerks' Sabbath, and it does not sit then either.",
-        days.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>().join("; ")
+        "The Conclave's holidays, on each of which it does not sit and something is left at the Threshold: {}. The Clerks' Sabbath is a holiday too, and it does not sit then either: {} (UTC).{}",
+        days.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>().join("; "),
+        super::life::sabbath_said(world.now().0),
+        if super::life::holiday(world) == Some(super::life::SABBATH) { " Today is one." } else { "" }
     ));
+    lines.push("`almanac <season>` reads one season whole (`almanac lees`).".to_string());
     (
         lines.join(" "),
         json!({
@@ -766,6 +775,50 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
             "ahead": ahead.into_iter().map(|(_, _, v)| v).chain(ahead_json).collect::<Vec<_>>(),
         }),
     )
+}
+
+/// What three seasons have of their own, in a few words, for the year's list.
+const OWN: &[(&str, &str)] = &[
+    (LEAN_WEEKS, "tallow to gather where lanterns burn"),
+    (LONG_NIGHT, "night-moths abroad"),
+    (YEARS_LEES, "a door open in the Midden"),
+    (RIPE_WEEK, "ripe hours falling in the Orchard"),
+];
+
+/// One season whole, by any word of its name or its key (`almanac lees`).
+pub fn one(world: &World, asked: &str) -> Option<String> {
+    let want = asked.trim().trim_matches('"').to_lowercase();
+    let want = want.trim_start_matches("the ").to_string();
+    if want.is_empty() {
+        return None;
+    }
+    let s = SEASONS
+        .iter()
+        .find(|s| s.key == want || s.name.to_lowercase().trim_start_matches("the ") == want)
+        .or_else(|| {
+            SEASONS.iter().find(|s| {
+                s.key.split('-').any(|w| w == want)
+                    || s.name
+                        .to_lowercase()
+                        .split(|c: char| !c.is_alphanumeric())
+                        .any(|w| w.len() > 2 && w == want.trim_end_matches("'s"))
+                    || s.name.to_lowercase().contains(&want)
+            })
+        })?;
+    let when = match today(world) {
+        Some(md) if within(s, md) => "it is on now".to_string(),
+        Some(md) => match days_until(md, s.from) {
+            1 => "it begins tomorrow".to_string(),
+            n => format!("it begins in {n} days"),
+        },
+        None => "the calendar has not begun".to_string(),
+    };
+    Some(format!(
+        "{}, {} ({when}): {}.",
+        cap(s.name),
+        span_said(s),
+        s.does
+    ))
 }
 
 /// One line for `time` and the Threshold: what is in season, if anything.
@@ -784,10 +837,21 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.almanac",
-            "The world's calendar: today's date (UTC), what is in season and what it changes, and what comes next with the days until it. There is a season in every month and each changes one thing: a night when every named creature wants one story, a week when wants pay more, a week when what is earned keeps longer, and November's own (the Fog Month, the Ripe Week, the Night of One Story); the Conclave's holidays stand on the same calendar.",
-        ),
-        Box::new(|w: &mut World, ctx, _: &Args| {
+            "The world's calendar: today's date (UTC), what is in season and what it changes, and what comes next with the days until it; with a season's name, that season whole. There is a season in every month. Most change one thing (a night when every named creature wants one story, a week when wants pay more, a time when what is earned keeps longer); some have a thing of their own besides (November's fog and ripe hours; December's tallow in the Lean Weeks, night-moths on the Long Night, and the Lees, a room open the year's last four days). The Conclave's holidays stand on the same calendar.",
+        )
+        .param("season", foxing_registry::ParamType::Text, false, "a season, by any word of its name (`almanac lees`, `almanac \"Long Night\"`): that one whole. Without it, the year."),
+        Box::new(|w: &mut World, ctx, args: &Args| {
             me(w, ctx)?;
+            if let Some(asked) = args.str("season").filter(|s| !s.trim().is_empty()) {
+                return match one(w, asked) {
+                    Some(text) => Ok(Outcome::new(text, json!({"season": asked}))),
+                    None => Err(foxing_registry::CommandError::precondition(format!(
+                        "The almanac has no season called {}. It has: {}.",
+                        asked.trim(),
+                        SEASONS.iter().map(|s| s.name).collect::<Vec<_>>().join(", ")
+                    ))),
+                };
+            }
             let (text, data) = said(w);
             Ok(Outcome::new(text, data))
         }),

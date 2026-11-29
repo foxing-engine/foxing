@@ -179,7 +179,8 @@ pub fn refuses(world: &World, creature: EntityId) -> Option<String> {
 /// Why the shop is shut, when it is.
 pub fn closed(world: &World) -> Option<String> {
     super::life::holiday(world).map(|h| {
-        format!("The blind is down and a card hangs in the door: \"Shut for {h}. Things keep.\" The shopkeep keeps the Conclave's holidays and does not trade on one. (The world's own calendar, by UTC days: its Sabbath is every Wednesday, and `almanac` names the others. Yours at home do not count here.)")
+        let sabbath = super::life::sabbath_said(world.now().0);
+        format!("The blind is down and a card hangs in the door: \"Shut for {h}. Things keep.\" The shopkeep keeps the Conclave's holidays and does not trade on one. (The world's own calendar, by UTC days: {sabbath}, and `almanac` names the others. Yours at home do not count here.)")
     })
 }
 

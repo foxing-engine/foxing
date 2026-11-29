@@ -3224,9 +3224,15 @@ pub fn register(world: &mut World, curves: Curves) {
                         .collect();
                     if let Some(other) = twins.first() {
                         began = Some(format!(
-                            "{} (Of the {} {kind}s here that was the {}, the one already hurt or the nearest; `attack {other}` strikes another by the word that tells it apart.)",
+                            "{} (Of the {} {} here that was the {}; `attack {other}` strikes another by the word that tells it apart.)",
                             began.unwrap_or_default(),
                             twins.len() + 1,
+                            // (The Night's Watch: "lanternflys"; and "the one already
+                            // hurt or the nearest" was said of one that was neither.)
+                            match kind.strip_suffix('y') {
+                                Some(stem) => format!("{stem}ies"),
+                                None => format!("{kind}s"),
+                            },
                             super::mind::tagged(w, creature)
                         ));
                     }
@@ -3447,6 +3453,28 @@ pub fn register(world: &mut World, curves: Curves) {
                 let held = plain_num(w, creature, CREATURE, "xp").unwrap_or(0.0);
                 // D43: a boss is shared evenly among the names that landed a blow on
                 // it since it was last whole (those that are still names).
+                // The Night's Watch: one name struck a wisp and another felled it, and
+                // neither was told whose the memory was. An ordinary creature's is the
+                // feller's, whole; both are told.
+                let also: Vec<String> = if is_boss(&cname) {
+                    Vec::new()
+                } else {
+                    strikers(w, creature).into_iter().filter(|n| *n != ctx.actor && super::find_citizen(w, n).is_some()).collect()
+                };
+                for other in &also {
+                    narrate(w, other, format!(
+                        "The {cname} you struck came apart under {}'s hand. Its memory is theirs: only a boss's is shared among those who struck it.",
+                        ctx.actor
+                    ));
+                }
+                let also_line = if also.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        " {} struck it before you; the memory is whole and yours, as it is the hand that fells an ordinary creature that remembers it (a boss's is shared).",
+                        also.join(" and ")
+                    )
+                };
                 let mut sharers: Vec<String> = if is_boss(&cname) {
                     strikers(w, creature).into_iter().filter(|n| *n == ctx.actor || super::find_citizen(w, n).is_some()).collect()
                 } else {
@@ -3517,7 +3545,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     .map(|ms| format!(", halves every {}", human(ms)))
                     .unwrap_or_default();
                 lines.push(format!(
-                    "The {cname} comes apart. You remember it: chunk-{} worth {xp:.1} XP{capped_line}, vividity {:.2}{halves}{}.{charm_line}{}{}",
+                    "The {cname} comes apart.{also_line} You remember it: chunk-{} worth {xp:.1} XP{capped_line}, vividity {:.2}{halves}{}.{charm_line}{}{}",
                     chunk.0,
                     vividity,
                     if vividity > 0.6 {

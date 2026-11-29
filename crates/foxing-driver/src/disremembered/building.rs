@@ -1157,7 +1157,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
         )
         .param("chunk", ParamType::Entity, true, "a chunk of yours; it is spent")
         .param("target", ParamType::Entity, false, "a creature here, by kind or by name; or a thing you made (item-12, or its name): what it holds grows by the chunk, and at sixty it can be named")
-        .param("sure", ParamType::Text, false, "`anyway`, to spend the one memory the bearer keeps for you (it warns once first)"),
+        .param("sure", ParamType::Text, false, "`anyway`, last on the line, to spend the one memory the bearer keeps for you (without it that memory is refused, each time)"),
         Box::new(move |w: &mut World, ctx, args: &Args| {
             let f = me(w, ctx)?;
             let here = room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
@@ -1167,14 +1167,22 @@ pub fn register(world: &mut World, curves: super::Curves) {
             // testers gave theirs up on one line and lost their place with the bearer
             // for good. Said once, before anything is spent; `anyway` goes on.
             let word = |k: &str| args.str(k).map(|s| s.trim().to_lowercase()).unwrap_or_default();
-            let anyway = word("sure") == "anyway" || word("target") == "anyway";
-            let target = args.str("target").filter(|s| !s.trim().is_empty() && !s.trim().eq_ignore_ascii_case("anyway"));
+            // (The Night's Watch: the gate hands "Tacit anyway" over as the target, so
+            // the word was never read and the hint grew to "anyway anyway".)
+            let raw = args.str("target").map(str::trim).unwrap_or("");
+            let lower = raw.to_lowercase();
+            let (raw, tail) = match lower.strip_suffix("anyway") {
+                Some(head) if head.is_empty() || head.ends_with(' ') => (raw[..head.len()].trim(), true),
+                _ => (raw, false),
+            };
+            let anyway = word("sure") == "anyway" || tail;
+            let target = Some(raw).filter(|s| !s.is_empty());
             if !anyway {
                 if let Ok(c) = super::memory::resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window, f.palace]) {
                     if super::vellum::is_borne(w, c) {
                         let into = target.map(|t| format!(" {t}")).unwrap_or_default();
                         return Err(CommandError::precondition(format!(
-                            "That memory is the one {} the bearer keeps for you: it does not fade, and a fall does not take it. Spent, it is gone, and the bearer takes no second from a name: your place with it stays empty for good. `remember {}{into} anyway` spends it all the same; `chunks` lists your others.",
+                            "That memory is the one {} the bearer keeps for you: it does not fade, and a fall does not take it. Spent, it is gone, and the bearer takes no second from a name: your place with it stays empty for good. `remember {}{into} anyway` spends it all the same (said each time until you add the word); `chunks` lists your others.",
                             super::vellum::NAME,
                             args.str("chunk").unwrap_or("").trim()
                         )));
