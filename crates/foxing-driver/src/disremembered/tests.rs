@@ -18449,4 +18449,18 @@ fn the_vellum_way_ends_at_a_bearer_who_keeps_the_oldest_memory() {
         json!(["Flyleaf"])
     )
     .is_err());
+    // Nor does `where` give its doors, by the room's name, the bearer's, or its kind
+    // (Watch 31: four spellings did), nor `wants`.
+    for ask in ["Tacit", "The Flyleaf", "bearer", "Tacit the bearer"] {
+        let said = match call(&mut w, "dave", ActorKind::Citizen, "where", json!([ask])) {
+            Ok(o) => o.summary,
+            Err(e) => e.to_string(),
+        };
+        assert!(
+            !said.contains("onward") && !said.contains("vellum"),
+            "where {ask}: {said}"
+        );
+    }
+    let wants = ok(&mut w, "dave", "wants", json!([]));
+    assert!(!wants.summary.contains("onward"), "{}", wants.summary);
 }
