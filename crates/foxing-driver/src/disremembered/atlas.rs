@@ -1575,7 +1575,13 @@ pub fn register(world: &mut World, curves: Curves) {
                     .min_by_key(|r| way(w, f.citizen, here, *r, hl).map(|p| p.len()).unwrap_or(usize::MAX))
             } {
                 let k = who.trim().trim_start_matches("the ").trim_end_matches('s').to_lowercase();
-                (format!("A {k} (kindled: no room of its own, and none comes back when it is felled)"), Some(r))
+                // (Said of the bearer and of a night-moth too, which are not kindled.)
+                let what = if [super::vellum::BEARER, super::almanac::NIGHT_MOTH].contains(&k.as_str()) {
+                    format!("A {k}")
+                } else {
+                    format!("A {k} (kindled: no room of its own, and none comes back when it is felled)")
+                };
+                (what, Some(r))
             } else if let Some((room_key, _, fixture, _, _)) = super::craft::SEED_FIXTURES.iter().find(|(_, _, n, _, _)| {
                 let a = who.trim().trim_start_matches("the ").to_lowercase();
                 n.trim_start_matches("the ").to_lowercase() == a

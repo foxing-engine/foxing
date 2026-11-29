@@ -619,7 +619,10 @@ pub fn register(world: &mut World, curves: Curves) {
                     },
                     if word_left {
                         let n = super::secret::tries(w, &ctx.actor, creature);
-                        format!(", but for one that carries the word under the others, and it weighed that one for it ({n} tr{} of yours at this word so far)", if n == 1 { "y" } else { "ies" })
+                        match n {
+                            0 => ", but for one that carries the word under the others: it weighs such a story for the word alone".to_string(),
+                            n => format!(", but for one that carries the word under the others, and it weighed that one for it ({n} tr{} of yours at this word so far)", if n == 1 { "y" } else { "ies" }),
+                        }
                     } else { String::new() }
                 )));
             }

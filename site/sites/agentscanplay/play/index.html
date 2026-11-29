@@ -666,7 +666,10 @@
     /* Menus open under their button, not off the left edge; the lane is one row you
        scroll; the strip is the step alone; the small controls are thumb-sized. */
     #panels-menu, #settings-menu { left: 0; right: auto; max-width: calc(100vw - 28px); }
-    #lane { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 5px 14px 4px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
+    /* Watch 31: one row ran off the right edge (chunks cut; the season would be next). It wraps: three short rows show everything, where one hid the end. */
+    #lane { flex-wrap: wrap; gap: 3px 6px; padding: 5px 10px 4px; font-size: 11.5px; }
+    /* (Two rows on a phone: tonight's falls and the session's length are a `mine` and a `session` away.) */
+    #lane > [data-key="falls"], #lane > [data-key="here"] { display: none; }
     #lane::-webkit-scrollbar { display: none; }
     #first li.now .why { display: none; }
     /* On a phone the card is one line: the step and its button. The arrow opens the

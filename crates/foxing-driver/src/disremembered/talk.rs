@@ -821,7 +821,12 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
     // told one and said thanks was asked "For what?", which is not how a story is received.
     let told_me =
         mind::told_by(world, creature, actor) || super::errand::did_for(world, creature, actor);
-    let knows_you = keepers.iter().any(|k| k == actor) || told_me;
+    // (Watch 31: Wimble said "I do not know you" where `look` said it held a story
+    // of the asker's. One test for both.)
+    let knows_you = keepers.iter().any(|k| k == actor)
+        || told_me
+        || super::errand::did_for(world, creature, actor)
+        || super::tales::holds_of(world, creature, actor);
     let level = mind::level(world, creature);
     let room = world.store.entity(creature).and_then(|e| e.parent);
     let sources = held(world, creature);
