@@ -52,7 +52,11 @@ fn way_said(
         // one without a route).
         // R104: a dug room off the Mudroom is signed too: the way to the Mudroom by
         // the signs, then its door (the Mudroom's exits are on its wall).
-        None => match if world.store.entity(to).is_some_and(|e| e.owner.is_none()) {
+        // Watch 31: `wants` gave the whole Vellum Way ("vellum, onward x9") to a name
+        // that had never walked it. A room on no sign has no way by the signs.
+        None => match if super::plain_bool(world, to, super::ROOM, "hidden") && to != here {
+            None
+        } else if world.store.entity(to).is_some_and(|e| e.owner.is_none()) {
             super::atlas::way_seeded(world, here, to)
         } else {
             super::rooms::room_by_key(world, super::rooms::MUDROOM).and_then(|mud| {

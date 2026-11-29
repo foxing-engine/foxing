@@ -287,8 +287,10 @@ pub fn tick(world: &mut World) -> Result<(), String> {
                     .map_err(|e| e.to_string())?;
             }
             // (It stood a day in the Kept House's dressing gown, and read as a lodger.)
-            if plain_str(world, c, super::SPRITE, "frame") != Some(FRAME) {
-                if let Some(def) = super::combat::def_by_name(BEARER) {
+            if let Some(def) = super::combat::def_by_name(BEARER) {
+                if plain_str(world, c, super::SPRITE, "frame") != Some(FRAME)
+                    || plain_str(world, c, super::SPRITE, "tint") != Some(def.tint)
+                {
                     world
                         .record(
                             Actor::Driver,
@@ -382,7 +384,7 @@ pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
         .is_some_and(|&id| id == 0 || !still_theirs(world, actor, EntityId(id)));
     let yours = match borne_of(world, actor) {
         _ if spent => " It kept one for you, and you have since spent it or given it away; it holds your place empty, and takes no second while it lives.".to_string(),
-        Some(id) => format!(" One is yours: chunk-{}, which does not fade while {NAME} lives.", id.0),
+        Some(id) => format!(" One is yours: chunk-{}, which does not fade while {NAME} lives. Spend it or give it away and your place stays empty: it takes no second.", id.0),
         None => " `commend` gives your oldest memory into its keeping: it stays yours, is brought back to what it was worth when it was made (40 XP at most), and does not fade while the bearer lives. One memory a name, and the name must be kept.".to_string(),
     };
     Some(format!(
@@ -485,7 +487,7 @@ pub fn register(world: &mut World) {
             };
             Ok(Outcome::new(
                 format!(
-                    "You commend your oldest memory to {NAME}: chunk-{}, {source}.{mended} {NAME} reads it once, scrapes a place for it on its own skin, and writes it there under everything else it carries. It is still yours.{lies} It does not fade while {NAME} lives, and a fall of yours does not take it. If the bearer is ever felled, it lets go of all it carries, and this fades again from that day.",
+                    "You commend your oldest memory to {NAME}: chunk-{}, {source}.{mended} {NAME} reads it once, scrapes a place for it on its own skin, and writes it there under everything else it carries. It is still yours.{lies} It does not fade while {NAME} lives, and a fall of yours does not take it. Keep it: {NAME} takes one memory from a name and no second, so if you spend this one (`remember`) or give it away, your place stays empty. If the bearer is ever felled, it lets go of all it carries, and this fades again from that day.",
                     chunk.0
                 ),
                 json!({"chunk": chunk.0, "was": was, "now": whole, "bearer": c.0}),

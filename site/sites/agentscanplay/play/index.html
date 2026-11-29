@@ -3438,7 +3438,7 @@
   // word change with the question. Once you are in, the ghost text is a small rotation
   // of nudges, a new one after each line you send.
   const sendBtn = form.querySelector('button[type="submit"]');
-  const NUDGES = ["a verb, then a thing: attack wisp", "or click anything in the picture", "? on an empty line is the quickstart", "look costs nothing", "the room is listening", "say it plainly; the world keeps what it can", "Up and Down walk what you have typed"];
+  const NUDGES = ["a verb, then a thing: attack wisp", "or click anything in the picture", "? on an empty line is the quickstart", "look costs nothing", "the room is listening", "say it plainly; the world keeps what it can"].concat(matchMedia("(max-width: 680px)").matches ? [] : ["Up and Down walk what you have typed"]);
   let nudge = 0;
   function ghost() { if (!asking) { input.placeholder = NUDGES[nudge % NUDGES.length]; nudge++; } }
   function askName() { asking = "name"; input.type = "text"; prompt.textContent = "name:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "your name" : "what shall the world call you?"; sendBtn.textContent = "Begin"; input.focus(); }

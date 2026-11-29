@@ -1656,6 +1656,14 @@ pub fn register(world: &mut World, curves: Curves) {
             let Some(room) = room else {
                 return Ok(Outcome::new(format!("{what} is nowhere in particular."), json!({"who": what})));
             };
+            // Watch 31: `where Tacit` gave the Vellum Way's every door. What stands in
+            // a room on no sign is somewhere `where` does not say.
+            if room != here && super::plain_bool(w, room, ROOM, "hidden") {
+                return Ok(Outcome::new(
+                    format!("{what} is somewhere no sign points to and no map shows: at the end of a way that does not say where it goes."),
+                    json!({"who": what}),
+                ));
+            }
             let name = plain_str(w, room, ROOM, "name").unwrap_or("?").to_string();
             // A room asked for by name is not "in" itself.
             let is_room = what == name;

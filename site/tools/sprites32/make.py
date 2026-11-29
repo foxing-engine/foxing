@@ -564,7 +564,8 @@ out['traveler'] = s.out()
 
 # ---- bearer: who stands at the end of the Vellum Way. Tall, hooded in scraped hide written over in two hands,
 # ---- and in its cupped hands one small lit thing: somebody's memory, kept.
-s = fig({'C': '#eadfc2', 'c': '#cfc19c', 'd': '#9c8f6c', 'f': '#d9cbb0', 'F': '#b3a487', 'k': '#1a1612', 'V': '#f3ead2', 'v': '#d8cba8', 'u': '#8a7d5e', 'i': '#6f6048', 'I': '#a39373', 'y': '#fff6d6', 'o': '#ffd98a', 'g': '#f0b860'}, wide=1, tall=2)
+# (Watch 31: pale hide on the Way's pale floor read as a tan lump. The robe is old, dark vellum; the writing on it is the pale part.)
+s = fig({'C': '#7d6f58', 'c': '#5e5342', 'd': '#3d3529', 'f': '#cdbfa4', 'F': '#a39478', 'k': '#14110d', 'V': '#8c7d63', 'v': '#6a5e4a', 'u': '#40382c', 'i': '#e9dfc4', 'I': '#b9ab8a', 'y': '#fffbe6', 'o': '#ffdf8f', 'g': '#f2b24e'}, wide=1, tall=2)
 s.poly([(8, 13), (24, 13), (27, 31), (5, 31)], 'Vvu')                                                          # the robe, to the floor
 s.ell(16, 5.4, 6.6, 6.2, 'vuu'); s.ell(16, 6.6, 4.4, 4.6, 'uuu'); s.ell(16, 7.4, 3.4, 3.6, 'fFF')               # the hood, deep; a face far back in it
 s.px(14, 7, 'k'); s.px(18, 7, 'k'); s.rect(11, 11, 10, 2, 'v'); s.poly([(10, 12), (16, 15), (22, 12)], 'vuu')

@@ -436,6 +436,10 @@ pub fn came_in(world: &mut World, actor: &str, to: EntityId) -> Result<Option<St
     if Some(to) != room(world) {
         return Ok(None);
     }
+    // Watch 31: shut for the Sabbath, the shopkeep still tipped the jar.
+    if super::life::holiday(world).is_some() {
+        return Ok(None);
+    }
     let (worth, from) = jar_of(world);
     if worth < 1.0 {
         return Ok(None);

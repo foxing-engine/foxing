@@ -271,7 +271,7 @@ pub const CREATURES: &[CreatureDef] = &[
     CreatureDef { key: "seamster", name: "seamster", hp: 600.0, attack: 8.0, xp: 20.0, aggressive: false, strike_seconds: 8, ambush: "bites off the thread, tucks the needle into its collar, and stands.", glyph: "M", tint: "#6a9a5a" },
     CreatureDef { key: "stargazer", name: "stargazer", hp: 600.0, attack: 8.0, xp: 20.0, aggressive: false, strike_seconds: 8, ambush: "takes its eye from the skylight with real reluctance.", glyph: "G", tint: "#5a6ab0" },
     // C19: who stands at the end of the Vellum Way (vellum.rs). As tough as the house's.
-    CreatureDef { key: "bearer", name: "bearer", hp: 600.0, attack: 8.0, xp: 20.0, aggressive: false, strike_seconds: 8, ambush: "closes its hands on what it is carrying before it does anything else.", glyph: "B", tint: "#d8c9a0" },
+    CreatureDef { key: "bearer", name: "bearer", hp: 600.0, attack: 8.0, xp: 20.0, aggressive: false, strike_seconds: 8, ambush: "closes its hands on what it is carrying before it does anything else.", glyph: "B", tint: "#6a5e4a" },
     CreatureDef { key: "traveler", name: "traveler", hp: 600.0, attack: 8.0, xp: 20.0, aggressive: false, strike_seconds: 8, ambush: "has been set on in worse places than this, and says so.", glyph: "T", tint: "#8a8a7a" },
     // C17: the shopkeep of the Souvenir Shop. It fights nobody and is worth nothing
     // felled; a bare `attack` never picks it.
