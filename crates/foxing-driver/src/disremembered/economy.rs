@@ -845,6 +845,8 @@ pub fn to_json(world: &World) -> Value {
         "bounds": {"low": RATE_LOW, "high": RATE_HIGH, "step": STEP, "step_max": STEP_MAX, "half_life_low": HALF_LIFE_LOW, "half_life_high": HALF_LIFE_HIGH},
         "dashboard": dashboard(world),
         "strikes": strikes,
+        // C5: what is in season, for a page's status row.
+        "season": super::almanac::brief(world),
         "note": "The Clocktower strikes once an hour: it reads the dashboard and moves each rate toward the band on the hour's median wage, by a step that grows with the gap, within bounds, and says so in prose; each strike's inputs are the figures it went by. It moves rates, never balances.",
     })
 }

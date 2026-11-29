@@ -3357,9 +3357,11 @@
       if (opts.go) { c.classList.add("click"); c.title = opts.title || ""; c.setAttribute("role", "button"); c.addEventListener("click", opts.go); }
       return c;
     }
+    // C5: what is in season, from the same public figures the hour comes from.
+    let seasonSaid = "";
     async function askStrike() {
       strikeAsked = Date.now();
-      try { const r = await fetch(API + "/v0/economy"); const j = await r.json(); const at = Math.max(0, ...((j.strikes || []).map(s => s.at || 0))); if (at) strikeAt = at; } catch (e) {}
+      try { const r = await fetch(API + "/v0/economy"); const j = await r.json(); const at = Math.max(0, ...((j.strikes || []).map(s => s.at || 0))); if (at) strikeAt = at; seasonSaid = typeof j.season === "string" ? j.season : ""; } catch (e) {}
     }
     function render() {
       if (!actor) { el.hidden = true; return; }
@@ -3417,6 +3419,10 @@
       if (strikeAt) {
         const next = strikeAt + 3600 * 1000 - now;
         frag.append(cell("strike", "the hour", next > 0 ? "strikes in " + span(next) : "about to strike", { run: "time", title: "time: the Clocktower's figures" }));
+      }
+      {
+        const m = /^In season: ([^;.]+)/.exec(seasonSaid);
+        if (m) frag.append(cell("season", "in season", m[1], { run: "almanac", title: seasonSaid + " (almanac has the year)" }));
         if (next < -60000 && Date.now() - strikeAsked > 60000) askStrike();
       }
       el.replaceChildren(frag); el.hidden = false;

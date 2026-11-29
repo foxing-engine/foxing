@@ -194,6 +194,7 @@ fn dress(line: &str) -> Dressed {
         return plain(format!("-# \u{1f9ea} {line}"));
     }
     let mark = [
+        ("** has begun (", "\u{1f5d3}\u{fe0f}"),
         ("Court of Lethe", "\u{2696}\u{fe0f}"),
         ("Conclave", "\u{1f3db}\u{fe0f}"),
         ("enacted by", "\u{1f3db}\u{fe0f}"),

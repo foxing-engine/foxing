@@ -252,6 +252,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("key", FieldKind::Plain, Visibility::Public)
             // C17: the jar by the Souvenir Shop's door ({worth, from}).
             .field("jar", FieldKind::Plain, Visibility::Public)
+            // C5: which of the year's turns have been rung, on the Threshold.
+            .field("turns_said", FieldKind::Plain, Visibility::Public)
             // C19: what the bearer keeps, on the Flyleaf ({name: chunk id}).
             .field("borne", FieldKind::Plain, Visibility::Public)
             // C11: the Visitors' Book of the Kept House ({month, right, wrong}).
@@ -972,6 +974,8 @@ pub fn ensure_world(world: &mut World) -> Result<(), String> {
     life::ensure(world)?;
     kept::ensure(world)?;
     vellum::ensure(world)?;
+    // C5: the year's own things stand as the date says from the first moment.
+    almanac::turn(world)?;
     antics::ensure(world)?;
     pilots::ensure(world)?;
     mind::ensure_wander(world)

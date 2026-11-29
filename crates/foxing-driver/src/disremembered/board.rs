@@ -345,6 +345,7 @@ pub fn to_json(world: &World) -> Value {
     let (lines, forgotten) = board(world);
     json!({
         "as_of": world.now().0,
+        "season": super::almanac::brief(world),
         "citizens": lines.iter().map(|l| json!({
             "name": l.name, "passing": l.passing, "here": l.here,
             "held_24h": (l.held_24h * 100.0).round() / 100.0,

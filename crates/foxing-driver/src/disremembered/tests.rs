@@ -1437,6 +1437,8 @@ fn the_map_is_connected_and_new_seed_exits_reach_old_rooms() {
     // (All but the Road, where a resident of the Kept House is while it is away: no
     // door leads there, by design.)
     seen.insert(super::kept::ROAD);
+    // C5: nor the Lees, which has a door four days of the year.
+    seen.insert(super::almanac::LEES_ROOM);
     assert_eq!(
         seen.len(),
         rooms::ROOMS.len(),
@@ -18495,4 +18497,107 @@ fn the_vellum_way_ends_at_a_bearer_who_keeps_the_oldest_memory() {
     }
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(!wants.summary.contains("onward"), "{}", wants.summary);
+}
+
+#[test]
+fn decembers_seasons_have_things_of_their_own() {
+    use super::almanac;
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            almanac::DATE.with(|c| c.set(None));
+        }
+    }
+    let _reset = Reset;
+    let dir = tempfile::tempdir().unwrap();
+    let t0 = Timestamp(1_800_000_000_000);
+    let mut w = open(dir.path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    let turned = |w: &World| {
+        w.recent_events(2000)
+            .iter()
+            .filter(|e| e.kind == almanac::TURNED)
+            .count()
+    };
+    let moths = |w: &World| {
+        w.store
+            .of_kind("creature")
+            .filter(|e| plain_str(w, e.id, super::CREATURE, "name") == Some(almanac::NIGHT_MOTH))
+            .count()
+    };
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+
+    // The Lean Weeks: what burns is tallow, and it is said once, to everyone.
+    almanac::DATE.with(|c| c.set(Some((12, 8))));
+    almanac::turn(&mut w).unwrap();
+    almanac::turn(&mut w).unwrap();
+    assert_eq!(turned(&w), 1, "a season is rung once");
+    almanac::DATE.with(|c| c.set(Some((12, 9))));
+    assert!(
+        almanac::brief(&w).contains("the Lean Weeks"),
+        "{}",
+        almanac::brief(&w)
+    );
+    admin(&mut w, "dave", "bring", json!(["dave", "lantern-row"]));
+    let got = ok(&mut w, "dave", "gather", json!([]));
+    assert!(got.summary.contains("tallow end"), "{}", got.summary);
+    assert!(craft::RECIPES
+        .iter()
+        .any(|r| r.key == "candle" && r.of.contains(&almanac::TALLOW)));
+    // Its last morning is said too.
+    almanac::DATE.with(|c| c.set(Some((12, 14))));
+    almanac::turn(&mut w).unwrap();
+    almanac::turn(&mut w).unwrap();
+    assert_eq!(turned(&w), 2);
+
+    // The Long Night: moths abroad, two to a room in three rooms; gone by morning.
+    almanac::DATE.with(|c| c.set(Some((12, 21))));
+    assert_eq!(moths(&w), 0);
+    almanac::turn(&mut w).unwrap();
+    almanac::turn(&mut w).unwrap();
+    assert_eq!(moths(&w), 6);
+    // What is remembered of one keeps twice as long.
+    let chunk =
+        super::memory::earn_chunk(&mut w, "dave", f.window, "night-moth", 10.0, 0.5, &curves())
+            .unwrap();
+    let half = |w: &World| match w
+        .store
+        .timed_field(chunk, super::CHUNK, "value")
+        .unwrap()
+        .curve
+    {
+        foxing_time::Curve::Exponential { half_life } => half_life.0,
+        _ => 0,
+    };
+    let before = half(&w);
+    almanac::keep_longer(&mut w, chunk, 2.0);
+    assert_eq!(half(&w), before * 2);
+    almanac::DATE.with(|c| c.set(Some((12, 22))));
+    almanac::turn(&mut w).unwrap();
+    assert_eq!(moths(&w), 0);
+
+    // The Year's Lees: a door in the Midden four days of the year.
+    assert!(!rooms::exits_of(&w, midden).contains_key(almanac::LEES_DOOR));
+    almanac::DATE.with(|c| c.set(Some((12, 29))));
+    almanac::turn(&mut w).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "midden"]));
+    ok(&mut w, "dave", "travel", json!([almanac::LEES_DOOR]));
+    let lees = rooms::room_by_key(&w, almanac::LEES_ROOM).unwrap();
+    assert_eq!(rooms::room_of(&w, f.citizen), Some(lees));
+    let got = ok(&mut w, "dave", "gather", json!([]));
+    assert!(got.summary.contains("dram of lees"), "{}", got.summary);
+    // The year turns with a name still in the cellar: put out, and the door gone.
+    almanac::DATE.with(|c| c.set(Some((1, 1))));
+    almanac::turn(&mut w).unwrap();
+    assert_eq!(rooms::room_of(&w, f.citizen), Some(midden));
+    assert!(!rooms::exits_of(&w, midden).contains_key(almanac::LEES_DOOR));
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["lees"])
+    )
+    .is_err());
 }

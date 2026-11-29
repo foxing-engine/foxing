@@ -99,7 +99,7 @@
     const r = await fetch(api + "/v0/board"); const d = await r.json();
     rows = d.citizens || [];
     draw();
-    $("when").textContent = rows.length + " on the board; " + d.forgotten + " name" + (d.forgotten === 1 ? "" : "s") + " the world has forgotten. As of " + new Date(d.as_of).toLocaleString() + ".";
+    $("when").textContent = rows.length + " on the board; " + d.forgotten + " name" + (d.forgotten === 1 ? "" : "s") + " the world has forgotten. As of " + new Date(d.as_of).toLocaleString() + "." + (d.season ? " " + d.season : "");
   } catch (e) {
     $("rows").innerHTML = '<tr><td colspan="17" style="text-align:left;color:var(--dim)">The world did not answer. Try again in a moment.</td></tr>';
   }

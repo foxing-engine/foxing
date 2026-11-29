@@ -49,6 +49,21 @@ pub struct Season {
 }
 
 pub const FOG_MONTH: &str = "fog-month";
+pub const LEAN_WEEKS: &str = "lean-weeks";
+pub const LONG_NIGHT: &str = "long-night";
+pub const YEARS_LEES: &str = "years-lees";
+/// What three of December's seasons have of their own (David, 11-29: "yes to all
+/// 3"): a material, a creature, a room.
+pub const TALLOW: &str = "a tallow end";
+pub const NIGHT_MOTH: &str = "night-moth";
+pub const LEES_ROOM: &str = "lees";
+pub const LEES_DOOR: &str = "lees";
+pub const DRAM: &str = "a dram of lees";
+/// Where night-moths are abroad, and how many to a room.
+const MOTH_ROOMS: &[&str] = &["lantern-row", "orchard-wall", "clocktower"];
+const MOTHS_A_ROOM: usize = 2;
+/// A season began, or is on its last day: `{season, name, what}` ("begins" | "ends"). Public.
+pub const TURNED: &str = "disremembered.season_turned";
 pub const RIPE_WEEK: &str = "ripe-week";
 pub const ONE_STORY: &str = "one-story";
 
@@ -167,7 +182,7 @@ pub const SEASONS: &[Season] = &[
         name: "the Lean Weeks",
         from: (12, 8),
         to: (12, 14),
-        does: "the stores run down and a favor is worth more: a want met, a story a creature wanted or a word carried for it, pays half again as much",
+        does: "the stores run down and a favor is worth more: a want met, a story a creature wanted or a word carried for it, pays half again as much. And what burns is tallow: `gather` where a lantern or a lamp burns gives a tallow end, of which a tallow candle is made (`recipes candle`), a lantern's light that asks no memory",
         turn: Turn::Wants(1.5),
     },
     Season {
@@ -175,7 +190,7 @@ pub const SEASONS: &[Season] = &[
         name: "the Long Night's Keeping",
         from: (12, 21),
         to: (12, 21),
-        does: "on the Long Night what is made is made to last: a memory made now fades twice as slowly as one made any other day",
+        does: "on the Long Night what is made is made to last: a memory made now fades twice as slowly as one made any other day. And night-moths are abroad, this night only, in Lantern Row, at the Orchard Wall and in the Clocktower: the memory of one keeps twice as long again",
         turn: Turn::Keeps(2.0),
     },
     Season {
@@ -183,7 +198,7 @@ pub const SEASONS: &[Season] = &[
         name: "the Year's Lees",
         from: (12, 28),
         to: (12, 31),
-        does: "the year is drunk to the bottom, and every named creature wants the same story, the last of something, and pays double for it as for any want",
+        does: "the year is drunk to the bottom, and every named creature wants the same story, the last of something, and pays double for it as for any want. And a door stands open in the Midden these four days only (`travel lees`): the Lees, where `gather` draws a dram, of which a year's cordial is made (`recipes lees`)",
         turn: Turn::Story("the last of something", "last"),
     },
 ];
@@ -260,6 +275,330 @@ pub fn keeps(world: &World) -> f64 {
             _ => None,
         })
         .unwrap_or(1.0)
+}
+
+/// One line for a page or a board: what is in season, and what comes next.
+pub fn brief(world: &World) -> String {
+    let Some(md) = today(world) else {
+        return String::new();
+    };
+    let on = now_on(world);
+    let next = SEASONS
+        .iter()
+        .filter(|s| !within(s, md))
+        .min_by_key(|s| days_until(md, s.from));
+    let mut out = match on.as_slice() {
+        [] => "Nothing is in season".to_string(),
+        many => format!(
+            "In season: {}",
+            many.iter()
+                .map(|s| s.name)
+                .collect::<Vec<_>>()
+                .join(" and ")
+        ),
+    };
+    if let Some(n) = next {
+        let d = days_until(md, n.from);
+        out.push_str(&format!(
+            "; next, {}, {}",
+            n.name,
+            match d {
+                1 => "tomorrow".to_string(),
+                d => format!("in {d} days"),
+            }
+        ));
+    }
+    out.push('.');
+    out
+}
+
+/// What has been said of the year's turns, kept on the Threshold so a turn is said
+/// once: `"<season>-<year>-begins"`.
+fn said_already(world: &World) -> Vec<String> {
+    let Some(room) = super::rooms::room_by_key(world, super::rooms::ARRIVAL) else {
+        return Vec::new();
+    };
+    match world
+        .store
+        .entity(room)
+        .and_then(|e| e.components.get(super::ROOM))
+        .and_then(|c| c.fields.get("turns_said"))
+    {
+        Some(foxing_store::Field::Plain(serde_json::Value::Array(a))) => a
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn mark_said(world: &mut World, mut all: Vec<String>, mark: String) -> Result<(), String> {
+    let Some(room) = super::rooms::room_by_key(world, super::rooms::ARRIVAL) else {
+        return Ok(());
+    };
+    all.push(mark);
+    let keep = all.len().saturating_sub(24);
+    let mut changes = std::collections::BTreeMap::new();
+    changes.insert(
+        "turns_said".to_string(),
+        foxing_store::Field::Plain(json!(all[keep..].to_vec())),
+    );
+    super::bindery::set_fields(world, foxing_log::Actor::Driver, room, super::ROOM, changes)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+fn tell_world(world: &mut World, line: &str) {
+    let all: Vec<String> = world
+        .store
+        .of_kind("citizen")
+        .filter(|e| super::presence::is_here(world, e.id))
+        .filter_map(|e| e.owner.clone())
+        .collect();
+    for actor in all {
+        super::combat::narrate(world, &actor, line.to_string());
+    }
+}
+
+/// The year's turns (C5; David, 11-29: the bells say a season to everyone). Run with
+/// the happenings, each half hour, and when the world opens: a season is said in its
+/// first hour and on its last morning, and what belongs to one is put out or taken in.
+pub fn turn(world: &mut World) -> Result<(), String> {
+    let Some(md) = today(world) else {
+        return Ok(());
+    };
+    let (year, ..) = super::life::civil(world.now().0);
+    for s in now_on(world) {
+        let said = said_already(world);
+        let begins = format!("{}-{year}-begins", s.key);
+        if !said.contains(&begins) {
+            let span = if s.from == s.to {
+                "today only".to_string()
+            } else {
+                format!("until {}", date_said(s.to))
+            };
+            // Rung on its first day only: a world that opens in the middle of a
+            // season (a deploy, on the Fog Month's twenty-ninth) notes it and is quiet.
+            if md == s.from {
+                tell_world(world, &format!(
+                    "The Clocktower's bells ring a change that is not an hour: {} has begun ({span}). {}. `almanac` has the year.",
+                    s.name,
+                    cap(s.does)
+                ));
+                world.notice(format!("**{}** has begun ({span}).", cap(s.name)));
+                let _ = world.note(
+                    foxing_log::Actor::Driver,
+                    TURNED,
+                    json!({"season": s.key, "name": s.name, "what": "begins"}),
+                );
+            }
+            mark_said(world, said, begins)?;
+            continue;
+        }
+        let ends = format!("{}-{year}-ends", s.key);
+        if md == s.to && s.from != s.to && !said.contains(&ends) {
+            tell_world(world, &format!(
+                "The Clocktower's bells ring short this morning: it is the last day of {}. What is the season's is gone at midnight (UTC).",
+                s.name
+            ));
+            let _ = world.note(
+                foxing_log::Actor::Driver,
+                TURNED,
+                json!({"season": s.key, "name": s.name, "what": "ends"}),
+            );
+            mark_said(world, said, ends)?;
+        }
+    }
+    moths(world)?;
+    lees(world)
+}
+
+fn cap(text: &str) -> String {
+    let mut c = text.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+        None => String::new(),
+    }
+}
+
+/// Night-moths: abroad on the Long Night, two to a room in three rooms, topped up
+/// each half hour; gone with the night, but for one somebody is fighting.
+fn moths(world: &mut World) -> Result<(), String> {
+    let out: Vec<foxing_store::EntityId> = world
+        .store
+        .of_kind("creature")
+        .filter(|e| super::plain_str(world, e.id, super::CREATURE, "name") == Some(NIGHT_MOTH))
+        .map(|e| e.id)
+        .collect();
+    if !on(world, LONG_NIGHT) {
+        for c in out {
+            if super::combat::fought_by(world, c).is_none() && super::mind::name(world, c).is_none()
+            {
+                super::combat::narrate_room(
+                    world,
+                    c,
+                    "The night-moth goes up into the first grey of the morning and is not there.",
+                );
+                world
+                    .record(
+                        foxing_log::Actor::Driver,
+                        foxing_store::StoreEvent::EntityRemoved { id: c },
+                    )
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+        return Ok(());
+    }
+    let Some(def) = super::combat::def_by_name(NIGHT_MOTH) else {
+        return Ok(());
+    };
+    for key in MOTH_ROOMS {
+        let Some(room) = super::rooms::room_by_key(world, key) else {
+            continue;
+        };
+        let here = out
+            .iter()
+            .filter(|c| world.store.entity(**c).and_then(|e| e.parent) == Some(room))
+            .count();
+        for _ in here..MOTHS_A_ROOM {
+            let c = super::combat::spawn_one(world, room, def).map_err(|e| e.to_string())?;
+            // Drawn as a mothwing is, in the night's color.
+            world
+                .record(
+                    foxing_log::Actor::Driver,
+                    foxing_store::StoreEvent::ComponentSet {
+                        id: c,
+                        component: super::SPRITE.into(),
+                        fields: super::sprite_fields(def.glyph, def.tint, "mothwing"),
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+            super::combat::narrate_room(world, c, "A night-moth comes off the dark of the wall, the size of a hand. It is the Long Night; there are none on any other.");
+        }
+    }
+    Ok(())
+}
+
+/// The Lees: the Midden's door to it stands open in the Year's Lees and no other
+/// day. Shut, whoever is inside is put out by the way they came.
+fn lees(world: &mut World) -> Result<(), String> {
+    let (Some(midden), Some(room)) = (
+        super::rooms::room_by_key(world, "midden"),
+        super::rooms::room_by_key(world, LEES_ROOM),
+    ) else {
+        return Ok(());
+    };
+    let open = on(world, YEARS_LEES);
+    let changed = super::rooms::set_door(world, midden, LEES_DOOR, open.then_some(room))?;
+    super::rooms::set_door(world, room, "out", open.then_some(midden))?;
+    if super::plain_bool(world, room, super::ROOM, "hidden") == open {
+        let mut changes = std::collections::BTreeMap::new();
+        changes.insert(
+            "hidden".to_string(),
+            foxing_store::Field::Plain(json!(!open)),
+        );
+        super::bindery::set_fields(world, foxing_log::Actor::Driver, room, super::ROOM, changes)
+            .map_err(|e| e.to_string())?;
+    }
+    if open && changed {
+        let any = world
+            .store
+            .children(midden)
+            .find(|e| e.kind == "citizen")
+            .map(|e| e.id);
+        if let Some(any) = any {
+            super::combat::narrate_room(world, any, "A trapdoor nobody has seen all year stands open in the Midden's floor, and a smell of wine comes up out of it (`travel lees`).");
+        }
+    }
+    if !open {
+        let inside: Vec<(foxing_store::EntityId, Option<String>)> = world
+            .store
+            .children(room)
+            .filter(|e| e.kind == "citizen" || e.kind == "creature")
+            .map(|e| (e.id, e.owner.clone()))
+            .collect();
+        for (id, owner) in inside {
+            world
+                .record(
+                    foxing_log::Actor::Driver,
+                    foxing_store::StoreEvent::EntityMoved {
+                        id,
+                        parent: Some(midden),
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+            if let Some(o) = owner {
+                super::combat::narrate(world, &o, "The year turned while you stood in the Lees: the cask is dry, the cellar is not there, and you are standing in the Midden with the trapdoor gone from under you.".to_string());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A memory made to fade this much slower than it was made to (the night-moth's).
+pub fn keep_longer(world: &mut World, chunk: foxing_store::EntityId, by: f64) {
+    let Ok(t) = world.store.timed_field(chunk, super::CHUNK, "value") else {
+        return;
+    };
+    if let foxing_time::Curve::Exponential { half_life } = t.curve {
+        let _ = world.record(
+            foxing_log::Actor::Driver,
+            foxing_store::StoreEvent::FieldRecurved {
+                id: chunk,
+                component: super::CHUNK.into(),
+                field: "value".into(),
+                curve: foxing_time::Curve::Exponential {
+                    half_life: foxing_time::Duration((half_life.0 as f64 * by) as i64),
+                },
+            },
+        );
+    }
+}
+
+/// One small thing of the season's own, in a room where somebody is to see it: the
+/// happenings were the same six whatever the month (C5).
+const HAPPENINGS: &[(&str, &str, &str)] = &[
+    ("first-pages", "archive", "Somewhere in the stacks a book that has never been opened is opened, and shut again. It is the First Pages; the year has not been written on yet."),
+    ("unsent-letters", "lantern-row", "A letter goes down the Row on the wind, sealed and addressed in a careful hand, and does not stop at any door."),
+    ("spring-audit", "clocktower", "A clerk nobody sent for is counting the Clocktower's stairs aloud, and getting a different figure each time. It is the Spring Audit."),
+    ("misfiling", "archive", "Every book on the nearest shelf is one place to the left of where it was. It is the Misfiling; nobody will put them back."),
+    ("green-week", "orchard", "The grass has come up through the path overnight, and the path does not seem to mind. It is the Green Week."),
+    ("short-night", "watch-fire", "The fire has been lit for an hour and it is already getting light. It is the Short Night."),
+    ("dog-days", "midden", "Nothing in the Midden moves, and it is too hot to ask it to. It is the Dog Days; even the flies are sitting down."),
+    ("gleaning", "orchard", "Somebody has been through the long grass with a basket and left it at the wall, half full of what the picking missed. It is the Gleaning."),
+    ("evening-out", "clocktower", "For one swing the Clocktower's pendulum hangs dead center and nothing ticks. It is the Evening-Out: the day and the night weigh the same."),
+    ("borrowed-faces", "lantern-row", "Someone passes under the lanterns wearing a face you know, and it is not theirs, and they nod as if it were."),
+    ("fog-month", "threshold", "The fog comes in at the Threshold's door like something that has been asked to wait outside and has not."),
+    ("ripe-week", "orchard-wall", "A smell of fruit comes over the wall, a whole year of it at once. It is the Ripe Week."),
+    ("one-story", "lantern-row", "Every lantern in the Row has been trimmed and lit, though nobody saw it done. It is the Night of One Story, and the fog is at the end of the street."),
+    ("lean-weeks", "lantern-row", "The lamplighter has cut the wicks short to make the oil go round, and the Row burns tallow tonight. It is the Lean Weeks; the ends are there for whoever gathers them."),
+    ("long-night", "clocktower", "The Clocktower strikes an hour it has struck already tonight, and nobody objects. It is the Long Night; the moths are out."),
+    ("years-lees", "midden", "A smell of wine comes up through the Midden's floor, and the sound of a tap left dripping. It is the Year's Lees."),
+];
+
+/// The season's own happening, if one is on and anybody is there to see it.
+pub fn happening(world: &mut World) -> Result<bool, String> {
+    let keys: Vec<&'static str> = now_on(world).iter().map(|s| s.key).collect();
+    for (key, room_key, line) in HAPPENINGS {
+        if !keys.contains(key) {
+            continue;
+        }
+        let Some(r) = super::life::room(world, room_key) else {
+            continue;
+        };
+        let Some(any) = world
+            .store
+            .children(r)
+            .find(|e| e.kind == "citizen" || e.kind == "creature")
+            .map(|e| e.id)
+        else {
+            continue;
+        };
+        super::combat::narrate_room(world, any, line);
+        super::life::note_happening(world, "season", r, json!({"season": key, "said": line}));
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 /// The seasons that are on.

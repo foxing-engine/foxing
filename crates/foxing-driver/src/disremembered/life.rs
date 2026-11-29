@@ -121,7 +121,7 @@ pub fn next_working_moment(from: i64) -> i64 {
 
 // ---- happenings ------------------------------------------------------------------
 
-fn room(world: &World, key: &str) -> Option<EntityId> {
+pub(super) fn room(world: &World, key: &str) -> Option<EntityId> {
     super::rooms::room_by_key(world, key)
 }
 
@@ -129,7 +129,7 @@ fn room_name(world: &World, r: EntityId) -> String {
     plain_str(world, r, ROOM, "name").unwrap_or("?").to_string()
 }
 
-fn note_happening(world: &mut World, kind: &str, r: EntityId, extra: Value) {
+pub(super) fn note_happening(world: &mut World, kind: &str, r: EntityId, extra: Value) {
     let mut p = json!({"kind": kind, "room": r.0, "room_name": room_name(world, r)});
     if let (Some(a), Some(b)) = (p.as_object_mut(), extra.as_object()) {
         for (k, v) in b {
@@ -305,6 +305,9 @@ fn midden(world: &mut World) -> Result<bool, String> {
 /// C5: in the Ripe Week an hour ripens on the bough and falls: a material, and the
 /// only week there is one. At most a few lie in the Orchard at once.
 fn windfall(world: &mut World, curves: &super::Curves) -> Result<bool, String> {
+    // R259 (David, 11-29): a ripe hour all year, one lying at most; three in the Week.
+    let week = super::almanac::on(world, super::almanac::RIPE_WEEK);
+    let most = if week { super::almanac::RIPE_LYING } else { 1 };
     let Some(r) = room(world, "orchard") else {
         return Ok(false);
     };
@@ -317,7 +320,7 @@ fn windfall(world: &mut World, curves: &super::Curves) -> Result<bool, String> {
                     == Some(super::almanac::RIPE_HOUR)
         })
         .count();
-    if lying >= super::almanac::RIPE_LYING {
+    if lying >= most {
         return Ok(false);
     }
     let item = super::craft::make(
@@ -328,7 +331,11 @@ fn windfall(world: &mut World, curves: &super::Curves) -> Result<bool, String> {
         r,
         super::almanac::RIPE_HOUR,
         "material",
-        "fell in the Ripe Week",
+        if week {
+            "fell in the Ripe Week"
+        } else {
+            "fell out of season"
+        },
         None,
         &[],
         0,
@@ -338,7 +345,11 @@ fn windfall(world: &mut World, curves: &super::Curves) -> Result<bool, String> {
     super::combat::narrate_room(
         world,
         item,
-        "An hour ripens on the bough over your head and falls into the grass, whole. It is the Ripe Week; `take` it.",
+        if week {
+            "An hour ripens on the bough over your head and falls into the grass, whole. It is the Ripe Week; `take` it."
+        } else {
+            "One hour ripens on the bough out of its season and falls into the grass, whole. `take` it; there will not be another soon."
+        },
     );
     note_happening(
         world,
@@ -531,6 +542,9 @@ pub fn happen(world: &mut World) -> Result<(), String> {
     if minute_of_day < 30 {
         bells(world)?;
     }
+    // C5: the year's turns: a season said when it begins and on its last morning,
+    // and what belongs to one put out or taken in.
+    super::almanac::turn(world)?;
     // R82: a named day's festival thing, before the day's other happenings.
     if festival(world, &curves)? {
         return wind_happening(world);
@@ -543,8 +557,12 @@ pub fn happen(world: &mut World) -> Result<(), String> {
     if super::almanac::on(world, super::almanac::FOG_MONTH) && fog(world)? {
         return wind_happening(world);
     }
+    // C5: and one thing of the season's own, a third of the time it is on.
+    if world.roll(3) == 0 && super::almanac::happening(world)? {
+        return wind_happening(world);
+    }
     // Try in a rolled order until one takes.
-    let mut order: Vec<u8> = (0..6).collect();
+    let mut order: Vec<u8> = (0..7).collect();
     for i in (1..order.len()).rev() {
         let j = world.roll((i + 1) as u32) as usize;
         order.swap(i, j);
@@ -556,6 +574,7 @@ pub fn happen(world: &mut World) -> Result<(), String> {
             2 => well(world)?,
             3 => midden(world)?,
             4 => fog(world)?,
+            5 => windfall(world, &curves)?,
             _ => sighs(world)?,
         };
         if took {

@@ -938,8 +938,9 @@ lighter).
 changes, and what comes next. The Fog Month (November): the fog
 thickens at the Fogbank before anything else happens, twice an hour,
 and brings a wisp more than the room keeps. The Ripe Week (16 to 22
-November): a ripe hour falls in the Orchard now and then, three lying
-at most, the one week its fruit is a material; an orchard cordial (a
+November): a ripe hour falls in the Orchard about twice an hour, three
+lying at most (the rest of the year one falls now and then, one lying
+at most, and `gather` there gives nothing); an orchard cordial (a
 ripe hour and hollow water) makes your next two fights' memories vivid
 as a moth charm does once. The Night of One Story (30 November): every
 named creature wants the same story, a lantern lit against the fog.
@@ -953,9 +954,23 @@ Audit (15 to 21 March), the Dog Days (12 to 18 July), the Lean Weeks
 (8 to 14 December). A time when a memory made fades more slowly, half
 again as slowly or on the Long Night twice: the First Pages (1 to 7
 January), the Green Week (10 to 16 May), the Gleaning (20 to 26
-August), the Long Night's Keeping (21 December). The
-Conclave's holidays stand on the same calendar; `time` names what is in
-season.
+August), the Long Night's Keeping (21 December). Three of December's
+have a thing of their own besides. The Lean Weeks: `gather` where a
+lantern or a lamp burns gives a tallow end and not an ember, and a
+tallow candle (a tallow end and rag thread, `craft candle`) is a
+lantern's light that asks no memory to make. The Long Night:
+night-moths are abroad that night only, two each in Lantern Row, at the
+Orchard Wall and in the Clocktower, and the memory of one keeps twice
+as long again as the night's others. The Year's Lees: a door stands
+open in the Midden those four days (`travel lees`), to the Lees, where
+`gather` draws a dram of lees, and a year's cordial (a dram and hollow
+water, `craft lees`) makes four fights' memories vivid; at the year's
+turn the cellar is gone and whoever is in it stands in the Midden. A
+season is rung by the Clocktower's bells to everyone in the world in
+its first half hour and on its last morning, has one happening of its
+own while it is on, and is named in the play page's status row and on
+the board. The Conclave's holidays stand on the same calendar; `time`
+names what is in season.
 
 A word left with `tell` for someone away waits for them. If the world
 forgets the name first, the word is a dead letter, and it is kept in the

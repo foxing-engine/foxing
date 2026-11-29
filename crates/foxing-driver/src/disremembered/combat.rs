@@ -97,6 +97,20 @@ pub const CREATURES: &[CreatureDef] = &[
         glyph: "i",
         tint: "#7a7fd1",
     },
+    // C5: abroad on the Long Night (21 December) and no other; what is remembered of
+    // one fades half as fast again as the night's other memories (almanac.rs).
+    CreatureDef {
+        key: "night-moth",
+        name: "night-moth",
+        hp: 12.0,
+        attack: 3.0,
+        xp: 16.0,
+        aggressive: false,
+        strike_seconds: 12,
+        ambush: "comes off the dark of the wall, which you had taken for the wall.",
+        glyph: "m",
+        tint: "#3a3f6e",
+    },
     CreatureDef {
         key: "mothwing",
         name: "mothwing",
@@ -3476,6 +3490,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 set_engaged(w, &ctx.actor, f.citizen, None).map_err(internal)?;
                 end_fight(w, f.citizen).map_err(internal)?;
                 let chunk = super::memory::earn_chunk(w, &ctx.actor, f.window, &cname, xp, vividity, &curves)?;
+                // C5: a night-moth's memory keeps twice as long as another made that night.
+                if cname == super::almanac::NIGHT_MOTH {
+                    super::almanac::keep_longer(w, chunk, 2.0);
+                }
                 // D43: the others' shares, wherever they are, each at most their own
                 // level plus sixty, as vivid as the fight was before any charm.
                 let room_name = plain_str(w, room, super::ROOM, "name").unwrap_or("somewhere").to_string();

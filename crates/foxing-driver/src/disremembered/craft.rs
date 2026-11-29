@@ -231,8 +231,37 @@ pub const RECIPES: &[Recipe] = &[
         name: "an orchard cordial",
         of: &["a ripe hour", "hollow water"],
         chunk_at_least: 0.0,
-        does: "makes your next two fights' memories much more vivid (half the scale) while carried, one each, as a moth charm does once. A ripe hour falls only in the Ripe Week, about twice an hour, in the Orchard (`almanac`)",
+        does: "makes your next two fights' memories much more vivid (half the scale) while carried, one each, as a moth charm does once. A ripe hour falls in the Orchard: about twice an hour in the Ripe Week, three lying at most; now and then the rest of the year, one at most (`almanac`)",
         uses: 2,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "charm",
+    },
+    // C5: tallow ends are the Lean Weeks' (8 to 14 December): a light for a name
+    // with no memory to spare.
+    Recipe {
+        key: "candle",
+        name: "a tallow candle",
+        of: &["a tallow end", "rag thread"],
+        chunk_at_least: 0.0,
+        does: "keeps the map in your memory three times as long while carried, as a lantern does, and asks no memory to make. A tallow end is gathered where a lantern or a lamp burns, in the Lean Weeks only (`almanac`)",
+        uses: 0,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "lantern",
+    },
+    // C5: the Lees, under the Midden, are there the year's last four days.
+    Recipe {
+        key: "lees",
+        name: "a year's cordial",
+        of: &["a dram of lees", "hollow water"],
+        chunk_at_least: 0.0,
+        does: "makes your next four fights' memories much more vivid (half the scale) while carried, one each, as an orchard cordial does twice. A dram of lees is drawn in the Lees, off the Midden, from 28 to 31 December only (`almanac`)",
+        uses: 4,
         fixed: false,
         takes_lines: false,
         tier: 1,
@@ -2826,11 +2855,22 @@ pub fn register(world: &mut World, curves: Curves) {
             let in_orchard = plain_str(w, here, super::ROOM, "key") == Some("orchard");
             if in_orchard && !super::almanac::on(w, super::almanac::RIPE_WEEK) {
                 return Err(CommandError::precondition(
-                    "You close your hand on the nearest fruit and it does not come off the branch. It is always about to be ripe; this is not the week it is (`almanac` says when the Ripe Week comes). The moths are at the windfalls outside the wall: `gather` there gives moth dust.",
+                    "You close your hand on the nearest fruit and it does not come off the branch. It is always about to be ripe; this is not the week it is (`almanac` says when the Ripe Week comes). Now and then, all year, one hour does ripen and fall of itself: if `look` shows a ripe hour lying here, `take` it. The moths are at the windfalls outside the wall: `gather` there gives moth dust.",
                 ));
             }
             let orchard_fruit = in_orchard.then_some(("fruit", super::almanac::RIPE_HOUR));
-            let Some((cue, material)) = orchard_fruit.or_else(|| gather_cue(&text)) else {
+            // C5: the Lees' cask gives its dram; and in the Lean Weeks what burns in a
+            // lantern room is tallow, and the end of it is what comes away.
+            let lees = (plain_str(w, here, super::ROOM, "key") == Some(super::almanac::LEES_ROOM))
+                .then_some(("cask", super::almanac::DRAM));
+            let found = orchard_fruit.or(lees).or_else(|| gather_cue(&text)).map(|(cue, m)| {
+                if m == "a wisp ember" && super::almanac::on(w, super::almanac::LEAN_WEEKS) {
+                    (cue, super::almanac::TALLOW)
+                } else {
+                    (cue, m)
+                }
+            });
+            let Some((cue, material)) = found else {
                 return Err(CommandError::precondition(
                     "Nothing here comes away in the hand. Rooms with water or fog, shelves or ink, moths or moss, rags, bones, a river, or a lantern give something; read the room.",
                 ));

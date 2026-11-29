@@ -1213,6 +1213,17 @@ pub const ROOMS: &[RoomDef] = &[
         former: &[],
         tint: "#e0d6b8",
     },
+    // C5: the Lees, off the Midden, there from 28 to 31 December and no other day
+    // (almanac.rs opens and shuts both doors: shut, it has none, and is on no map).
+    RoomDef {
+        key: "lees",
+        name: "The Lees",
+        description: "A cellar under the Midden that is only here when the year is nearly drunk: one great cask on its side, its tap left open, and what is left of every month standing a finger deep in the bottom of it. Twelve chalk marks on the stave, eleven struck through. Nothing hunts here.",
+        exits: &[],
+        spawn: None,
+        former: &[],
+        tint: "#7a4a5a",
+    },
 ];
 
 /// How leaving reads: "You go east." for a compass word, "You go back.", and "You
@@ -1666,6 +1677,39 @@ fn room_fields(def: &RoomDef) -> BTreeMap<String, Field> {
 }
 
 /// The exits of a room: name to room id.
+/// A door put in a room, or taken out of it (C5: the Lees' door off the Midden is
+/// there four days of the year). Whether anything changed.
+pub fn set_door(
+    world: &mut World,
+    room: EntityId,
+    name: &str,
+    to: Option<EntityId>,
+) -> Result<bool, String> {
+    let mut exits = exits_of(world, room);
+    if exits.get(name).copied() == to {
+        return Ok(false);
+    }
+    match to {
+        Some(t) => exits.insert(name.to_string(), t),
+        None => exits.remove(name),
+    };
+    let map: serde_json::Map<String, Value> =
+        exits.into_iter().map(|(k, v)| (k, json!(v.0))).collect();
+    let mut fields = BTreeMap::new();
+    fields.insert("exits".into(), Field::Plain(Value::Object(map)));
+    world
+        .record(
+            Actor::Driver,
+            StoreEvent::ComponentSet {
+                id: room,
+                component: EXITS.into(),
+                fields,
+            },
+        )
+        .map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
 pub fn exits_of(world: &World, room: EntityId) -> BTreeMap<String, EntityId> {
     let Some(Field::Plain(Value::Object(m))) = world
         .store
