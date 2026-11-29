@@ -3688,13 +3688,17 @@ pub fn register(world: &mut World, curves: Curves) {
             let still = if is_aggressive(w, creature) && chp_now > 0.0 {
                 // The mildest way out: nothing hunting there, then the lowest door
                 // (it named `dive` and the Gallery over the Watch-fire next door).
-                let mut ways: Vec<(bool, i64, String, String)> = super::rooms::room_of(w, f.citizen)
+                // (Watch 30: from the Shallows it named the Watch-fire, further out, over
+                // the Fogbank the name had just come from. A room walked before a room
+                // not, then the lowest door.)
+                let mut ways: Vec<(bool, bool, i64, String, String)> = super::rooms::room_of(w, f.citizen)
                     .map(|r| super::rooms::exits_of(w, r))
                     .unwrap_or_default()
                     .into_iter()
                     .map(|(via, to)| {
                         (
                             hunter_in(w, to).is_some(),
+                            !super::atlas::has_seen(w, f.citizen, to),
                             super::rooms::gate_of(w, to).unwrap_or(0.0) as i64,
                             via,
                             plain_str(w, to, super::ROOM, "name").unwrap_or("?").to_string(),
@@ -3703,7 +3707,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     .collect();
                 ways.sort();
                 let way = match ways.first() {
-                    Some((hunted, _, via, name)) => format!(
+                    Some((hunted, _, _, via, name)) => format!(
                         "`travel {via}`, to {name}{}",
                         if *hunted { ", where something hunts too" } else { ", where nothing hunts just now" }
                     ),

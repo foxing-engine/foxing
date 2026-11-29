@@ -1826,7 +1826,8 @@
     const el = print("", "cmd"); el.innerHTML = "<b>clear</b><i></i> Clear this window.";
     const el2 = print("", "cmd"); el2.innerHTML = "<b>logout</b><i></i> Forget your passphrase in this tab.";
     const el3 = print("", "cmd"); el3.innerHTML = "<b>passphrase &lt;new&gt;</b><i></i> Change your passphrase. Not a verb: it never goes through the gate or into the log.";
-    print("Up and Down walk your history (matching what you have typed); Alt+Up/Down (or Ctrl+P/N) is the history always. The arrow keys walk the compass with Ctrl held, or when the prompt is not focused (click the picture first); on an empty line Left and Right walk west and east. !! repeats the last line; Ctrl+L clears, Ctrl+U empties the line. ? on an empty line opens the quickstart; click a name in the scene to tell, a creature to story or attack, a tile to go; with a verb and a space on the line (tell, story, attack, give a thing), a click on a figure fills in who.", "sys");
+    // R270: a phone has no Up, Down, Tab or Ctrl, and `help` ended with them.
+    if (!matchMedia("(max-width: 680px)").matches) print("Up and Down walk your history (matching what you have typed); Alt+Up/Down (or Ctrl+P/N) is the history always. The arrow keys walk the compass with Ctrl held, or when the prompt is not focused (click the picture first); on an empty line Left and Right walk west and east. !! repeats the last line; Ctrl+L clears, Ctrl+U empties the line. ? on an empty line opens the quickstart; click a name in the scene to tell, a creature to story or attack, a tile to go; with a verb and a space on the line (tell, story, attack, give a thing), a click on a figure fills in who.", "sys");
   }
   async function help() {
     const { body } = await api("/v0/commands");

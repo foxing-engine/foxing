@@ -1479,7 +1479,9 @@ fn rejection(result: &CheckResult, report: &mut Report) {
             if way {
                 "The verb for moving is `travel`, as in `travel north`; the `commands` tool lists every verb"
             } else {
-                "The `commands` tool lists the verbs this world runs"
+                // Watch 30: a bare `vellum` and a bare `onward` were refused with this
+                // and no word that a door's name goes after `travel`.
+                "The `commands` tool lists the verbs this world runs; a door's name goes after `travel`, as in `travel onward`"
             },
             "gate",
         );

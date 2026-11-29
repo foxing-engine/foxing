@@ -562,6 +562,21 @@ s.ell(24, 17, 3.4, 4.4, 'Ppw'); s.line(21, 14, 23, 13, 'w'); s.rect(23, 16, 3, 1
 s.line(5, 30, 7, 10, 'w'); s.px(7, 9, 'w'); s.px(6, 20, 'P')                                                    # the stick
 out['traveler'] = s.out()
 
+# ---- bearer: who stands at the end of the Vellum Way. Tall, hooded in scraped hide written over in two hands,
+# ---- and in its cupped hands one small lit thing: somebody's memory, kept.
+s = fig({'C': '#eadfc2', 'c': '#cfc19c', 'd': '#9c8f6c', 'f': '#d9cbb0', 'F': '#b3a487', 'k': '#1a1612', 'V': '#f3ead2', 'v': '#d8cba8', 'u': '#8a7d5e', 'i': '#6f6048', 'I': '#a39373', 'y': '#fff6d6', 'o': '#ffd98a', 'g': '#f0b860'}, wide=1, tall=2)
+s.poly([(8, 13), (24, 13), (27, 31), (5, 31)], 'Vvu')                                                          # the robe, to the floor
+s.ell(16, 5.4, 6.6, 6.2, 'vuu'); s.ell(16, 6.6, 4.4, 4.6, 'uuu'); s.ell(16, 7.4, 3.4, 3.6, 'fFF')               # the hood, deep; a face far back in it
+s.px(14, 7, 'k'); s.px(18, 7, 'k'); s.rect(11, 11, 10, 2, 'v'); s.poly([(10, 12), (16, 15), (22, 12)], 'vuu')
+for y, x0, x1 in ((16, 9, 14), (16, 18, 23), (26, 8, 15), (28, 9, 13), (26, 18, 24), (28, 17, 22), (30, 8, 12), (30, 19, 25)):   # the newer hand, in lines
+    for x in range(x0, x1 + 1):
+        if (x * 7 + y * 3) % 5: s.px(x, y, 'i')
+for x, y in ((9, 18), (10, 19), (22, 18), (23, 19), (7, 24), (8, 25), (24, 24), (25, 25), (12, 29), (20, 29)): s.px(x, y, 'I')   # the older, aslant
+s.ell(8, 19, 2.4, 4.6, 'Vvu'); s.ell(24, 19, 2.4, 4.6, 'vuu')                                                   # sleeves, brought forward
+s.poly([(9, 21), (16, 23), (23, 21), (22, 24), (10, 24)], 'vuu'); s.rect(12, 21, 8, 2, 'F'); s.rect(13, 22, 6, 1, 'f')   # cupped hands
+s.ell(16, 19.6, 2.6, 2.2, 'ogg'); s.ell(16, 19.4, 1.6, 1.4, 'yoo'); s.px(16, 19, 'y'); s.px(16, 16, 'o'); s.px(13, 18, 'o'); s.px(19, 18, 'o')   # what it keeps
+out['bearer'] = s.out()
+
 # ---- sweater: stooped, a leather bag that is not empty, coin dust on its hands
 s = fig({'C': '#a08a5a', 'c': '#7a6a4a', 'd': '#4a3e2a', 'f': '#d8c8a8', 'F': '#b3a384', 'k': '#1a1612', 'B': '#8a5c40', 'b': '#5a3a2a', 'x': '#3a2418', 'G': '#ffe9a8', 'g': '#ffcf7a', 'o': '#c98a2b'})
 s.rect(10, 2, 12, 3, 'd'); s.rect(8, 5, 16, 1, 'k'); s.rect(10, 2, 12, 1, 'c')                                 # a soft cap pulled down
@@ -839,7 +854,7 @@ s.poly([(21, 15), (25, 16), (28, 14), (25, 13)], 'cdd'); s.rect(26, 12, 3, 2, 'F
 s.line(16, 15, 16, 28, 'd'); s.rect(11, 20, 10, 1, 'd'); s.px(16, 20, 's')
 out['porter'] = s.out()
 
-order = ['shopkeep', 'boarder', 'traveler', 'citizen', 'docent', 'wisp', 'hollow', 'mothwing', 'inkling', 'ragpicker', 'revenant', 'sitter', 'drowned', 'hourhand', 'keeper', 'lanternfly', 'bookworm', 'proofreader', 'lampmoth', 'shusher', 'erratum', 'redactor', 'starfish', 'anemone', 'axolotl', 'hermit', 'mudskipper', 'newtling', 'custodian', 'dust devil', 'shelf mouse', 'silverfish', 'hand', 'usher', 'censor', 'cataloguer', 'engrosser', 'tapster', 'sweater', 'assayer', 'warden', 'tipstaff', 'footpad', 'gardener', 'lamprey', 'clipper', 'sigh', 'longsight', 'picnicker', 'bailiff', 'clerk', 'crier', 'lamplighter', 'runner', 'tinker', 'census taker', 'glowworm', 'mender', 'porter']
+order = ['shopkeep', 'boarder', 'bearer', 'traveler', 'citizen', 'docent', 'wisp', 'hollow', 'mothwing', 'inkling', 'ragpicker', 'revenant', 'sitter', 'drowned', 'hourhand', 'keeper', 'lanternfly', 'bookworm', 'proofreader', 'lampmoth', 'shusher', 'erratum', 'redactor', 'starfish', 'anemone', 'axolotl', 'hermit', 'mudskipper', 'newtling', 'custodian', 'dust devil', 'shelf mouse', 'silverfish', 'hand', 'usher', 'censor', 'cataloguer', 'engrosser', 'tapster', 'sweater', 'assayer', 'warden', 'tipstaff', 'footpad', 'gardener', 'lamprey', 'clipper', 'sigh', 'longsight', 'picnicker', 'bailiff', 'clerk', 'crier', 'lamplighter', 'runner', 'tinker', 'census taker', 'glowworm', 'mender', 'porter']
 # ---- the frames: each drawing moved a little (animate.py says how, kind by kind)
 from animate import animate, frames
 for n in order: out[n]['a'] = animate(n, out[n]['r'])

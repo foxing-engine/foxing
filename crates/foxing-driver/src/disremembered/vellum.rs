@@ -36,6 +36,8 @@ pub const END: &str = "vellum-end";
 /// The creature's kind, and the name it goes by.
 pub const BEARER: &str = "bearer";
 pub const NAME: &str = "Tacit";
+/// How it is drawn: hooded in written hide, one lit thing in its hands.
+const FRAME: &str = "bearer";
 /// What the Bearer holds itself, kept up by the Way.
 pub const KEPT_AT: f64 = 100.0;
 /// A memory commended is made whole again up to this much.
@@ -230,7 +232,7 @@ fn raise(world: &mut World, room: EntityId) -> Result<EntityId, String> {
             StoreEvent::ComponentSet {
                 id: c,
                 component: super::SPRITE.into(),
-                fields: super::sprite_fields(def.glyph, def.tint, "boarder"),
+                fields: super::sprite_fields(def.glyph, def.tint, FRAME),
             },
         )
         .map_err(|e| e.to_string())?;
@@ -283,6 +285,21 @@ pub fn tick(world: &mut World) -> Result<(), String> {
                         },
                     )
                     .map_err(|e| e.to_string())?;
+            }
+            // (It stood a day in the Kept House's dressing gown, and read as a lodger.)
+            if plain_str(world, c, super::SPRITE, "frame") != Some(FRAME) {
+                if let Some(def) = super::combat::def_by_name(BEARER) {
+                    world
+                        .record(
+                            Actor::Driver,
+                            StoreEvent::ComponentSet {
+                                id: c,
+                                component: super::SPRITE.into(),
+                                fields: super::sprite_fields(def.glyph, def.tint, FRAME),
+                            },
+                        )
+                        .map_err(|e| e.to_string())?;
+                }
             }
             top_up(world, c)?;
             let gone: Vec<String> = b
