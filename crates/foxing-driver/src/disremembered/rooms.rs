@@ -2675,10 +2675,13 @@ pub fn describe_as(
         // R46: the one you were fighting came apart under another hand while you
         // were quiet; said, so a wounded wisp does not read as a despawn.
         if let Some(f) = super::find_citizen(world, actor) {
-            if super::plain_num(world, f.citizen, super::BODY, "engaged").is_some()
-                && super::combat::engaged_with(world, f.citizen).is_none()
-            {
-                text.push_str(" What you were fighting is gone: felled by another hand while you were quiet; `attack` picks another.");
+            // Watch 31: a wisp at 3 left was simply not there after two quiet minutes,
+            // with no word: it had gone off alive, which this did not count as gone.
+            let was = super::plain_num(world, f.citizen, super::BODY, "engaged").is_some();
+            let still_here = super::combat::engaged_with(world, f.citizen)
+                .is_some_and(|c| room_of(world, c) == Some(room));
+            if was && !still_here {
+                text.push_str(" What you were fighting is gone: felled by another hand, or drifted off, while you were quiet; `attack` picks another.");
             }
         }
         for r in &regards {
