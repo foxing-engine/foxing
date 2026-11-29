@@ -80,9 +80,19 @@ write $SN/security-headers.conf <<'CONF'
 # Browsers that have seen this site over HTTPS do not try plain HTTP for six months.
 add_header Strict-Transport-Security "max-age=15552000" always;
 CONF
-write $ETC/conf.d/00-server-tokens.conf <<'CONF'
+# server_tokens may be said once in the http context: where it is said already (the
+# game server's nginx.conf says it), that line is the one to turn off, not a second.
+tok=$(grep -RlsE '^[[:space:]]*server_tokens[[:space:]]' $ETC/nginx.conf $ETC/conf.d 2>/dev/null | grep -v '00-server-tokens.conf' | head -1 || true)
+if [ -z "$tok" ]; then
+  write $ETC/conf.d/00-server-tokens.conf <<'CONF'
 server_tokens off;
 CONF
+elif grep -qE '^[[:space:]]*server_tokens[[:space:]]+off[[:space:]]*;' "$tok"; then
+  say "ok already: server_tokens off in $tok"
+else
+  say "$([ $APPLY = 1 ] && echo edit || echo would edit): $tok ($(grep -E '^[[:space:]]*server_tokens' "$tok" | tr -s ' ' | head -1) becomes server_tokens off;)"
+  if [ $APPLY = 1 ]; then keep "$tok"; sed -i -E 's/^([[:space:]]*)server_tokens[[:space:]]+[a-z]+[[:space:]]*;/\1server_tokens off;/' "$tok"; fi
+fi
 if [ ! -f $SN/harden-probes.conf ]; then
   src=$(ls /srv/foxing/current/deploy/nginx-snippets/harden-probes.conf /srv/agentscanplay/current/deploy/nginx-snippets/harden-probes.conf 2>/dev/null | head -1 || true)
   if [ -n "$src" ]; then write $SN/harden-probes.conf < "$src"; else say "MISSING: harden-probes.conf is not on this box (no release has it); step 2 is skipped"; fi
