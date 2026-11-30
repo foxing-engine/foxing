@@ -1136,9 +1136,18 @@ pub fn find_here(world: &World, room: EntityId, what: &str) -> Option<EntityId> 
     }
     // A kind names the unnamed first: beside an unnamed wisp, Lute the wisp is Lute or
     // the pale wisp, never "wisp". Alone of its kind, it still answers to its kind.
+    // (And where no kind is called that, a kind the word is part of: `attack worm`
+    // found no bookworm.)
+    let exact = here
+        .iter()
+        .any(|&c| plain_str(world, c, CREATURE, "name").is_some_and(|n| n == what));
     let kind: Vec<EntityId> = here
         .into_iter()
-        .filter(|&c| plain_str(world, c, CREATURE, "name").is_some_and(|n| n == what))
+        .filter(|&c| {
+            plain_str(world, c, CREATURE, "name").is_some_and(|n| {
+                n == what || (!exact && what.len() >= 3 && n.contains(what.as_str()))
+            })
+        })
         .collect();
     let unnamed: Vec<EntityId> = kind
         .iter()

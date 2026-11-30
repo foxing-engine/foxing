@@ -227,6 +227,13 @@ pub fn register(world: &mut World) {
                         ));
                     }
                     if name == super::shop::KEEPER {
+                        // (The Night's Watch: shut for the Sabbath, it still talked tickets.)
+                        if let Some(h) = super::life::holiday(w) {
+                            return Ok(Outcome::new(
+                                format!("You say to the shopkeep, \"{text}\" It does not look up from the ledger. \"Shut,\" it says. \"{h}. Things keep; so can you.\" (The shop trades again tomorrow; `almanac` names its holidays.)"),
+                                json!({"to": name, "text": text, "answered": false}),
+                            ));
+                        }
                         return Ok(Outcome::new(
                             format!("You say to the shopkeep, \"{text}\" It considers you over its spectacles. \"I talk tickets,\" it says. \"Put a thing on the counter.\" (`appraise <thing>` asks what one of yours would fetch; `look` shows the shelves.)"),
                             json!({"to": name, "text": text, "answered": false}),

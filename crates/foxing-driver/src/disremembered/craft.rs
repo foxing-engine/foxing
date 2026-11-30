@@ -2863,6 +2863,13 @@ pub fn register(world: &mut World, curves: Curves) {
             // lantern room is tallow, and the end of it is what comes away.
             let lees = (plain_str(w, here, super::ROOM, "key") == Some(super::almanac::LEES_ROOM))
                 .then_some(("cask", super::almanac::DRAM));
+            // (The shop's lantern is the shopkeep's: a name gathered an ember from it
+            // with the blind down.)
+            if plain_str(w, here, super::ROOM, "key") == Some(super::shop::KEY) {
+                return Err(CommandError::precondition(
+                    "Nothing in the Souvenir Shop comes away in the hand: what is here is the shopkeep's, ticketed, and it is looking at you. (`buy <thing>` when the shop is open.)",
+                ));
+            }
             let found = orchard_fruit.or(lees).or_else(|| gather_cue(&text)).map(|(cue, m)| {
                 if m == "a wisp ember" && super::almanac::on(w, super::almanac::LEAN_WEEKS) {
                     (cue, super::almanac::TALLOW)

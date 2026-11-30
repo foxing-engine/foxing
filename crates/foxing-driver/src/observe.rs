@@ -197,6 +197,9 @@ pub(crate) fn public_kind(kind: &str) -> bool {
         || kind == crate::disremembered::conclave::SAT
         || kind == crate::disremembered::board::CENSUS
         || kind == crate::disremembered::stacks::TRICK
+        // A season's turn is the world's news (and the bell of 30 November could not
+        // be found in the public record to check it had rung).
+        || kind == crate::disremembered::almanac::TURNED
 }
 
 /// The world's news: what is public by nature and worth sending to a session that did
