@@ -892,7 +892,7 @@ pub fn register(world: &mut World) {
                     let text = said(w).0;
                     if let Some(i) = text.find("The Conclave's holidays") {
                         let part = text[i..].split(" `almanac <season>`").next().unwrap_or("").to_string();
-                        return Ok(Outcome::new(format!("{part} On a holiday the Souvenir Shop is shut, and the Conclave does not divide."), json!({"season": "holidays"})));
+                        return Ok(Outcome::new(if part.contains("Souvenir Shop is shut") { part } else { format!("{part} On a holiday the Souvenir Shop is shut, and the Conclave does not divide.") }, json!({"season": "holidays"})));
                     }
                 }
                 return match one(w, asked) {
