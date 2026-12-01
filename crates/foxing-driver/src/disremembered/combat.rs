@@ -427,12 +427,12 @@ fn struck(
     world: &mut World,
     actor: &str,
     creature: EntityId,
-    kind: &str,
+    _kind: &str,
     hp_before: f64,
 ) -> Result<(), String> {
-    if !is_boss(kind) {
-        return Ok(());
-    }
+    // Watch 33: this was written down for a boss only, so the word to the feller
+    // and the striker of an ordinary creature (which reads the same list) never
+    // came. It is kept for every kind; only a boss's memory is shared by it.
     let max = plain_num(world, creature, CREATURE, "max_hp").unwrap_or(f64::MAX);
     let mut by = if hp_before >= max - 0.01 {
         Vec::new()
