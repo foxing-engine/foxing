@@ -18629,3 +18629,55 @@ fn decembers_seasons_have_things_of_their_own() {
     )
     .is_err());
 }
+
+/// Watch 33: one name struck a wisp and another felled it, twice, and neither was
+/// told: the list of who struck was kept for a boss only.
+#[test]
+fn an_ordinary_kill_two_names_had_a_hand_in_tells_them_both() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "ann", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    ok(&mut w, "ann", "travel", json!(["east"]));
+    let mut hit = false;
+    for _ in 0..20 {
+        let out = ok(&mut w, "dave", "attack", json!([]));
+        assert_ne!(out.result["killed"], json!(true), "attack 2 on 8");
+        if out.result["landed"] == json!(true) {
+            hit = true;
+            break;
+        }
+    }
+    assert!(hit);
+    let dave = super::find_citizen(&w, "dave").unwrap().citizen;
+    let foe = combat::engaged_with(&w, dave).unwrap();
+    assert_eq!(combat::strikers(&w, foe), vec!["dave".to_string()]);
+    let its = mind::tagged(&w, foe);
+    let before = events(&w);
+    let mut last = None;
+    for _ in 0..40 {
+        let out = ok(&mut w, "ann", "attack", json!([its]));
+        if out.result["killed"] == json!(true) {
+            last = Some(out.summary);
+            break;
+        }
+    }
+    let last = last.expect("ann fells it");
+    assert!(last.contains("dave struck it before you"), "{last}");
+    assert!(
+        narrative(&w, "dave", before)
+            .iter()
+            .any(|l| l.contains("came apart under ann's hand")),
+        "{:?}",
+        narrative(&w, "dave", before)
+    );
+    // `almanac lean` is the Lean Weeks, not the Gleaning; several are named.
+    almanac::DATE.with(|c| c.set(Some((12, 1))));
+    let lean = ok(&mut w, "dave", "almanac", json!(["lean"])).summary;
+    assert!(lean.starts_with("The Lean Weeks"), "{lean}");
+    let night = ok(&mut w, "dave", "almanac", json!(["night"])).summary;
+    assert!(night.contains("also in"), "{night}");
+    let hol = ok(&mut w, "dave", "almanac", json!(["sabbath"])).summary;
+    assert!(hol.contains("Clerks' Sabbath"), "{hol}");
+}

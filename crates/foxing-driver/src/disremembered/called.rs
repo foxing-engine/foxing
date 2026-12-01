@@ -384,10 +384,7 @@ pub fn listed(names: &[&str]) -> String {
                 4 => "four".to_string(),
                 k => k.to_string(),
             };
-            format!(
-                "{count} {bare}{}",
-                if bare.ends_with('s') { "" } else { "s" }
-            )
+            format!("{count} {}", super::combat::plural(bare))
         })
         .collect();
     match said.len() {

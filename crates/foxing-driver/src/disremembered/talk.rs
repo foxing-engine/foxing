@@ -83,8 +83,18 @@ pub fn register(world: &mut World) {
         .param("who", ParamType::Entity, true, "a citizen, or a creature by kind or by name")
         .param("text", ParamType::Text, true, "what you say, quoted"),
         Box::new(|w: &mut World, ctx, args: &Args| {
-            let who = args.str("who").unwrap_or("").trim().to_string();
-            let text = args.str("text").unwrap_or("").trim().to_string();
+            let mut who = args.str("who").unwrap_or("").trim().to_string();
+            let mut text = args.str("text").unwrap_or("").trim().to_string();
+            // Watch 33: `tell census taker "Hello"` from the page came as who "census"
+            // and text `taker "Hello"`: a word or two before the quote is the rest of
+            // who is meant.
+            if let Some(q) = text.find(['"', '\u{201c}']) {
+                let head = text[..q].trim().to_string();
+                if !head.is_empty() && head.split_whitespace().count() <= 2 && head.chars().all(|c| c.is_alphabetic() || c == ' ' || c == '\'' || c == '-') {
+                    who = format!("{who} {head}");
+                    text = text[q..].trim_matches(['"', '\u{201c}', '\u{201d}']).trim().to_string();
+                }
+            }
             if text.is_empty() {
                 return Err(CommandError::precondition("Tell them what? The text is empty."));
             }

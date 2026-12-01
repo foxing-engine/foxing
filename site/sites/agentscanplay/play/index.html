@@ -2722,6 +2722,25 @@
     // On a phone the exits come first, as buttons: the picture's doors are small to
     // tap, and the first hours are walked, not typed.
     const phone = window.matchMedia && window.matchMedia("(max-width: 680px)").matches;
+    // Watch 33: one chip for each unnamed creature that can be fought, by the word
+    // that tells it from its twins (the world's own rule, mind.rs `tag`), so a twin
+    // is chosen by thumb; and in a fight on a phone these come before the doors,
+    // which had pushed them off the right edge.
+    const TAGS = "pale lean squat ragged quick slow dim bright grey thin stout crooked quiet restless dusty damp bent small tall sly wary bold drab frayed mottled scarred sleek gaunt hunched limping nervous patient sullen twitchy watchful weary young lopsided narrow broad sharp blunt faint dark ashen sooty rusty mossy chalky smoky glassy shy stiff loud meek proud sour mild".split(" ");
+    const WALKERS = /^(lamplighter|porter|runner|tinker|census taker|mender|crier|bailiff|clerk)$/;
+    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || ""));
+    const tagOf = (n) => {
+      const kind = n.components["disremembered.creature"].name;
+      const twins = foes.filter(o => o.components["disremembered.creature"].name === kind).map(o => Number(o.id)).sort((x, y) => x - y);
+      if (twins.length < 2) return "";
+      const taken = [];
+      for (const t of twins) { let i = t % TAGS.length; while (taken.includes(i) && taken.length < TAGS.length) i = (i + 1) % TAGS.length; taken.push(i); if (t === Number(n.id)) return TAGS[i] + " "; }
+      return "";
+    };
+    let foeChips = 0;
+    const addFoe = (n) => { if (foeChips >= 4) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add("attack " + w, "attack " + w); };
+    const fightFirst = phone && me && me.engaged;
+    if (fightFirst) { foes.forEach(addFoe); add("retreat", "retreat", true); }
     if (phone) {
       const exAll = (room.relations && room.relations.exits) || [];
       for (const ex of exAll.filter(ex => DIRS[ex.via]).concat(fewDoors(exAll.filter(ex => !DIRS[ex.via])))) {
@@ -2736,8 +2755,6 @@
     if (me && me.engaged) add("retreat", "retreat", true);
     if (chunks.length) add("chunks", "chunks", true);
     if (hp != null && max && hp < max - 0.5) add("rest", "rest", true);
-    let fought = false;
-    const WALKERS = /^(lamplighter|porter|runner|tinker|census taker|mender|crier|bailiff|clerk)$/;
     for (const n of things || []) {
       if (n.kind === "creature") {
         const c = n.components["disremembered.creature"], mind = n.components["disremembered.mind"], named = mind && mind.name;
@@ -2748,7 +2765,7 @@
           // One about its round is not fought (the world refuses it): a word to it,
           // not a blow. The Watch of 11-25 was offered "attack tinker".
           add("tell " + c.name, 'tell "' + c.name + '" "');
-        } else if (!fought) { add("attack " + c.name, "attack " + c.name); fought = true; }
+        } else if (!fightFirst) addFoe(n);
         if (cheapest) add("remember → " + (named ? mind.name : c.name), "remember " + chunkWord(cheapest.id) + " " + (named ? mind.name : c.name));
       } else if (n.kind === "item") {
         const it = n.components["disremembered.item"] || {};
@@ -4339,6 +4356,8 @@
       return api("/v0/observe", { actor, passphrase, query }).then(r => r.body || { type: "error", error: "no answer" });
     },
     command(verb, args = []) { return run(verb, args); },
+    // Watch 33: a thing done from a menu is shown as a line, as a typed one is.
+    echo(text) { print(text, "you"); },
     // P7: a mod that draws says what a frame cost it (ms); the page counts them.
     perfFrame(ms) { perf.frame(ms); },
     // One of the world's free reads, asked quietly: nothing is printed, the result

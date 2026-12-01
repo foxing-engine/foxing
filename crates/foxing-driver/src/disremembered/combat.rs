@@ -3190,7 +3190,10 @@ pub fn register(world: &mut World, curves: Curves) {
                         "You leave {} and turn on {}; the one you left is still on you.",
                         match super::mind::name(w, was) {
                             Some(n) => n,
-                            None => format!("the {}", super::mind::tagged(w, was)),
+                            // Watch 33: "the meek bookworm" of a room whose `look`
+                            // listed one plain bookworm: the word only beside a twin.
+                            None if here.iter().filter(|o| plain_str(w, o.0, CREATURE, "name") == plain_str(w, was, CREATURE, "name") && super::mind::name(w, o.0).is_none()).count() > 1 => format!("the {}", super::mind::tagged(w, was)),
+                            None => format!("the {}", plain_str(w, was, CREATURE, "name").unwrap_or("?")),
                         },
                         csaid
                     ));
@@ -3240,10 +3243,7 @@ pub fn register(world: &mut World, curves: Curves) {
                             twins.len() + 1,
                             // (The Night's Watch: "lanternflys"; and "the one already
                             // hurt or the nearest" was said of one that was neither.)
-                            match kind.strip_suffix('y') {
-                                Some(stem) => format!("{stem}ies"),
-                                None => format!("{kind}s"),
-                            },
+                            plural(&kind),
                             super::mind::tagged(w, creature)
                         ));
                     }

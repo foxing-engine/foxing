@@ -665,6 +665,18 @@ fn here_in_shop(
     Ok(f)
 }
 
+/// Watch 33: `sell loam` and `appraise sable` (memories, not things) were answered
+/// with the room's "gather here" text, in the one room that refuses `gather`.
+fn not_carried(what: &str, e: CommandError) -> CommandError {
+    if e.to_string().contains("to pick up or read") {
+        CommandError::precondition(format!(
+            "You carry no {what}, and none is on the shelves. The shopkeep trades in things, not memories: `satchel` lists what you carry, `sell <thing>` cashes one in, and `buy <thing> <chunk>` is where a memory is spent."
+        ))
+    } else {
+        e
+    }
+}
+
 pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
@@ -686,7 +698,7 @@ pub fn register(world: &mut World) {
                     // Not yours: one on the shelves is looked at instead.
                     let on_shelf = keeper(w).and_then(|k| super::craft::resolve_item(w, &what, k).ok());
                     let Some(item) = on_shelf else {
-                        return Err(mine);
+                        return Err(not_carried(&what, mine));
                     };
                     meant(w, &what, item)?;
                     // The one `buy` would take down: the cheapest of that name.
@@ -743,7 +755,8 @@ pub fn register(world: &mut World) {
                 .iter()
                 .find_map(|t| lower.strip_suffix(t).filter(|rest| rest.is_empty() || rest.ends_with(' ') || rest.ends_with('"')).map(|rest| (line[..rest.len()].to_string(), t.to_string())))
                 .unwrap_or((line.clone(), String::new()));
-            let item = super::craft::resolve_item(w, &unquote(&thing), sat)?;
+            let item = super::craft::resolve_item(w, &unquote(&thing), sat)
+                .map_err(|e| not_carried(&unquote(&thing), e))?;
             meant(w, &unquote(&thing), item)?;
             let name = super::craft::display(w, item);
             let for_world = matches!(to.as_str(), "world" | "jar" | "the world" | "for the world");
@@ -786,7 +799,7 @@ pub fn register(world: &mut World) {
             "disremembered.buy",
             "At the Souvenir Shop: take a thing down from the shelves for one chunk of yours worth its ticket or more. The chunk is spent whole; the shopkeep gives no change.",
         )
-        .param("what", ParamType::Text, true, "a thing on the shelves, then a chunk of yours worth its ticket or more (it is spent): buy rag thread marigold")
+        .param("what", ParamType::Text, true, "a thing on the shelves, then a chunk of yours worth its ticket or more (it is spent): buy rag thread marigold (through the gate the whole of it is one quoted text: buy \"rag thread marigold\")")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
         Box::new(|w: &mut World, ctx, args: &Args| {
             let f = here_in_shop(w, ctx)?;

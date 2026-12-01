@@ -177,7 +177,12 @@ pub const PATHS: &[Path] = &[
             Step {
                 line: "describe \"<what the room is like>\"",
                 why: "Walk in through your door and say what is there. A described room is Kept, the first rung, and `look` in it will name the next.",
-                done: |w, n, _, _| own_room(w, n).is_some_and(|r| super::tending::standing(w, r) >= 1),
+                // Watch 33: a room described was not yet Kept, and the step stood
+                // until a memory was put in: the step is the describing.
+                done: |w, n, _, _| own_room(w, n).is_some_and(|r| {
+                    super::tending::standing(w, r) >= 1
+                        || plain_str(w, r, ROOM, "description").is_some_and(|d| !d.trim().is_empty() && !d.starts_with("Freshly dug."))
+                }),
             },
         ],
     },
@@ -657,22 +662,26 @@ fn suggestion(world: &World, name: &str) -> String {
         .map(str::to_string)
         .or_else(|| done.last().cloned());
     // A road set down part-way comes first: it is the nearest thing to hand.
-    if let Some((k, n)) = PATHS.iter().find_map(|p| {
+    let set_down = PATHS.iter().find_map(|p| {
         st["at"][p.key]
             .as_u64()
             .filter(|n| *n > 0)
             .map(|n| (p.key, n))
-    }) {
+    });
+    // Watch 33: a road finished since names the next thing first; the road set down
+    // earlier (asked after twice, it was the whole answer twice) comes after it.
+    if let Some(said) = last.as_deref().and_then(|k| onward(world, name, k)) {
+        return match (set_down, unwalked) {
+            (Some((k, n)), _) => format!("{said} (You set the {k} road down at step {} of 5: `tutorial {k}` takes it up there.)", n + 1),
+            (None, Some(k)) => format!("{said} (A road you have not walked: `tutorial {k}`.)"),
+            (None, None) => said,
+        };
+    }
+    if let Some((k, n)) = set_down {
         return format!(
             "You set the {k} road down at step {} of 5: `tutorial {k}` takes it up there.",
             n + 1
         );
-    }
-    if let Some(said) = last.as_deref().and_then(|k| onward(world, name, k)) {
-        return match unwalked {
-            Some(k) => format!("{said} (A road you have not walked: `tutorial {k}`.)"),
-            None => said,
-        };
     }
     // A name that has taken no road is offered one before anything else: the
     // roads are how a first memory is come by.

@@ -768,7 +768,14 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
         "The Conclave's holidays (it does not sit, and something is left at the Threshold): {}; and the Clerks' Sabbath: {} (UTC).{}",
         days.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>().join("; "),
         super::life::sabbath_said(world.now().0),
-        if super::life::holiday(world) == Some(super::life::SABBATH) { " Today is one." } else { "" }
+        if super::life::holiday(world) == Some(super::life::SABBATH) {
+            " Today is one."
+        } else if super::life::holiday_at(world.now().0 + 86_400_000).is_some() {
+            // Watch 33: a Tuesday's almanac did not say the shop would be shut next day.
+            " Tomorrow is a holiday: the Conclave does not sit and the Souvenir Shop is shut."
+        } else {
+            ""
+        }
     ));
     lines.push("`almanac <season>` reads one season whole (`almanac lees`).".to_string());
     (
@@ -784,8 +791,8 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
 /// What three seasons have of their own, in a few words, for the year's list.
 const OWN: &[(&str, &str)] = &[
     (LEAN_WEEKS, "tallow to gather where lanterns burn"),
-    (LONG_NIGHT, "night-moths abroad"),
-    (YEARS_LEES, "a door open in the Midden"),
+    (LONG_NIGHT, "night-moths to fight in Lantern Row, at the Orchard Wall and in the Clocktower, and what is earned keeping twice as long"),
+    (YEARS_LEES, "a door open in the Midden (`travel lees`) and every named creature wanting one story, the last of something"),
     (RIPE_WEEK, "ripe hours falling in the Orchard"),
 ];
 
@@ -796,19 +803,51 @@ pub fn one(world: &World, asked: &str) -> Option<String> {
     if want.is_empty() {
         return None;
     }
-    let s = SEASONS
-        .iter()
-        .find(|s| s.key == want || s.name.to_lowercase().trim_start_matches("the ") == want)
-        .or_else(|| {
-            SEASONS.iter().find(|s| {
-                s.key.split('-').any(|w| w == want)
-                    || s.name
-                        .to_lowercase()
-                        .split(|c: char| !c.is_alphanumeric())
-                        .any(|w| w.len() > 2 && w == want.trim_end_matches("'s"))
-                    || s.name.to_lowercase().contains(&want)
-            })
-        })?;
+    // Watch 33: `almanac lean` read the Gleaning (g-lean-ing), three testers of
+    // three: the whole name, then a whole word of it, then a word's beginning, and
+    // a run of letters inside a word last. Of several the soonest, the rest named.
+    let words = |s: &Season| -> Vec<String> {
+        s.name
+            .to_lowercase()
+            .split(|c: char| !c.is_alphanumeric() && c != '\'')
+            .map(|w| w.trim_end_matches("'s").to_string())
+            .filter(|w| w.len() > 2 && w != "the")
+            .chain(s.key.split('-').map(str::to_string))
+            .collect()
+    };
+    let w1 = want.trim_end_matches("'s").to_string();
+    let tiers: [&dyn Fn(&Season) -> bool; 4] = [
+        &|s| s.key == want || s.name.to_lowercase().trim_start_matches("the ") == want,
+        &|s| words(s).contains(&w1),
+        &|s| words(s).iter().any(|w| w.starts_with(&w1)),
+        &|s| s.name.to_lowercase().contains(&want),
+    ];
+    let md = today(world);
+    let mut found: Vec<&Season> = Vec::new();
+    for t in tiers {
+        found = SEASONS.iter().filter(|s| t(s)).collect();
+        if !found.is_empty() {
+            break;
+        }
+    }
+    found.sort_by_key(|s| match md {
+        Some(md) if within(s, md) => 0,
+        Some(md) => days_until(md, s.from),
+        None => 0,
+    });
+    let s = *found.first()?;
+    let also = if found.len() > 1 {
+        format!(
+            " (That word is also in {}: `almanac` with more of the name reads another.)",
+            found[1..]
+                .iter()
+                .map(|s| s.name)
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    } else {
+        String::new()
+    };
     let when = match today(world) {
         Some(md) if within(s, md) => "it is on now".to_string(),
         Some(md) => match days_until(md, s.from) {
@@ -818,7 +857,7 @@ pub fn one(world: &World, asked: &str) -> Option<String> {
         None => "the calendar has not begun".to_string(),
     };
     Some(format!(
-        "{}, {} ({when}): {}.",
+        "{}, {} ({when}): {}.{also}",
         cap(s.name),
         span_said(s),
         s.does
@@ -847,6 +886,15 @@ pub fn register(world: &mut World) {
         Box::new(|w: &mut World, ctx, args: &Args| {
             me(w, ctx)?;
             if let Some(asked) = args.str("season").filter(|s| !s.trim().is_empty()) {
+                // Watch 33: `almanac sabbath` and `almanac holidays` found no season.
+                let low = asked.to_lowercase();
+                if ["sabbath", "holiday", "clerks"].iter().any(|h| low.contains(h)) {
+                    let text = said(w).0;
+                    if let Some(i) = text.find("The Conclave's holidays") {
+                        let part = text[i..].split(" `almanac <season>`").next().unwrap_or("").to_string();
+                        return Ok(Outcome::new(format!("{part} On a holiday the Souvenir Shop is shut, and the Conclave does not divide."), json!({"season": "holidays"})));
+                    }
+                }
                 return match one(w, asked) {
                     Some(text) => Ok(Outcome::new(text, json!({"season": asked}))),
                     None => Err(foxing_registry::CommandError::precondition(format!(

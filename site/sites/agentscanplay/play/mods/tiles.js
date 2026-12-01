@@ -1972,7 +1972,7 @@ export default function install(m) {
       satMenu.replaceChildren(...rows.map(([label, run]) => {
         const b = document.createElement("button"); b.type = "button"; b.textContent = label;
         b.style.cssText = "display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;padding:4px 6px;cursor:pointer";
-        b.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); run(); });
+        b.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); if (m.echo && !/\u2026$|^make /.test(label)) m.echo(label); run(); });
         return b;
       }));
       const r = tile.getBoundingClientRect();
