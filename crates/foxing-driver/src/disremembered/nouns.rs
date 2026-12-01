@@ -341,6 +341,14 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
     if let Some(page) = super::kept::read_book(world, room, actor, a) {
         return Some(page);
     }
+    // The Souvenir Shop's card (the Night's Watch: in the room's text, and "not here").
+    if key == super::shop::KEY && (a == "card" || a == "sign" || a == "blind") {
+        let text = match super::shop::closed(world) {
+            Some(shut) => shut,
+            None => "No card hangs in the door today: the blind is up and the shop is open. On a holiday of the Conclave's it reads \"Shut. Things keep.\" (`almanac` names them.)".to_string(),
+        };
+        return Some(Outcome::new(text, json!({"read": "card"})));
+    }
     if a.is_empty() {
         return None;
     }

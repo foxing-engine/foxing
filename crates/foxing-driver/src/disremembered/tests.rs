@@ -17462,7 +17462,7 @@ fn there_is_a_season_in_every_month_and_each_turns_one_thing() {
     assert_eq!(half(&mut w), plain * 2);
     let said = ok(&mut w, "dave", "almanac", json!([])).summary;
     assert!(
-        said.contains("the Long Night's Keeping") && said.contains("Later in the year:"),
+        said.contains("the Long Night's Keeping") && said.contains("Then:"),
         "{said}"
     );
     almanac::DATE.with(|c| c.set(None));

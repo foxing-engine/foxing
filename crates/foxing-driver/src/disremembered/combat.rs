@@ -3183,7 +3183,18 @@ pub fn register(world: &mut World, curves: Curves) {
             // The one you were fighting is gone (felled by another hand, or it drifted
             // off): said, so two rounds of damage do not vanish without a word.
             if let Some(was) = engaged_with(w, f.citizen).filter(|&e| e != creature) {
-                if !here.iter().any(|c| c.0 == was) {
+                if here.iter().any(|c| c.0 == was) {
+                    // (The Night's Watch: `attack sly mothwing` in the middle of a fight
+                    // with the sour one changed hands without a word.)
+                    retargeted = Some(format!(
+                        "You leave {} and turn on {}; the one you left is still on you.",
+                        match super::mind::name(w, was) {
+                            Some(n) => n,
+                            None => format!("the {}", super::mind::tagged(w, was)),
+                        },
+                        csaid
+                    ));
+                } else {
                     let gone_kind = plain_str(w, was, CREATURE, "name").map(str::to_string);
                     retargeted = Some(match gone_kind {
                         Some(k) => format!("The {k} you were fighting is gone, felled by another hand or drifted off; you turn on the {cname}."),

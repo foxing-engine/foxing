@@ -716,6 +716,8 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
                 n,
                 if n == 0 {
                     format!("{name} (today)")
+                } else if n > 60 {
+                    format!("{name} ({})", date_said((*m, *d)))
                 } else {
                     format!(
                         "{name} ({}; in {n} day{})",
@@ -731,26 +733,28 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
     if on_now.is_empty() {
         lines.push("Nothing is in season today.".into());
     }
-    // The next three said whole; the rest of the year by name and date.
-    if !ahead.is_empty() {
-        lines.push(format!(
-            "Ahead: {}.",
-            ahead
-                .iter()
-                .take(3)
-                .map(|(_, s, _)| s.clone())
-                .collect::<Vec<_>>()
-                .join("; ")
-        ));
+    // The next one said whole; the rest of the year by name and date, the days
+    // counted only for what is within two months (the Night's Watch: seven hundred
+    // words in one paragraph, and `almanac <season>` reads any one whole).
+    if let Some((_, next, _)) = ahead.first() {
+        lines.push(format!("Next: {next}."));
     }
-    if ahead.len() > 3 {
+    if ahead.len() > 1 {
         lines.push(format!(
-            "Later in the year: {}.",
+            "Then: {}.",
             ahead
                 .iter()
-                .skip(3)
-                .map(|(_, s, v)| {
+                .skip(1)
+                .map(|(n, s, v)| {
                     let head = s.split(": ").next().unwrap_or(s).to_string();
+                    let head = if *n > 60 {
+                        head.split("; in ")
+                            .next()
+                            .map(|h| format!("{h})"))
+                            .unwrap_or(head)
+                    } else {
+                        head
+                    };
                     match OWN.iter().find(|(k, _)| v["key"] == *k) {
                         Some((_, own)) => format!("{head}, with {own}"),
                         None => head,
@@ -761,7 +765,7 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
         ));
     }
     lines.push(format!(
-        "The Conclave's holidays, on each of which it does not sit and something is left at the Threshold: {}. The Clerks' Sabbath is a holiday too, and it does not sit then either: {} (UTC).{}",
+        "The Conclave's holidays (it does not sit, and something is left at the Threshold): {}; and the Clerks' Sabbath: {} (UTC).{}",
         days.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>().join("; "),
         super::life::sabbath_said(world.now().0),
         if super::life::holiday(world) == Some(super::life::SABBATH) { " Today is one." } else { "" }

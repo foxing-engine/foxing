@@ -104,8 +104,18 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             .unwrap_or("?")
             .to_string();
         let room = e.parent;
-        let where_ = room_name(world, room);
         let (way, way_said) = way_said(world, f.citizen, here, room, hl);
+        // (A room on no sign is not named to one who has no way to it: `wants` put
+        // Tacit "in the Flyleaf" for a name that had never heard of the Flyleaf.)
+        let unsigned = room
+            .is_some_and(|r| r != here && super::plain_bool(world, r, ROOM, "hidden"))
+            && way.is_none();
+        let where_ = if unsigned {
+            "a room no sign points to".to_string()
+        } else {
+            room_name(world, room)
+        };
+        let way_said = if unsigned { String::new() } else { way_said };
         let errand = super::errand::of(world, e.id);
         let story = errand.as_ref().and_then(|x| x.story.clone());
         let word = errand.as_ref().and_then(|x| x.word.clone());
