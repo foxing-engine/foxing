@@ -1244,8 +1244,11 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     let in_window = w.store.entity(chunk).and_then(|e| e.parent) == Some(f.window);
                     if in_window && level > 0.0 && value >= level / 3.0 {
                         let word = args.str("chunk").unwrap_or("").trim();
+                        let named = super::mind::name(w, creature).is_some();
+                        let who = if named { before.clone() } else { format!("the {before}") };
+                        let free = if named { format!("; `story {raw}` tells it something and costs you nothing") } else { String::new() };
                         return Err(CommandError::precondition(format!(
-                            "Nothing is given yet. That memory is {value:.1} of your level of {level:.1}: given to {before} it is gone from you, your level falls by that much, and {before} keeps it. `remember {word} {raw} anyway` gives it all the same; `story {raw}` tells it something and costs you nothing."
+                            "Nothing is given yet. That memory is {value:.1} of your level of {level:.1}: given to {who} it is gone from you, your level falls by that much, and {who} keeps it. `remember {word} {raw} anyway` gives it all the same{free}."
                         )));
                     }
                 }
