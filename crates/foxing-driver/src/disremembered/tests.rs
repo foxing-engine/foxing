@@ -89,6 +89,22 @@ fn ok(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
             call(w, actor, ActorKind::Citizen, verb, Value::Array(a))
                 .unwrap_or_else(|e| panic!("{verb} {args} anyway: {e}"))
         }
+        // David, 12-01: a large memory given to a creature, or paid over a small
+        // ticket, is warned of first; the tests go on as a player who read it would.
+        Err(e)
+            if (verb == "remember" && e.to_string().starts_with("Nothing is given yet"))
+                || (verb == "buy" && e.to_string().starts_with("Nothing is bought yet")) =>
+        {
+            let mut a = args.as_array().cloned().unwrap_or_default();
+            if verb == "buy" {
+                a[0] = json!(format!("{} anyway", a[0].as_str().unwrap_or("")));
+            } else {
+                a.truncate(2);
+                a.push(json!("anyway"));
+            }
+            call(w, actor, ActorKind::Citizen, verb, Value::Array(a))
+                .unwrap_or_else(|e| panic!("{verb} {args} anyway: {e}"))
+        }
         Err(e) => panic!("{verb} {args}: {e}"),
     }
 }
@@ -18680,4 +18696,58 @@ fn an_ordinary_kill_two_names_had_a_hand_in_tells_them_both() {
     assert!(night.contains("also in"), "{night}");
     let hol = ok(&mut w, "dave", "almanac", json!(["sabbath"])).summary;
     assert!(hol.contains("Clerks' Sabbath"), "{hol}");
+}
+
+/// David, 12-01: a memory that is a third of a level is not given to a creature on
+/// one line, and a memory worth many times a ticket is not paid over it on one.
+#[test]
+fn a_large_memory_is_not_given_or_paid_on_one_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let mut word = None;
+    for _ in 0..60 {
+        let out = ok(&mut w, "dave", "attack", json!([]));
+        if out.result["killed"] == json!(true) {
+            word = out.result["chunk_word"]
+                .as_str()
+                .or(out.result["word"].as_str())
+                .map(str::to_string);
+            break;
+        }
+    }
+    let f = super::find_citizen(&w, "dave").unwrap();
+    let chunk = w.store.children(f.window).next().unwrap().id;
+    let word = word.unwrap_or_else(|| format!("chunk-{}", chunk.0));
+    let level = memory::level(&w, f.window);
+    let wisp = "wisp";
+    let no = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "remember",
+        json!([word, wisp]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        no.starts_with("Nothing is given yet") && no.contains("anyway"),
+        "{no}"
+    );
+    assert_eq!(memory::level(&w, f.window), level, "nothing spent");
+    let yes = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "remember",
+        json!([word, format!("{wisp} anyway")]),
+    )
+    .unwrap();
+    assert!(
+        yes.summary.contains("You give up the memory"),
+        "{}",
+        yes.summary
+    );
+    assert!(memory::level(&w, f.window) < level);
 }

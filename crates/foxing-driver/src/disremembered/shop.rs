@@ -799,13 +799,19 @@ pub fn register(world: &mut World) {
             "disremembered.buy",
             "At the Souvenir Shop: take a thing down from the shelves for one chunk of yours worth its ticket or more. The chunk is spent whole; the shopkeep gives no change.",
         )
-        .param("what", ParamType::Text, true, "a thing on the shelves, then a chunk of yours worth its ticket or more (it is spent): buy rag thread marigold (through the gate the whole of it is one quoted text: buy \"rag thread marigold\")")
+        .param("what", ParamType::Text, true, "a thing on the shelves, then a chunk of yours worth its ticket or more (it is spent): buy rag thread marigold (through the gate the whole of it is one quoted text: buy \"rag thread marigold\"); `anyway`, last, pays with a memory worth more than twice the ticket")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
         Box::new(|w: &mut World, ctx, args: &Args| {
             let f = here_in_shop(w, ctx)?;
             let k = keeper(w).ok_or_else(|| CommandError::precondition("The shopkeep is not at its counter."))?;
             // The whole line: the last word is the chunk, what comes before it the thing.
             let line = args.str("what").unwrap_or("").trim().to_string();
+            // David, 12-01: `anyway`, last, pays with a memory worth far more than
+            // the ticket (two testers of Watch 33 paid 16 and 18.8 for a 2.0 one).
+            let (line, anyway) = match line.to_lowercase().strip_suffix(" anyway") {
+                Some(head) => (line[..head.len()].trim().to_string(), true),
+                None => (line, false),
+            };
             let Some((thing, chunk_word)) = line.rsplit_once(char::is_whitespace) else {
                 return Err(CommandError::precondition(format!(
                     "`buy <thing> <chunk>`: a thing on the shelves, then one memory of yours worth its ticket or more (`chunks` lists yours). On the shelves: {}.",
@@ -853,6 +859,12 @@ pub fn register(world: &mut World) {
             if value + 0.05 < asked {
                 return Err(CommandError::precondition(format!(
                     "The shopkeep taps the ticket: {asked:.1}. \"That memory is worth {value:.1}. I do not take two small ones for one large one; they are not the same thing.\""
+                )));
+            }
+            if !anyway && value > asked * 2.0 && value - asked >= 2.0 {
+                return Err(CommandError::precondition(format!(
+                    "Nothing is bought yet. The ticket on {name} is {asked:.1} and that memory is worth {value:.1}: it would be spent whole, and the shopkeep gives no change. `buy {} anyway` pays with it all the same; `chunks` lists yours, and one nearer {asked:.1} loses less.",
+                    line
                 )));
             }
             let from_palace = w.store.entity(chunk).and_then(|e| e.parent) == Some(f.palace);

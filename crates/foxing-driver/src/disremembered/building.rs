@@ -1229,6 +1229,26 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 if let Some(no) = super::shop::refuses(w, creature) {
                     return Err(CommandError::precondition(no));
                 }
+                // David, 12-01 (Watch 33: a newcomer gave its one large memory to the
+                // cook on a chip's suggestion and lost two thirds of its level): a
+                // memory that is a third of the level or more is not given on one
+                // line. Said before anything is spent; `anyway` goes on.
+                if !anyway {
+                    let level = super::memory::level(w, f.window);
+                    let value = w
+                        .store
+                        .read_field(chunk, super::CHUNK, "value", w.now())
+                        .ok()
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0);
+                    let in_window = w.store.entity(chunk).and_then(|e| e.parent) == Some(f.window);
+                    if in_window && level > 0.0 && value >= level / 3.0 {
+                        let word = args.str("chunk").unwrap_or("").trim();
+                        return Err(CommandError::precondition(format!(
+                            "Nothing is given yet. That memory is {value:.1} of your level of {level:.1}: given to {before} it is gone from you, your level falls by that much, and {before} keeps it. `remember {word} {raw} anyway` gives it all the same; `story {raw}` tells it something and costs you nothing."
+                        )));
+                    }
+                }
                 let held_before = super::mind::level(w, creature);
                 let (source, level) = super::mind::give(w, ctx.actor.as_str(), chunk, creature)?;
                 // What was fed to a called creature's apprentice counts to the feeder.
