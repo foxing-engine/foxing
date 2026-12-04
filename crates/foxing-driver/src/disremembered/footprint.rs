@@ -246,7 +246,8 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         "No named creature wants anything just now. Feed an unnamed one to sixty and it will: `remember <chunk> <creature>` gives it one of your memories, in its room (`look` says who is here; a wisp east of the Threshold is the usual first)."
             .to_string()
     } else {
-        format!("What the named want:\n{}", lines.join("\n"))
+        // Watch 33: nearly every row says "(pays double)" and nothing said of what.
+        format!("What the named want (a want is double pay every day: `story <name> \"...\"` about the thing wanted pays twice what a plain story to it would, once an hour for each):\n{}", lines.join("\n"))
     };
     // R28: the awake things, with their pull (a room they want) or that they have
     // settled.

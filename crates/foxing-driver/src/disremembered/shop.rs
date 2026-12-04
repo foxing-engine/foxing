@@ -703,6 +703,7 @@ pub fn register(world: &mut World) {
                     meant(w, &what, item)?;
                     // The one `buy` would take down: the cheapest of that name.
                     let like = super::craft::display(w, item);
+                    let alike = shelf(w).into_iter().filter(|(_, n, _)| *n == like).count();
                     let item = shelf(w)
                         .into_iter()
                         .filter(|(_, n, _)| *n == like)
@@ -711,12 +712,14 @@ pub fn register(world: &mut World) {
                         .unwrap_or(item);
                     let name = super::craft::display(w, item);
                     let asked = ticket(w, item);
+                    // Watch 33: of three embers at 6.0, 2.0 and 4.0 it took one and did not say which.
+                    let name_said = if alike > 1 { format!("the cheapest of the {alike} on the shelves called {name}") } else { name.clone() };
                     let from = plain_str(w, item, ITEM, "sold_by").map(|b| format!(" It had it off {b}.")).unwrap_or_default();
                     let origin = plain_str(w, item, ITEM, "origin").filter(|o| !o.is_empty() && *o != "material" && *o != "thing").map(|o| format!(" Of it the ticket says: {o}.")).unwrap_or_default();
                     let held = super::craft::held(w, item);
                     let holds = if held >= 1.0 { format!(" It has {held:.0} of memory in it.") } else { String::new() };
                     return Ok(Outcome::new(
-                        format!("The shopkeep takes {name} down and lets you look, not letting go of it. Ticket: {asked:.1}.{from}{origin}{holds} `buy {name} <chunk>` takes it for one memory worth that or more."),
+                        format!("The shopkeep takes {name_said} down and lets you look, not letting go of it. Ticket: {asked:.1}.{from}{origin}{holds} `buy {name} <chunk>` takes it for one memory worth that or more."),
                         json!({"item": item.0, "name": name, "ticket": asked, "shelf": true}),
                     ));
                 }

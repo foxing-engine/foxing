@@ -1371,6 +1371,18 @@ fn rejection(result: &CheckResult, report: &mut Report) {
         },
         "clear_check",
     );
+    // Watches 27, 29 and 33: `almanac lees` and `buy "moth dust" copper` were refused
+    // with a rule's number, and help shows the page's unquoted form.
+    if result
+        .findings
+        .iter()
+        .any(|f| f.rule == "CL-I6" && f.message.contains("quoted text"))
+    {
+        report.fact(
+            "Through the gate the words after such a verb go in one pair of quotes, whole, as in `almanac \"lees\"` and `buy \"moth dust copper\"`; `help` shows the page's unquoted form",
+            "gate",
+        );
+    }
     if result.findings.iter().any(|f| f.rule == "CL-I5") {
         // R246: a way written as a verb (`go north`, `east`) is pointed at `travel`.
         const WAYS: [&str; 16] = [

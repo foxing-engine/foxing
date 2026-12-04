@@ -1789,3 +1789,8 @@ pub fn register(world: &mut World) {
         }),
     );
 }
+
+/// Whether nothing waits upon the table: a division on nothing is not announced.
+pub fn table_is_bare(world: &World) -> bool {
+    petitions(world).is_empty()
+}

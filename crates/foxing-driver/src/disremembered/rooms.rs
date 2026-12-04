@@ -2568,7 +2568,12 @@ pub fn describe_as(
                     .and_then(|id| super::kindle::born_at(world, EntityId(id)))
                     .map(|at| world.now().0 - at)
                 {
-                    Some(age) if age < super::kindle::GRACE_MS && c["mind"]["name"].is_null() => {
+                    // (A runner come into Lantern Row was "newborn": a walker is no one's child.)
+                    Some(age)
+                        if age < super::kindle::GRACE_MS
+                            && c["mind"]["name"].is_null()
+                            && !c["name"].as_str().is_some_and(super::antics::is_walker) =>
+                    {
                         format!(
                             "{born}, newborn and left alone for {} more",
                             super::combat::human(super::kindle::GRACE_MS - age)
