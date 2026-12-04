@@ -849,6 +849,7 @@ pub fn register(world: &mut World) {
             })?;
             meant(w, &unquote(thing), item)?;
             let name = super::craft::display(w, item);
+            let alike = shelf(w).into_iter().filter(|(_, n, _)| *n == name).count();
             // Of like things on the shelves, the cheapest comes down.
             let item = shelf(w)
                 .into_iter()
@@ -881,7 +882,8 @@ pub fn register(world: &mut World) {
             );
             Ok(Outcome::new(
                 format!(
-                    "The shopkeep takes {name} down, blows on it, and takes your memory for it ({value:.1} against a ticket of {asked:.1}){}. It is in your satchel. \"It was somebody's. Now it is yours, which is a different thing.\"",
+                    "The shopkeep takes {name} down{}, blows on it, and takes your memory for it ({value:.1} against a ticket of {asked:.1}){}. It is in your satchel. \"It was somebody's. Now it is yours, which is a different thing.\"",
+                    if alike > 1 { format!(" (the cheapest of the {alike} of that name)") } else { String::new() },
                     match (value > asked + 0.5, from_palace) {
                         (true, true) => "; it gives no change, and looks as if change had never been invented. That memory came off your palace's shelf, where it was keeping",
                         (true, false) => "; it gives no change, and looks as if change had never been invented",

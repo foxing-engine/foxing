@@ -589,6 +589,25 @@ fn since_last_message(world: &World, actor: &str) -> Vec<String> {
         })
         .filter_map(|e| e.payload["text"].as_str().map(str::to_string))
         .collect();
+    // Watch 34: "The wisp follows Gnawk for three steps…" came three times in one block.
+    let lines: Vec<String> = {
+        let mut seen: Vec<(String, usize)> = Vec::new();
+        for l in lines {
+            match seen.iter_mut().find(|(s, _)| *s == l) {
+                Some((_, n)) => *n += 1,
+                None => seen.push((l, 1)),
+            }
+        }
+        seen.into_iter()
+            .map(|(l, n)| {
+                if n > 1 {
+                    format!("{l} ({n} times.)")
+                } else {
+                    l
+                }
+            })
+            .collect()
+    };
     if lines.len() > 8 {
         let n = lines.len() - 8;
         let mut kept: Vec<String> = lines[n..].to_vec();

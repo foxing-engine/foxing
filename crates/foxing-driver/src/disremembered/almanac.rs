@@ -741,7 +741,7 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
     }
     if ahead.len() > 1 {
         lines.push(format!(
-            "Then: {}.",
+            "Then:\n  {}.",
             ahead
                 .iter()
                 .skip(1)
@@ -761,7 +761,7 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
                     }
                 })
                 .collect::<Vec<_>>()
-                .join("; ")
+                .join(";\n  ")
         ));
     }
     lines.push(format!(
@@ -779,7 +779,8 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
     ));
     lines.push("`almanac <season>` reads one season whole (`almanac lees`).".to_string());
     (
-        lines.join(" "),
+        // Watch 34: one unbroken paragraph on a phone; a line to each part.
+        lines.join("\n"),
         json!({
             "today": {"month": md.0, "day": md.1},
             "on": on_now,
@@ -899,7 +900,7 @@ pub fn register(world: &mut World) {
                 if ["sabbath", "holiday", "clerks"].iter().any(|h| low.contains(h)) {
                     let text = said(w).0;
                     if let Some(i) = text.find("The Conclave's holidays") {
-                        let part = text[i..].split(" `almanac <season>`").next().unwrap_or("").to_string();
+                        let part = text[i..].split("`almanac <season>`").next().unwrap_or("").trim().to_string();
                         return Ok(Outcome::new(if part.contains("Souvenir Shop is shut") { part } else { format!("{part} On a holiday the Souvenir Shop is shut, and the Conclave does not divide.") }, json!({"season": "holidays"})));
                     }
                 }

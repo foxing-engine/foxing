@@ -1196,7 +1196,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 let Some(creature) = super::mind::find_here(w, here, what) else {
                     // Not a creature: a thing of yours, or a fixture here.
                     let Ok(item) = super::craft::resolve_object(w, &ctx.actor, f.citizen, what) else {
-                        return Err(CommandError::precondition(format!("There is no {what} here, and no such thing of yours.")));
+                        return Err(CommandError::precondition(format!("No creature called {what} is in this room (`where {what}` says where one has gone), and nothing you carry or that stands here goes by that either.")));
                     };
                     super::kept_only(w, ctx, "remember a chunk into a thing")?;
                     let chunk = super::memory::resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window, f.palace])?;

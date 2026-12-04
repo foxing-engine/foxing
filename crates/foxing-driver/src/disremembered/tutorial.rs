@@ -112,7 +112,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "travel north",
-                why: "This one starts from the Fogbank. The door north says who it is for, and stops you once to say so: read what it says, then `travel north anyway` walks through. Past it, `look` sizes up the fight before you choose it, and `retreat` breaks one off.",
+                why: "This one starts from the Fogbank. The door north says who it is for. To a name under its level it stops once to say so, and `travel north anyway` walks through; a name at its level or over walks straight in. Past it, `look` sizes up the fight before you choose it, and `retreat` breaks one off.",
                 done: |w, n, _, _| matches!(room_key(w, n).as_str(), "shallows" | "watch-fire"),
             },
         ],
@@ -480,8 +480,8 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     // A step the world already saw done is named, not passed over in silence.
     let already = match i - before {
         1 => String::new(),
-        2 => format!(" (Step {} was done already.)", before + 2),
-        _ => format!(" (Steps {} to {} were done already.)", before + 2, i),
+        2 => format!(", and step {} with it", before + 2),
+        _ => format!(", and steps {} to {} with it", before + 2, i),
     };
     if i < p.steps.len() {
         st["step"] = json!(i);
@@ -489,7 +489,7 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
             docent_says(
                 world,
                 name,
-                format!("Done.{already} {}", step_said(world, name, p, i)),
+                format!("Done{already}. {}", step_said(world, name, p, i)),
             );
         }
         return;
@@ -781,6 +781,14 @@ pub fn register(world: &mut World) {
                         "The {} road again, where you left it. {}",
                         p.key,
                         step_said(w, &name, p, at)
+                    )
+                } else if done_paths(&state(w, &name)).iter().any(|k| k == p.key) {
+                    // Watch 34: a finished road taken again began at step 1 and did
+                    // not say it had been walked.
+                    format!(
+                        "You have walked the {} road to its end, and its memory was paid then, once. Here it is again from the first step, for the walking. {}",
+                        p.key,
+                        step_said(w, &name, p, 0)
                     )
                 } else {
                     format!(
