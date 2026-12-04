@@ -3560,7 +3560,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     chunk.0,
                     vividity,
                     if vividity > 0.6 {
-                        if first_this_session(w, &ctx.actor, f.citizen, "vivid_rule_said") { " (the fight took most of your hit points, so the memory is vivid, and a vivid one fades slowly)".to_string() } else { " (vivid; it will last)".to_string() }
+                        if first_this_session(w, &ctx.actor, f.citizen, "vivid_rule_said") { " (a fight that came near to felling you leaves a vivid memory, and a vivid one fades slowly)".to_string() } else { " (vivid; it will last)".to_string() }
                     } else if vividity < 0.15 && level >= FAINT_SAID_FROM && first_this_session(w, &ctx.actor, f.citizen, "faint_said") {
                         // D42 c: fights fade as they did; the kill line says why, once
                         // a session, and where a levelled name's memories last.

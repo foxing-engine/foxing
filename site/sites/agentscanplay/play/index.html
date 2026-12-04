@@ -2742,7 +2742,7 @@
       return "";
     };
     let foeChips = 0;
-    const addFoe = (n) => { if (foeChips >= 4) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add("attack " + w, "attack " + w); };
+    const addFoe = (n) => { if (foeChips >= 4 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add("attack " + w, "attack " + w); };
     const fightFirst = phone && me && me.engaged;
     if (fightFirst) { foes.forEach(addFoe); add("retreat", "retreat", true); }
     if (phone) {
@@ -2770,7 +2770,10 @@
           // not a blow. The Watch of 11-25 was offered "attack tinker".
           add("tell " + c.name, 'tell "' + c.name + '" "');
         } else if (!fightFirst) addFoe(n);
-        if (cheapest) add("remember → " + (named ? mind.name : c.name), "remember " + chunkWord(cheapest.id) + " " + (named ? mind.name : c.name));
+        // David, 12-01: a memory that is a third of the level is warned of before it is
+        // given; the chip that led a newcomer to it is not offered for one that large.
+        const total = ranked.reduce((t, c) => t + c.v, 0);
+        if (cheapest && cheapest.v < total / 3) add("remember → " + (named ? mind.name : c.name), "remember " + chunkWord(cheapest.id) + " " + (named ? mind.name : c.name));
       } else if (n.kind === "item") {
         const it = n.components["disremembered.item"] || {};
         // The world's own closed books (the Tally Book, the Register of Names, the

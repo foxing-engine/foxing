@@ -419,6 +419,12 @@ pub fn register(world: &mut World, curves: Curves) {
                     super::called::folded(&rate)
                 )
             };
+            // Watch 27: nothing said which word of a row is the one to type. Once a session.
+            let text = if !rows.is_empty() && super::combat::first_this_session(w, &ctx.actor, f.citizen, "row_word_said") {
+                format!("{text}\nA row's first word is the memory's name, the word a verb takes: `shelve <it>`, `remember <it> <creature>`.")
+            } else {
+                text
+            };
             // The shelf as its own line (D1): it counts toward holding on the board
             // and the census, and for nothing toward attack until you reminisce.
             let on_shelf = super::conclave::shelved(w, f.palace);

@@ -512,7 +512,7 @@ export default function install(m) {
       row.append(b);
     }
     const later = document.createElement("button"); later.type = "button"; later.textContent = "later";
-    later.style.cssText = "border:0;background:none;color:inherit;opacity:.8;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:12px 24px";
+    later.style.cssText = "border:1px solid rgba(236,229,211,.45);border-radius:999px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer;padding:10px 28px;min-height:44px;min-width:120px";
     later.addEventListener("click", () => { figLater = true; try { localStorage.setItem(figKey(), String(Date.now())); } catch (e) {} offerFigures(""); });
     later.title = "Not now: `figure` chooses one whenever you like";
     figCard.append(h, sub, row, later);

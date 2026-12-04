@@ -3192,6 +3192,7 @@ pub fn register(world: &mut World, curves: Curves) {
             );
             super::combat::narrate_others(w, f.citizen, &format!("{} makes {}{}.", ctx.actor, r.name, if r.fixed { ", and it stands here" } else { "" }), &ctx.actor);
             let tier_now = super::past::tier(w, item);
+            let passing_maker = super::is_passing(w, f.citizen);
             Ok(Outcome::new(
                 format!(
                     "You make {} of {}{}: item-{}. {}{}{}",
@@ -3209,7 +3210,11 @@ pub fn register(world: &mut World, curves: Curves) {
                         Some(by) => format!("In {by}'s words, {}.", r.does.trim_end_matches('.')),
                         None => format!("It {}.", r.does.trim_end_matches('.')),
                     },
-                    if r.fixed { format!(" It stands here, holding {spent_worth:.0}; name it (name \"…\" item-{}) once it holds {NAME_AT:.0}, describe it, remember memories into it so it lasts.{life_line}", item.0) } else if tier_now >= 3 { String::new() } else if spent.is_some() { format!(" The memory is spent, not kept: it holds nothing yet. Remember memories into it (`remember`, a memory's word, then item-{}) and at {NAME_AT:.0} it takes a name.", item.0) } else { format!(" It holds nothing yet; remember memories into it (`remember`, a memory's word, then item-{}) and at {NAME_AT:.0} it takes a name.", item.0) },
+                    if r.fixed { format!(" It stands here, holding {spent_worth:.0}; name it (name \"…\" item-{}) once it holds {NAME_AT:.0}, describe it, remember memories into it so it lasts.{life_line}", item.0) } else if tier_now >= 3 { String::new() } else if passing_maker {
+                        // Watch 27 (the gate): a passing name was offered `remember` into
+                        // the thing, which is refused it, and not told where the thing went.
+                        " It is in your satchel (`satchel` lists it). A passing name cannot remember a memory into a thing: `keep` makes this name a kept one.".to_string()
+                    } else if spent.is_some() { format!(" The memory is spent, not kept: it holds nothing yet. Remember memories into it (`remember`, a memory's word, then item-{}) and at {NAME_AT:.0} it takes a name.", item.0) } else { format!(" It holds nothing yet; remember memories into it (`remember`, a memory's word, then item-{}) and at {NAME_AT:.0} it takes a name.", item.0) },
                     raised.unwrap_or_default()
                 ),
                 json!({"item": item.0, "name": r.name, "recipe": r.key, "of": used_names, "spent": spent.map(|c| c.0), "tier": tier_now, "given_name": plain_str(w, item, ITEM, "given_name")}),
