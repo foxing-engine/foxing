@@ -719,7 +719,7 @@ pub fn register(world: &mut World) {
                     let held = super::craft::held(w, item);
                     let holds = if held >= 1.0 { format!(" It has {held:.0} of memory in it.") } else { String::new() };
                     return Ok(Outcome::new(
-                        format!("The shopkeep takes {name_said} down and lets you look, not letting go of it. Ticket: {asked:.1}.{from}{origin}{holds} `buy {name} <chunk>` takes it for one memory worth that or more."),
+                        format!("The shopkeep takes {name_said} down and lets you look, not letting go of it. Ticket: {asked:.1}.{from}{origin}{holds} `buy {} <chunk>` takes it for one memory worth that or more.", name.trim_start_matches("a ").trim_start_matches("an ")),
                         json!({"item": item.0, "name": name, "ticket": asked, "shelf": true}),
                     ));
                 }
@@ -728,8 +728,17 @@ pub fn register(world: &mut World) {
             match price(w, item) {
                 Ok((paid, said)) => Ok(Outcome::new(
                     format!(
-                        "The shopkeep holds {name} up to the lamp. {said} It would give {paid:.1} for it as a memory of your own (`sell {name}`), or put {:.1} in the jar for whoever comes next (`sell {name} world`).",
-                        ((paid * WORLD_BONUS) * 2.0).round() / 2.0
+                        "The shopkeep holds {name} up to the lamp. {said} It would give {paid:.1} for it as a memory of your own (`sell {name}`), or put {:.1} in the jar for whoever comes next (`sell {name} world`).{}",
+                        ((paid * WORLD_BONUS) * 2.0).round() / 2.0,
+                        // Watch 28: memory put into a thing came back at a third, unexplained.
+                        {
+                            let held = super::craft::held(w, item);
+                            if held >= 3.0 {
+                                format!(" Of the {held:.0} remembered into it, a third counts: the shop buys the thing, and a memory given to a thing does not come back out whole.")
+                            } else {
+                                String::new()
+                            }
+                        }
                     ),
                     json!({"item": item.0, "name": name, "price": paid}),
                 )),

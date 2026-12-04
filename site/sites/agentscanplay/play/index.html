@@ -673,6 +673,8 @@
     #lane { flex-wrap: wrap; gap: 3px 6px; padding: 5px 10px 4px; font-size: 11.5px; }
     /* (Two rows on a phone: tonight's falls and the session's length are a `mine` and a `session` away.) */
     #lane > [data-key="falls"], #lane > [data-key="here"] { display: none; }
+    /* Watch 34: the satchel cell moved under the thumb as the level's and the fight's words came and went. The two that keep their width go first. */
+    #lane > [data-key="satchel"] { order: -2; } #lane > [data-key="chunks"] { order: -1; }
     #lane::-webkit-scrollbar { display: none; }
     #first li.now .why { display: none; }
     /* On a phone the card is one line: the step and its button. The arrow opens the
@@ -3624,6 +3626,7 @@
     north: () => ["travel", "north"], south: () => ["travel", "south"], east: () => ["travel", "east"], west: () => ["travel", "west"], up: () => ["travel", "up"], down: () => ["travel", "down"],
     go: (r) => r.length ? ["travel", DIRS_ALIAS[r[0].toLowerCase()] || r.join(" ")] : null, walk: (r) => r.length ? ["travel", DIRS_ALIAS[r[0].toLowerCase()] || r.join(" ")] : null, move: (r) => r.length ? ["travel", r.join(" ")] : null,
     l: () => ["look"], x: () => ["look"], examine: () => ["look"],
+    make: (r) => r.length ? ["craft", ...r] : ["recipes"], build: (r) => r.length ? ["craft", ...r] : ["recipes"],
     i: () => ["satchel"], inv: () => ["satchel"], inventory: () => ["satchel"], bag: () => ["satchel"],
     kill: (r) => ["attack", ...r], hit: (r) => ["attack", ...r], fight: (r) => ["attack", ...r], k: (r) => ["attack", ...r],
     get: (r) => ["take", ...r], grab: (r) => ["take", ...r], pick: (r) => ["take", ...r.filter(w => w !== "up")],
