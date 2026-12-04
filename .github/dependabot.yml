@@ -1,0 +1,18 @@
+# Weekly: security fixes for the Rust crates and for the Actions the workflows use,
+# opened as pull requests (the repository is public, so GitHub's own advisories reach
+# these without a setting). Version bumps with no advisory are grouped into one.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      rust-minor:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2

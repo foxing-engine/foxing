@@ -1,0 +1,33 @@
+name: Dependency audit
+
+# What the Rust crates this world is built from owe in security fixes (David, 12-04:
+# "do I need to be thinking about updating packages or libraries?"). The server's own
+# packages are the security report's, at every deploy; this is the other half: the
+# 239 crates in Cargo.lock, read against the RustSec advisory database. Weekly, and
+# whenever the lock file changes. A red run here is the notice; `cargo update -p
+# <crate>` and a deploy is the fix.
+on:
+  schedule:
+    - cron: "17 14 * * 1"
+  push:
+    branches: [main]
+    paths: ["Cargo.lock", ".github/workflows/audit.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-targets: false
+      - run: cargo install cargo-audit --locked
+      # An advisory with a fix fails the run. A crate merely unmaintained is a warning
+      # (unsafe-libyaml, under serde_yaml: no fixed upgrade exists).
+      - run: cargo audit
