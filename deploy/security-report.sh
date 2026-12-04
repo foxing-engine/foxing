@@ -16,6 +16,24 @@ up=$(apt list --upgradable 2>/dev/null | grep -c '/' || true)
 sec=$(apt list --upgradable 2>/dev/null | grep -ci -- '-security' || true)
 if [ "${sec:-0}" -gt 0 ]; then warn "$sec security updates are waiting ($up updates in all)"
 else note "updates: no security updates waiting ($up others)"; fi
+# 12-04: the count went from 10 to 23 in three days with automatic updates on, and
+# nothing here said why. When any wait: which, when the automatic run last ran, and
+# what its log last said (package names only; this log is public).
+if [ "${sec:-0}" -gt 0 ]; then
+  note "waiting (first 10): $(apt list --upgradable 2>/dev/null | grep -i -- '-security' | cut -d/ -f1 | head -10 | tr '\n' ' ')"
+  st=/var/lib/apt/periodic/unattended-upgrades-stamp
+  if [ -e "$st" ]; then
+    hrs=$(( ( $(date +%s) - $(stat -c %Y "$st") ) / 3600 ))
+    if [ "$hrs" -gt 36 ]; then warn "the automatic update run last ran $hrs hours ago: it is not running daily (sudo systemctl status apt-daily-upgrade.timer; sudo unattended-upgrade -v)"
+    else note "automatic run: last $hrs hours ago"; fi
+  else warn "the automatic update run has never run on this box (sudo unattended-upgrade -v)"; fi
+  note "timers: apt-daily $(systemctl is-active apt-daily.timer 2>/dev/null), apt-daily-upgrade $(systemctl is-active apt-daily-upgrade.timer 2>/dev/null)"
+  lg=/var/log/unattended-upgrades/unattended-upgrades.log
+  if [ -r "$lg" ]; then
+    grep -E 'ERROR|WARNING|No packages found|Packages that will be upgraded|All upgrades installed|Package .* is kept back|not allowed' "$lg" | tail -4 | cut -c1-220 | while read -r l; do note "log: $l"; done
+  else note "log: not readable without root (sudo tail -20 $lg)"; fi
+  note "allowed origins: $(grep -hsE '^\s*"\$\{distro_id\}' /etc/apt/apt.conf.d/50unattended-upgrades | tr -d ' \t' | tr '\n' ' ' | cut -c1-200)"
+fi
 
 if grep -qs 'Unattended-Upgrade "1"' /etc/apt/apt.conf.d/20auto-upgrades 2>/dev/null \
    && systemctl is-enabled --quiet unattended-upgrades 2>/dev/null; then
