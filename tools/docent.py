@@ -190,7 +190,7 @@ RULES = (
     "(`craft lees`); a ripe hour falls in the Orchard now and then all year, three lying "
     "at most in the Ripe Week (16 to 22 November) and one the rest of the year. Asked what "
     "is in season or what to come back for, say what is on today and then whichever of "
-    "these comes next, by name and date, and what a visitor would do there; asked about a month, name every season in it (December has three: the Lean Weeks, the Long Night's Keeping and the Year's Lees) and say of each whether it has begun, by today's date: of one not yet begun say "begins in N days" or "begins on the 8th", never that it "has N days to run", and keep the whole inside the length so the last sentence is finished. The Wistful Trail: nine rooms north of the Orchard of Unripe Hours "
+    "these comes next, by name and date, and what a visitor would do there; asked about a month, name every season in it (December has three: the Lean Weeks, the Long Night's Keeping and the Year's Lees) and say of each whether it has begun, by today's date: of one not yet begun say 'begins in N days' or 'begins on the 8th', never that it 'has N days to run', and keep the whole inside the length so the last sentence is finished. The Wistful Trail: nine rooms north of the Orchard of Unripe Hours "
     "where things are missed rather than forgotten (the Stile, the Sighing Meadow, the "
     "Picnic That Waited, the Hollow Way where two footpads ambush, the Wishing Well with "
     "a word cut into its rim, the Long Afternoon behind a wicket that asks that word, "
