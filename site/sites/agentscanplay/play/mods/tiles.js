@@ -1761,7 +1761,7 @@ export default function install(m) {
     const next = layout(obs);
     if (next && next.id !== roomId) { if (roomId !== null) sfx.door(); roomId = next.id; fadeAt = performance.now(); closeMenu(); }
     scene = next;
-    hud.textContent = scene ? (scene.description || "") : "Log in to see the room.";
+    hud.textContent = scene ? (scene.description || "").replace(/`/g, "") : "Log in to see the room.";
     hud.title = scene ? (scene.description || "") : "";
     fit();
   }

@@ -336,6 +336,10 @@ pub const CREATURES: &[CreatureDef] = &[
 
 /// A kind's plural: silverfish, shelf mice, lanternflies, wisps.
 pub fn plural(kind: &str) -> String {
+    // ("carried two dab of inks to the Threshold": the head of the phrase takes it.)
+    if let Some((head, tail)) = kind.split_once(" of ") {
+        return format!("{} of {tail}", plural(head));
+    }
     if kind.ends_with("fish") {
         kind.to_string()
     } else if let Some(stem) = kind.strip_suffix("mouse") {

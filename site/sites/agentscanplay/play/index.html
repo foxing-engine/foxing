@@ -2751,6 +2751,8 @@
     // the rest; and the row wraps while the fight lasts (CSS: #verbbar.fight).
     if (fightFirst) { add("retreat", "retreat", true); const on = String(me.engaged && me.engaged.id != null ? me.engaged.id : me.engaged); [...foes].sort((x, y) => (String(y.id) === on) - (String(x.id) === on)).forEach(addFoe); }
     $("verbbar").classList.toggle("fight", !!fightFirst);
+    // Watch 34: out of a fight the attack chips were behind every door, out of sight.
+    if (phone && !fightFirst && foes.length) addFoe(foes[0]);
     if (phone) {
       const exAll = (room.relations && room.relations.exits) || [];
       for (const ex of exAll.filter(ex => DIRS[ex.via]).concat(fewDoors(exAll.filter(ex => !DIRS[ex.via])))) {
@@ -2775,7 +2777,7 @@
           // One about its round is not fought (the world refuses it): a word to it,
           // not a blow. The Watch of 11-25 was offered "attack tinker".
           add("tell " + c.name, 'tell "' + c.name + '" "');
-        } else if (!fightFirst) addFoe(n);
+        } else if (!fightFirst && !(phone && n === foes[0])) addFoe(n);
         // David, 12-01: a memory that is a third of the level is warned of before it is
         // given; the chip that led a newcomer to it is not offered for one that large.
         const total = ranked.reduce((t, c) => t + c.v, 0);
@@ -3039,7 +3041,9 @@
   function renderPicker() {
     const el = $("picker"); const s = actor && !asking ? chunkSlot(input.value) : null;
     const chunks = s ? ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []) : [];
-    if (!s || !chunks.length) { if (!el.hidden) { el.hidden = true; el.replaceChildren(); } pickerKey = ""; return; }
+    // Watch 34: a staged `remember russet gedder anyway` was asked "Which memory?".
+    const namedAlready = s && chunks.some(n => chunkWord(n.id) === s.cur) && input.value.trim().split(/\s+/).length >= 3;
+    if (!s || !chunks.length || namedAlready) { if (!el.hidden) { el.hidden = true; el.replaceChildren(); } pickerKey = ""; return; }
     const cards = chunks.map(n => { const c = n.components["disremembered.chunk"]; const cv = c.value && c.value.curve; return { id: n.id, src: c.source || "a memory", v: timed(c.value), size: c.size || 1, viv: c.vividity || 0, hl: cv && cv.Exponential ? "halves every " + span(cv.Exponential.half_life) : cv && cv.PowerLaw ? "fading slowly" : "" }; }).sort((a, b) => b.v - a.v);
     const key = s.verb + "|" + s.cur + "|" + cards.map(c => c.id + ":" + c.v.toFixed(0)).join(",");
     if (key === pickerKey && !el.hidden) return; pickerKey = key;
@@ -3423,7 +3427,10 @@
       if (b.hp) {
         const hp = timed(b.hp), max = b.max_hp || 30;
         let state = "", bad = false;
-        if (b.engaged) { state = "fighting"; bad = true; }
+        // Watch 34: "fighting" stood beside "What you were fighting is gone".
+        const foeHere = b.engaged && ((subs.room && subs.room.root && subs.room.root.relations && subs.room.root.relations.contents) || []).some(n => String(n.id) === String(b.engaged));
+        if (b.engaged && foeHere) { state = "fighting"; bad = true; }
+        else if (b.engaged) { state = "your opponent is gone"; }
         else if (b.bleed_until && b.bleed_until > now) { state = "bleeding, " + span(b.bleed_until - now); bad = true; }
         else if (hp < max - 0.05) state = "mending";
         if (b.numb_until && b.numb_until > now) { state = (state ? state + ", " : "") + "numb " + span(b.numb_until - now); bad = true; }
