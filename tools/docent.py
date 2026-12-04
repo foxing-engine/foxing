@@ -362,7 +362,11 @@ def context(q):
     if room.get("dug"):
         lines.append(f"This is a room a visitor dug (by {room.get('dug_by')}); its memory stands at {round((room.get('memory') or 0) * 100)}%; hands that wrote in it: {', '.join(room.get('hands') or []) or 'none yet'}.")
     if q.get("almanac"):
-        lines.append("The almanac today: " + str(q["almanac"])[:900])
+        # Watch 34: asked on the 4th it said "It is the first of December": nothing it
+        # was handed carried the date, and the almanac was cut before the third season.
+        import datetime
+        lines.append("Today's date in the world (UTC): " + datetime.datetime.now(datetime.timezone.utc).strftime("%A %-d %B %Y") + ". Say no other date for today.")
+        lines.append("The almanac today: " + str(q["almanac"])[:1800])
     if room.get("record"):
         lines.append("The room's own record, oldest first (who dug, described, wrote in, remembered, came in):\n  " + "\n  ".join(room["record"]))
     if room.get("asker_now_in") and room.get("asker_now_in") != room.get("name"):

@@ -247,7 +247,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             .to_string()
     } else {
         // Watch 33: nearly every row says "(pays double)" and nothing said of what.
-        format!("What the named want (a want is double pay every day: `story <name> \"...\"` about the thing wanted pays twice what a plain story to it would, once an hour for each):\n{}", lines.join("\n"))
+        format!("What the named want (a wanted story pays twice a plain one; the last lines here say how):\n{}", lines.join("\n"))
     };
     // R28: the awake things, with their pull (a room they want) or that they have
     // settled.

@@ -866,7 +866,7 @@ pub fn register(world: &mut World) {
             }
             if !anyway && value > asked * 2.0 && value - asked >= 2.0 {
                 return Err(CommandError::precondition(format!(
-                    "Nothing is bought yet. The ticket on {name} is {asked:.1} and that memory is worth {value:.1}: it would be spent whole, and the shopkeep gives no change. `buy {} anyway` pays with it all the same; `chunks` lists yours, and one nearer {asked:.1} loses less.",
+                    "Nothing is bought yet. The ticket on {name} is {asked:.1} and that memory is worth {value:.1}: it would be spent whole, and the shopkeep gives no change. `buy {} anyway` pays with it all the same (through the gate the whole of that after `buy` is one quoted text); `chunks` lists yours, and one nearer {asked:.1} loses less.",
                     line
                 )));
             }
@@ -881,7 +881,7 @@ pub fn register(world: &mut World) {
             );
             Ok(Outcome::new(
                 format!(
-                    "The shopkeep takes {name} down, blows on it, and takes your memory for it ({value:.1} against a ticket of {asked:.1}){}. {name} is in your satchel. \"It was somebody's. Now it is yours, which is a different thing.\"",
+                    "The shopkeep takes {name} down, blows on it, and takes your memory for it ({value:.1} against a ticket of {asked:.1}){}. It is in your satchel. \"It was somebody's. Now it is yours, which is a different thing.\"",
                     match (value > asked + 0.5, from_palace) {
                         (true, true) => "; it gives no change, and looks as if change had never been invented. That memory came off your palace's shelf, where it was keeping",
                         (true, false) => "; it gives no change, and looks as if change had never been invented",

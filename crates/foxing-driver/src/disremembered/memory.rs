@@ -420,7 +420,8 @@ pub fn register(world: &mut World, curves: Curves) {
                 )
             };
             // Watch 27: nothing said which word of a row is the one to type. Once a session.
-            let text = if !rows.is_empty() && super::combat::first_this_session(w, &ctx.actor, f.citizen, "row_word_said") {
+            // (A read keeps no mark of having said it: said while the rows are few.)
+            let text = if !rows.is_empty() && rows.len() <= 3 {
                 format!("{text}\nA row's first word is the memory's name, the word a verb takes: `shelve <it>`, `remember <it> <creature>`.")
             } else {
                 text

@@ -810,12 +810,20 @@ pub fn one(world: &World, asked: &str) -> Option<String> {
         s.name
             .to_lowercase()
             .split(|c: char| !c.is_alphanumeric() && c != '\'')
-            .map(|w| w.trim_end_matches("'s").to_string())
+            .map(|w| w.trim_end_matches("'s").trim_end_matches('s').to_string())
             .filter(|w| w.len() > 2 && w != "the")
-            .chain(s.key.split('-').map(str::to_string))
+            .chain(
+                s.key
+                    .split('-')
+                    .map(|w| w.trim_end_matches('s').to_string()),
+            )
             .collect()
     };
-    let w1 = want.trim_end_matches("'s").to_string();
+    // (Watch 34: "week" passed over the Lean Weeks, four days off, for the Green Week.)
+    let w1 = want
+        .trim_end_matches("'s")
+        .trim_end_matches('s')
+        .to_string();
     let tiers: [&dyn Fn(&Season) -> bool; 4] = [
         &|s| s.key == want || s.name.to_lowercase().trim_start_matches("the ") == want,
         &|s| words(s).contains(&w1),

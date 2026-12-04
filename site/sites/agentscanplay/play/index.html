@@ -540,7 +540,7 @@
     #staged code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 14px/1.4 var(--mono); }
     #staged button { font: inherit; font-size: 13px; color: var(--dust); background: transparent; border: 1px solid var(--line); border-radius: 4px; min-height: 32px; padding: 3px 12px; }
     #staged #staged-send { color: var(--ink); border-color: var(--dust); }
-    #staged:not([hidden]) + form button[type="submit"] { display: none; }
+    /* Watch 34: with the prompt's own Send hidden, a thumb that went for it cleared the line. Both send. */
     #staged.flash { animation: staged-flash .6s ease-out; }
     @keyframes staged-flash { from { background: rgba(217,181,122,.35); } to { background: var(--panel); } }
     /* The commands table: the verb on its own line, the words under it. */
@@ -660,6 +660,7 @@
     #first li.now { white-space: normal; }
     #verbbar { flex-wrap: nowrap; overflow-x: auto; padding: 0 14px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
     #verbbar::-webkit-scrollbar { display: none; }
+    #verbbar.fight { flex-wrap: wrap; overflow: hidden; max-height: 84px; -webkit-mask-image: none; mask-image: none; }
     #verbbar button { flex: none; padding: 5px 10px; min-height: 32px; font-size: 13px; }
     #split { padding: 0 14px; height: 18px; }
     #term { min-height: 160px; }
@@ -2732,7 +2733,8 @@
     // which had pushed them off the right edge.
     const TAGS = "pale lean squat ragged quick slow dim bright grey thin stout crooked quiet restless dusty damp bent small tall sly wary bold drab frayed mottled scarred sleek gaunt hunched limping nervous patient sullen twitchy watchful weary young lopsided narrow broad sharp blunt faint dark ashen sooty rusty mossy chalky smoky glassy shy stiff loud meek proud sour mild".split(" ");
     const WALKERS = /^(lamplighter|porter|runner|tinker|census taker|mender|crier|bailiff|clerk)$/;
-    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !(((n.components["disremembered.creature"] || {}).max_hp || 0) > 100));
+    const big = (n) => ((n.components["disremembered.creature"] || {}).max_hp || 0) > 100;
+    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n));
     const tagOf = (n) => {
       const kind = n.components["disremembered.creature"].name;
       const twins = foes.filter(o => o.components["disremembered.creature"].name === kind).map(o => Number(o.id)).sort((x, y) => x - y);
@@ -2744,7 +2746,11 @@
     let foeChips = 0;
     const addFoe = (n) => { if (foeChips >= 4 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add("attack " + w, "attack " + w); };
     const fightFirst = phone && me && me.engaged;
-    if (fightFirst) { foes.forEach(addFoe); add("retreat", "retreat", true); }
+    // Watch 34: with two foes `retreat` was behind two long chips, off the edge, and the
+    // first chip was not the one being fought. Retreat first, then the one fought, then
+    // the rest; and the row wraps while the fight lasts (CSS: #verbbar.fight).
+    if (fightFirst) { add("retreat", "retreat", true); const on = String(me.engaged && me.engaged.id != null ? me.engaged.id : me.engaged); [...foes].sort((x, y) => (String(y.id) === on) - (String(x.id) === on)).forEach(addFoe); }
+    $("verbbar").classList.toggle("fight", !!fightFirst);
     if (phone) {
       const exAll = (room.relations && room.relations.exits) || [];
       for (const ex of exAll.filter(ex => DIRS[ex.via]).concat(fewDoors(exAll.filter(ex => !DIRS[ex.via])))) {
@@ -2773,7 +2779,7 @@
         // David, 12-01: a memory that is a third of the level is warned of before it is
         // given; the chip that led a newcomer to it is not offered for one that large.
         const total = ranked.reduce((t, c) => t + c.v, 0);
-        if (cheapest && cheapest.v < total / 3) add("remember → " + (named ? mind.name : c.name), "remember " + chunkWord(cheapest.id) + " " + (named ? mind.name : c.name));
+        if (cheapest && cheapest.v < total / 3 && !big(n) && !WALKERS.test(c.name || "")) add("remember → " + (named ? mind.name : c.name), "remember " + chunkWord(cheapest.id) + " " + (named ? mind.name : c.name));
       } else if (n.kind === "item") {
         const it = n.components["disremembered.item"] || {};
         // The world's own closed books (the Tally Book, the Register of Names, the
@@ -2840,8 +2846,8 @@
       if (t.view) {
         $("first-count").textContent = t.view.n + " of " + t.view.of + (t.path ? " · " + t.path : "");
         $("first-code").textContent = t.view.line;
-        if ($("first-why").textContent !== t.view.why) $("first-why").classList.remove("open");
-        $("first-why").textContent = t.view.why;
+        if ($("first-why").textContent !== String(t.view.why || "").replace(/`/g, "")) $("first-why").classList.remove("open");
+        $("first-why").textContent = String(t.view.why || "").replace(/`/g, "");
         // A line with nothing left to fill in is sent as it stands, quotes and all;
         // one with a blank is put in the prompt for the blank to be written.
         const whole = !/</.test(t.view.line);
@@ -2937,7 +2943,7 @@
       if (current) {
         const line = fill(current);
         $("first-code").textContent = line;
-        $("first-why").textContent = current.why;
+        $("first-why").textContent = String(current.why || "").replace(/`/g, "");
         const whole = !/[<?"]/.test(line);
         $("first-do").textContent = whole ? "do it" : "start it";
         $("first-now").dataset.line = line;

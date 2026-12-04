@@ -856,14 +856,22 @@ fn play(
             let bite = plain_num(world, creature, CREATURE, "attack").unwrap_or(1.0);
             let max = plain_num(world, creature, CREATURE, "max_hp").unwrap_or(1.0);
             let hp = plain_num(world, creature, CREATURE, "hp").unwrap_or(0.0);
+            // Watch 34: a bookworm that had come apart was said to mend, "0 to 2 of 9".
+            if hp <= 0.0 {
+                return Ok((None, false));
+            }
             let mended = (hp + bite).min(max);
+            // (And one already whole was said to mend "9 to 9 of 9".)
+            if mended - hp < 0.5 {
+                return Ok((None, false));
+            }
             super::combat::set_creature_hp(world, creature, mended)?;
             let _ = world.note(
                 Actor::Driver,
                 TRICK,
                 json!({"trick": "leech", "creature": creature.0, "kind": kind, "citizen": actor, "mended": mended - hp}),
             );
-            Ok((Some(format!("The {kind} is the better for the bite: it mends by what it took, {hp:.0} to {mended:.0} of {max:.0}: the count a line back was before the mend.")), false))
+            Ok((Some(format!("The {kind} is the better for the bite: it mends by what it took, and stands at {mended:.0} of {max:.0} now.")), false))
         }
         Trick::Bleed => {
             if world.roll(ONE_IN) != 0 {

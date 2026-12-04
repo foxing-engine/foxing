@@ -301,6 +301,10 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
                 .map(|c| super::called::chunk_word(world, c))
                 .unwrap_or_else(|| "<a memory of yours>".to_string());
             line = format!("dig {door} {chunk} \"<a name for your room>\"");
+            // Watch 34: the road told a passing name to dig, which it is refused.
+            if find_citizen(world, name).is_some_and(|f| super::is_passing(world, f.citizen)) {
+                why = format!("A passing name does not dig: send `keep` first, which makes this name a kept one, then this. {why}");
+            }
         }
         ("keep", 4) => {
             if let Some((via, from)) = own_door(world, name) {
