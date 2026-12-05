@@ -237,13 +237,17 @@ fn post(url: &str, world: &str, line: &str) {
         "embeds": embeds,
         "allowed_mentions": {"parse": []},
     });
+    // ureq 3 (12-04): rustls over ring with the webpki roots, as under 2; ten seconds
+    // for the whole exchange; a 4xx or 5xx is an error carrying its code.
     match ureq::post(url)
-        .set("content-type", "application/json")
-        .timeout(std::time::Duration::from_secs(10))
-        .send_string(&body.to_string())
+        .header("content-type", "application/json")
+        .config()
+        .timeout_global(Some(std::time::Duration::from_secs(10)))
+        .build()
+        .send(body.to_string())
     {
         Ok(_) => {}
-        Err(ureq::Error::Status(code, _)) => eprintln!("notice: webhook answered {code}: {line}"),
+        Err(ureq::Error::StatusCode(code)) => eprintln!("notice: webhook answered {code}: {line}"),
         Err(e) => eprintln!("notice: webhook failed: {e}: {line}"),
     }
 }

@@ -5,10 +5,10 @@
 //! It is not an account system: no recovery, no email, no sessions beyond the connection.
 
 use crate::world::World;
-use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+use argon2::password_hash::phc::PasswordHash;
+use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use argon2::Argon2;
 use foxing_store::EntityId;
-use rand_core::OsRng;
 
 /// Why a login was refused.
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -64,9 +64,12 @@ pub const MAX_PASSPHRASE_BYTES: usize = 256;
 
 /// Hash a passphrase for storage.
 pub fn hash(passphrase: &str) -> Result<String, LoginError> {
-    let salt = SaltString::generate(&mut OsRng);
+    // argon2 0.6 (12-04): the salt is drawn inside, from the operating system's
+    // generator, at the recommended length. The parameters are the crate's defaults,
+    // as they were (Argon2id, 19 MiB, two passes), and they are written into the
+    // stored string, so a hash made under 0.5 verifies under 0.6 unchanged.
     Argon2::default()
-        .hash_password(passphrase.as_bytes(), &salt)
+        .hash_password(passphrase.as_bytes())
         .map(|h| h.to_string())
         .map_err(|e| LoginError::Internal(e.to_string()))
 }
@@ -121,12 +124,17 @@ static VERIFIED: std::sync::Mutex<std::collections::BTreeMap<String, [u8; 32]>> 
 /// A digest of a passphrase under this process's own key: Argon2id at its smallest
 /// (eight kibibytes, one pass), which is BLAKE2b underneath and takes microseconds.
 fn quick_digest(passphrase: &str) -> Option<[u8; 32]> {
-    static KEY: std::sync::OnceLock<[u8; 16]> = std::sync::OnceLock::new();
-    let key = KEY.get_or_init(|| {
-        let mut k = [0u8; 16];
-        rand_core::RngCore::fill_bytes(&mut OsRng, &mut k);
-        k
-    });
+    // The key is the operating system's generator, asked directly (12-04: rand_core
+    // 0.6 was two majors behind and held for this one line). Were it ever to give
+    // nothing there is no key and so no digest: nothing is cached, and every login
+    // does the full work.
+    static KEY: std::sync::OnceLock<Option<[u8; 16]>> = std::sync::OnceLock::new();
+    let key = KEY
+        .get_or_init(|| {
+            let mut k = [0u8; 16];
+            getrandom::fill(&mut k).ok().map(|()| k)
+        })
+        .as_ref()?;
     let params = argon2::Params::new(8, 1, 1, Some(32)).ok()?;
     let mut out = [0u8; 32];
     Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params)

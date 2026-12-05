@@ -42,7 +42,7 @@ jobs:
       # 5xx, on the game server and on the site's, read for security risks and
       # misconfigurations. Read-only. This log is public: the script prints counts and
       # paths, and no address, name or user-agent string.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: github.event.inputs.what == 'errors'
       - name: Error sweep
         if: github.event.inputs.what == 'errors'

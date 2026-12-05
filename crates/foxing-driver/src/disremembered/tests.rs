@@ -18751,3 +18751,31 @@ fn a_large_memory_is_not_given_or_paid_on_one_line() {
     );
     assert!(memory::level(&w, f.window) < level);
 }
+
+/// 12-04, argon2 0.5 to 0.6: every passphrase in the world was hashed under 0.5. A
+/// string that 0.5.3 made (in a scratch crate, for "correct horse battery staple")
+/// must verify under what is built now, and a wrong passphrase must not; and what is
+/// hashed now is the same algorithm and cost, with a fresh salt each time.
+#[test]
+fn a_passphrase_hashed_under_the_old_argon2_still_verifies() {
+    use argon2::password_hash::phc::PasswordHash;
+    use argon2::password_hash::PasswordVerifier;
+    let old = "$argon2id$v=19$m=19456,t=2,p=1$XP4rnucLFM+ZmXje4sCdRw$O3zJf9LhmDv/yA6bWgEOPeMe1rTxxsTzffDWw0YQOgY";
+    let parsed = PasswordHash::new(old).unwrap();
+    assert!(argon2::Argon2::default()
+        .verify_password(b"correct horse battery staple", &parsed)
+        .is_ok());
+    assert!(argon2::Argon2::default()
+        .verify_password(b"correct horse battery stapler", &parsed)
+        .is_err());
+    let a = identity::hash("correct horse battery staple").unwrap();
+    let b = identity::hash("correct horse battery staple").unwrap();
+    assert!(a.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"), "{a}");
+    assert_ne!(a, b, "a salt of its own each time");
+    let salt = a.split('$').nth(4).unwrap();
+    assert!(salt.len() >= 22, "sixteen bytes of salt or more: {salt}");
+    let now = PasswordHash::new(&a).unwrap();
+    assert!(argon2::Argon2::default()
+        .verify_password(b"correct horse battery staple", &now)
+        .is_ok());
+}

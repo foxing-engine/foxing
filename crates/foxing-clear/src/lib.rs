@@ -417,7 +417,7 @@ fn rstrip(s: &str, chars: &[char]) -> String {
     s.trim_end_matches(|c| chars.contains(&c)).to_string()
 }
 
-fn search<'t>(r: &Regex, t: &'t str) -> Option<fancy_regex::Captures<'t>> {
+fn search<'t>(r: &Regex, t: &'t str) -> Option<fancy_regex::Captures<'t, str>> {
     r.captures(t).ok().flatten()
 }
 
@@ -443,7 +443,7 @@ fn strip_quotes(text: &str) -> String {
 }
 
 /// Every match of `re` in `text`, with its groups.
-fn captures_all<'t>(re: &Regex, text: &'t str) -> Vec<fancy_regex::Captures<'t>> {
+fn captures_all<'t>(re: &Regex, text: &'t str) -> Vec<fancy_regex::Captures<'t, str>> {
     re.captures_iter(text).filter_map(Result::ok).collect()
 }
 
