@@ -657,6 +657,9 @@
     /* D66 b (David, 12-05): while the keyboard is up or the words are being read, the
        picture is a strip (its top band: the room's name, the bars), not gone. */
     #main.strip:not(.collapsed) #scene { max-height: 84px; overflow: hidden; padding-top: 4px; padding-bottom: 0; }
+    /* Watch 39: Observe is a form for whoever studies the world, and on a phone it
+       was a third of the tab row for a visitor who came to play. */
+    [role="tab"][data-tab="observe"] { display: none; }
     #main.collapsed #split { height: 30px; }
     #main.collapsed #fold { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 30px; }
     #first li:not(.now) { display: none; }
@@ -1353,12 +1356,23 @@
       box.append(picks);
       const foot = el("div", "foot");
       foot.append(el("span", "dots", cards.map((_, i) => (i === at ? "\u25cf" : "\u25cb")).join("")));
-      if (at < cards.length - 1) { const sk = el("button", "", "skip"); sk.type = "button"; sk.addEventListener("click", () => finish(true)); foot.append(sk); }
+      if (at < cards.length - 1) { const sk = el("button", "", window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "skip" : "skip (Esc, or start typing)"); sk.type = "button"; sk.addEventListener("click", () => finish(true)); foot.append(sk); }
       box.append(foot);
       box.hidden = false;
       const first = picks.querySelector("button"); if (first) first.focus({ preventScroll: true });
     }
     show();
+    // Watch 39: the card took the prompt, and a line typed at it went nowhere for
+    // half a minute. Esc, or a letter typed, skips it; the letter is kept.
+    const typedAt = (e) => {
+      if (box.hidden) { document.removeEventListener("keydown", typedAt, true); return; }
+      const letter = e.key && e.key.length === 1 && /[a-z?]/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (e.key !== "Escape" && !letter) return;
+      e.preventDefault(); document.removeEventListener("keydown", typedAt, true);
+      finish(true);
+      const line = $("in"); if (line) { if (letter) line.value = e.key; line.focus(); }
+    };
+    document.addEventListener("keydown", typedAt, true);
   }
   try { document.body.classList.toggle("taps", localStorage.getItem("disremembered.hands") === "tap"); } catch (e) {}
   // Folds: a stretch the world wrote between these two (they print as nothing) is
@@ -2072,7 +2086,7 @@
         c.addEventListener("change", () => set(id, { hidden: c.checked ? null : true }));
         l.append(c, document.createTextNode(TITLES[id] || id)); menu.append(l);
       }
-      const hint = document.createElement("div"); hint.style.cssText = "color:var(--dim);margin:6px 0 2px;font-size:11px;max-width:22em"; hint.textContent = "Drag a panel's corner to size it, its heading to move it.";
+      const hint = document.createElement("div"); hint.style.cssText = "color:var(--dim);margin:6px 0 2px;font-size:11px;max-width:22em"; hint.textContent = window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? "Tick a panel to show it; untick to put it away." : "Drag a panel's corner to size it, its heading to move it.";
       menu.append(hint);
       const c = document.createElement("button"); c.type = "button"; c.className = "reset"; c.textContent = "copy a link to this layout";
       c.addEventListener("click", async () => { try { await navigator.clipboard.writeText(share()); c.textContent = "copied"; setTimeout(() => { c.textContent = "copy a link to this layout"; }, 1500); } catch (e) { prompt_("The link:", share()); } });
@@ -3723,6 +3737,12 @@
     // Watch 37: `dig closet reed` was refused as one thing after the verb (words written
     // bare run together through the gate). The memory goes in quotes, as `dig closet "reed"` did.
     if (verb.toLowerCase() === "dig" && rest.length === 2 && !/"/.test(line)) return [rest[0], '"' + rest[1] + '"'];
+    // Watch 39: `describe Pnuri Perch "A hunter hangs her spoils"`, the name first: the
+    // text is the quoted part, and what stands outside it is what is described.
+    if (/^describe$/i.test(verb) && (line.match(/"/g) || []).length === 2) {
+      const q = line.match(/"([^"]*)"/), out = line.replace(/^\s*\S+\s*/, "").replace(/"[^"]*"/, " ").trim();
+      if (q && out) return ['"' + q[1] + '"', '"' + out + '"'];
+    }
     // Watch 38: `buy "ripe hour" plum`, as the shop's own text reads, was "at most 1
     // thing": the thing and the memory are one text to the world.
     if (/^(buy|sell|appraise)$/i.test(verb) && rest.length > 1 && /"/.test(line)) return ['"' + rest.map((x) => String(x).replace(/"/g, "")).join(" ") + '"'];
