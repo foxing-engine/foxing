@@ -146,11 +146,13 @@ pub const MATERIALS: &[(&str, &str)] = &[
     // so none is taken for a hybrid of the kind it sounds like (a lampmoth left a
     // lamprey's tooth on its first night, a shusher would have left an usher's
     // ribbon).
+    // C2 finished (David, 12-05): four of the five leave a thing of their own, for
+    // the two recipes of the rooms; the lampmoth is a moth, and leaves moth dust.
     ("lampmoth", "moth dust"),
-    ("erratum", "a dab of ink"),
-    ("shusher", "rag thread"),
-    ("proofreader", "a dab of ink"),
-    ("redactor", "rag thread"),
+    ("erratum", "an erratum slip"),
+    ("shusher", "a held breath"),
+    ("proofreader", "a proof mark"),
+    ("redactor", "a black bar"),
     // C9: the Drowned Wing. The small ones leave what the water above leaves; the
     // rest leave things of their own, for recipes not written yet.
     ("newtling", "river weed"),
@@ -186,6 +188,33 @@ pub struct Recipe {
 }
 
 pub const RECIPES: &[Recipe] = &[
+    // C2 finished: what the Reading Rooms' own makings make.
+    Recipe {
+        key: "faircopy",
+        name: "a fair copy",
+        of: &["a proof mark", "a black bar"],
+        chunk_at_least: 0.0,
+        does: "(a proof mark is what the Proof Room's proofreaders leave, a black bar the Blue Pencil's redactor) is carried into the Reading Rooms: a proofreader's marks for the words you repeat cost you nothing, for three tellings that had any",
+        uses: 3,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "faircopy",
+    },
+    Recipe {
+        key: "gloss",
+        name: "a marginal gloss",
+        of: &["an erratum slip", "a held breath"],
+        chunk_at_least: 8.0,
+        does: "(an erratum slip is what the Errata Desk's errata leave, a held breath the Returns Cage's shushers) does what a moth charm does: your next fight's memory, or your next telling's, is much more vivid, and it is spent by it",
+        uses: 1,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "charm",
+    },
     Recipe {
         key: "lantern",
         name: "a lantern",
@@ -623,7 +652,7 @@ impl From<&Recipe> for Rx {
 /// keeps a past; what it is made of is what a creature leaves. Three a name.
 /// D27 a: where the materials are, said with the recipes (a maker of 11-10 never
 /// found rag thread, which the Midden gives to the hand).
-pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard and the Stile (and the mothwings); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers. The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
+pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard and the Stile (and the mothwings); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers. a proof mark, an erratum slip, a held breath and a black bar, the Reading Rooms' proofreaders, errata, shushers and redactor (up the stair from the Archive). The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
 /// R208: where a first-tier making is, said beside "You lack" (the whole list is at
 /// the foot of `recipes`, and a newcomer read the first line and not the foot).
 fn making_is(m: &str) -> Option<&'static str> {

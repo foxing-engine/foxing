@@ -285,6 +285,28 @@ pub fn tell(
         damage: dmg,
         words,
     } = weigh(w, f, creature, text).map_err(CommandError::precondition)?;
+    // C2 finished: a fair copy carried takes a proofreader's marks on itself.
+    let mut copied = String::new();
+    let back = if kind == PROOFREADER && repeats > 0 {
+        match super::craft::carries(w, f.citizen, "faircopy") {
+            Some(copy) => {
+                let name = super::craft::spend(
+                    w,
+                    &ctx.actor,
+                    copy,
+                    "Took a proofreader's marks in its holder's place",
+                )?;
+                copied = format!(
+                    " Your {} took the marks: nothing is added to its blow for them.",
+                    name.trim_start_matches("a ").trim_start_matches("an ")
+                );
+                0.0
+            }
+            None => back,
+        }
+    } else {
+        back
+    };
     w.record(
         Actor::Driver,
         StoreEvent::FieldSet {
@@ -312,7 +334,13 @@ pub fn tell(
         if new_words == 1 { "" } else { "s" },
         out.summary
     );
-    if kind == PROOFREADER && repeats > 0 {
+    if kind == PROOFREADER && repeats > 0 && !copied.is_empty() {
+        said.push_str(&format!(
+            " The proofreader marked {repeats} repeated word{} ({}).{copied}",
+            if repeats == 1 { "" } else { "s" },
+            marked.join(", ")
+        ));
+    } else if kind == PROOFREADER && repeats > 0 {
         said.push_str(&format!(
             " The proofreader marked {repeats} repeated word{} ({}) and struck {} harder for {}.",
             if repeats == 1 { "" } else { "s" },

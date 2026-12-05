@@ -91,7 +91,7 @@ fn named_near(world: &World, rooms: &[EntityId]) -> Vec<(EntityId, f64)> {
 /// A mild, unnamed, unborn creature near the door, by preference of kind. A room is
 /// left its stock: the Docent never names the last unnamed creature of a room that
 /// spawns its kind, so a newcomer sent east to hit a wisp finds one to hit.
-fn candidate(world: &World, rooms: &[EntityId]) -> Option<EntityId> {
+fn candidate(world: &World, rooms: &[EntityId], kinds: &[&str]) -> Option<EntityId> {
     let all: Vec<(EntityId, String, EntityId)> = rooms
         .iter()
         .flat_map(|&r| {
@@ -112,7 +112,8 @@ fn candidate(world: &World, rooms: &[EntityId]) -> Option<EntityId> {
             !spawns_kind || unnamed_of_kind >= 2
         })
         .collect();
-    MILD.iter()
+    kinds
+        .iter()
         .find_map(|kind| all.iter().find(|(_, k, _)| k == kind).map(|(id, _, _)| *id))
 }
 
@@ -146,15 +147,27 @@ fn feed(world: &mut World, creature: EntityId, to: f64) -> Result<f64, String> {
 /// One pass: count the names near the door; feed the failing; name a mild stranger
 /// when fewer than `KEEP` stand.
 pub fn tend(world: &mut World) -> Result<usize, String> {
-    let mut did = tend_near(world, near_the_door(world), KEEP)?;
+    let mut did = tend_near(world, near_the_door(world), KEEP, MILD)?;
     if let Some(gate) = super::rooms::room_by_key(world, super::rooms::POSTERN) {
         let rooms = near(world, gate, REACH_AT_THE_GATE);
-        did += tend_near(world, rooms, KEEP_AT_THE_GATE)?;
+        did += tend_near(world, rooms, KEEP_AT_THE_GATE, MILD)?;
+    }
+    // C2 (David, 12-05: "finish"): the Reading Rooms keep one of their own, a
+    // lampmoth at the Lamp Table, so a teller who climbs the stair has a listener
+    // with a name among the things that are only told at. Named, it is a listener
+    // like any other: a story to it is a story, not a blow.
+    if let Some(lamp) = super::rooms::room_by_key(world, "lamp-table") {
+        did += tend_near(world, vec![lamp], 1, &[super::reading::LAMPMOTH])?;
     }
     Ok(did)
 }
 
-fn tend_near(world: &mut World, rooms: Vec<EntityId>, keep: usize) -> Result<usize, String> {
+fn tend_near(
+    world: &mut World,
+    rooms: Vec<EntityId>,
+    keep: usize,
+    kinds: &[&str],
+) -> Result<usize, String> {
     let mut did = 0;
     // The failing among the Docent's own: fed back up (a player's name is theirs to tend).
     for (c, lvl) in named_near(world, &rooms) {
@@ -169,7 +182,7 @@ fn tend_near(world: &mut World, rooms: Vec<EntityId>, keep: usize) -> Result<usi
     let mut guard = 0;
     while standing < keep && guard < keep {
         guard += 1;
-        let Some(c) = candidate(world, &rooms) else {
+        let Some(c) = candidate(world, &rooms, kinds) else {
             break;
         };
         let fed = feed(world, c, FED_TO)?;

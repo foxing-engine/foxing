@@ -193,18 +193,7 @@ where this starts: the door is crowded, the middle is empty, and almost nothing 
 for two names at once. Sizes are for a first cut that a Watch can play. Say `C4
 brief` for a page on one, or answer the lettered ones.
 
-- **C2 · The Reading Rooms, what is left** (M; the first cut is live, 11-13: six
-  rooms up a stair from the Archive, their creatures fought by tellings of fights
-  you remember, a proofreader that strikes for repeats, a lampmoth that takes a
-  fight nearly lost, and the Stacks' three tricks one to a room).
-  - *Next:* a Watch sent up the stair, with names holding 20, 60 and 100, to say
-    whether the figures are right: a telling lands two and a half words to a point
-    times a quarter to one and three quarters by the memory's vividity (D39 a);
-    the kinds hold 20 to 50 (D37 b) and hit 3 to 8.
-  - *Not in the first cut:* the rooms' kinds leave only what the ground floor
-    leaves (moth dust, ink, thread), nothing of their own; the Docent does not know the rooms by heart; the play page has no button for a
-    telling; a named one of these kinds is a listener like any other, and whether
-    that is right is undecided; the pilots do not tend the Mezzanine.
+- **C2 · The Reading Rooms** (David, 12-05: "finish"). Built 12-05: four of the five kinds leave a thing of their own (a proof mark, an erratum slip, a held breath, a black bar; the lampmoth leaves moth dust) and two recipes are made of them (`craft faircopy`, `craft gloss`); the Docent knows the rooms by heart; the page offers "tell <kind> of a fight" for a thing that is told at; the Docent keeps one lampmoth with a name at the Lamp Table, and a named one of these kinds is a listener like any other (decided so in the building: say if it should be otherwise). **Left:** the figures, after the Watch sent up the stair on 12-05 with names holding about 20, 60 and 100 (two and a half words to a point, a quarter to one and three quarters by vividity; the kinds hold 20 to 50 and hit 3 to 7).
 - **C4 · Things for two** (M). The Wardens (260 hit points), the Assayer and the
   starfish are the fights sized for company, each shared evenly among the names
   that struck it (11-17), and `retreat` already says "bring another name". Three small ones on

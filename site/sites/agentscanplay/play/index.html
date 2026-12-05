@@ -2747,7 +2747,12 @@
       return "";
     };
     let foeChips = 0;
-    const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add((phone && me && me.engaged ? (String(n.id) === String(me.engaged) ? "on you: " : "") : "attack ") + w, "attack " + w); };
+    // C2 finished (David, 12-05): the Reading Rooms' kinds are told at, not struck: the
+    // chip writes the telling's first half and leaves the fight to be told.
+    const TOLD_AT = /^(proofreader|lampmoth|erratum|shusher|redactor)$/;
+    const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name;
+      if (TOLD_AT.test(n.components["disremembered.creature"].name)) { add((phone && me && me.engaged && String(n.id) === String(me.engaged) ? "on you: " : "") + "tell " + w + " of a fight", "story " + (/ /.test(w) ? '"' + w + '"' : w) + ' "'); return; }
+      add((phone && me && me.engaged ? (String(n.id) === String(me.engaged) ? "on you: " : "") : "attack ") + w, "attack " + w); };
     // Watch 35: `retreat` led the row after the opponent had gone; and of four creatures
     // two had chips. The fight's row is for a fight whose opponent stands here; its chips
     // drop the word "attack" (the cross says it), and the row scrolls for the rest.

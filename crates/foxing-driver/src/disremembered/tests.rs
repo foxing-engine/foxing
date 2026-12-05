@@ -10156,9 +10156,10 @@ fn the_docent_keeps_three_names_near_the_door() {
     // One pass names three mild creatures, kept by the Docent, with the world's
     // own memories; `look` says who keeps them.
     // (And one more a step from the Postern, R222: a mothwing on the Orchard Wall.)
+    // (And a lampmoth at the Lamp Table: C2 finished, 12-05.)
     let did = pilots::tend(&mut w).unwrap();
-    assert_eq!(did, 4);
-    assert_eq!(mind::named_count(&w), 4);
+    assert_eq!(did, 5);
+    assert_eq!(mind::named_count(&w), 5);
     let wall = rooms::room_by_key(&w, "orchard-wall").unwrap();
     assert_eq!(
         combat::creatures_in(&w, wall)
@@ -10212,8 +10213,9 @@ fn the_docent_keeps_three_names_near_the_door() {
         .iter()
         .filter(|e| e.kind == pilots::PILOTED)
         .count();
-    // Three named by the door, one by the gate, and one fed back up.
-    assert_eq!(piloted, 5);
+    // Three named by the door, one by the gate, one at the Lamp Table, and one
+    // fed back up.
+    assert_eq!(piloted, 6);
 }
 
 #[test]
@@ -12205,11 +12207,18 @@ fn a_lampmoth_keeps_a_vigil_over_a_fight_nearly_lost() {
     assert!(e.to_string().contains("one vigil an hour"), "{e}");
     // None of the rooms' kinds is taken for a hybrid of a kind of the Stacks.
     assert_eq!(craft::material_for("lampmoth"), Some("moth dust"));
-    assert_eq!(craft::material_for("shusher"), Some("rag thread"));
+    assert_eq!(craft::material_for("shusher"), Some("a held breath"));
     for k in reading::KINDS {
         let m = craft::material_for(k).unwrap();
         assert!(
-            ["moth dust", "a dab of ink", "rag thread"].contains(&m),
+            [
+                "moth dust",
+                "a proof mark",
+                "an erratum slip",
+                "a held breath",
+                "a black bar"
+            ]
+            .contains(&m),
             "{k}: {m}"
         );
     }
@@ -19012,5 +19021,40 @@ fn a_creature_worn_down_by_another_pays_its_feller_a_share() {
     assert!(
         line.contains("by the share of it your own blows took"),
         "{line}"
+    );
+}
+
+/// C2 finished (David, 12-05): the Reading Rooms' kinds leave things of their own,
+/// two recipes are made of them, and the Lamp Table keeps a lampmoth with a name.
+#[test]
+fn the_reading_rooms_leave_their_own_and_keep_a_named_lampmoth() {
+    use super::craft;
+    assert_eq!(craft::material_for("proofreader"), Some("a proof mark"));
+    assert_eq!(craft::material_for("redactor"), Some("a black bar"));
+    assert_eq!(craft::material_for("erratum"), Some("an erratum slip"));
+    assert_eq!(craft::material_for("shusher"), Some("a held breath"));
+    assert_eq!(craft::material_for("lampmoth"), Some("moth dust"));
+    for key in ["faircopy", "gloss"] {
+        let r = craft::RECIPES.iter().find(|r| r.key == key).expect(key);
+        assert!(
+            r.of.iter()
+                .all(|m| craft::MATERIALS.iter().any(|(_, x)| x == m)),
+            "{key}"
+        );
+    }
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    let lamp = rooms::room_by_key(&w, "lamp-table").unwrap();
+    super::pilots::tend(&mut w).unwrap();
+    let named: Vec<_> = combat::creatures_in(&w, lamp)
+        .into_iter()
+        .filter(|c| mind::name(&w, c.0).is_some())
+        .collect();
+    assert_eq!(named.len(), 1, "one lampmoth with a name");
+    assert_eq!(named[0].1, "lampmoth");
+    assert!(
+        combat::creatures_in(&w, lamp)
+            .iter()
+            .any(|c| mind::name(&w, c.0).is_none()),
+        "and one to tell at"
     );
 }
