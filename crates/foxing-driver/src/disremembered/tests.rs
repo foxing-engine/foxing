@@ -18778,3 +18778,54 @@ fn a_passphrase_hashed_under_the_old_argon2_still_verifies() {
         .verify_password(b"correct horse battery staple", &now)
         .is_ok());
 }
+
+/// Watch 36: `remember maple ashen wisp` at the page (three words after the verb, the
+/// third in the place of `anyway`) was refused in eight forms. The words after the
+/// first are the creature's name; a last `anyway` is still read.
+#[test]
+fn a_creature_of_two_words_takes_a_memory_at_the_page() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    for _ in 0..60 {
+        if ok(&mut w, "dave", "attack", json!([])).result["killed"] == json!(true) {
+            break;
+        }
+    }
+    let f = super::find_citizen(&w, "dave").unwrap();
+    let chunk = w.store.children(f.window).next().unwrap().id;
+    let word = called::chunk_word(&w, chunk);
+    let here = super::room_of(&w, f.citizen).unwrap();
+    let wisp = w
+        .store
+        .children(here)
+        .find(|e| {
+            super::plain_str(&w, e.id, super::CREATURE, "name") == Some("wisp")
+                && mind::name(&w, e.id).is_none()
+        })
+        .expect("a wisp stands in the Fogbank")
+        .id;
+    let tagged = mind::tagged(&w, wisp);
+    let (tag, kind) = tagged.split_once(' ').expect("a word and a kind");
+    // As the page sends it: three things after the verb.
+    let no = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "remember",
+        json!([word, tag, kind]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(no.starts_with("Nothing is given yet"), "{no}");
+    let yes = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "remember",
+        json!([word, tag, format!("{kind} anyway")]),
+    )
+    .unwrap();
+    assert!(yes.summary.contains("keeps it"), "{}", yes.summary);
+}

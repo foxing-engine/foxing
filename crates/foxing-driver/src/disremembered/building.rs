@@ -1157,7 +1157,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
         )
         .param("chunk", ParamType::Entity, true, "a chunk of yours; it is spent")
         .param("target", ParamType::Entity, false, "a creature here, by kind or by name; or a thing you made (item-12, or its name): what it holds grows by the chunk, and at sixty it can be named")
-        .param("sure", ParamType::Text, false, "`anyway`, last on the line, to spend the one memory the bearer keeps for you (without it that memory is refused, each time)"),
+        .param("sure", ParamType::String, false, "`anyway`, last on the line, to spend the one memory the bearer keeps for you (without it that memory is refused, each time)"),
         Box::new(move |w: &mut World, ctx, args: &Args| {
             let f = me(w, ctx)?;
             let here = room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
@@ -1166,16 +1166,24 @@ pub fn register(world: &mut World, curves: super::Curves) {
             // David, 11-29: "remember should warn on using commended memory". Two
             // testers gave theirs up on one line and lost their place with the bearer
             // for good. Said once, before anything is spent; `anyway` goes on.
-            let word = |k: &str| args.str(k).map(|s| s.trim().to_lowercase()).unwrap_or_default();
             // (The Night's Watch: the gate hands "Tacit anyway" over as the target, so
             // the word was never read and the hint grew to "anyway anyway".)
-            let raw = args.str("target").map(str::trim).unwrap_or("");
+            // Watch 36: `remember maple ashen wisp` at the page put "wisp" in the third
+            // place and was refused for it, eight times in eight forms. Whatever follows
+            // the creature's first word is the rest of its name, but for a last `anyway`.
+            let joined = [args.str("target").unwrap_or(""), args.str("sure").unwrap_or("")]
+                .iter()
+                .map(|s| s.trim().trim_matches('"'))
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ");
+            let raw = joined.as_str();
             let lower = raw.to_lowercase();
             let (raw, tail) = match lower.strip_suffix("anyway") {
                 Some(head) if head.is_empty() || head.ends_with(' ') => (raw[..head.len()].trim(), true),
                 _ => (raw, false),
             };
-            let anyway = word("sure") == "anyway" || tail;
+            let anyway = tail;
             let target = Some(raw).filter(|s| !s.is_empty());
             if !anyway {
                 if let Ok(c) = super::memory::resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window, f.palace]) {

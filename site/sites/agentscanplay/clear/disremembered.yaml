@@ -81,7 +81,7 @@ approved_verbs:
   coat:
   # building: players extend the world
   dig: {params: [{name: exit, type: string, required: true}, {name: chunk, type: entity, required: true}, {name: name, type: text, required: false}]}
-  remember: {params: [{name: chunk, type: entity, required: true}, {name: target, type: entity, required: false}, {name: sure, type: text, required: false}]}
+  remember: {params: [{name: chunk, type: entity, required: true}, {name: target, type: entity, required: false}, {name: sure, type: string, required: false}]}
   describe: {params: [{name: text, type: text, required: true}, {name: object, type: entity, required: false}]}
   append: {params: [{name: text, type: text, required: true}, {name: object, type: entity, required: false}]}
   name: {params: [{name: name, type: text, required: true}, {name: object, type: entity, required: false}]}

@@ -660,7 +660,8 @@
     #first li.now { white-space: normal; }
     #verbbar { flex-wrap: nowrap; overflow-x: auto; padding: 0 14px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
     #verbbar::-webkit-scrollbar { display: none; }
-    #verbbar.fight { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 88px; -webkit-mask-image: none; mask-image: none; }
+    #verbbar.fight { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 76px; scroll-snap-type: y mandatory; -webkit-mask-image: none; mask-image: none; }
+    #verbbar.fight button { scroll-snap-align: start; }
     #verbbar button { flex: none; padding: 5px 10px; min-height: 32px; font-size: 13px; }
     #split { padding: 0 14px; height: 18px; }
     #term { min-height: 160px; }
@@ -2750,11 +2751,19 @@
     // Watch 35: `retreat` led the row after the opponent had gone; and of four creatures
     // two had chips. The fight's row is for a fight whose opponent stands here; its chips
     // drop the word "attack" (the cross says it), and the row scrolls for the rest.
-    const fightFirst = phone && me && me.engaged && foes.some(n => String(n.id) === String(me.engaged && me.engaged.id != null ? me.engaged.id : me.engaged));
+    const fightFirst = phone && me && me.engaged && (things || []).some(n => n.kind === "creature" && String(n.id) === String(me.engaged));
+    // Watch 36: a named hollow that began the fight had no chip, and so no row: no
+    // `retreat`, and the prompt pushed off the screen by the doors' row.
+    const fought = fightFirst ? (things || []).find(n => n.kind === "creature" && String(n.id) === String(me.engaged)) : null;
     // Watch 34: with two foes `retreat` was behind two long chips, off the edge, and the
     // first chip was not the one being fought. Retreat first, then the one fought, then
     // the rest; and the row wraps while the fight lasts (CSS: #verbbar.fight).
-    if (fightFirst) { add("retreat", "retreat", true); const on = String(me.engaged && me.engaged.id != null ? me.engaged.id : me.engaged); [...foes].sort((x, y) => (String(y.id) === on) - (String(x.id) === on)).forEach(addFoe); }
+    if (fightFirst) {
+      add("retreat", "retreat", true);
+      const on = String(me.engaged);
+      if (fought && !foes.includes(fought)) { const nm = (fought.components["disremembered.mind"] || {}).name || fought.components["disremembered.creature"].name; add(nm, "attack " + nm); }
+      [...foes].sort((x, y) => (String(y.id) === on) - (String(x.id) === on)).forEach(addFoe);
+    }
     $("verbbar").classList.toggle("fight", !!fightFirst);
     // Watch 34: out of a fight the attack chips were behind every door, out of sight.
     if (phone && !fightFirst && foes.length) addFoe(foes[0]);
@@ -3215,7 +3224,12 @@
   try { $("alerts").checked = localStorage.getItem("disremembered.alerts") === "1"; $("compact").checked = localStorage.getItem("disremembered.compact") === "1"; } catch (e) {}
   // Words for you: tells, greetings and strikes, kept in a panel with an unread count.
   let unread = 0;
+  // Watch 36: a hunter's own blow was in the log seconds before the pill moved (the
+  // line comes ahead of the body it describes). What the line says is shown until the
+  // body catches up, four seconds at most.
+  let hpSaid = null;
   function heard(text) {
+    { const m = /hits you for [\d.]+: [\d.]+ \u2192 ([\d.]+) of [\d.]+/.exec(text); if (m) { hpSaid = { v: Number(m[1]), until: Date.now() + 4000 }; setTimeout(() => { try { lane.render(); } catch (e) {} }, 0); } }
     // Once: the same sentence can arrive pushed and again inside the next reply.
     const said = unfolded(text);
     const last = Array.from(log.children).slice(-12).map(l => l.dataset.raw || l.textContent);
@@ -3430,7 +3444,8 @@
       if (since != null && Math.abs(since) >= 0.05) { const d = document.createElement("span"); d.className = "d since " + (since >= 0 ? "up" : "down"); d.textContent = "(" + (since >= 0 ? "+" : "") + since.toFixed(1) + " since you came)"; lv.append(d); }
       frag.append(lv);
       if (b.hp) {
-        const hp = timed(b.hp), max = b.max_hp || 30;
+        const hp0 = timed(b.hp), max = b.max_hp || 30;
+        const hp = hpSaid && Date.now() < hpSaid.until && hp0 > hpSaid.v ? hpSaid.v : hp0;
         let state = "", bad = false;
         // Watch 34: "fighting" stood beside "What you were fighting is gone".
         const foeHere = b.engaged && ((subs.room && subs.room.root && subs.room.root.relations && subs.room.root.relations.contents) || []).some(n => String(n.id) === String(b.engaged));
@@ -3691,13 +3706,6 @@
   // more words than the verb takes, the words past the last-but-one parameter are
   // one argument. Null when the line fits as typed or the verb is unknown.
   function fold(verb, rest, line) {
-    // Watch 35: `remember hazel limping inkling` took "inkling" for the third argument
-    // and was refused for it. A creature's two words are one name; `anyway` stays last.
-    if (verb.toLowerCase() === "remember" && rest.length >= 3 && !/"/.test(line)) {
-      const any = /^(anyway|sure)$/i.test(rest[rest.length - 1]);
-      const who = rest.slice(1, any ? -1 : undefined);
-      if (who.length > 1) return [rest[0], '"' + who.join(" ") + '"', ...(any ? ["anyway"] : [])];
-    }
     const sig = signature(verb);
     if (!sig || !sig.length || /"/.test(line) || rest.length <= sig.length) return null;
     if (!isVerb(verb) || ALIASES[verb.toLowerCase()]) return null;
