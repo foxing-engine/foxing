@@ -3021,7 +3021,23 @@ pub fn register(world: &mut World, curves: Curves) {
                             )));
                         }
                     }
-                    found
+                    // Watch 38: `attack wisp` chose a wisp that was down ("not itself
+                    // yet") with a whole one standing beside it.
+                    match found {
+                        Some(c) if super::mind::shaken(w, c) && super::mind::name(w, c).is_none() => {
+                            let kind = plain_str(w, c, CREATURE, "name").unwrap_or("").to_string();
+                            let asked = name.trim().trim_start_matches("the ").to_lowercase();
+                            if asked == kind {
+                                here.iter()
+                                    .find(|o| o.0 != c && o.1 == kind && super::mind::name(w, o.0).is_none() && !super::mind::shaken(w, o.0) && super::kindle::born_at(w, o.0).is_none())
+                                    .map(|o| o.0)
+                                    .or(Some(c))
+                            } else {
+                                Some(c)
+                            }
+                        }
+                        f => f,
+                    }
                 }
                 // With no target: the one you are fighting, else the first creature here
                 // that nobody has named and nobody bore. A named creature is never struck

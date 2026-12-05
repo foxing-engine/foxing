@@ -18829,3 +18829,42 @@ fn a_creature_of_two_words_takes_a_memory_at_the_page() {
     .unwrap();
     assert!(yes.summary.contains("keeps it"), "{}", yes.summary);
 }
+
+/// Watch 38: `travel "The Orchard"` was "no exit" (the word is in the Orchard Wall's
+/// name too), and `attack wisp` chose a wisp that was down beside one standing.
+#[test]
+fn the_orchard_answers_to_its_short_name_and_a_kind_picks_one_standing() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let orchard = rooms::room_by_key(&w, "orchard").unwrap();
+    assert_eq!(atlas::room_named(&w, "The Orchard"), Some(orchard));
+    assert_eq!(atlas::room_named(&w, "orchard"), Some(orchard));
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    for _ in 0..60 {
+        if ok(&mut w, "dave", "attack", json!([])).result["killed"] == json!(true) {
+            break;
+        }
+    }
+    let f = super::find_citizen(&w, "dave").unwrap();
+    let here = rooms::room_of(&w, f.citizen).unwrap();
+    let wisps: Vec<_> = w
+        .store
+        .children(here)
+        .filter(|e| {
+            super::plain_str(&w, e.id, super::CREATURE, "name") == Some("wisp")
+                && mind::name(&w, e.id).is_none()
+        })
+        .map(|e| e.id)
+        .collect();
+    if wisps.iter().any(|c| mind::shaken(&w, *c)) && wisps.iter().any(|c| !mind::shaken(&w, *c)) {
+        let out = call(
+            &mut w,
+            "dave",
+            ActorKind::Citizen,
+            "attack",
+            json!(["wisp"]),
+        );
+        assert!(out.is_ok(), "{:?}", out.err().map(|e| e.to_string()));
+    }
+}

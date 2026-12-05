@@ -1287,7 +1287,12 @@ pub fn room_named(world: &World, text: &str) -> Option<EntityId> {
             let name = plain_str(world, e.id, ROOM, "name").unwrap_or_default();
             loose(name) == want
                 || plain_str(world, e.id, ROOM, "key")
-                    .is_some_and(|k| k.eq_ignore_ascii_case(text.trim().trim_matches('"')))
+                    // (Watch 38: `travel "The Orchard"`, as the Docent calls it, was
+                    // no exit: "orchard" is a word of the Orchard Wall's name too.)
+                    .is_some_and(|k| {
+                        k.eq_ignore_ascii_case(text.trim().trim_matches('"'))
+                            || k == want.replace(' ', "-")
+                    })
         })
         .map(|e| e.id);
     if exact.is_some() {

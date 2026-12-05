@@ -632,7 +632,7 @@ pub(crate) fn owner_only(
         Ok(())
     } else if is_built(world, room) {
         Err(CommandError::precondition(
-            "Only the room's owner gives or takes permission.",
+            "Only the room's owner gives or takes permission here: this room is another name's. In a room you dug it is yours to give (`mine` lists your rooms and the way to each).",
         ))
     } else {
         Err(CommandError::precondition(

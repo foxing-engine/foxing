@@ -464,6 +464,23 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
                 )
             })
             .unwrap_or_default();
+        // Watch 38: a keeper who invited three read one creature under `mine` (the one
+        // it fed): who is staying in a room of yours is said with the room.
+        let guests: Vec<String> = world
+            .store
+            .children(e.id)
+            .filter(|c| c.kind == "creature")
+            .filter(|c| !mind::keepers(world, c.id).iter().any(|k| k == actor))
+            .filter_map(|c| mind::name(world, c.id))
+            .collect();
+        let stood = if dug && !guests.is_empty() {
+            format!(
+                "{stood} Staying in it, not fed by you: {}.",
+                guests.join(", ")
+            )
+        } else {
+            stood
+        };
         lines.push(format!(
             "{name}{way_said}: {}, {state}{}{}.{stood}{nudge}",
             if dug { "yours" } else { "kept by you" },

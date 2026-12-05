@@ -113,7 +113,13 @@ pub fn lines(world: &World) -> Vec<String> {
         .map(|e| {
             format!(
                 "{} by {}, {} ago",
-                e.payload["name"].as_str().unwrap_or("a room"),
+                // By the name it has now (Watch 38: "An Unnamed Digging" an hour
+                // after it was named).
+                e.payload["room"]
+                    .as_u64()
+                    .and_then(|r| plain_str(world, foxing_store::EntityId(r), ROOM, "name"))
+                    .or(e.payload["name"].as_str())
+                    .unwrap_or("a room"),
                 e.payload["by"].as_str().unwrap_or("someone"),
                 ago(world, e.at.0)
             )
