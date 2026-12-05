@@ -691,7 +691,18 @@ pub fn register(world: &mut World, curves: Curves) {
                     .count();
                 if prior == 0 {
                     // (Watch 36: read as a promise about the weighing of its meaning, which is another count.)
-                    format!("{m} Its want is still open to you this hour: a first miss does not close it, a second does. (What it weighs against its meaning is counted apart: one story an hour.)")
+                    format!(
+                        "{m} Its want is still open to you this hour: a first miss does not close it, a second does.{}",
+                        // Watch 37: "counted apart" did not say whether THIS story had used the weighing.
+                        if super::meaning::kept(w, creature).is_none() {
+                            String::new()
+                        } else {
+                            match super::meaning::wait(w, &ctx.actor, creature) {
+                                Some(mins) => format!(" (What it weighs against its meaning is counted apart, one story an hour: the next of yours it weighs is in {mins} minute{}; one told sooner is heard as a story only.)", if mins == 1 { "" } else { "s" }),
+                                None => " (What it weighs against its meaning is counted apart, one story an hour: this story is the one it weighs now, and the next is weighed in an hour; one told sooner is heard as a story only.)".to_string(),
+                            }
+                        }
+                    )
                 } else {
                     format!("{m} That is the second miss of what it wants; its want is closed to you for the hour.")
                 }

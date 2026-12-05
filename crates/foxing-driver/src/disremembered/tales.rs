@@ -675,9 +675,30 @@ fn list(world: &World, actor: &str) -> Result<Outcome, CommandError> {
             lines.push(format!("{name} the {kind} holds no story it could tell."));
             continue;
         }
+        // Watch 37: at a creature that keeps a meaning, other names' stories were an
+        // answer sheet ("two brothers who did not get on", the plainer hint nearly word
+        // for word; a reader read it first and then hit). There, another's story is
+        // shown by its opening only; your own is whole.
+        let keeps_meaning = super::meaning::kept(world, e.id).is_some();
+        let mut cut = 0usize;
         let each: Vec<String> = tales
             .iter()
             .map(|t| {
+                let opening: String;
+                let text: &str = if keeps_meaning && t.by != actor {
+                    cut += 1;
+                    opening = format!(
+                        "{}…",
+                        t.text
+                            .split_whitespace()
+                            .take(6)
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    );
+                    &opening
+                } else {
+                    &t.text
+                };
                 let hands = match t.hops {
                     0 => "first hand".to_string(),
                     1 => "one hand on".to_string(),
@@ -688,15 +709,16 @@ fn list(world: &World, actor: &str) -> Result<Outcome, CommandError> {
                     "{}, {hands}, kept {} more: \"{}\"",
                     t.whose_said(),
                     super::combat::human(left),
-                    t.text
+                    text
                 )
             })
             .collect();
         data.push(json!({"creature": e.id.0, "name": name, "tales": tales.iter().map(|t| json!({"tale": t.id, "hops": t.hops, "whose": t.whose, "credit": if t.whose == 0 { json!(t.credit) } else { Value::Null }, "text": t.text})).collect::<Vec<_>>()}));
         lines.push(format!(
-            "{name} the {kind} holds {}: {}",
+            "{name} the {kind} holds {}: {}{}",
             each.len(),
-            each.join("; ")
+            each.join("; "),
+            if cut > 0 { " (It keeps a meaning, so another name's story is shown by its opening only: what it was about is theirs to have found.)" } else { "" }
         ));
     }
     if lines.is_empty() {
