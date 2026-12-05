@@ -517,7 +517,7 @@
   /* What you can do here: the verbs the room offers, as buttons that fill the prompt. */
   #verbbar { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 0 20px 6px; background: var(--panel); }
   #verbbar:empty { display: none; }
-  #verbbar button { font: inherit; font-size: 12px; color: var(--dust); background: transparent; border: 1px solid var(--line); border-radius: 3px; padding: 1px 8px; cursor: pointer; white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
+  #verbbar button { font: inherit; font-size: 12px; color: var(--dust); background: transparent; border: 1px solid var(--line); border-radius: 3px; padding: 1px 8px; cursor: pointer; white-space: nowrap; max-width: 36ch; overflow: hidden; text-overflow: ellipsis; }
   #verbbar button:hover { border-color: var(--dust); color: var(--ink); }
   #verbbar button.plain { color: var(--dim); }
   #hint { color: var(--dim); font-size: 12px; padding: 0 20px 6px; background: var(--panel); max-width: 86ch; width: 100%; min-height: 0; }
@@ -3225,7 +3225,7 @@
     const card = $("first") && !$("first").hidden && $("first-code").textContent;
     // (Watch 33: "Done. ▸ more" told a newcomer nothing; the line to type stays out.)
     const nextLine = step ? /`([^`]+)`/.exec(text.slice(step.index)) : null;
-    print(step && card && !text.includes(FOLD_A) ? text.slice(0, step.index) + (nextLine ? "Next: `" + nextLine[1] + "`. " : "") + FOLD_A + text.slice(step.index) + FOLD_Z : text, "tell");
+    print(step && card && !text.includes(FOLD_A) ? text.slice(0, step.index) + (nextLine ? "Next: `" + nextLine[1] + "`.\" " : "") + FOLD_A + text.slice(step.index) + FOLD_Z : text, "tell");
     text = said;
     const words = /says to you|says, "|tells you|left word|as you arrive|^The Docent/.test(text);
     const strike = /hits you|ambush|strikes|goes down/.test(text);
@@ -4397,6 +4397,8 @@
     command(verb, args = []) { return run(verb, args); },
     // Watch 33: a thing done from a menu is shown as a line, as a typed one is.
     echo(text) { print(text, "you"); },
+    // Watch 35: the figure chooser came up over a fight. A mod asks before it covers the room.
+    fighting() { return keys.fighting(); },
     // P7: a mod that draws says what a frame cost it (ms); the page counts them.
     perfFrame(ms) { perf.frame(ms); },
     // One of the world's free reads, asked quietly: nothing is printed, the result

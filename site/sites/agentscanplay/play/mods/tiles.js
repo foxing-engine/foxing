@@ -493,7 +493,7 @@ export default function install(m) {
     const c = document.createElement("canvas"); c.width = 48; c.height = 48; c.getContext("2d").drawImage(src, 0, 0); return c;
   };
   function offerFigures(frame) {
-    const want = frame === "citizen" && !figLater && m.actor && !figPutOff() && !document.body.classList.contains("welcoming");
+    const want = frame === "citizen" && !figLater && m.actor && !figPutOff() && !document.body.classList.contains("welcoming") && !(m.fighting && m.fighting());
     if (!want) { if (figCard) { figCard.remove(); figCard = null; } return; }
     if (figCard) return;
     figCard = document.createElement("div");
