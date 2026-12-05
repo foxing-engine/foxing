@@ -1049,7 +1049,7 @@
     <div class="ledger" id="grave-ledger"></div>
     <div class="kept" id="grave-kept"></div>
     <div class="where" id="grave-where"></div>
-    <div class="go"><button type="button" id="grave-go">Wake at the Threshold</button><span>Enter</span></div>
+    <div class="go"><button type="button" id="grave-go">Wake</button><span>Enter</span></div>
   </div>
   <div id="help" hidden role="dialog" aria-label="Help"><button type="button" class="close">close</button><pre>Loading the quickstart…</pre></div>
   <div id="split" role="separator" aria-orientation="horizontal" aria-label="Resize the scene" title="Drag to resize the scene">
@@ -2747,7 +2747,7 @@
       return "";
     };
     let foeChips = 0;
-    const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add((phone && me && me.engaged ? "" : "attack ") + w, "attack " + w); };
+    const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add((phone && me && me.engaged ? (String(n.id) === String(me.engaged) ? "on you: " : "") : "attack ") + w, "attack " + w); };
     // Watch 35: `retreat` led the row after the opponent had gone; and of four creatures
     // two had chips. The fight's row is for a fight whose opponent stands here; its chips
     // drop the word "attack" (the cross says it), and the row scrolls for the rest.
@@ -3509,7 +3509,8 @@
   const sendBtn = form.querySelector('button[type="submit"]');
   const NUDGES = ["a verb, then a thing: attack wisp", "or click anything in the picture", "? on an empty line is the quickstart", "look costs nothing", "the room is listening", "say it plainly; the world keeps what it can"].concat(matchMedia("(max-width: 680px)").matches ? [] : ["Up and Down walk what you have typed"]);
   let nudge = 0;
-  function ghost() { if (!asking) { input.placeholder = NUDGES[nudge % NUDGES.length]; nudge++; } }
+  // (Watch 37: "look costs nothing" under a room that said every line draws a blow.)
+  function ghost() { if (!asking) { let f = false; try { f = keys.fighting(); } catch (e) {} input.placeholder = f ? "in a fight every line draws a blow; retreat ends it" : NUDGES[nudge % NUDGES.length]; nudge++; } }
   function askName() { asking = "name"; input.type = "text"; prompt.textContent = "name:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "your name" : "what shall the world call you?"; sendBtn.textContent = "Begin"; input.focus(); }
   function askPass(name) { pendingName = name; asking = "passphrase"; input.type = "password"; prompt.textContent = "passphrase:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "8 or more characters" : "eight characters or more; nothing recovers it"; sendBtn.textContent = "Enter"; input.focus(); }
   function askDone() { asking = null; pendingName = null; input.type = "text"; prompt.textContent = "\u276F"; sendBtn.textContent = "Send"; ghost(); }
@@ -3706,6 +3707,9 @@
   // more words than the verb takes, the words past the last-but-one parameter are
   // one argument. Null when the line fits as typed or the verb is unknown.
   function fold(verb, rest, line) {
+    // Watch 37: `dig closet reed` was refused as one thing after the verb (words written
+    // bare run together through the gate). The memory goes in quotes, as `dig closet "reed"` did.
+    if (verb.toLowerCase() === "dig" && rest.length === 2 && !/"/.test(line)) return [rest[0], '"' + rest[1] + '"'];
     const sig = signature(verb);
     if (!sig || !sig.length || /"/.test(line) || rest.length <= sig.length) return null;
     if (!isVerb(verb) || ALIASES[verb.toLowerCase()]) return null;
@@ -3847,6 +3851,9 @@
     const c = ev.target && ev.target.closest ? ev.target.closest(".cmd") : null;
     if (c && c.closest(".line") && !c.closest(".line.cmd") && !getSelection().toString()) {
       const line = (c.textContent || "").replace(/^`|`$/g, "").trim();
+      // Watch 37: the word `retreat` in a fight's own line only filled the prompt; a
+      // thumb at 11 hit points saw nothing happen. In a fight it goes at once.
+      if (/^retreat( anyway)?$/.test(line) && keys.fighting()) { input.value = ""; print(line, "you"); chain = after(() => run("retreat", line.split(" ").slice(1))); return; }
       if (line) { prefill(line); return; }
     }
     if (!getSelection().toString()) input.focus();
