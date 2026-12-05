@@ -1518,6 +1518,8 @@ export default function install(m) {
     // Banner, top left.
     const title = scene.name + (scene.memory != null ? "  · remembered " + Math.round(mem * 100) + "%" : "") + (scene.bound ? "  · bound" : "") + (scene.owner ? "  · " + ["bare", "kept", "tended", "cherished"][scene.tend || 0] : "");
     const icon = scene.sprite && scene.sprite.atlas === m.atlasName ? frameCanvas(scene.sprite.frame) : null;
+    // Watch 33: the title and the bars sat on the shop's shelf jars. One strip under both.
+    ctx.fillStyle = "rgba(18,26,37,.62)"; ctx.fillRect(0, 0, canvas.width, 11 * SCALE);
     if (icon) { ctx.fillStyle = "rgba(18,26,37,.78)"; ctx.fillRect(0, 0, 12 * SCALE, 11 * SCALE); ctx.drawImage(icon, 0, 0, icon.width, icon.height, 2 * SCALE, 1.5 * SCALE, 8 * SCALE, 8 * SCALE); }
     {
       // One logical pixel of the picture, in the page's own.
