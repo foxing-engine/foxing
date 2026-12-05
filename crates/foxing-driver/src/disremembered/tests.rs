@@ -18796,7 +18796,7 @@ fn a_creature_of_two_words_takes_a_memory_at_the_page() {
     let f = super::find_citizen(&w, "dave").unwrap();
     let chunk = w.store.children(f.window).next().unwrap().id;
     let word = called::chunk_word(&w, chunk);
-    let here = super::room_of(&w, f.citizen).unwrap();
+    let here = rooms::room_of(&w, f.citizen).unwrap();
     let wisp = w
         .store
         .children(here)
