@@ -312,6 +312,13 @@ pub fn register(world: &mut World) {
                             "{typed} is away on the road today and will be home tomorrow; a traveler has its room at the Kept House meanwhile, and what it left there says something of it."
                         )));
                     }
+                    // Watch 39: `travel "The Flyleaf"`, offered here, is a room no name
+                    // walks to by its name.
+                    if at.is_some_and(|r| super::plain_bool(w, r, super::ROOM, "hidden")) {
+                        return Err(CommandError::precondition(format!(
+                            "{typed} is not here: it is in {place}, which is on no sign and is not walked to by its name (`where {typed}` says what is known of the way), and a creature is told face to face."
+                        )));
+                    }
                     return Err(CommandError::precondition(format!(
                         "{typed} is not here: it is in {place} (`travel \"{place}\"`), and a creature is told face to face."
                     )));

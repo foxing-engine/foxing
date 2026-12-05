@@ -267,13 +267,21 @@ fn item_twins(world: &World, item: EntityId) -> Vec<u64> {
     v
 }
 
+/// Words that tell one thing from its twin: a creature's words that also fit a thing
+/// (Watch 39 read "limping hollow water"; "nervous rag thread" was as likely).
+pub const ITEM_TAGS: &[&str] = &[
+    "pale", "dim", "bright", "grey", "thin", "dusty", "damp", "bent", "small", "drab", "frayed",
+    "mottled", "scarred", "sleek", "narrow", "broad", "sharp", "blunt", "faint", "dark", "ashen",
+    "sooty", "rusty", "mossy", "chalky", "smoky", "glassy", "stiff", "crooked", "mild",
+];
+
 /// The word that tells a thing from another of its name beside it, if there is one.
 pub fn item_tag(world: &World, item: EntityId) -> Option<&'static str> {
     let twins = item_twins(world, item);
     if twins.len() < 2 {
         return None;
     }
-    let tags = super::mind::TAGS;
+    let tags = ITEM_TAGS;
     let n = tags.len() as u64;
     let mut taken: Vec<u64> = Vec::new();
     for t in twins {

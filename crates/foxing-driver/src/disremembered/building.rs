@@ -1440,7 +1440,9 @@ pub fn register(world: &mut World, curves: super::Curves) {
             // R164: `describe "…" here` means the room.
             if let Some(obj) = args.str("object").filter(|s| {
                 let s = s.trim();
+                // (Watch 39: `describe Pnuri Perch "…"`, the room by its own name.)
                 !s.is_empty() && !s.eq_ignore_ascii_case("here") && !s.eq_ignore_ascii_case("room")
+                    && !plain_str(w, here, super::ROOM, "name").is_some_and(|n| n.eq_ignore_ascii_case(s))
             }) {
                 let item = super::craft::resolve_object(w, &ctx.actor, f.citizen, obj)?;
                 let text = super::craft::describe_object(w, &ctx.actor, item, args.str("text").unwrap_or(""))?;
@@ -1782,6 +1784,12 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 // handed: the creature itself, still standing there.
                 let _ = mark;
                 super::combat::narrate_room(w, creature, &leaving);
+                // Watch 38: a creature invited out of another name's room left it
+                // with no word to the room's owner, wherever they were.
+                if let Some(owner) = w.store.entity(r).and_then(|e| e.owner.clone()).filter(|o| o != &ctx.actor) {
+                    let room_said = plain_str(w, r, ROOM, "name").unwrap_or("your room").to_string();
+                    super::combat::narrate(w, &owner, format!("Word from {room_said}: {given} the {kind} has left it for {here_name}, at {}'s invitation. A creature goes where it is asked by a name it knows; `invite {given}` in a room of yours asks it back.", ctx.actor));
+                }
             }
             w.record(
                 Actor::Citizen(ctx.actor.clone()),

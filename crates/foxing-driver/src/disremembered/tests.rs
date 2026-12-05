@@ -4768,7 +4768,10 @@ fn a_creature_leaves_something_behind_and_things_are_made_of_it() {
         json!(["lantern", &small]),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("takes 10 or more"), "{err}");
+    assert!(
+        err.to_string().contains("takes one worth 10 or more"),
+        "{err}"
+    );
     let err = call(
         &mut w,
         "dave",

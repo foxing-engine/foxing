@@ -2876,7 +2876,10 @@ pub fn register(world: &mut World, curves: Curves) {
         CommandSpec::new(
             "disremembered.gather",
             "Pick up what the room itself offers: the room decides what, by what it is made of (water, shelves, moths, rags, bones, the river, a lantern), so `gather` takes no argument. One a room gives each name an hour; what it gives, the room text says.",
-        ),
+        )
+        // Watch 39: `gather hollow water` was refused whole at the gate and took a
+        // `travel` with it. A word after it is heard and not obeyed.
+        .param("what", ParamType::String, false, "not needed: the room decides what it gives"),
         Box::new(move |w: &mut World, ctx, _| {
             let f = me(w, ctx)?;
             let here = rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
@@ -3148,15 +3151,15 @@ pub fn register(world: &mut World, curves: Curves) {
                 // session's best fight lights a lamp that lasts an evening.
                 if worth < asks && !r.fixed {
                     return Err(CommandError::precondition(format!(
-                        "Chunk {} is worth {worth:.2}; {} takes {asks:.0} or more at today's prices.",
-                        chunk.0, r.name
+                        "Your memory {} is worth {worth:.1}; {} takes one worth {asks:.0} or more at today's prices (`chunks` lists yours).",
+                        super::called::chunk_word(w, chunk), r.name
                     )));
                 }
                 let viv = super::plain_num(w, chunk, super::CHUNK, "vividity").unwrap_or(0.0);
                 if viv < r.vividity_at_least {
                     return Err(CommandError::precondition(format!(
-                        "Chunk {} has vividity {viv:.2}; {} takes a memory of {:.1} or more: one of a fight you nearly lost, or of a thing worked out by reading (`study`).",
-                        chunk.0, r.name, r.vividity_at_least
+                        "Your memory {} has vividity {viv:.2}; {} takes a memory of {:.1} or more: one of a fight you nearly lost, or of a thing worked out by reading (`study`).",
+                        super::called::chunk_word(w, chunk), r.name, r.vividity_at_least
                     )));
                 }
                 spent_source = Some(plain_str(w, chunk, super::CHUNK, "source").unwrap_or("something").to_string());
@@ -3253,7 +3256,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     if r.fixed { format!(" It stands here, holding {spent_worth:.0}; name it (name \"…\" item-{}) once it holds {NAME_AT:.0}, describe it, remember memories into it so it lasts.{life_line}", item.0) } else if tier_now >= 3 { String::new() } else if passing_maker {
                         // Watch 27 (the gate): a passing name was offered `remember` into
                         // the thing, which is refused it, and not told where the thing went.
-                        " It is in your satchel (`satchel` lists it). A passing name cannot remember a memory into a thing: `keep` makes this name a kept one.".to_string()
+                        " It is in your satchel (`satchel` lists it), and works from there.".to_string()
                     } else if spent.is_some() { format!(" The memory is spent, not kept: it holds nothing yet. Remember memories into it (`remember`, a memory's word, then item-{}) and at {NAME_AT:.0} it takes a name.", item.0) } else { format!(" It holds nothing yet; remember memories into it (`remember`, a memory's word, then item-{}) and at {NAME_AT:.0} it takes a name.", item.0) },
                     raised.unwrap_or_default()
                 ),

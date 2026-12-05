@@ -626,7 +626,7 @@ pub fn ask(
     let (all, mine) = taken_this_hour(world, actor);
     if mine >= ASKS_EACH_PER_HOUR {
         return Err(CommandError::precondition(
-            "The Docent raises a hand: \"Six is what I take from one name in an hour. Ask the room; it remembers more than I do.\"",
+            "The Docent raises a hand: \"Six is what I take from one name in an hour. The room remembers more than I do: `look`, `help`, `next` and `wants` answer at once, and I will take another of yours when the hour turns.\"",
         ));
     }
     if all >= ASKS_PER_HOUR {

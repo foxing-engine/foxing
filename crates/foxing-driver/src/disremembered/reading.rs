@@ -478,7 +478,7 @@ pub fn vigil(
         .unwrap_or_default();
     Ok(Outcome::new(
         format!(
-            "The lampmoth settles on the memory of your fight with the {source}, a fight nearly lost (vividity {vividity:.2}, worth {worth:.1}) and keeps it, wings shut, as long as a lamp burns. What it leaves you is the vigil: chunk-{} worth {paid:.1} XP, vividity {VIGIL_VIVIDITY:.2}{halves}. It keeps one an hour for a name.",
+            "The lampmoth settles on the memory of your fight with the {source}, a fight nearly lost (vividity {vividity:.2}, worth {worth:.1}) and keeps it, wings shut, as long as a lamp burns. What it leaves you is the vigil: chunk-{} worth {paid:.1} XP, vividity {VIGIL_VIVIDITY:.2}{halves}. It keeps one an hour for a name. (The vigil is not a fight: a telling cannot be of it, and the fight it took is no longer yours to tell.)",
             earned.0
         ),
         json!({"vigil": true, "spent": chunk.0, "with": source, "chunk": earned.0, "xp": paid, "vividity": VIGIL_VIVIDITY}),
@@ -489,7 +489,7 @@ pub fn vigil(
 pub fn landing_said(world: &World, f: &Found) -> String {
     let mine = fights(world, f);
     format!(
-        "A card on the newel post: \"READING ROOMS. Nothing here is struck to any purpose; it is told. `story <creature> \"\u{2026}\"` of a fight you still remember, naming what you fought, a dozen words or more: the more words it has not heard this fight and the more vivid that memory, the harder the telling lands (your most vivid memory of the kind you name is the one told). Every telling draws a blow back; a proofreader's is a point harder for each word you repeat. The lampmoth takes the memory of a fight you nearly lost, vividity 0.6 or more (`remember <chunk> lampmoth`). Nothing asks your level at the stair; a new name does best to tell the lampmoths first.\" {}",
+        "A card on the newel post: \"READING ROOMS. Nothing here is struck to any purpose; it is told. `story <creature> \"\u{2026}\"` of a fight you still remember, naming what you fought, a dozen words or more: the more words it has not heard this fight and the more vivid that memory, the harder the telling lands (your most vivid memory of the kind you name is the one told). Every telling draws a blow back; a proofreader's is a point harder for each word of four letters or more that you repeat. A telling is sentences and not a list (small words between the others), and it is of a FIGHT: a memory of a story told, or of a vigil, is not one. The lampmoth takes the memory of a fight you nearly lost, vividity 0.6 or more (`remember <chunk> lampmoth`). Nothing asks your level at the stair; a new name does best to tell the lampmoths first.\" {}",
         if mine.is_empty() {
             "You remember no fight just now; win one below first.".to_string()
         } else {
