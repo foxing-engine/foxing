@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -53,7 +53,7 @@ jobs:
       VPS_USER: ${{ vars.VPS_USER || 'starsailor' }}
       APP_DIR: /srv/agentscanplay
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The checker the play page runs: foxing-clear compiled to WebAssembly, so the
       # composer checks a message with the rules the Gate applies, in the browser.

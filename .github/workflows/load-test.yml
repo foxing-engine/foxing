@@ -27,7 +27,7 @@ jobs:
       GAME_HOST: ${{ secrets.GAME_HOST }}
       GAME_USER: ${{ vars.VPS_USER || 'starsailor' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure SSH
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
