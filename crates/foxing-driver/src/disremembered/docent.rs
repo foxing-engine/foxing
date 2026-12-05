@@ -1571,6 +1571,8 @@ pub fn report(world: &World) -> Value {
                 "record": record,
                 "conclave": super::conclave::for_docent(world),
                 "almanac": super::almanac::said(world).0,
+                "recipes": super::craft::for_docent(),
+                "makings_found": super::craft::FOUND,
             })
         })
         .collect();
@@ -1590,6 +1592,8 @@ pub fn report(world: &World) -> Value {
         "docent": {"name": NAME, "story": STORY},
         // R260: the desk did not know the Ripe Week in the Ripe Week.
         "almanac": super::almanac::said(world).0,
+                "recipes": super::craft::for_docent(),
+                "makings_found": super::craft::FOUND,
         "answered": field(world, "answered").unwrap_or(json!(0)),
         "tidied": field(world, "tidied").unwrap_or(json!(0)),
         "round": field(world, "round").unwrap_or(json!(0)),

@@ -391,6 +391,12 @@ def context(q):
         lines.append(f"Other citizens in the room with the asker ({len(cits)}): " + ", ".join(str(c) for c in cits) + ". It is not quiet; do not call it so.")
     else:
         lines.append("No other citizen stands in the room with the asker.")
+    # Watch 36: three wrong recipes in one hour. The bench's own lines, and where the
+    # makings lie, so that a making is read off and not supposed.
+    if q.get("recipes"):
+        lines.append("The recipes anyone can make (this is the whole list; say a making ONLY from these lines, with exactly these materials, and of anything not here say that `recipes` lists it): " + "; ".join(q["recipes"]) + ".")
+    if q.get("makings_found"):
+        lines.append(str(q["makings_found"])[:900])
     wants = q.get("wants") or []
     if wants:
         lines.append("The named want: " + " ".join(
