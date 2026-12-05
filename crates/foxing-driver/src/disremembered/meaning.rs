@@ -640,8 +640,13 @@ fn weigh(
         )
     } else {
         format!(
-            "{name} has turned your story over (\"{gist}\"){after}: \"{line}\" {} Its hint is plainer for it: `tell {} \"what is your word?\"`.",
+            "{name} has turned your story over (\"{gist}\"){after}: \"{line}\" {} That was the story it weighed this hour{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
             ["Not about what it keeps.", "Far from what it keeps: a likeness on the surface.", "Near what it keeps, and not about it."][score as usize],
+            // (Watch 38, three of three: the verdict of a miss gave no time.)
+            match wait(world, &from, creature) {
+                Some(m) => format!("; it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
+                None => "; it will weigh your next".to_string(),
+            },
             mind::name(world, creature).unwrap_or(name.clone())
         )
     };

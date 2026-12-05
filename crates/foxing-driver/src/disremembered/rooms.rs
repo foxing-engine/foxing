@@ -2830,7 +2830,9 @@ pub fn describe_as(
         // `look` says so, and where the falls are listed.
         if super::combat::engaged_with(world, f.citizen).is_none() {
             if let Some(shaken) = super::combat::shaken_said(world, f.citizen) {
-                text.push_str(&format!(" You fell not long ago, and woke at the Postern with less than you had (`deeds` says to what, and where). {shaken}"));
+                text.push_str(&format!(
+                    " You fell not long ago (`deeds` says to what, and where). {shaken}"
+                ));
             }
         }
         if let Some(foe) = super::combat::engaged_with(world, f.citizen) {
