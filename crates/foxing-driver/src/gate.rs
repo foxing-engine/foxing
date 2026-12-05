@@ -1471,6 +1471,13 @@ fn rejection(result: &CheckResult, report: &mut Report) {
         // David, 11-22: "we should work to determine intent of mistyped commands and
         // offer the player a 'did you mean...'". The words people reach for first.
         const MEANT: &[(&str, &str)] = &[
+            // (Watch 40: `use bandage`. A made thing works from the satchel or its
+            // place, with nothing to send; `satchel` says what each does.)
+            ("use", "satchel"),
+            ("wield", "satchel"),
+            ("equip", "satchel"),
+            ("up", "travel up"),
+            ("down", "travel down"),
             ("inventory", "satchel"),
             ("inv", "satchel"),
             ("bag", "satchel"),

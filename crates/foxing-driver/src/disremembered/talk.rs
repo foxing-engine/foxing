@@ -911,6 +911,28 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
     ]) {
         return super::secret::hint(world, actor, creature);
     }
+    // R291 (was B24): asked who it has felled, it says, from the record.
+    if has(&[
+        "have you felled",
+        "who fell to you",
+        "have you killed",
+        "who did you fell",
+    ]) {
+        let mut names: Vec<String> = world
+            .recent_events(6000)
+            .iter()
+            .filter(|e| e.kind == super::combat::DIED && e.payload["killer"] == creature.0)
+            .filter_map(|e| e.payload["citizen"].as_str().map(str::to_string))
+            .collect();
+        names.dedup();
+        let n = names.len();
+        names.truncate(5);
+        return Some(match n {
+            0 => "Nobody. I have not felled a name that the record remembers.".to_string(),
+            1 => format!("{}, once. I keep what they dropped until somebody takes it back.", names[0]),
+            _ => format!("{} falls are mine on the record: {}{}. Whoever fells me takes back what I kept of them.", n, names.join(", "), if n > 5 { ", and others" } else { "" }),
+        });
+    }
     // R158: asked what it wants (three Watches met the stock line here), it says its
     // want; asked whether its word is this or that, how a guess is made.
     if has(&[
