@@ -431,7 +431,7 @@ pub fn wants_note(world: &World, actor: &str, creature: EntityId) -> String {
             "; it keeps a meaning, and weighs your next story against it in {m} minute{}",
             if m == 1 { "" } else { "s" }
         ),
-        None => "; it keeps a meaning, and weighs the next story you tell it against it, one an hour (ask its hint first)".to_string(),
+        None => "; it keeps a meaning, and weighs the next story you tell it against it, one an hour (its hint comes first: `tell <its name> \"what is your word?\"`)".to_string(),
     }
 }
 

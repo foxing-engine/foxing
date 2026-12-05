@@ -825,11 +825,20 @@ pub fn one(world: &World, asked: &str) -> Option<String> {
         .trim_end_matches("'s")
         .trim_end_matches('s')
         .to_string();
-    let tiers: [&dyn Fn(&Season) -> bool; 4] = [
+    let tiers: [&dyn Fn(&Season) -> bool; 5] = [
         &|s| s.key == want || s.name.to_lowercase().trim_start_matches("the ") == want,
         &|s| words(s).contains(&w1),
         &|s| words(s).iter().any(|w| w.starts_with(&w1)),
         &|s| s.name.to_lowercase().contains(&want),
+        // ("Year Lees", without the apostrophe: each word asked is a word of the name.)
+        &|s| {
+            let asked: Vec<String> = want
+                .split_whitespace()
+                .map(|w| w.trim_end_matches("'s").trim_end_matches('s').to_string())
+                .filter(|w| w != "the")
+                .collect();
+            !asked.is_empty() && asked.iter().all(|a| words(s).contains(a))
+        },
     ];
     let md = today(world);
     let mut found: Vec<&Season> = Vec::new();

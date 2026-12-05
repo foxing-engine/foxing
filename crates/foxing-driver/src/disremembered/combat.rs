@@ -755,7 +755,15 @@ fn fill_kind(
             (k, Some(place)) => format!(
                 "Something comes in from {place}: {}.",
                 if spawned == 1 {
-                    format!("a {k}")
+                    // ("a inkling")
+                    format!(
+                        "{} {k}",
+                        if k.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                            "an"
+                        } else {
+                            "a"
+                        }
+                    )
                 } else {
                     format!("{spawned} {}", plural(k))
                 }
@@ -3486,7 +3494,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     String::new()
                 } else {
                     format!(
-                        " {} struck it before you; the memory is whole and yours, as it is the hand that fells an ordinary creature that remembers it (a boss's is shared).",
+                        " {} had struck it before you felled it; the memory is whole and yours all the same: of an ordinary creature the hand that fells it is the one that remembers.",
                         also.join(" and ")
                     )
                 };

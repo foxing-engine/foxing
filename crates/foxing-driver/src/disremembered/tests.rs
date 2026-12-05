@@ -1571,7 +1571,7 @@ fn remembering_a_room_costs_a_chunk_and_makes_it_last() {
     let out = ok(&mut w, "tyler", "remember", json!([tc]));
     assert!(
         out.summary
-            .starts_with("You give up the memory of wisp, and The Salt Stair keeps it."),
+            .contains(", the memory of wisp, and The Salt Stair keeps it."),
         "{}",
         out.summary
     );
@@ -18680,7 +18680,10 @@ fn an_ordinary_kill_two_names_had_a_hand_in_tells_them_both() {
         }
     }
     let last = last.expect("ann fells it");
-    assert!(last.contains("dave struck it before you"), "{last}");
+    assert!(
+        last.contains("dave had struck it before you felled it"),
+        "{last}"
+    );
     assert!(
         narrative(&w, "dave", before)
             .iter()

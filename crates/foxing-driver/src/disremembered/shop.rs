@@ -876,7 +876,8 @@ pub fn register(world: &mut World) {
             }
             if !anyway && value > asked * 2.0 && value - asked >= 2.0 {
                 return Err(CommandError::precondition(format!(
-                    "Nothing is bought yet. The ticket on {name} is {asked:.1} and that memory is worth {value:.1}: it would be spent whole, and the shopkeep gives no change. `buy {} anyway` pays with it all the same (through the gate the whole of that after `buy` is one quoted text); `chunks` lists yours, and one nearer {asked:.1} loses less.",
+                    "Nothing is bought yet. The ticket on {name} is {asked:.1}{} and that memory is worth {value:.1}: it would be spent whole, and the shopkeep gives no change. `buy {} anyway` pays with it all the same (through the gate the whole of that after `buy` is one quoted text); `chunks` lists yours, and one nearer {asked:.1} loses less.",
+                    if alike > 1 { format!(" (the cheapest of the {alike} of that name)") } else { String::new() },
                     line
                 )));
             }

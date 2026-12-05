@@ -366,7 +366,11 @@ def context(q):
         # was handed carried the date, and the almanac was cut before the third season.
         import datetime
         lines.append("Today's date in the world (UTC): " + datetime.datetime.now(datetime.timezone.utc).strftime("%A %-d %B %Y") + ". Say no other date for today.")
-        lines.append("The almanac today: " + str(q["almanac"])[:1800])
+        # Watch 35: handed the whole year it said "It is the Fog Month" (a November line
+        # far down the list). It gets today, what is next, and only the seasons near
+        # enough to carry a day count; the holidays line stays.
+        alm = [l for l in str(q["almanac"]).split("\n") if not (l.startswith("  ") and "; in " not in l)]
+        lines.append("The almanac today (seasons more than two months off are left out; none listed after 'Next' or 'Then' has begun): " + "\n".join(alm)[:1800])
     if room.get("record"):
         lines.append("The room's own record, oldest first (who dug, described, wrote in, remembered, came in):\n  " + "\n  ".join(room["record"]))
     if room.get("asker_now_in") and room.get("asker_now_in") != room.get("name"):

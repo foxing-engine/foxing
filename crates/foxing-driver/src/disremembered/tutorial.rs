@@ -176,7 +176,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "describe \"<what the room is like>\"",
-                why: "Walk in through your door and say what is there. A described room is Kept, the first rung, and `look` in it will name the next.",
+                why: "Walk in through your door and say what is there. Describing it is the first thing a keeper does; a memory put into it (`remember <a memory>`, standing in it) raises it to Kept, the first rung, and `look` in it names the next.",
                 // Watch 33: a room described was not yet Kept, and the step stood
                 // until a memory was put in: the step is the describing.
                 done: |w, n, _, _| own_room(w, n).is_some_and(|r| {

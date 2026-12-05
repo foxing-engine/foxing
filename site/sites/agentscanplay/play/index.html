@@ -660,7 +660,7 @@
     #first li.now { white-space: normal; }
     #verbbar { flex-wrap: nowrap; overflow-x: auto; padding: 0 14px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
     #verbbar::-webkit-scrollbar { display: none; }
-    #verbbar.fight { flex-wrap: wrap; overflow: hidden; max-height: 84px; -webkit-mask-image: none; mask-image: none; }
+    #verbbar.fight { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 88px; -webkit-mask-image: none; mask-image: none; }
     #verbbar button { flex: none; padding: 5px 10px; min-height: 32px; font-size: 13px; }
     #split { padding: 0 14px; height: 18px; }
     #term { min-height: 160px; }
@@ -2746,8 +2746,11 @@
       return "";
     };
     let foeChips = 0;
-    const addFoe = (n) => { if (foeChips >= 4 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add("attack " + w, "attack " + w); };
-    const fightFirst = phone && me && me.engaged;
+    const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name; add((phone && me && me.engaged ? "" : "attack ") + w, "attack " + w); };
+    // Watch 35: `retreat` led the row after the opponent had gone; and of four creatures
+    // two had chips. The fight's row is for a fight whose opponent stands here; its chips
+    // drop the word "attack" (the cross says it), and the row scrolls for the rest.
+    const fightFirst = phone && me && me.engaged && foes.some(n => String(n.id) === String(me.engaged && me.engaged.id != null ? me.engaged.id : me.engaged));
     // Watch 34: with two foes `retreat` was behind two long chips, off the edge, and the
     // first chip was not the one being fought. Retreat first, then the one fought, then
     // the rest; and the row wraps while the fight lasts (CSS: #verbbar.fight).
@@ -3436,7 +3439,7 @@
         else if (b.bleed_until && b.bleed_until > now) { state = "bleeding, " + span(b.bleed_until - now); bad = true; }
         else if (hp < max - 0.05) state = "mending";
         if (b.numb_until && b.numb_until > now) { state = (state ? state + ", " : "") + "numb " + span(b.numb_until - now); bad = true; }
-        frag.append(cell("hp", "hp", hp.toFixed(0) + "/" + max, { num: hp, step: 1, fix: 0, state, bad }));
+        frag.append(cell("hp", "hp", Math.ceil(hp - 1e-9) + "/" + max, { num: Math.ceil(hp - 1e-9), step: 1, fix: 0, state, bad }));
       }
       // The satchel, one tap away (David, 11-27): on a phone it sat under the folded
       // picture and was reached by unfolding and scrolling. The panel when there is
@@ -3505,6 +3508,10 @@
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     // P4: Enter on an empty line strikes again while a fight is on.
+    // (Watch 35: on a phone a tap on Send with nothing typed struck again, unasked. The
+    // empty line that strikes is the Enter key's; a tapped Send with nothing in it does nothing.)
+    const tapped = e.submitter && window.matchMedia("(max-width: 680px)").matches;
+    if (!input.value.trim() && tapped && actor && !asking) return;
     if (!input.value.trim() && !asking && actor && keys.fighting()) input.value = keys.lastAttack();
     const line = input.value; input.value = ""; $("hint").textContent = ""; renderPicker(); staged(); ghost();
     // P3: type ahead. A line sent while another is still out is printed at once,
@@ -3684,6 +3691,13 @@
   // more words than the verb takes, the words past the last-but-one parameter are
   // one argument. Null when the line fits as typed or the verb is unknown.
   function fold(verb, rest, line) {
+    // Watch 35: `remember hazel limping inkling` took "inkling" for the third argument
+    // and was refused for it. A creature's two words are one name; `anyway` stays last.
+    if (verb.toLowerCase() === "remember" && rest.length >= 3 && !/"/.test(line)) {
+      const any = /^(anyway|sure)$/i.test(rest[rest.length - 1]);
+      const who = rest.slice(1, any ? -1 : undefined);
+      if (who.length > 1) return [rest[0], '"' + who.join(" ") + '"', ...(any ? ["anyway"] : [])];
+    }
     const sig = signature(verb);
     if (!sig || !sig.length || /"/.test(line) || rest.length <= sig.length) return null;
     if (!isVerb(verb) || ALIASES[verb.toLowerCase()]) return null;
@@ -3996,7 +4010,7 @@
     if (!r.body) { print("The world did not answer. Try again in a moment.", "err"); $("c-send").disabled = false; return; }
     if (!r.body.ok) { print(r.body.error || "Refused.", "err"); $("c-send").disabled = false; return; }
     await showReply(r.body.reply);
-    $("c-budget").textContent = "Budget left this hour: " + r.body.budget_remaining;
+    $("c-budget").textContent = "Budget left this hour: " + (Math.round(Number(r.body.budget_remaining) * 100) / 100);
     // The transcript keeps the narrator's words; the composer keeps the receipts.
     print(text.trim().split("\n").filter(l => l.startsWith("[")).join("\n"), "you");
     const quotes = (r.body.reply.match(/^\[QUOTE\] (.*?) \[src:[^\]]*\]$/gm) || []).map(l => l.replace(/^\[QUOTE\] /, "").replace(/ \[src:[^\]]*\]$/, ""));

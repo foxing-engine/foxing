@@ -1306,6 +1306,16 @@ fn rejection(result: &CheckResult, report: &mut Report) {
         .iter()
         .filter(|f| f.severity == foxing_clear::ERROR)
     {
+        // Watch 35: `look and wants` failed CL-I2 and then, of the same statement, a
+        // CL-I6 that took "and wants" for arguments. The first is the fault.
+        if f.rule == "CL-I6"
+            && result
+                .findings
+                .iter()
+                .any(|g| g.rule == "CL-I2" && g.r#where == f.r#where)
+        {
+            continue;
+        }
         let place = match f.r#where.as_str() {
             "header" => "The header".to_string(),
             "message" => "The message".to_string(),
@@ -1326,7 +1336,7 @@ fn rejection(result: &CheckResult, report: &mut Report) {
         // R246: no refusal is a bare code. The rest are said in the world's own
         // words, which quote nothing from the statement and so cannot re-offend.
         let own = match f.rule.as_str() {
-            "CL-I2" => "a statement carries one action and one object",
+            "CL-I2" => "a statement carries one action and one object: two things to do are two statements, each on its own line",
             "CL-R1" => "a clause opens with the name of its subject, written out",
             "CL-R2" => "a time is written as a date or as a numbered turn",
             "CL-R3" => "a number carries its unit",
@@ -1392,6 +1402,13 @@ fn rejection(result: &CheckResult, report: &mut Report) {
     );
     // Watches 27, 29 and 33: `almanac lees` and `buy "moth dust" copper` were refused
     // with a rule's number, and help shows the page's unquoted form.
+    // Watch 35: a DO with no MUST was refused with the rule's grammar and no line to copy.
+    if result.findings.iter().any(|f| f.rule == "CL-I1") {
+        report.fact(
+            "A thing to do is written with its tag, a name and MUST, as in `[DO] you MUST look.`",
+            "gate",
+        );
+    }
     if result
         .findings
         .iter()
@@ -1512,7 +1529,7 @@ fn rejection(result: &CheckResult, report: &mut Report) {
             } else {
                 // Watch 30: a bare `vellum` and a bare `onward` were refused with this
                 // and no word that a door's name goes after `travel`.
-                "The `commands` tool lists the verbs this world runs; a door's name goes after `travel`, as in `travel onward`"
+                "The `commands` tool lists the verbs this world runs; a door's name goes after `travel`, as in `travel north`"
             },
             "gate",
         );

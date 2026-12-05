@@ -1200,6 +1200,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     };
                     super::kept_only(w, ctx, "remember a chunk into a thing")?;
                     let chunk = super::memory::resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window, f.palace])?;
+                    let word_said = super::called::chunk_word(w, chunk);
                     let (source, holds) = super::craft::remember_into(w, &curves, &ctx.actor, chunk, item)?;
                     let holds = super::up(holds);
                     let called = super::craft::display(w, item);
@@ -1209,7 +1210,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                         String::new()
                     };
                     return Ok(Outcome::new(
-                        format!("You give up the memory of {source}, and {called} keeps it. It holds {} now.{next}", if (super::craft::NAME_AT - 1.0..super::craft::NAME_AT).contains(&holds) { format!("{holds:.1}") } else { format!("{holds:.0}") }),
+                        format!("You give up {word_said}, the memory of {source}, and {called} keeps it. It holds {} now.{next}", if (super::craft::NAME_AT - 1.0..super::craft::NAME_AT).contains(&holds) { format!("{holds:.1}") } else { format!("{holds:.0}") }),
                         json!({"item": item.0, "name": called, "spent": chunk.0, "with": source, "held": holds}),
                     ));
                 };
@@ -1330,6 +1331,8 @@ pub fn register(world: &mut World, curves: super::Curves) {
             let source = plain_str(w, chunk, CHUNK, "source")
                 .unwrap_or("something")
                 .to_string();
+            // (Watch 35: only a gift to a creature named the memory by its word.)
+            let word_said = super::called::chunk_word(w, chunk);
             let me = Actor::Citizen(ctx.actor.clone());
             w.record(me.clone(), StoreEvent::EntityRemoved { id: chunk })
                 .map_err(internal)?;
@@ -1372,7 +1375,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
             );
             Ok(Outcome::new(
                 format!(
-                    "You give up the memory of {source}, and {name} keeps it. Its memory now halves every {} instead of {}; your name is kept with the room.",
+                    "You give up {word_said}, the memory of {source}, and {name} keeps it. Its memory now halves every {} instead of {}; your name is kept with the room.",
                     // The figure as `look` says it ("2h 55m"): rounded here to "3 hours",
                     // the two read as two answers.
                     super::combat::human(hl.0),
