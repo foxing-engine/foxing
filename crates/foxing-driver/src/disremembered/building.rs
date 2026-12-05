@@ -1223,6 +1223,16 @@ pub fn register(world: &mut World, curves: super::Curves) {
                         names[0]
                     )));
                 }
+                // Watch 40: `remember larch lampmoth`, with only the named lampmoth
+                // standing, gave a 0.95 memory to it for nothing: the vigil is an
+                // unnamed lampmoth's.
+                if by_kind.len() == 1 && what.trim().eq_ignore_ascii_case(super::reading::LAMPMOTH) {
+                    let n = super::mind::name(w, by_kind[0]).unwrap_or_default();
+                    return Err(CommandError::precondition(format!(
+                        "Nothing is given yet. The lampmoth that keeps a vigil is one without a name, and none stands here just now (one comes back within a few minutes). {n} has a name: `remember {} {n}` would give it the memory to keep, and pay you nothing.",
+                        args.str("chunk").unwrap_or("").trim()
+                    )));
+                }
                 let Some(creature) = super::mind::find_here(w, here, what).or(by_kind.first().copied()) else {
                     // Not a creature: a thing of yours, or a fixture here.
                     let Ok(item) = super::craft::resolve_object(w, &ctx.actor, f.citizen, what) else {

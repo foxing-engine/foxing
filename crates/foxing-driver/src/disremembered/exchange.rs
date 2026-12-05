@@ -456,6 +456,31 @@ pub fn register(world: &mut World, curves: Curves) {
             if mind::name(w, creature).is_none()
                 && super::plain_str(w, creature, super::CREATURE, "name").is_some_and(super::reading::is_told)
             {
+                // Watch 40: `story proofreader` chose one that was down beside one
+                // standing, and three tellings were refused at the blow. Told by its
+                // kind, the telling is for one of that kind that stands.
+                let creature = if mind::shaken(w, creature) {
+                    let kind = super::plain_str(w, creature, super::CREATURE, "name").unwrap_or("").to_string();
+                    let asked = who.trim().trim_start_matches("the ").to_lowercase();
+                    let here = w.store.entity(creature).and_then(|e| e.parent);
+                    let other = here.and_then(|r| {
+                        super::combat::creatures_in(w, r)
+                            .into_iter()
+                            .find(|o| o.0 != creature && o.1 == kind && mind::name(w, o.0).is_none() && !mind::shaken(w, o.0))
+                    });
+                    match other {
+                        Some(o) if asked == kind => o.0,
+                        _ => {
+                            return Err(CommandError::precondition(format!(
+                                "The {} is not itself yet and cannot be told at for {}; nothing is spent, and no word of that telling is counted as heard.",
+                                mind::tagged(w, creature),
+                                super::combat::human(mind::shaken_for(w, creature).unwrap_or(0))
+                            )));
+                        }
+                    }
+                } else {
+                    creature
+                };
                 return super::reading::tell(w, ctx, &f, creature, args.str("text").unwrap_or(""));
             }
             let Some(name) = mind::name(w, creature) else {

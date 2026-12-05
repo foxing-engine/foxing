@@ -3305,7 +3305,7 @@ pub fn register(world: &mut World, curves: Curves) {
             {
                 let reach = plain_num(w, creature, CREATURE, "attack").unwrap_or(0.0) + 2.0;
                 let have = hp(w, f.citizen);
-                if reach > 2.0 && have <= reach && !sure && !super::reading::is_room(w, room) {
+                if reach > 2.0 && have <= reach && !sure && TELLING.with(|c| c.get()).is_none() {
                     let since = w.now().0 - 3 * 60 * 1000;
                     let warned = w.recent_events(300).iter().any(|e| {
                         e.kind == EDGE_WARNED && e.at.0 >= since && e.payload["actor"] == ctx.actor && e.payload["creature"] == creature.0
