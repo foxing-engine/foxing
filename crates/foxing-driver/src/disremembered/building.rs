@@ -1253,6 +1253,8 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     }
                 }
                 let held_before = super::mind::level(w, creature);
+                // R268: "the memory of wisp" named no memory; its word, the one typed, leads.
+                let word_said = super::called::chunk_word(w, chunk);
                 let (source, level) = super::mind::give(w, ctx.actor.as_str(), chunk, creature)?;
                 // What was fed to a called creature's apprentice counts to the feeder.
                 super::calling::fed(w, creature, ctx.actor.as_str(), level - held_before);
@@ -1305,10 +1307,10 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 }
                 return Ok(Outcome::new(
                     if before == after {
-                        format!("You give up the memory of {source}, and {} keeps it. It holds {level:.0} now.{next}",
+                        format!("You give up {word_said}, the memory of {source}, and {} keeps it. It holds {level:.0} now.{next}",
                             if super::mind::name(w, creature).is_some() { after.clone() } else { format!("the {after}") })
                     } else {
-                        format!("You give up the memory of {source}, and the {before} keeps it. It holds {level:.0} now, and it is {after}.")
+                        format!("You give up {word_said}, the memory of {source}, and the {before} keeps it. It holds {level:.0} now, and it is {after}.")
                     },
                     json!({"creature": creature.0, "name": super::mind::name(w, creature), "spent": chunk.0, "with": source, "level": level, "tier": super::mind::tier(w, creature)}),
                 ));

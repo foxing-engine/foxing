@@ -2038,7 +2038,7 @@ fn a_remembered_creature_earns_a_name_can_be_robbed_and_forgets_again() {
     let c = admin(&mut w, "dave", "earn", json!(["wisp", 40, 0.5]));
     let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
     let out = ok(&mut w, "dave", "remember", json!([c, "ragpicker"]));
-    assert!(out.summary.starts_with("You give up the memory of wisp, and the ragpicker keeps it. It holds 40 now. At 60 it would be named."), "{}", out.summary);
+    assert!(out.summary.starts_with("You give up ") && out.summary.contains(", the memory of wisp, and the ragpicker keeps it. It holds 40 now. At 60 it would be named."), "{}", out.summary);
     assert_eq!(mind::tier(&w, rag), 0);
     assert_eq!(mind::keepers(&w, rag), vec!["dave".to_string()]);
     let level_dave = level(&mut w, "dave");
@@ -18745,7 +18745,7 @@ fn a_large_memory_is_not_given_or_paid_on_one_line() {
     )
     .unwrap();
     assert!(
-        yes.summary.contains("You give up the memory"),
+        yes.summary.contains(", the memory of "),
         "{}",
         yes.summary
     );
