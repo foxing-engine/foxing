@@ -492,8 +492,12 @@ export default function install(m) {
     const src = frameCanvas("figure-" + key, null, 0); if (!src) return null;
     const c = document.createElement("canvas"); c.width = 48; c.height = 48; c.getContext("2d").drawImage(src, 0, 0); return c;
   };
+  const hasMemory = () => { try { const t = document.querySelector('[data-key="chunks"] .v'); const n = t ? parseInt((t.textContent || "").replace(/\D+/g, ""), 10) : NaN; return n > 0; } catch (e) { return true; } };
   function offerFigures(frame) {
     const want = frame === "citizen" && !figLater && m.actor && !figPutOff() && !document.body.classList.contains("welcoming") && !(m.fighting && m.fighting())
+      // D67 b (David, 12-05): two cards met a new name before its first look. The
+      // figures wait for the first memory.
+      && hasMemory()
       // Watch 38: it came up over a first fall and took the prompt's clicks.
       && !(Date.now() - (window.disFellAt || 0) < 600000);
     if (!want) { if (figCard) { figCard.remove(); figCard = null; } return; }

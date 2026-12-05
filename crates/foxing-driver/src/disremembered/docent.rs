@@ -1584,6 +1584,8 @@ pub fn report(world: &World) -> Value {
         "tattoos": super::courthouse::pending_tattoos(world),
         // D33: the stories being weighed against a creature's meaning.
         "weighing": super::meaning::pending(world),
+        // D51 c: the stories being read against a creature's want.
+        "wanting": super::wanted::pending(world),
         // The fourth level: called creatures with nothing in hand, each with the
         // goals the world could carry out for it, for the model to choose among.
         "callings": super::calling::pending(world),

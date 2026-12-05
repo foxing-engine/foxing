@@ -694,6 +694,16 @@ pub fn story_done(
     clear_story(world, creature)
 }
 
+/// D51 c: the want that stands was met by a story that had none of its words (the
+/// reading said so): the record, and the want turned.
+pub fn meet_story(world: &mut World, actor: &str, creature: EntityId) -> Result<(), CommandError> {
+    let Some(want) = of(world, creature).and_then(|e| e.story) else {
+        return Ok(());
+    };
+    done(world, actor, creature, "story", &want, None)?;
+    clear_story(world, creature)
+}
+
 /// What a creature says back to a word carried to it, if the text carries one that was
 /// wanted: the carrier earns, the sender's word is done, and the receiver hands back a
 /// word for the way home, unless this was the way home already.

@@ -126,6 +126,18 @@ pub fn overreach(
     creature: EntityId,
     text: &str,
 ) -> Option<(usize, usize)> {
+    overreach_for(world, actor, creature, text, false)
+}
+
+/// D52 c (David, 12-05): on the third rung, where one word is heard to a story, a
+/// story the creature WANTED may carry up to three of the words its word could be.
+pub fn overreach_for(
+    world: &World,
+    actor: &str,
+    creature: EntityId,
+    text: &str,
+    wanted: bool,
+) -> Option<(usize, usize)> {
     let v = field(world, creature)?;
     if v["from"] == "meaning" {
         return None;
@@ -139,6 +151,11 @@ pub fn overreach(
     }
     let level = (v["level"].as_u64().unwrap_or(1) as u8).clamp(1, LEVELS);
     let heard = GUESSES[(level - 1) as usize];
+    let heard = if wanted && level == LEVELS {
+        heard.max(WANTED_HEARS)
+    } else {
+        heard
+    };
     if heard == usize::MAX {
         return None;
     }
@@ -846,6 +863,9 @@ pub fn strike(
 /// drawn from what it wanted or was told (a hint there quotes a sentence, and a story
 /// that carried the sentence was turned away for carrying too much of it). The last
 /// rung, drawn from the room, keeps its one word to a story (D29).
+/// D52 c: how many of the words a wanted story may carry on the third rung.
+pub const WANTED_HEARS: usize = 3;
+
 pub fn wanted_waives(world: &World, creature: EntityId) -> bool {
     field(world, creature)
         .is_some_and(|v| matches!(v["from"].as_str(), Some("wanted") | Some("told")))
@@ -874,7 +894,7 @@ pub fn strike_as(
         .split(|c: char| !c.is_alphanumeric() && c != '\'')
         .map(|w| w.trim_matches('\'').to_lowercase())
         .any(|w| !w.is_empty() && super::errand::stem(&w) == stem);
-    if !hit || (!waived && overreach(world, actor, creature, text).is_some()) {
+    if !hit || (!waived && overreach_for(world, actor, creature, text, wanted).is_some()) {
         return Ok(None);
     }
     let bonus = BONUS[(level.clamp(1, LEVELS) - 1) as usize];

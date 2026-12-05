@@ -225,7 +225,7 @@ pub fn listened(world: &World) {
     LISTENED.with(|l| l.set(now));
 }
 
-fn awake(world: &World) -> bool {
+pub(crate) fn awake(world: &World) -> bool {
     #[cfg(not(test))]
     let at = LISTENED.load(std::sync::atomic::Ordering::Relaxed);
     #[cfg(test)]
@@ -323,8 +323,15 @@ pub fn ask(
         .unwrap_or(0)
         + 1;
     let story: String = text.trim().chars().take(STORY_MAX).collect();
+    // D69 b (David, 12-05): the first story a name tells on the faint hint alone is
+    // weighed free: it does not spend the hour's weighing. (The faint hint invites a
+    // story that is the hint read plainly, and that story misses; with one weighing
+    // an hour, the first miss was the hour.)
+    let free = !list
+        .iter()
+        .any(|j| j["from"] == actor && j["creature"] == creature.0 && j["key"] == t.key);
     list.push(json!({"id": id, "from": actor, "creature": creature.0, "name": name, "level": level, "key": t.key,
-                     "story": story, "paid": paid, "at": now, "done": Value::Null}));
+                     "story": story, "paid": paid, "at": now, "done": Value::Null, "free": free}));
     if list.len() > KEPT {
         list.drain(..list.len() - KEPT);
     }
@@ -411,6 +418,17 @@ pub fn hint(world: &World, actor: &str, creature: EntityId) -> Option<String> {
     ))
 }
 
+/// D69 b: whether `actor` has had no story weighed against what `creature` keeps now
+/// (so the one being told is the free first).
+pub fn first_is_free(world: &World, actor: &str, creature: EntityId) -> bool {
+    let Some(t) = kept(world, creature) else {
+        return false;
+    };
+    !weighing(world)
+        .iter()
+        .any(|j| j["from"] == actor && j["creature"] == creature.0 && j["key"] == t.key)
+}
+
 /// What `wants` says of a creature on a meaning rung: that it keeps one, and when it
 /// will weigh a story of `actor`'s (R269: the hour it pays by was the only one said).
 pub fn wants_note(world: &World, actor: &str, creature: EntityId) -> String {
@@ -443,6 +461,8 @@ pub fn wait(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
     weighing(world)
         .iter()
         .filter(|j| j["from"] == actor && j["creature"] == creature.0)
+        // D69 b: the first on the faint hint is free, once its verdict is in.
+        .filter(|j| !(j["free"] == true && !j["done"].is_null()))
         .filter_map(|j| j["at"].as_i64())
         .map(|at| 3_600_000 - (now - at))
         .filter(|ms| *ms > 0)
@@ -540,6 +560,7 @@ fn weigh(
         j["key"].as_str().unwrap_or("").to_string(),
         j["paid"].as_f64().unwrap_or(0.0),
     );
+    let free = j["free"] == true;
     let gist = super::exchange::gist(j["story"].as_str().unwrap_or(""));
     let Some(t) = theme(&key) else {
         return Err(CommandError::precondition(
@@ -640,11 +661,13 @@ fn weigh(
         )
     } else {
         format!(
-            "{name} has turned your story over (\"{gist}\"){after}: \"{line}\" {} That was the story it weighed this hour{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
+            "{name} has turned your story over (\"{gist}\"){after}: \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
             ["Not about what it keeps.", "Far from what it keeps: a likeness on the surface.", "Near what it keeps, and not about it."][score as usize],
+            if free { "That was your first to it, told on its faintest hint, and it is weighed free" } else { "That was the story it weighed this hour" },
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
                 Some(m) => format!("; it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
+                None if free => ": ask its hint again, and the next story you tell it is weighed now, the first of one an hour".to_string(),
                 None => "; it will weigh your next".to_string(),
             },
             mind::name(world, creature).unwrap_or(name.clone())

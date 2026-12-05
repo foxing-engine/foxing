@@ -71,6 +71,7 @@ pub mod trail;
 pub mod tutorial;
 pub mod under;
 pub mod vellum;
+pub mod wanted;
 pub mod weather;
 
 use crate::world::World;
@@ -489,6 +490,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("sense", FieldKind::Plain, Visibility::Admin)
             .field("places_from", FieldKind::Plain, Visibility::Admin)
             .field("weighing", FieldKind::Plain, Visibility::Admin)
+            // D51 c: the stories being read against a want.
+            .field("wanting", FieldKind::Plain, Visibility::Admin)
             // The greeting book, stocked nightly: {first: [...], welcome: [...]}.
             .field("book", FieldKind::Plain, Visibility::Public),
         // Morphos: whether it stands, where, the riddle, who was asked, the ladders.
@@ -1595,6 +1598,7 @@ pub fn register(world: &mut World, curves: Curves) {
     court::register(world);
     exchange::register(world, curves.clone());
     meaning::register(world, curves.clone());
+    wanted::register(world, curves.clone());
     figure::register(world);
     places::register(world);
     errand::register(world);

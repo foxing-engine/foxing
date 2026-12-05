@@ -1265,9 +1265,16 @@ fn mend(
         let st = result.message.statements.iter().find(|s| s.index == n)?;
         let verb = st.verb.as_deref()?;
         let args = st.arguments.as_deref()?.trim();
-        if !ONE_NAME.contains(&verb)
-            || args.contains(['"', '\u{201c}', '\u{201d}'])
-            || !(2..=8).contains(&args.split_whitespace().count())
+        // D68 b (David, 12-05): and a verb whose one argument is text takes its bare
+        // words run together, as the page does (`almanac lees`, `buy moth dust
+        // copper` were refused for their quotes and cost a message).
+        let one_text = checker.signature(verb).is_some_and(|sig| {
+            sig.len() == 1 && sig[0].get("type").and_then(Value::as_str) == Some("text")
+        });
+        let words = args.split_whitespace().count();
+        if args.contains(['"', '\u{201c}', '\u{201d}'])
+            || !((ONE_NAME.contains(&verb) && (2..=8).contains(&words))
+                || (one_text && (1..=24).contains(&words)))
         {
             return None;
         }
@@ -1275,7 +1282,8 @@ fn mend(
         let at = line.rfind(args)?;
         line.replace_range(at..at + args.len(), &format!("\"{args}\""));
         said.push(format!(
-            "Statement {n} was read as `{verb}` with the one name {}; write such a name in quotes",
+            "Statement {n} was read as `{verb}` with the one {} {}; write such a name in quotes",
+            if one_text { "text" } else { "name" },
             curl_inner_quotes(&format!("\"{args}\""))
         ));
     }
@@ -2808,6 +2816,25 @@ mod tests {
             !p.prose.contains("CL-I6")
                 && p.prose.contains("was read as `where` with the one name")
                 && p.prose.contains("The Stair of Indices"),
+            "{}",
+            p.prose
+        );
+
+        // D68 b: a verb whose one argument is text takes bare words, read as that text.
+        let text = compile("spacepants", "disremembered", "where tyler", now, &checker)
+            .replace("where tyler.", "almanac lean weeks.");
+        assert!(checker.check(&text).errors > 0, "{text}");
+        let p = send_via(
+            &mut w,
+            &checker,
+            &mut budget,
+            "spacepants",
+            Via::Gate,
+            &text,
+        );
+        assert!(
+            !p.prose.contains("CL-I6")
+                && p.prose.contains("was read as `almanac` with the one text"),
             "{}",
             p.prose
         );

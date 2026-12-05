@@ -654,6 +654,9 @@
     #first.tuck:not(.open) #first-steps, #first.tuck:not(.open) #first-do { display: none; }
     #first.tuck:not(.open) .fh-now { padding: 0 8px; min-height: 0; }
     #first.tuck:not(.open) #first-more { min-height: 26px; }
+    /* D66 b (David, 12-05): while the keyboard is up or the words are being read, the
+       picture is a strip (its top band: the room's name, the bars), not gone. */
+    #main.strip:not(.collapsed) #scene { max-height: 84px; overflow: hidden; padding-top: 4px; padding-bottom: 0; }
     #main.collapsed #split { height: 30px; }
     #main.collapsed #fold { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 30px; }
     #first li:not(.now) { display: none; }
@@ -4342,9 +4345,9 @@
     }
     function autoFold(on) {
       if (!actor || !phone.matches) return;
-      if (on && (keepOpen || main.classList.contains("collapsed"))) return;
+      if (on && (keepOpen || main.classList.contains("collapsed") || main.classList.contains("strip"))) { if (on && !keepOpen) auto = true; return; }
       if (!on && !auto) return;
-      auto = on; main.classList.toggle("collapsed", on); fold.setAttribute("aria-expanded", String(!on)); foldLabel();
+      auto = on; main.classList.toggle("strip", on); foldLabel();
       if (!on) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
     }
     on_("result", (command, args, body) => {
@@ -4363,10 +4366,21 @@
         else foldLabel();
       }));
     });
+    // D66 b: the keyboard up, or the words scrolled back: a strip; neither: the picture.
+    const stripFor = () => {
+      if (!phone.matches || !actor || keepOpen) return;
+      const reading = log.scrollHeight - log.scrollTop - log.clientHeight >= 48;
+      main.classList.toggle("strip", auto || reading || document.activeElement === input);
+    };
+    input.addEventListener("focus", stripFor);
+    input.addEventListener("blur", () => setTimeout(stripFor, 200));
+    log.addEventListener("scroll", () => { clearTimeout(stripFor.t); stripFor.t = setTimeout(stripFor, 120); }, { passive: true });
     on_("observation", () => { if (phone.matches) { const name = roomName(); if (sawRoom !== null && name && name !== sawRoom) { sawRoom = name; autoFold(false); } else foldLabel(); } });
     on_("login", () => { auto = false; keepOpen = pinned; sawRoom = null; done = 0; $("first").classList.remove("tuck"); foldLabel(); });
     fold.addEventListener("click", (e) => {
       e.stopPropagation();
+      // D66 b: a tap on the bar over a strip brings the whole picture back, to stay.
+      if (main.classList.contains("strip") && !main.classList.contains("collapsed")) { auto = false; keepOpen = true; main.classList.remove("strip"); foldLabel(); return; }
       const open = main.classList.contains("collapsed");
       if (auto && open) { auto = false; keepOpen = true; main.classList.remove("collapsed"); fold.setAttribute("aria-expanded", "true"); foldLabel(); return; }
       auto = false; if (!open) pin(false); setFolded(!open); foldLabel();

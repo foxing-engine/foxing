@@ -1,0 +1,202 @@
+//! D51 c (David, 12-05): a want is met by what a story is ABOUT, read by a model, and
+//! not by a word of the want appearing in it ("a candle and a chair in a room" was
+//! paid double as "a warm cup of tea in an empty room").
+//!
+//! While the Docent's model is listening, a story told to a creature with a want
+//! goes to be read. A story that carries the want's words is heard as the wanted one
+//! at once, as before, but only the plain half of its pay is given: the doubling is
+//! held until the reading says the story is about the want (2 or 3 of 3). A story
+//! that carried none of the words and is about the want all the same is paid the
+//! doubling too, and the want is met. If no reading comes (the model asleep), the
+//! words decide, as they did. While the model is not listening at all, nothing here
+//! runs and the words decide at once.
+
+use super::{mind, Curves};
+use crate::world::World;
+use foxing_registry::{ActorKind, Args, CommandError, CommandSpec, Outcome, ParamType};
+use foxing_store::EntityId;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+const JOB_SLEPT: &str = "disremembered.wanted_slept";
+/// A want was read: `{id, from, creature, name, score, by_words, paid}`. Public.
+pub const READ: &str = "disremembered.want_read";
+const KEPT: usize = 60;
+const STORY_MAX: usize = 1500;
+
+fn list(world: &World) -> Vec<Value> {
+    super::docent::field(world, "wanting")
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+}
+
+/// Whether a reading will come: the model is listening.
+pub fn reading(world: &World) -> bool {
+    super::meaning::awake(world)
+}
+
+/// A story goes to be read against the want. `held` is the doubling not yet paid
+/// (the plain pay over again, times what a wanted story is worth tonight);
+/// `by_words` is whether the want's own words were in it.
+pub fn ask(
+    world: &mut World,
+    actor: &str,
+    creature: EntityId,
+    want: &str,
+    text: &str,
+    held: f64,
+    by_words: bool,
+) -> Result<(), CommandError> {
+    let mut l = list(world);
+    let id = l.iter().filter_map(|j| j["id"].as_u64()).max().unwrap_or(0) + 1;
+    let story: String = text.trim().chars().take(STORY_MAX).collect();
+    l.push(json!({"id": id, "from": actor, "creature": creature.0, "name": mind::display(world, creature),
+                  "want": want, "story": story, "held": held, "by_words": by_words,
+                  "at": world.now().0, "done": Value::Null}));
+    if l.len() > KEPT {
+        l.drain(..l.len() - KEPT);
+    }
+    let mut changes = BTreeMap::new();
+    changes.insert("wanting".into(), json!(l));
+    super::docent::write(world, changes).map_err(CommandError::precondition)?;
+    let due = world.now().plus(foxing_time::Duration::seconds(
+        super::meaning::SLEPT_AFTER_S,
+    ));
+    world
+        .schedule_once(JOB_SLEPT, due, json!({"id": id}), |p| p["id"] == id)
+        .map_err(CommandError::precondition)?;
+    Ok(())
+}
+
+/// For the tool: the stories waiting to be read against a want.
+pub fn pending(world: &World) -> Vec<Value> {
+    let now = world.now().0;
+    list(world)
+        .iter()
+        .filter(|j| j["done"].is_null())
+        .filter(|j| j["at"].as_i64().is_some_and(|at| now - at < super::meaning::SLEPT_AFTER_S * 1000))
+        .map(|j| {
+            let creature = EntityId(j["creature"].as_u64().unwrap_or(0));
+            json!({
+                "id": j["id"], "want": j["want"], "story": j["story"],
+                "creature": {"name": j["name"], "kind": super::plain_str(world, creature, super::CREATURE, "name")},
+            })
+        })
+        .collect()
+}
+
+/// The reading is in (or never came: `score` None, and the words decide).
+fn settle(
+    world: &mut World,
+    id: u64,
+    score: Option<u64>,
+    curves: &Curves,
+) -> Result<String, CommandError> {
+    let mut l = list(world);
+    let Some(j) = l.iter_mut().find(|j| j["id"] == id) else {
+        return Err(CommandError::precondition(format!(
+            "No story {id} is being read against a want."
+        )));
+    };
+    if !j["done"].is_null() {
+        return Err(CommandError::precondition(format!(
+            "Story {id} was read already."
+        )));
+    }
+    let (from, creature, name, want, story, held, by_words) = (
+        j["from"].as_str().unwrap_or("").to_string(),
+        EntityId(j["creature"].as_u64().unwrap_or(0)),
+        j["name"].as_str().unwrap_or("It").to_string(),
+        j["want"].as_str().unwrap_or("").to_string(),
+        j["story"].as_str().unwrap_or("").to_string(),
+        j["held"].as_f64().unwrap_or(0.0),
+        j["by_words"] == true,
+    );
+    j["done"] = json!(world.now().0);
+    j["score"] = json!(score);
+    let mut changes = BTreeMap::new();
+    changes.insert("wanting".into(), json!(l));
+    super::docent::write(world, changes).map_err(CommandError::precondition)?;
+    let about = match score {
+        Some(s) => s >= 2,
+        None => by_words,
+    };
+    let gist = super::exchange::gist(&story);
+    let mut paid = 0.0;
+    let said = if about && held >= 0.5 {
+        match super::find_citizen(world, &from) {
+            Some(f) => {
+                let c = super::memory::earn_chunk(
+                    world,
+                    &from,
+                    f.window,
+                    &format!("telling {name} the story it wanted"),
+                    held,
+                    0.5,
+                    curves,
+                )?;
+                paid = held;
+                // Not heard for its words: the want is met now, if it still stands.
+                if !by_words
+                    && super::errand::of(world, creature)
+                        .and_then(|e| e.story)
+                        .as_deref()
+                        == Some(want.as_str())
+                {
+                    super::errand::meet_story(world, &from, creature)?;
+                }
+                format!(
+                    "{name} has thought about your story (\"{gist}\"): {} The other half of a wanted story's pay is yours: a memory, {}, worth {held:.1} XP.",
+                    if by_words { format!("it was the one it wanted, a story about {want}.") } else { format!("it had none of the words, and it was about {want} all the same: the one it wanted.") },
+                    super::called::chunk_word(world, c)
+                )
+            }
+            None => String::new(),
+        }
+    } else if by_words && !about {
+        format!("{name} has thought about your story (\"{gist}\"): it had the words of what it wanted and was about something else. It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
+    } else {
+        String::new()
+    };
+    if !said.is_empty() {
+        super::combat::narrate(world, &from, said);
+    }
+    let _ = world.note(
+        foxing_log::Actor::Driver,
+        READ,
+        json!({"id": id, "from": from, "creature": creature.0, "name": name, "score": score, "by_words": by_words, "paid": paid}),
+    );
+    Ok(from)
+}
+
+pub fn register(world: &mut World, curves: Curves) {
+    let c2 = curves.clone();
+    world.on_job(
+        JOB_SLEPT,
+        Box::new(move |w: &mut World, job| {
+            let id = job.payload["id"].as_u64().unwrap_or(0);
+            if list(w).iter().any(|j| j["id"] == id && j["done"].is_null()) {
+                settle(w, id, None, &c2).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        }),
+    );
+    world.register(
+        CommandSpec::new(
+            "disremembered.wanted",
+            "Operator. The reading of a story against the want of the creature it was told to (GET /v0/docent lists them under wanting): 0 unrelated, 1 a surface likeness, 2 the want is plainly in it, 3 it is what the story is about. At 2 or 3 the doubling held back is paid.",
+        )
+        .param("id", ParamType::Integer, true, "the story's id")
+        .param("score", ParamType::Integer, true, "0 to 3")
+        .allowed(&[ActorKind::Admin]),
+        Box::new(move |w: &mut World, _ctx, args: &Args| {
+            let id = args.int("id").unwrap_or(0).max(0) as u64;
+            let score = args.int("score").unwrap_or(-1);
+            if !(0..=3).contains(&score) {
+                return Err(CommandError::precondition("A reading is 0, 1, 2 or 3."));
+            }
+            let to = settle(w, id, Some(score as u64), &curves)?;
+            Ok(Outcome::new(format!("Read: story {id}, {score} of 3, said to {to}."), json!({"id": id, "score": score, "to": to})))
+        }),
+    );
+}

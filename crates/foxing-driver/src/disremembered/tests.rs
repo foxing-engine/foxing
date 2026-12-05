@@ -19131,3 +19131,80 @@ fn a_fair_copy_takes_a_proofreaders_marks() {
         again.summary
     );
 }
+
+/// D51 c (David, 12-05): while the model listens, a want is met by what a story is
+/// about: the doubling waits for the reading, is kept back from a story that only
+/// has the words, and is paid to one that is about the want in other words.
+#[test]
+fn a_want_is_read_by_what_a_story_is_about() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    for who in ["dave", "tyler"] {
+        login(&mut w, who, "test", PASS).unwrap();
+        ok(&mut w, who, "travel", json!(["east"]));
+        ok(&mut w, who, "travel", json!(["south"]));
+    }
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+    let rag = combat::creatures_in(&w, midden)[0].0;
+    let c = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "tyler", "remember", json!([c, "ragpicker"]));
+    let rag_name = mind::name(&w, rag).expect("the ragpicker is named");
+    admin(
+        &mut w,
+        "tyler",
+        "errand",
+        json!([&rag_name, "a lantern that would not go out"]),
+    );
+    meaning::wake_for_test(&w);
+    // The words of the want, and about something else: plain pay, and the doubling
+    // is kept back when the reading says so.
+    let out = ok(&mut w, "dave", "story", json!([&rag_name, "A man sold a lantern and went out to buy bread with the coin, and the bread was stale, and he ate it by the road."]));
+    assert!(
+        out.summary
+            .contains("it is thinking about whether that is what your story is about"),
+        "{}",
+        out.summary
+    );
+    assert!(
+        !out.summary.contains("so the memory is worth double"),
+        "{}",
+        out.summary
+    );
+    let pend = wanted::pending(&w);
+    assert_eq!(pend.len(), 1, "{pend:?}");
+    assert_eq!(pend[0]["want"], "a lantern that would not go out");
+    let head = events(&w);
+    let before = level(&mut w, "dave");
+    admin(&mut w, "tyler", "wanted", json!([pend[0]["id"], 1]));
+    let said = narrative(&w, "dave", head).join(" ");
+    assert!(
+        said.contains("had the words of what it wanted and was about something else"),
+        "{said}"
+    );
+    assert!(level(&mut w, "dave") <= before + 0.01);
+    // None of the words, and about it: paid as the wanted one, and the want is met.
+    w.fixed_now = Some(t0.plus(Duration::seconds(2 * 3600)));
+    meaning::wake_for_test(&w);
+    admin(
+        &mut w,
+        "tyler",
+        "errand",
+        json!([&rag_name, "a lantern that would not go out"]),
+    );
+    let out = ok(&mut w, "dave", "story", json!([&rag_name, "They doused the old lamp with a bucket from the weir and it burned on under the water, and burned on all that winter."]));
+    assert_eq!(out.result["wanted"], false, "{}", out.summary);
+    let pend = wanted::pending(&w);
+    assert_eq!(pend.len(), 1, "{pend:?}");
+    let head = events(&w);
+    let before = level(&mut w, "dave");
+    admin(&mut w, "tyler", "wanted", json!([pend[0]["id"], 3]));
+    let said = narrative(&w, "dave", head).join(" ");
+    assert!(said.contains("it had none of the words, and it was about a lantern that would not go out all the same"), "{said}");
+    assert!(level(&mut w, "dave") > before + 1.0);
+    assert!(
+        errand::of(&w, rag).map_or(true, |e| e.story.as_deref()
+            != Some("a lantern that would not go out")),
+        "the want is met"
+    );
+}

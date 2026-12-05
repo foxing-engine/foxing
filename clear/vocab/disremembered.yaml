@@ -161,6 +161,8 @@ approved_verbs:
   weigh: {params: [{name: id, type: integer, required: true}, {name: score, type: integer, required: true}, {name: line, type: text, required: true}, {name: model, type: string, required: false}]}
   calling: {params: [{name: creature, type: integer, required: true}, {name: goal, type: string, required: true}, {name: line, type: text, required: false}, {name: model, type: string, required: false}]}
   sense: {params: [{name: as, type: string, required: false}]}
+  # D51 c: the reading of a story against a creature's want (operator)
+  wanted: {params: [{name: id, type: integer, required: true}, {name: score, type: integer, required: true}]}
   greeting: {params: [{name: text, type: text, required: true}, {name: kind, type: string, required: false}]}
   epitaph: {params: [{name: text, type: text, required: true}]}
   # out-of-world actions an invitation may ask of an agent

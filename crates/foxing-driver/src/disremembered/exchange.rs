@@ -662,6 +662,9 @@ pub fn register(world: &mut World, curves: Curves) {
             // Inside the hour (D19 b) the wanted story is heard at plain pay and the
             // want stands: told again when the hour turns, it pays double.
             let wanted = super::errand::wants_story(w, creature, &text) && !wanted_early;
+            // D51 c: what it wants now, and whether a model will read the story against it.
+            let want_now = super::errand::of(w, creature).and_then(|e| e.story);
+            let reading = super::wanted::reading(w) && !wanted_early && !bonus_only && want_now.is_some();
             // About a third of an XP a word: the creature's mood is a fifth either way,
             // so no length is the right length to the decimal.
             // A story the creature has heard lately pays less, by halves: each story
@@ -673,12 +676,14 @@ pub fn register(world: &mut World, curves: Curves) {
                 * super::economy::rate(w, "pay")
                 * 0.5f64.powi(repeats as i32))
             .round()
-                * if wanted {
+                * if wanted && !reading {
                     // The one it wanted is worth double, and more when names are few.
                     2.0 * super::mind::scarcity(w) * super::almanac::wants(w).0
                 } else {
                     1.0
                 };
+            // D51 c: while a reading will come, the doubling is held for it.
+            let held_times = if reading { 2.0 * super::mind::scarcity(w) * super::almanac::wants(w).0 - 1.0 } else { 0.0 };
             let gist = gist(&text);
             // R199: a story heard as the wanted one, at double or at plain pay inside
             // the hour, is not also "not the one it wanted" (the want it met and the
@@ -689,11 +694,11 @@ pub fn register(world: &mut World, curves: Curves) {
             let missed = if wanted || wanted_early || met_ask { None } else { super::errand::why_missed(w, creature, &text) };
             // The word under the others: a story that carries it pays the level's bonus.
             let as_wanted = (wanted || wanted_early) && super::secret::wanted_waives(w, creature);
-            let over = if as_wanted { None } else { super::secret::overreach(w, &ctx.actor, creature, &text) };
+            let over = if as_wanted { None } else { super::secret::overreach_for(w, &ctx.actor, creature, &text, wanted || wanted_early) };
             // R214: what the story carried of the words its word could be, taken
             // before the strike moves the word on.
             let guessed = super::secret::carried_candidates(w, &ctx.actor, creature, &text);
-            let struck = super::secret::strike_as(w, &ctx.actor, creature, &text, as_wanted)?;
+            let struck = super::secret::strike_as(w, &ctx.actor, creature, &text, wanted || wanted_early)?;
             // The grace, said right: the first miss of the hour spends nothing; the
             // second spends it ("once" on both read as a lie, the Watch of 11-07). A
             // story heard for the word spends no hour at all, and is not a miss on the
@@ -724,6 +729,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         } else {
                             match super::meaning::wait(w, &ctx.actor, creature) {
                                 Some(mins) => format!(" (What it weighs against its meaning is counted apart, one story an hour: the next of yours it weighs is in {mins} minute{}; one told sooner is heard as a story only.)", if mins == 1 { "" } else { "s" }),
+                                None if super::meaning::first_is_free(w, &ctx.actor, creature) => " (What it weighs against its meaning is counted apart, one story an hour; your first to it, told on its faintest hint, is weighed free: this is that one, and the next you tell it is weighed too.)".to_string(),
                                 None => " (What it weighs against its meaning is counted apart, one story an hour: this story is the one it weighs now, and the next is weighed in an hour; one told sooner is heard as a story only.)".to_string(),
                             }
                         }
@@ -823,7 +829,15 @@ pub fn register(world: &mut World, curves: Curves) {
                     },
                 },
             };
-            let answer = if wanted {
+            // D51 c: the story goes to be read against the want; the doubling waits.
+            if reading {
+                if let Some(want) = &want_now {
+                    super::wanted::ask(w, &ctx.actor, creature, want, &text, (paid * held_times).round().max(0.0), wanted)?;
+                }
+            }
+            let answer = if wanted && reading {
+                format!("That has the sound of the one I wanted. I will keep that, and think about it: if it is about what I asked for, the other half of a wanted story's pay follows within a minute or so. \"{gist}\"{own}{under} I hold {level:.0} now.")
+            } else if wanted {
                 format!("That is the one I wanted. I will keep that. \"{gist}\"{own}{under} I hold {level:.0} now.")
             } else {
                 format!("I will keep that. \"{gist}\"{own}{under} I hold {level:.0} now.")
@@ -847,7 +861,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // narrator line, so the outcome does not repeat it.
                 format!(
                     "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}. {display} keeps half as much, {:.1}, as its own memory of the story.{tale_said}{}{}",
-                    if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted { " It was the story it wanted, so the memory is worth double." } else { "" },
+                    if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted && reading { " It has the words of the story it wanted; it is thinking about whether that is what your story is about, and if it is the memory's other half (a wanted story is worth double) follows within a minute or so." } else if wanted { " It was the story it wanted, so the memory is worth double." } else if reading && missed.is_some() { " (It is also thinking about the story itself: one that is about what it wants, in other words than its own, is paid as the wanted one.)" } else { "" },
                     struck.as_ref().map(|(b, _, l)| format!(" It carried the word under the others, the {} of three: {}, and vivid.", ["first", "second", "third"][(*l as usize).clamp(1, 3) - 1], if bonus_only { format!("heard inside its hour with you, so the bonus alone, {paid:.1} XP: {} of what a story pays", match (b * 10.0).round() as i64 { 15 => "half again".to_string(), 20 => "as much again".to_string(), 25 => "one and a half times again".to_string(), _ => format!("{:.1} times", b - 1.0) }) } else { format!("{b:.1} times the pay, {paid:.1} XP") })).unwrap_or_default(),
                     earned.0,
                     if vivid > 0.4 { format!(", vividity {vivid:.2}{}", if long > 0.0 && struck.is_none() { " (length buys vividity, to 0.90 at two hundred words)" } else { "" }) } else { String::new() },
