@@ -777,7 +777,8 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
             ""
         }
     ));
-    lines.push("`almanac <season>` reads one season whole (`almanac lees`).".to_string());
+    // (Watch 35: an agent typed the line this taught and the gate refused it.)
+    lines.push("`almanac <season>` reads one season whole (`almanac lees`; through the gate, `almanac \"lees\"`).".to_string());
     (
         // Watch 34: one unbroken paragraph on a phone; a line to each part.
         lines.join("\n"),

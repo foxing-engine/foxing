@@ -843,7 +843,7 @@ pub fn register(world: &mut World) {
                         .map(|x| x.0)
                         .unwrap_or(whole);
                     return Err(CommandError::precondition(format!(
-                        "{} is on the shelves at {:.1}. Say what you pay with after it: `buy {} <chunk>`, one memory of yours worth that or more (`chunks` lists them by their words), spent whole.",
+                        "{} is on the shelves at {:.1}. Say what you pay with after it: `buy {} <chunk>`, one memory of yours worth that or more (`chunks` lists them by their words), spent whole. (Through the gate the thing and the memory go in one pair of quotes together.)",
                         super::craft::display(w, whole),
                         ticket(w, whole),
                         super::craft::display(w, whole)

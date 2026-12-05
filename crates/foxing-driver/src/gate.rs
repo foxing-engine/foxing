@@ -1412,7 +1412,11 @@ fn rejection(result: &CheckResult, report: &mut Report) {
     if result
         .findings
         .iter()
-        .any(|f| f.rule == "CL-I6" && f.message.contains("quoted text"))
+        // (and `buy "stone roll" umber`, refused as two arguments with no word of how)
+        .any(|f| {
+            f.rule == "CL-I6"
+                && (f.message.contains("quoted text") || f.message.contains("at most 1 argument"))
+        })
     {
         report.fact(
             "Through the gate the words after such a verb go in one pair of quotes, whole, as in `almanac \"lees\"` and `buy \"moth dust copper\"`; `help` shows the page's unquoted form",
