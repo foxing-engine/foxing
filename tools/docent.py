@@ -345,6 +345,10 @@ def sieve(text, verbs):
     for f in FORBIDDEN:
         if re.search(f, low):
             return None, "forbidden: " + f
+    # Watch 38: three of four askers were told what they held ("you hold no ember or
+    # thread yet"), which it is never handed.
+    if re.search(r"\b(you|your satchel|your pockets?)\b[^.;:]{0,30}\b(hold|holds|have|has|carry|lack)\b[^.;:]{0,12}\bno\b", low) or re.search(r"\byou lack\b", low):
+        return None, "it says what the asker holds or lacks, which you were not told: give what the thing is made of and where each making is found, and nothing of their satchel"
     if verbs:
         for v in re.findall(r"`([a-z]+)", t):
             if v not in verbs:

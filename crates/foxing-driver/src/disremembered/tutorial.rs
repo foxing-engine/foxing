@@ -112,7 +112,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "travel north",
-                why: "This one starts from the Fogbank. The door north says who it is for. To a name under its level it stops once to say so, and `travel north anyway` walks through; a name at its level or over walks straight in. Past it, `look` sizes up the fight before you choose it, and `retreat` breaks one off.",
+                why: "This one starts from the Fogbank. The door north says who it is for. To a name under its level it stops once to say so, and `travel north anyway` walks through; a name at its level or over walks straight in. Past it the hollows hunt whoever stays, a quarter-minute in, and a name at level 100 is no longer spared the first blow: strike, or walk on east to the Watch-fire, and do not stand reading. `look` sizes up the fight before you choose it, and `retreat` breaks one off.",
                 done: |w, n, _, _| matches!(room_key(w, n).as_str(), "shallows" | "watch-fire"),
             },
         ],

@@ -925,7 +925,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
             .map(|(w, to)| format!(" And a word carried: \"{w}\", to {to} (`wants` says how)."))
             .unwrap_or_default();
         return Some(match e.and_then(|e| e.story) {
-            Some(s) => format!("A story about {s}. A dozen different words in sentences, some of them about that: `story` me it, and I keep it.{word}"),
+            Some(s) => format!("A story about {s}. A dozen different words in sentences, some of them about that: `story`, then my name, then the story in quotes, and I keep it.{word}"),
             None => format!("Nothing just now. Tell me any story of a dozen words and I will keep it; `wants` says who is wanting.{word}"),
         });
     }
