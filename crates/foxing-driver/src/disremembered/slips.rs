@@ -379,7 +379,7 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
                 .find(|e| e.kind == super::combat::DIED && e.at.0 >= since)
                 .and_then(|e| e.payload["citizen"].as_str().map(str::to_string));
             Asked::named(
-                "A reader asks: the fog and the rooms east of it take names down. Who fell last, anywhere in the world, within the day? If no one has, say no one.".to_string(),
+                "A reader asks: the fog and the rooms east of it take names down. Which name fell last (a name like yours, felled by a creature; not a creature felled), anywhere in the world, within the day? If none has, say no one.".to_string(),
                 "`news`",
                 match last {
                     Some(name) => vec![name],

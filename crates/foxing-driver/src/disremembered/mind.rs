@@ -1738,3 +1738,33 @@ pub fn goes_on(kind: &str) -> &'static str {
         _ => "goes on with what it was doing",
     }
 }
+
+/// An unnamed creature as `look` lists it: its kind, with the word that tells it from
+/// a twin only when a twin stands in the room with it.
+pub fn as_listed(world: &World, creature: EntityId) -> String {
+    let kind = super::plain_str(world, creature, super::CREATURE, "name")
+        .unwrap_or("?")
+        .to_string();
+    let twins = world
+        .store
+        .entity(creature)
+        .and_then(|e| e.parent)
+        .map(|room| {
+            world
+                .store
+                .children(room)
+                .filter(|e| {
+                    e.id != creature
+                        && name(world, e.id).is_none()
+                        && super::plain_str(world, e.id, super::CREATURE, "name")
+                            == Some(kind.as_str())
+                })
+                .count()
+        })
+        .unwrap_or(0);
+    if twins > 0 {
+        tagged(world, creature)
+    } else {
+        kind
+    }
+}

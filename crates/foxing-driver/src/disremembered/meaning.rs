@@ -311,7 +311,7 @@ pub fn ask(
     }
     if !awake(world) {
         return Ok(format!(
-            " Its {} word is a meaning, not a word, and what weighs a meaning is asleep tonight: the story was heard as a story, and nothing of the word was spent. (`tell {} \"what is your word?\"` says what it will say of it.)",
+            " Its {} word is not a word to be guessed but a meaning, and what weighs a meaning is asleep tonight: the story was heard as a story, and nothing of the word was spent. (`tell {} \"what is your word?\"` says what it will say of it.)",
             nth(level),
             mind::name(world, creature).unwrap_or_default()
         ));
@@ -348,7 +348,7 @@ pub fn ask(
         _ => String::new(),
     };
     Ok(format!(
-        " Apart from its want, and under it: its {} word is a meaning, not a word: it is turning your story over to see whether that is what it was about, and will say what it made of it shortly (within a minute as a rule), wherever you are (`messages` keeps it).{fresh}",
+        " Apart from its want, and under it: its {} word is not a word to be guessed but a meaning: it is turning your story over to see whether that is what it was about, and will say what it made of it shortly (within a minute as a rule), wherever you are (`messages` keeps it).{fresh}",
         nth(level)
     ))
 }

@@ -1309,9 +1309,10 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 return Ok(Outcome::new(
                     if before == after {
                         format!("You give up {word_said}, the memory of {source}, and {} keeps it. It holds {level:.0} now.{next}",
-                            if super::mind::name(w, creature).is_some() { after.clone() } else { format!("the {after}") })
+                            // (Watch 35: "the inkling keeps it" of three inklings: the one, by its word.)
+                            if super::mind::name(w, creature).is_some() { after.clone() } else { format!("the {}", super::mind::as_listed(w, creature)) })
                     } else {
-                        format!("You give up {word_said}, the memory of {source}, and the {before} keeps it. It holds {level:.0} now, and it is {after}.")
+                        format!("You give up {word_said}, the memory of {source}, and the {} keeps it. It holds {level:.0} now, and it is {after}.", super::mind::as_listed(w, creature))
                     },
                     json!({"creature": creature.0, "name": super::mind::name(w, creature), "spent": chunk.0, "with": source, "level": level, "tier": super::mind::tier(w, creature)}),
                 ));
