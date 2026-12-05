@@ -19058,3 +19058,76 @@ fn the_reading_rooms_leave_their_own_and_keep_a_named_lampmoth() {
         "and one to tell at"
     );
 }
+
+/// Watch 40: a fair copy carried into the Proof Room did nothing.
+#[test]
+fn a_fair_copy_takes_a_proofreaders_marks() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    for step in ["north", "north", "up", "north"] {
+        ok(&mut w, "dave", "travel", json!([step]));
+    }
+    admin(&mut w, "dave", "earn", json!(["wisp", 30, 0.5]));
+    let f = super::find_citizen(&w, "dave").unwrap();
+    let satchel = w
+        .store
+        .children(f.citizen)
+        .find(|e| e.kind == "satchel")
+        .map(|e| e.id);
+    let satchel = match satchel {
+        Some(s) => s,
+        None => {
+            ok(&mut w, "dave", "satchel", json!([]));
+            w.store
+                .children(f.citizen)
+                .find(|e| e.kind == "satchel")
+                .map(|e| e.id)
+                .expect("a satchel")
+        }
+    };
+    let curves = super::Curves::from_env();
+    // Made as a name makes it, of what the rooms leave.
+    super::craft::make(
+        &mut w,
+        &curves,
+        Actor::Driver,
+        None,
+        satchel,
+        "a proof mark",
+        "material",
+        "proofreader",
+        None,
+        &[],
+        0,
+        false,
+    )
+    .unwrap();
+    super::craft::make(
+        &mut w,
+        &curves,
+        Actor::Driver,
+        None,
+        satchel,
+        "a black bar",
+        "material",
+        "redactor",
+        None,
+        &[],
+        0,
+        false,
+    )
+    .unwrap();
+    ok(&mut w, "dave", "craft", json!(["faircopy"]));
+    assert!(
+        super::craft::carries(&w, f.citizen, "faircopy").is_some(),
+        "carried and at work"
+    );
+    ok(&mut w, "dave", "story", json!(["proofreader", "The wisp came at me out of the fog near the door and I struck it twice before it burned my sleeve and drifted apart"]));
+    let again = ok(&mut w, "dave", "story", json!(["proofreader", "Then another wisp found my sleeve by the gate, and when I struck at that one my whole hand went cold"]));
+    assert_eq!(again.result["told"]["repeats"], 2, "{}", again.summary);
+    assert!(
+        again.summary.contains("took the marks"),
+        "{}",
+        again.summary
+    );
+}

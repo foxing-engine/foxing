@@ -285,28 +285,15 @@ pub fn tell(
         damage: dmg,
         words,
     } = weigh(w, f, creature, text).map_err(CommandError::precondition)?;
-    // C2 finished: a fair copy carried takes a proofreader's marks on itself.
-    let mut copied = String::new();
-    let back = if kind == PROOFREADER && repeats > 0 {
-        match super::craft::carries(w, f.citizen, "faircopy") {
-            Some(copy) => {
-                let name = super::craft::spend(
-                    w,
-                    &ctx.actor,
-                    copy,
-                    "Took a proofreader's marks in its holder's place",
-                )?;
-                copied = format!(
-                    " Your {} took the marks: nothing is added to its blow for them.",
-                    name.trim_start_matches("a ").trim_start_matches("an ")
-                );
-                0.0
-            }
-            None => back,
-        }
+    // C2 finished: a fair copy carried takes a proofreader's marks on itself. It is
+    // spent only by a telling that was heard (Watch 40: three tellings refused at the
+    // blow, of a proofreader that was down, used up all three of its uses).
+    let copy = if kind == PROOFREADER && repeats > 0 {
+        super::craft::carries(w, f.citizen, "faircopy")
     } else {
-        back
+        None
     };
+    let back = if copy.is_some() { 0.0 } else { back };
     w.record(
         Actor::Driver,
         StoreEvent::FieldSet {
@@ -329,6 +316,21 @@ pub fn tell(
             &json!({"creature": format!("{kind}-{}", creature.0)}),
         )
     })?;
+    let copied = match copy {
+        Some(copy) => {
+            let name = super::craft::spend(
+                w,
+                &ctx.actor,
+                copy,
+                "Took a proofreader's marks in its holder's place",
+            )?;
+            format!(
+                " Your {} took the marks: nothing is added to its blow for them.",
+                name.trim_start_matches("a ").trim_start_matches("an ")
+            )
+        }
+        None => String::new(),
+    };
     let mut said = format!(
         "You tell it of the {of} (your memory of that fight: vividity {vividity:.2}; {new_words} word{} it had not heard). {}",
         if new_words == 1 { "" } else { "s" },

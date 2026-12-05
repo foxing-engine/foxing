@@ -1104,6 +1104,13 @@ pub fn leave_behind(
 ) -> Result<Option<(EntityId, String)>, CommandError> {
     // By the fight's length at the world's drop rate of 1.0 (the Clocktower moves
     // it): a round in six, sure at six rounds.
+    // Watch 40: a shusher shows you out one hit in two, so no fight with one lasts
+    // the six rounds a sure drop asks: its rounds count double.
+    let rounds = if kind == "shusher" {
+        rounds * 2
+    } else {
+        rounds
+    };
     let chance = super::economy::rate(world, "drop")
         * (rounds as f64 / DROP_SURE_ROUNDS as f64).clamp(1.0 / DROP_SURE_ROUNDS as f64, 1.0);
     if world.roll(1000) as f64 >= chance * 1000.0 {

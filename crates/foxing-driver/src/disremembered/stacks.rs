@@ -973,7 +973,7 @@ pub fn register(world: &mut World) {
                 // The one whose venom it was keeps what you lost, if it still stands.
                 let biter = job.payload["creature"].as_u64().map(EntityId).filter(|c| w.store.entity(*c).is_some());
                 let d = super::combat::die(w, &actor, &f, biter).map_err(|e| e.to_string())?;
-                super::combat::narrate(w, &actor, format!("The venom finishes what the lamprey started. You go down.{}", d.said()));
+                super::combat::narrate(w, &actor, format!("The venom finishes what the {} started. You go down.{}", biter.and_then(|c| super::plain_str(w, c, super::CREATURE, "name")).unwrap_or("bite").to_string(), d.said()));
                 return Ok(());
             }
             super::combat::narrate(
