@@ -288,8 +288,9 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
                 .map(|m| super::rooms::exits_of(world, m))
                 .unwrap_or_default();
             let door = [
-                "nook", "den", "burrow", "cubby", "garret", "hollow", "snug", "alcove", "cell",
-                "loft",
+                // (Watch 36: "hollow" is also a room, the Hollow Way, and `travel hollow` from
+                // two rooms off walked a newcomer nine steps into its footpads.)
+                "nook", "den", "burrow", "cubby", "garret", "snug", "alcove", "cell", "loft",
             ]
             .into_iter()
             .chain(std::iter::once(name))

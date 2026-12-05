@@ -1201,7 +1201,28 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 super::kept_only(w, ctx, "remember a chunk into a room")?;
             }
             if let Some(what) = target {
-                let Some(creature) = super::mind::find_here(w, here, what) else {
+                // Watch 36: `remember rye wisp` with three named wisps in the room found
+                // no creature, where help says "by kind or by name". One of a kind with a
+                // name is the one meant; of several, which is asked.
+                let by_kind: Vec<EntityId> = if super::mind::find_here(w, here, what).is_some() {
+                    Vec::new()
+                } else {
+                    w.store
+                        .children(here)
+                        .filter(|e| super::mind::name(w, e.id).is_some() && plain_str(w, e.id, super::CREATURE, "name").is_some_and(|k| k.eq_ignore_ascii_case(what.trim())))
+                        .map(|e| e.id)
+                        .collect()
+                };
+                if by_kind.len() > 1 {
+                    let names: Vec<String> = by_kind.iter().filter_map(|c| super::mind::name(w, *c)).collect();
+                    return Err(CommandError::precondition(format!(
+                        "Nothing is given yet. Every {what} here has a name ({}): say which, as in `remember {} {}`.",
+                        names.join(", "),
+                        args.str("chunk").unwrap_or("").trim(),
+                        names[0]
+                    )));
+                }
+                let Some(creature) = super::mind::find_here(w, here, what).or(by_kind.first().copied()) else {
                     // Not a creature: a thing of yours, or a fixture here.
                     let Ok(item) = super::craft::resolve_object(w, &ctx.actor, f.citizen, what) else {
                         return Err(CommandError::precondition(format!("No creature called {what} is in this room (`where {what}` says where one has gone), and nothing you carry or that stands here goes by that either.")));
@@ -1254,7 +1275,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     if in_window && level > 0.0 && value >= level / 3.0 {
                         let word = args.str("chunk").unwrap_or("").trim();
                         let named = super::mind::name(w, creature).is_some();
-                        let who = if named { before.clone() } else { format!("the {before}") };
+                        let who = if named { before.clone() } else { format!("the {}", super::mind::as_listed(w, creature)) };
                         let free = if named { format!("; `story {raw}` tells it something and costs you nothing") } else { String::new() };
                         return Err(CommandError::precondition(format!(
                             "Nothing is given yet. That memory is {value:.1} of your level of {level:.1}: given to {who} it is gone from you, your level falls by that much, and {who} keeps it. `remember {word} {raw} anyway` gives it all the same{free}."
@@ -1725,10 +1746,13 @@ pub fn register(world: &mut World, curves: super::Curves) {
             }
             let keepers = super::mind::keepers(w, creature);
             let knows = keepers.iter().any(|k| k == &ctx.actor)
-                || super::errand::did_for(w, creature, &ctx.actor);
+                || super::errand::did_for(w, creature, &ctx.actor)
+                // Watch 36: its own `look` said "knows you: it holds a story of yours"
+                // and `invite` said it did not. One reckoning for both.
+                || super::tales::holds_of(w, creature, &ctx.actor);
             if !knows {
                 return Err(CommandError::precondition(format!(
-                    "{given} does not know you. Feed it a memory, or do what it wants, and ask again."
+                    "{given} does not know you. Feed it a memory, tell it a story, or do what it wants, and ask again."
                 )));
             }
             if from == Some(here) {

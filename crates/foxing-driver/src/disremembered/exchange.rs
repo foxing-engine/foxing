@@ -690,9 +690,10 @@ pub fn register(world: &mut World, curves: Curves) {
                     })
                     .count();
                 if prior == 0 {
-                    format!("{m} The hour is not spent on a first miss; a second spends it.")
+                    // (Watch 36: read as a promise about the weighing of its meaning, which is another count.)
+                    format!("{m} Its want is still open to you this hour: a first miss does not close it, a second does. (What it weighs against its meaning is counted apart: one story an hour.)")
                 } else {
-                    format!("{m} That is the second miss; the hour is spent.")
+                    format!("{m} That is the second miss of what it wants; its want is closed to you for the hour.")
                 }
             });
             let paid = match &struck {

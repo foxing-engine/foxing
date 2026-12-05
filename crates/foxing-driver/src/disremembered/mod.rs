@@ -1074,7 +1074,7 @@ pub(crate) fn kept_only(world: &World, ctx: &CallContext, what: &str) -> Result<
     let f = me(world, ctx)?;
     if is_passing(world, f.citizen) {
         return Err(CommandError::precondition(format!(
-            "A passing name does not {what}: nothing of its is kept. `keep` makes {} a kept name, yours until thirty days of silence, and then it can.",
+            "A passing name does not {what}: nothing of its is kept. `keep` makes {} a kept name, yours until thirty days of silence; a kept name can.",
             ctx.actor
         )));
     }

@@ -3119,8 +3119,9 @@ pub fn register(world: &mut World) {
             let f = me(w, ctx)?;
             if let Some(foe) = super::combat::engaged_with(w, f.citizen) {
                 return Err(foxing_registry::CommandError::precondition(format!(
-                    "You are fighting the {}, and `travel` does not leave a fight: send `retreat` (it gets you out, for one parting blow), or finish it.",
-                    super::mind::display(w, foe)
+                    "You are fighting {}, and `travel` does not leave a fight: send `retreat` (it gets you out, for one parting blow), or finish it.",
+                    // ("the Lisbeth the hollow")
+                    if super::mind::name(w, foe).is_some() { super::mind::display(w, foe) } else { format!("the {}", super::mind::display(w, foe)) }
                 )));
             }
             // R271: "What you were fighting is gone" was said again two and three rooms
