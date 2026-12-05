@@ -3430,7 +3430,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         .map(|ms| format!(", halves every {}", human(ms)))
                         .unwrap_or_default();
                     lines.push(format!(
-                        "{who} goes down, and you take its memory of {source}: chunk-{} worth {worth:.1} XP, vividity {taken_vividity:.2}{halves}. It counts as your fight with a {cname}, where a fight is asked for (the Reading Rooms).{faded}{returned} It gets up again, {}, and will not be itself for {}.",
+                        "{who} goes down, and you take its memory of {source}: chunk-{} worth {worth:.1} XP, vividity {taken_vividity:.2}{halves}. It counts as your fight with the {cname}, where a fight is asked for (the Reading Rooms).{faded}{returned} It gets up again, {}, and will not be itself for {}.",
                         chunk.0,
                         // Why this one got up and another came apart went unsaid.
                         if left >= 0.5 {

@@ -1326,7 +1326,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
         } else if knows_you {
             "It is your memory. I only hold it.".into()
         } else {
-            "For nothing yet. Tell me a story and there will be something of yours in me.".into()
+            "For nothing yet. Give me a story (`story`, my name, then the story in quotes) and there will be something of yours in me.".into()
         });
     }
     if has(&[

@@ -405,7 +405,7 @@ pub fn hint(world: &World, actor: &str, creature: EntityId) -> Option<String> {
         None => String::new(),
     };
     Some(format!(
-        "{} What I keep under it now is not a word but a meaning, the {} of three.{again} {said}{faint} Tell me a story that is about that, in any words you like, and I will know it; I weigh one story an hour from a name, and say what I made of it a little after.{when}{sleeping}",
+        "{} What I keep under it now is not a word but a meaning, the {} of three.{again} {said}{faint} Give me a story that is about that, in any words you like (`story`, then my name, then the story in quotes), and I will know it; I weigh one story an hour from a name, and say what I made of it a little after.{when}{sleeping}",
         if level == 2 { "My first was found before now." } else { "Two of mine were found before now." },
         nth(level),
     ))

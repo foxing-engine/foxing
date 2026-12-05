@@ -3531,30 +3531,25 @@ pub fn register(world: &mut World, curves: Curves) {
 /// The makings anyone can make, a line each, for the Docent's desk (Watch 36: asked
 /// how to make a visitor book it said "with a flint", then "a catalogue card", and of
 /// a lantern named no thread: it was answering from what it supposed).
-pub fn for_docent() -> Vec<String> {
+pub fn for_docent(world: &World) -> Vec<String> {
+    // Watch 37: the materials were right and the figures a sixth low: the bench asks
+    // the table's figure at today's price, and a thing made to stand takes any memory.
+    let price = super::economy::rate(world, "price");
     RECIPES
         .iter()
         .filter(|r| r.tier <= 1)
         .map(|r| {
+            let asks = (r.chunk_at_least * price).ceil();
             format!(
                 "`craft {}{}` makes {}: it needs {}{}",
                 r.key,
-                if r.chunk_at_least > 0.0 {
-                    " <the word of a memory of yours>"
-                } else {
-                    ""
-                },
+                if r.chunk_at_least > 0.0 { " <the word of a memory of yours>" } else { "" },
                 r.name,
-                if r.of.is_empty() {
-                    "nothing carried".to_string()
-                } else {
-                    r.of.join(" and ")
-                },
-                if r.chunk_at_least > 0.0 {
-                    format!(
-                        ", and one memory worth {:.0} or more, spent whole",
-                        r.chunk_at_least
-                    )
+                if r.of.is_empty() { "nothing carried".to_string() } else { r.of.join(" and ") },
+                if r.chunk_at_least > 0.0 && r.fixed {
+                    format!(", and one memory of ANY worth, spent whole (one worth {asks:.0} or more makes it last longest; it is not needed)")
+                } else if r.chunk_at_least > 0.0 {
+                    format!(", and one memory worth {asks:.0} or more today, spent whole")
                 } else {
                     ", and no memory".to_string()
                 }

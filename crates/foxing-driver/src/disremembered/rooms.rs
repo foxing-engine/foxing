@@ -2825,10 +2825,23 @@ pub fn describe_as(
     // A fight on: said, with the rule you are under (a gate visitor read "You are
     // alone" with a hollow at its throat).
     if let Some(f) = super::find_citizen(world, actor) {
+        // Watch 37: a name felled while its page was shut came back to "Welcome back"
+        // at the Postern with its level down and no word of why. While it is shaken,
+        // `look` says so, and where the falls are listed.
+        if super::combat::engaged_with(world, f.citizen).is_none() {
+            if let Some(shaken) = super::combat::shaken_said(world, f.citizen) {
+                text.push_str(&format!(" You fell not long ago, and woke at the Postern with less than you had (`deeds` says to what, and where). {shaken}"));
+            }
+        }
         if let Some(foe) = super::combat::engaged_with(world, f.citizen) {
             text.push_str(&format!(
                 " You are fighting {}; it strikes {}; retreat ends that.",
-                super::mind::display(world, foe),
+                // ("You are fighting hollow")
+                if super::mind::name(world, foe).is_some() {
+                    super::mind::display(world, foe)
+                } else {
+                    format!("the {}", super::mind::display(world, foe))
+                },
                 if super::combat::through_the_gate(world, actor) {
                     "once for every statement you write while you stand here"
                 } else if super::combat::unhurried(world, actor) {

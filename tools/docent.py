@@ -117,7 +117,7 @@ RULES = (
     "anywhere out of a fight. A new name is asked once which road it came for, and you walk it "
     "five steps down that road: `tutorial hunt`, `tutorial tell`, `tutorial keep` or `tutorial "
     "read` (`tutorial` shows the step, `tutorial skip` sets it down, `next` names one thing worth "
-    "doing). `recipes`, `chunks`, `wants`, `almanac`, `map` and `help` read the same in every room: never send a name to a room to read one. When a newcomer seems lost, say `next`. A reader earns lore with `study`: eleven recipes are not on "
+    "doing). Never say what the asker did, told, holds or carries unless a line below says it in so many words: of anything else say you have not seen it. `recipes`, `chunks`, `wants`, `almanac`, `map` and `help` read the same in every room: never send a name to a room to read one. When a newcomer seems lost, say `next`. A reader earns lore with `study`: eleven recipes are not on "
     "`recipes` until read (seven things with a past; ink, thread, a catalogue card and an ember "
     "made from commoner materials). Six are folios chained in the Reading Rooms (the Lamp Table, "
     "the Mezzanine, the Returns Cage, the Errata Desk, the Proof Room) and the Bindery, each "

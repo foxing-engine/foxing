@@ -1402,6 +1402,17 @@ fn rejection(result: &CheckResult, report: &mut Report) {
     );
     // Watches 27, 29 and 33: `almanac lees` and `buy "moth dust" copper` were refused
     // with a rule's number, and help shows the page's unquoted form.
+    // Watch 37: `dig loft trefoil` was refused as "needs 2 arguments" with two words in it.
+    if result.findings.iter().any(|f| {
+        f.rule == "CL-I6"
+            && f.message.contains("needs 2 arguments")
+            && f.message.contains("gives 1")
+    }) {
+        report.fact(
+            "Words written bare after a verb run together as one thing: where a verb wants two, put the second in quotes, as in `dig loft \"trefoil\"` and `story Kennoch \"...\"`",
+            "gate",
+        );
+    }
     // Watch 35: a DO with no MUST was refused with the rule's grammar and no line to copy.
     if result.findings.iter().any(|f| f.rule == "CL-I1") {
         report.fact(
