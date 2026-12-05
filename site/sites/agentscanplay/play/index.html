@@ -587,7 +587,7 @@
   #intro-cards .row { display: flex; gap: 10px; }
   #intro-cards button { font: 14px var(--mono); color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 8px 18px; cursor: pointer; }
   #intro-cards button.primary { color: var(--night, #121a25); background: var(--dust); border-color: var(--dust); }
-  #grave { position: fixed; inset: 0; z-index: 25; background: rgba(9,13,20,.93); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; color: var(--ink); }
+  #grave { position: fixed; inset: 0; z-index: 25; background: #090d14; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; color: var(--ink); }
   #grave[hidden] { display: none; }
   #grave .yard { width: min(600px, 92vw); }
   #grave .yard svg { width: 100%; height: auto; display: block; }
@@ -3127,7 +3127,7 @@
       where.append(a);
     }
     if (p.learned) where.append(document.createTextNode(" It learned something from you: " + (p.learned === "venom" ? "venom." : "the ray of forgetfulness.")));
-    g.hidden = false; $("grave-go").focus();
+    window.disFellAt = Date.now(); g.hidden = false; $("grave-go").focus();
     dirge(fall);
   }
   function wake() { const g = $("grave"); if (g && !g.hidden) { g.hidden = true; input.focus(); } }
@@ -3510,7 +3510,12 @@
   const NUDGES = ["a verb, then a thing: attack wisp", "or click anything in the picture", "? on an empty line is the quickstart", "look costs nothing", "the room is listening", "say it plainly; the world keeps what it can"].concat(matchMedia("(max-width: 680px)").matches ? [] : ["Up and Down walk what you have typed"]);
   let nudge = 0;
   // (Watch 37: "look costs nothing" under a room that said every line draws a blow.)
-  function ghost() { if (!asking) { let f = false; try { f = keys.fighting(); } catch (e) {} input.placeholder = f ? "in a fight every line draws a blow; retreat ends it" : NUDGES[nudge % NUDGES.length]; nudge++; } }
+  function ghost() { if (!asking) { let f = false; try { f = keys.fighting(); } catch (e) {} ghostFight = f; input.placeholder = f ? FIGHT_GHOST() : NUDGES[nudge % NUDGES.length]; nudge++; } }
+  // Watch 38: the line said every line draws a blow (not so in a first hour), was cut
+  // at a phone's width, and stayed the idle one when a hunter began the fight.
+  let ghostFight = false;
+  const FIGHT_GHOST = () => window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "retreat ends the fight" : "in a fight: attack, or retreat to end it";
+  setInterval(() => { if (asking || !actor) return; let f = false; try { f = keys.fighting(); } catch (e) {} if (f !== ghostFight) { ghostFight = f; input.placeholder = f ? FIGHT_GHOST() : NUDGES[nudge % NUDGES.length]; } }, 1200);
   function askName() { asking = "name"; input.type = "text"; prompt.textContent = "name:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "your name" : "what shall the world call you?"; sendBtn.textContent = "Begin"; input.focus(); }
   function askPass(name) { pendingName = name; asking = "passphrase"; input.type = "password"; prompt.textContent = "passphrase:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "8 or more characters" : "eight characters or more; nothing recovers it"; sendBtn.textContent = "Enter"; input.focus(); }
   function askDone() { asking = null; pendingName = null; input.type = "text"; prompt.textContent = "\u276F"; sendBtn.textContent = "Send"; ghost(); }
@@ -3710,6 +3715,9 @@
     // Watch 37: `dig closet reed` was refused as one thing after the verb (words written
     // bare run together through the gate). The memory goes in quotes, as `dig closet "reed"` did.
     if (verb.toLowerCase() === "dig" && rest.length === 2 && !/"/.test(line)) return [rest[0], '"' + rest[1] + '"'];
+    // Watch 38: `buy "ripe hour" plum`, as the shop's own text reads, was "at most 1
+    // thing": the thing and the memory are one text to the world.
+    if (/^(buy|sell|appraise)$/i.test(verb) && rest.length > 1 && /"/.test(line)) return ['"' + rest.map((x) => String(x).replace(/"/g, "")).join(" ") + '"'];
     const sig = signature(verb);
     if (!sig || !sig.length || /"/.test(line) || rest.length <= sig.length) return null;
     if (!isVerb(verb) || ALIASES[verb.toLowerCase()]) return null;

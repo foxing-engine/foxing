@@ -493,7 +493,9 @@ export default function install(m) {
     const c = document.createElement("canvas"); c.width = 48; c.height = 48; c.getContext("2d").drawImage(src, 0, 0); return c;
   };
   function offerFigures(frame) {
-    const want = frame === "citizen" && !figLater && m.actor && !figPutOff() && !document.body.classList.contains("welcoming") && !(m.fighting && m.fighting());
+    const want = frame === "citizen" && !figLater && m.actor && !figPutOff() && !document.body.classList.contains("welcoming") && !(m.fighting && m.fighting())
+      // Watch 38: it came up over a first fall and took the prompt's clicks.
+      && !(Date.now() - (window.disFellAt || 0) < 600000);
     if (!want) { if (figCard) { figCard.remove(); figCard = null; } return; }
     if (figCard) return;
     figCard = document.createElement("div");
