@@ -469,7 +469,7 @@ fn moths(world: &mut World) -> Result<(), String> {
                     foxing_store::StoreEvent::ComponentSet {
                         id: c,
                         component: super::SPRITE.into(),
-                        fields: super::sprite_fields(def.glyph, def.tint, "mothwing"),
+                        fields: super::sprite_fields(def.glyph, def.tint, "night-moth"),
                     },
                 )
                 .map_err(|e| e.to_string())?;

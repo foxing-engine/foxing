@@ -18744,11 +18744,7 @@ fn a_large_memory_is_not_given_or_paid_on_one_line() {
         json!([word, format!("{wisp} anyway")]),
     )
     .unwrap();
-    assert!(
-        yes.summary.contains(", the memory of "),
-        "{}",
-        yes.summary
-    );
+    assert!(yes.summary.contains(", the memory of "), "{}", yes.summary);
     assert!(memory::level(&w, f.window) < level);
 }
 

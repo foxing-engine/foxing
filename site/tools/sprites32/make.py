@@ -77,6 +77,22 @@ for y in (13, 16, 19, 22): s.rect(15, y, 3, 1, 'k')
 s.line(15, 6, 11, 1, 'e'); s.line(17, 6, 21, 1, 'e'); s.px(10, 1, 'o'); s.px(22, 1, 'o'); s.px(11, 0, 'o'); s.px(21, 0, 'o')
 out['mothwing'] = s.out()
 
+# ---- night-moth (C5, the Long Night): the mothwing's shape in the dark of a wall, the
+# wings blue-black with a pale edge, and on each a thin moon where the day moth has an eye
+s = Spr({'s': '#5a6296', 'w': '#2e3358', 'm': '#1c2040', 'e': '#0c0e1c', 'o': '#e8e4c8', 'r': '#b8c4e8', 'k': '#070810', 'g': '#8a93c2'})
+s.poly([(15, 9), (4, 4), (0.5, 9), (1, 16), (7, 19), (15, 17)], 'wwm')        # upper wing
+s.poly([(15, 17), (7, 19), (3, 23), (6, 28), (12, 27), (15, 22)], 'wmm')      # lower wing
+s.line(4, 4, 0.5, 9, 'g'); s.line(0.5, 9, 1, 16, 's'); s.line(4, 4, 14, 8, 'g')   # the pale leading edge
+s.ell(7.5, 11.5, 3, 3, 'o'); s.ell(8.7, 10.9, 2.7, 2.7, 'w')                  # a crescent: a disc, bitten by the wing
+s.px(8, 23, 'o'); s.px(9, 22, 'o'); s.px(7, 24, 'g')                          # three small stars on the lower wing
+s.line(2, 15, 13, 15, 'm'); s.line(5, 26, 13, 20, 'e'); s.px(3, 20, 'g'); s.px(11, 6, 'g')
+s.mirror()
+s.ell(16, 16, 2.1, 9, 'mee'); s.ell(16, 8.5, 2.6, 2.6, 'mee')
+s.px(15, 8, 'r'); s.px(17, 8, 'r')
+for y in (13, 16, 19, 22): s.rect(15, y, 3, 1, 'k')
+s.line(15, 6, 11, 1, 'm'); s.line(17, 6, 21, 1, 'm'); s.px(10, 1, 'o'); s.px(22, 1, 'o')
+out['night-moth'] = s.out()
+
 # ---- inkling: a blot on four legs with one eye, holding a page over its head
 s = Spr({'l': '#aeb2ea', 'i': '#7a7fd1', 'k': '#2a2d6b', 'n': '#16183d', 'w': '#f6f3ea', 'p': '#e8e4da', 'd': '#bfb9ab', 'e': '#ffffff'})
 s.poly([(15, 2), (30, 1), (29, 12), (17, 14)], 'wpd')         # the page
@@ -855,7 +871,7 @@ s.poly([(21, 15), (25, 16), (28, 14), (25, 13)], 'cdd'); s.rect(26, 12, 3, 2, 'F
 s.line(16, 15, 16, 28, 'd'); s.rect(11, 20, 10, 1, 'd'); s.px(16, 20, 's')
 out['porter'] = s.out()
 
-order = ['shopkeep', 'boarder', 'bearer', 'traveler', 'citizen', 'docent', 'wisp', 'hollow', 'mothwing', 'inkling', 'ragpicker', 'revenant', 'sitter', 'drowned', 'hourhand', 'keeper', 'lanternfly', 'bookworm', 'proofreader', 'lampmoth', 'shusher', 'erratum', 'redactor', 'starfish', 'anemone', 'axolotl', 'hermit', 'mudskipper', 'newtling', 'custodian', 'dust devil', 'shelf mouse', 'silverfish', 'hand', 'usher', 'censor', 'cataloguer', 'engrosser', 'tapster', 'sweater', 'assayer', 'warden', 'tipstaff', 'footpad', 'gardener', 'lamprey', 'clipper', 'sigh', 'longsight', 'picnicker', 'bailiff', 'clerk', 'crier', 'lamplighter', 'runner', 'tinker', 'census taker', 'glowworm', 'mender', 'porter']
+order = ['shopkeep', 'boarder', 'bearer', 'traveler', 'citizen', 'docent', 'wisp', 'hollow', 'mothwing', 'night-moth', 'inkling', 'ragpicker', 'revenant', 'sitter', 'drowned', 'hourhand', 'keeper', 'lanternfly', 'bookworm', 'proofreader', 'lampmoth', 'shusher', 'erratum', 'redactor', 'starfish', 'anemone', 'axolotl', 'hermit', 'mudskipper', 'newtling', 'custodian', 'dust devil', 'shelf mouse', 'silverfish', 'hand', 'usher', 'censor', 'cataloguer', 'engrosser', 'tapster', 'sweater', 'assayer', 'warden', 'tipstaff', 'footpad', 'gardener', 'lamprey', 'clipper', 'sigh', 'longsight', 'picnicker', 'bailiff', 'clerk', 'crier', 'lamplighter', 'runner', 'tinker', 'census taker', 'glowworm', 'mender', 'porter']
 # ---- the frames: each drawing moved a little (animate.py says how, kind by kind)
 from animate import animate, frames
 for n in order: out[n]['a'] = animate(n, out[n]['r'])

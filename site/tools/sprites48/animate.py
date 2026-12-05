@@ -111,7 +111,7 @@ def fig_eyes(g):
 # ---- which kind moves how ----
 FLAME = {'wisp': (1.5, 21.0), 'dust devil': (2.4, 12.0), 'sigh': (1.8, 18.0), 'lamprey': (1.5, 21.0)}
 TOPSWAY = {'glowworm': (1.8, 47, 24.0), 'anemone': (2.4, 23, 10.5), 'longsight': (2.2, 24, 18.0), 'bookworm': (2.0, 26, 15.0), 'drowned': (0, 0, 0)}
-WINGS = {'mothwing': (3, 47), 'lampmoth': (3, 47), 'lanternfly': (3, 26)}
+WINGS = {'mothwing': (3, 47), 'night-moth': (3, 47), 'lampmoth': (3, 47), 'lanternfly': (3, 26)}
 WALKS = {'citizen', 'docent', 'figure-hunter', 'figure-teller', 'figure-keeper', 'figure-reader'}
 SHUFFLE = {'hourhand': 4, 'inkling': 6, 'hermit': 4, 'erratum': 4, 'starfish': 0, 'silverfish': 0, 'clipper': 4, 'footpad': 4}
 EYES = {
@@ -128,7 +128,7 @@ HELD = {  # a thing held out, bobbing against the breath: x, y, w, h
     'keeper': None,
 }
 GLOW = {'glowworm'}
-FLOATS = {'wisp', 'mothwing', 'lampmoth', 'lanternfly', 'dust devil', 'sigh', 'hand', 'silverfish'}
+FLOATS = {'wisp', 'mothwing', 'night-moth', 'lampmoth', 'lanternfly', 'dust devil', 'sigh', 'hand', 'silverfish'}
 
 def animate(name, rows):
     g = grid(rows)
