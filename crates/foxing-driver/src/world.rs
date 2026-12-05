@@ -855,7 +855,9 @@ impl World {
         if let Some(spec) = registry.resolve(name) {
             crate::disremembered::check_pto(self, ctx, spec.verb())?;
         }
+        crate::disremembered::level_fell(self, ctx);
         let out = registry.call(self, ctx, name, args);
+        crate::disremembered::level_kept(self, ctx);
         // A citizen who acted is present; after an absence, that is an arrival. A refused
         // command touches nothing, so a name the world does not know leaves no trace. A
         // command that was a departure (presence known before, gone after) is not an

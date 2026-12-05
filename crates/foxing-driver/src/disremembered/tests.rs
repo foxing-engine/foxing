@@ -105,6 +105,19 @@ fn ok(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
             call(w, actor, ActorKind::Citizen, verb, Value::Array(a))
                 .unwrap_or_else(|e| panic!("{verb} {args} anyway: {e}"))
         }
+        // D62 b: at the edge of a fall `attack` warns once; the tests strike on.
+        Err(e) if verb == "attack" && e.to_string().contains("its next blow could fell you") => {
+            let said = match args
+                .as_array()
+                .and_then(|a| a.first())
+                .and_then(Value::as_str)
+            {
+                Some(c) if !c.is_empty() => format!("{c} anyway"),
+                _ => "anyway".to_string(),
+            };
+            call(w, actor, ActorKind::Citizen, verb, json!([said]))
+                .unwrap_or_else(|e| panic!("{verb} {args} anyway: {e}"))
+        }
         Err(e) => panic!("{verb} {args}: {e}"),
     }
 }
@@ -18867,4 +18880,137 @@ fn the_orchard_answers_to_its_short_name_and_a_kind_picks_one_standing() {
         );
         assert!(out.is_ok(), "{:?}", out.err().map(|e| e.to_string()));
     }
+}
+
+/// David, 12-05 (D58 b, D60 b, D61 b, D62 b).
+#[test]
+fn the_four_decided_on_the_fifth_of_december() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = super::find_citizen(&w, "dave").unwrap();
+    // D58 b: the level a name last acted at is kept, and a quarter gone in quiet is said.
+    ok(&mut w, "dave", "look", json!([]));
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: f.citizen,
+            component: presence::PRESENCE.into(),
+            field: "level_last".into(),
+            value: json!(200.0),
+        },
+    )
+    .unwrap();
+    let head = events(&w);
+    ok(&mut w, "dave", "look", json!([]));
+    let said = narrative(&w, "dave", head).join(" ");
+    assert!(
+        said.contains("While you were quiet your level fell from 200 to 0"),
+        "{said}"
+    );
+    assert!(
+        super::plain_num(&w, f.citizen, presence::PRESENCE, "level_last").is_some_and(|l| l < 1.0)
+    );
+    // D61 b: the hunter's last step is done by reading the door.
+    fn run(w: &mut World, verb: &str, args: Value) -> Outcome {
+        let o = ok(w, "dave", verb, args);
+        tutorial::after(w, "dave", verb, &o.result);
+        o
+    }
+    run(&mut w, "look", json!([]));
+    run(&mut w, "tutorial", json!(["hunt"]));
+    run(&mut w, "look", json!([]));
+    run(&mut w, "travel", json!(["east"]));
+    for _ in 0..60 {
+        if run(&mut w, "attack", json!([])).result["killed"] == json!(true) {
+            break;
+        }
+    }
+    run(&mut w, "chunks", json!([]));
+    let head = events(&w);
+    let err = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["north"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(err.contains("is for names of about level"), "{err}");
+    let said = narrative(&w, "dave", head).join(" ");
+    assert!(
+        said.contains("you read the door, and that was the step"),
+        "{said}"
+    );
+    assert!(said.contains("That is the hunter's road"), "{said}");
+    // D62 b: at the edge of a fall `attack` warns once, and `anyway` or a second goes in.
+    combat::commit_hp(&mut w, f.citizen, 1.0).unwrap();
+    w.fixed_now = Some(Timestamp(w.now().0 + 120_000));
+    w.tick();
+    combat::commit_hp(&mut w, f.citizen, 1.0).unwrap();
+    let mut warned = 0;
+    for _ in 0..3 {
+        match call(&mut w, "dave", ActorKind::Citizen, "attack", json!([])) {
+            Err(e) if e.to_string().contains("its next blow could fell you") => warned += 1,
+            Err(e)
+                if e.to_string().contains("nothing here to fight")
+                    || e.to_string().contains("Nothing") =>
+            {
+                break
+            }
+            Err(e) => panic!("{e}"),
+            Ok(_) => break,
+        }
+    }
+    assert_eq!(warned, 1, "said once to a fight");
+}
+
+/// D60 b: a creature another name wore down pays its feller by the feller's share.
+#[test]
+fn a_creature_worn_down_by_another_pays_its_feller_a_share() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "erin", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let f = super::find_citizen(&w, "dave").unwrap();
+    let here = rooms::room_of(&w, f.citizen).unwrap();
+    let wisp = w
+        .store
+        .children(here)
+        .find(|e| {
+            super::plain_str(&w, e.id, super::CREATURE, "name") == Some("wisp")
+                && mind::name(&w, e.id).is_none()
+        })
+        .unwrap()
+        .id;
+    for (field, value) in [
+        ("hp", json!(1.0)),
+        ("struck_by", json!(["erin"])),
+        ("dmg_by", json!({"erin": 7.0})),
+    ] {
+        w.record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: wisp,
+                component: super::CREATURE.into(),
+                field: field.into(),
+                value,
+            },
+        )
+        .unwrap();
+    }
+    let tag = mind::tagged(&w, wisp);
+    let mut line = String::new();
+    for _ in 0..40 {
+        let o = ok(&mut w, "dave", "attack", json!([tag]));
+        if o.result["killed"] == json!(true) {
+            line = o.summary;
+            break;
+        }
+    }
+    assert!(line.contains("comes apart"), "{line}");
+    assert!(
+        line.contains("by the share of it your own blows took"),
+        "{line}"
+    );
 }

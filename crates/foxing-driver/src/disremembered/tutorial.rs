@@ -112,7 +112,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "travel north",
-                why: "This one starts from the Fogbank. The door north says who it is for. To a name under its level it stops once to say so, and `travel north anyway` walks through; a name at its level or over walks straight in. Past it the hollows hunt whoever stays, a quarter-minute in, and a name at level 100 is no longer spared the first blow: strike, or walk on east to the Watch-fire, and do not stand reading. `look` sizes up the fight before you choose it, and `retreat` breaks one off.",
+                why: "This one starts from the Fogbank. The door north says who it is for. To a name under its level it stops once to say so, and reading that is the step: you need not go in (`travel north anyway` walks through); a name at its level or over walks straight in. Past it the hollows hunt whoever stays, a quarter-minute in, and a name at level 100 is no longer spared the first blow: strike, or walk on east to the Watch-fire, and do not stand reading. `look` sizes up the fight before you choose it, and `retreat` breaks one off.",
                 done: |w, n, _, _| matches!(room_key(w, n).as_str(), "shallows" | "watch-fire"),
             },
         ],
@@ -495,6 +495,28 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         }
         return;
     }
+    finish(world, name, st, p);
+}
+
+/// D61 b (David, 12-05): the hunter's road ended on a door the world itself warns a
+/// newcomer off. Reading the warning is the step: the refusal ticks it, and the road
+/// is walked without the Shallows.
+pub fn door_warned(world: &mut World, name: &str, room_key: &str) {
+    if room_key != "shallows" || UNSENT.with(|u| u.get()) {
+        return;
+    }
+    let st = state(world, name);
+    let Some(p) = st["path"].as_str().and_then(path) else {
+        return;
+    };
+    if p.key != "hunt" || st["step"].as_u64().unwrap_or(0) as usize != p.steps.len() - 1 {
+        return;
+    }
+    docent_says(
+        world,
+        name,
+        "Done: you read the door, and that was the step. Come back to it stronger, at about the level it says; the wisps and the Orchard's mothwings will get you there, and `travel north anyway` is yours whenever you choose it.".to_string(),
+    );
     finish(world, name, st, p);
 }
 

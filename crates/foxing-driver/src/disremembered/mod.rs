@@ -516,6 +516,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("trace", FieldKind::Timed, Visibility::Public)
             .field("gone_at", FieldKind::Plain, Visibility::Public)
             .field("last_act_at", FieldKind::Plain, Visibility::Owner)
+            // D58 b: the level a name had when it last acted.
+            .field("level_last", FieldKind::Plain, Visibility::Owner)
             // The door they last came by: session, terminal (a keyboard), http, gate, mcp.
             .field("door", FieldKind::Plain, Visibility::Public)
             // The log position up to which words left for them have been delivered.
@@ -674,6 +676,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("arm_fill", FieldKind::Plain, Visibility::Public)
             .field("arm_lo", FieldKind::Plain, Visibility::Public)
             .field("struck_by", FieldKind::Plain, Visibility::Public)
+            // D60 b: what each name has taken off it since it was last whole.
+            .field("dmg_by", FieldKind::Plain, Visibility::Public)
             // D35: blows of its own still to land at half, from a stinging dart.
             .field("numbed", FieldKind::Plain, Visibility::Public)
             // A hybrid's temperament and ambush line, and what it was born of; a seed
@@ -815,6 +819,59 @@ pub fn end_pto(
         return Ok(Some(since.map(|s| world.now().0 - s).unwrap_or(0)));
     }
     Ok(None)
+}
+
+/// D58 b (David, 12-05): level 114 fell to 74 in half an hour of quiet and nothing
+/// said so. Before a name's command runs: when it holds a quarter less than it did
+/// when it last acted, one line says what it had, what it has, and what keeps a memory.
+pub fn level_fell(world: &mut World, ctx: &CallContext) {
+    if ctx.kind != foxing_registry::ActorKind::Citizen {
+        return;
+    }
+    let Some(f) = find_citizen(world, &ctx.actor) else {
+        return;
+    };
+    let Some(had) = plain_num(world, f.citizen, presence::PRESENCE, "level_last") else {
+        return;
+    };
+    let has = memory::level(world, f.window);
+    // A fall takes memories too, and says so itself.
+    if had < 40.0 || has > had * 0.75 || combat::shaken(world, f.citizen).is_some() {
+        return;
+    }
+    combat::narrate(
+        world,
+        &ctx.actor,
+        format!(
+            "While you were quiet your level fell from {had:.0} to {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower."
+        ),
+    );
+    level_kept(world, ctx);
+}
+
+/// After a name's command: the level it has now, for the next comparing.
+pub fn level_kept(world: &mut World, ctx: &CallContext) {
+    if ctx.kind != foxing_registry::ActorKind::Citizen {
+        return;
+    }
+    let Some(f) = find_citizen(world, &ctx.actor) else {
+        return;
+    };
+    let has = memory::level(world, f.window);
+    let had = plain_num(world, f.citizen, presence::PRESENCE, "level_last");
+    // Not written for every small fade: when it has moved by a fiftieth or a point.
+    if had.is_some_and(|h| (h - has).abs() < (h * 0.02).max(1.0)) {
+        return;
+    }
+    let _ = world.record(
+        foxing_log::Actor::Driver,
+        foxing_store::StoreEvent::FieldSet {
+            id: f.citizen,
+            component: presence::PRESENCE.into(),
+            field: "level_last".into(),
+            value: serde_json::json!(has),
+        },
+    );
 }
 
 /// Before a citizen's command runs: a paused clock runs again, and the reply says so.

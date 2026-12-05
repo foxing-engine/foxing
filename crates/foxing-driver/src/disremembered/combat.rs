@@ -427,17 +427,53 @@ pub fn strikers(world: &World, creature: EntityId) -> Vec<String> {
 
 /// A blow of `actor`'s is about to land on `creature`, which has `hp_before`: on a
 /// boss it is written down. A blow on a whole one begins the list again.
+/// D60 b: the least of an ordinary creature's memory its feller is paid.
+pub const FELLER_FLOOR: f64 = 0.25;
+
+/// D62 b: a name was told its next blow could be its last, in this fight.
+pub const EDGE_WARNED: &str = "disremembered.edge_warned";
+
 fn struck(
     world: &mut World,
     actor: &str,
     creature: EntityId,
     _kind: &str,
     hp_before: f64,
+    dmg: f64,
 ) -> Result<(), String> {
     // Watch 33: this was written down for a boss only, so the word to the feller
     // and the striker of an ordinary creature (which reads the same list) never
     // came. It is kept for every kind; only a boss's memory is shared by it.
     let max = plain_num(world, creature, CREATURE, "max_hp").unwrap_or(f64::MAX);
+    // D60 b: and how much each took, for the feller's share.
+    {
+        let mut m = if hp_before >= max - 0.01 {
+            serde_json::Map::new()
+        } else {
+            match world
+                .store
+                .entity(creature)
+                .and_then(|e| e.components.get(CREATURE))
+                .and_then(|c| c.fields.get("dmg_by"))
+            {
+                Some(Field::Plain(Value::Object(o))) => o.clone(),
+                _ => serde_json::Map::new(),
+            }
+        };
+        let had = m.get(actor).and_then(Value::as_f64).unwrap_or(0.0);
+        m.insert(actor.to_string(), json!(had + dmg.min(hp_before).max(0.0)));
+        world
+            .record(
+                Actor::Driver,
+                StoreEvent::FieldSet {
+                    id: creature,
+                    component: CREATURE.into(),
+                    field: "dmg_by".into(),
+                    value: Value::Object(m),
+                },
+            )
+            .map_err(|e| e.to_string())?;
+    }
     let mut by = if hp_before >= max - 0.01 {
         Vec::new()
     } else {
@@ -2932,6 +2968,24 @@ pub fn register(world: &mut World, curves: Curves) {
         CommandSpec::new("disremembered.attack", "Fight a creature here, one round: you strike, it strikes back. Win and you remember it; the more of your blood that fight took, the more vivid the memory and the longer it lasts (a one-blow kill is barely remembered). While you stand with it, it keeps striking: at a keyboard on its own every few seconds; through the gate once for every statement you write. `retreat` ends that (it gets one blow as you turn). Some creatures ambush a name that is past its first hour, or that has reached level 100 inside it (the leave ends there for good). A new name's first grind: Lantern Row's lanternflies (5 hp, hits 1–3; north), the Orchard's mothwings (6 hp, hits 1–3; north, lane, orchard from the Threshold, or one step along the wall from the Postern) or the Fogbank's wisps (8 hp, hits 2–4; east); the Shallows' hollows between them hunt and hit 4–6. A creature's figures grow with what it holds, never with your level. Two of a kind in a room are told apart by a word (the pale wisp, the shy wisp), and the word picks one; alone, it is just the wisp.")
             .param("creature", ParamType::Entity, false, "a creature name from look; defaults to the one you are fighting, else an unnamed one here. A named creature is never struck by default."),
         Box::new(move |w: &mut World, ctx, args| {
+            // D62 b: a last `anyway` is the word that a blow at the edge of a fall is
+            // meant (bare words run together, so it arrives inside the creature).
+            let (args_said, sure) = {
+                let mut a = args.clone();
+                let said = a.str("creature").unwrap_or("").trim().to_string();
+                let low = said.to_lowercase();
+                let sure = low == "anyway" || low.ends_with(" anyway");
+                if sure {
+                    let rest = said[..said.len() - "anyway".len()].trim().to_string();
+                    if rest.is_empty() {
+                        a.0.remove("creature");
+                    } else {
+                        a.0.insert("creature".into(), json!(rest));
+                    }
+                }
+                (a, sure)
+            };
+            let args = &args_said;
             let f = me(w, ctx)?;
             let room = super::rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             let here = creatures_in(w, room);
@@ -3245,6 +3299,27 @@ pub fn register(world: &mut World, curves: Curves) {
                     human(ms)
                 )));
             }
+            // D62 b (David, 12-05): `attack` at 3 hit points against a thing that hits
+            // for 2 to 4 said nothing first, where `retreat` warned. Said once to a
+            // fight, before the blow; `attack anyway` strikes.
+            {
+                let reach = plain_num(w, creature, CREATURE, "attack").unwrap_or(0.0) + 2.0;
+                let have = hp(w, f.citizen);
+                if reach > 2.0 && have <= reach && !sure && !super::reading::is_room(w, room) {
+                    let since = w.now().0 - 3 * 60 * 1000;
+                    let warned = w.recent_events(300).iter().any(|e| {
+                        e.kind == EDGE_WARNED && e.at.0 >= since && e.payload["actor"] == ctx.actor && e.payload["creature"] == creature.0
+                    });
+                    if !warned {
+                        let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0}));
+                        let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        return Err(CommandError::precondition(format!(
+                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. `attack anyway` strikes all the same (said once to a fight: the next `attack` goes in); `retreat` costs one such blow; `rest` or a bandage, away from it, mends.",
+                            have.ceil(), reach - 2.0, reach
+                        )));
+                    }
+                }
+            }
             let mut began = None;
             if engaged_with(w, f.citizen) != Some(creature) {
                 set_engaged(w, &ctx.actor, f.citizen, Some(creature)).map_err(internal)?;
@@ -3341,7 +3416,7 @@ pub fn register(world: &mut World, curves: Curves) {
             let chp_before = plain_num(w, creature, CREATURE, "hp").unwrap_or(0.0);
             if landed {
                 // D43: who has landed a blow on a boss since it was last whole.
-                struck(w, &ctx.actor, creature, &cname, chp_before).map_err(internal)?;
+                struck(w, &ctx.actor, creature, &cname, chp_before, dmg).map_err(internal)?;
                 w.record(Actor::Citizen(ctx.actor.clone()), StoreEvent::FieldSet { id: creature, component: CREATURE.into(), field: "hp".into(), value: json!(chp) }).map_err(internal)?;
             }
             // D34: a blow that takes the starfish across a fifth takes an arm off it,
@@ -3502,7 +3577,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 };
                 for other in &also {
                     narrate(w, other, format!(
-                        "The {cname} you struck came apart under {}'s hand. Its memory is theirs: only a boss's is shared among those who struck it.",
+                        "The {cname} you struck came apart under {}'s hand. Its memory is theirs, the smaller for what your blows took: only a boss's is shared among those who struck it.",
                         ctx.actor
                     ));
                 }
@@ -3510,7 +3585,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     String::new()
                 } else {
                     format!(
-                        " {} had struck it before you felled it; the memory is whole and yours all the same: of an ordinary creature the hand that fells it is the one that remembers.",
+                        " {} had struck it before you felled it; the memory is yours, by the share of it your own blows took (never under a quarter): of an ordinary creature the hand that fells it is the one that remembers.",
                         also.join(" and ")
                     )
                 };
@@ -3523,6 +3598,25 @@ pub fn register(world: &mut World, curves: Curves) {
                     sharers.push(ctx.actor.clone());
                 }
                 let share = held / sharers.len() as f64;
+                // D60 b (David, 12-05): a hollow already at 3 of 21 gave its whole
+                // memory to the last blow. An ordinary creature's memory is scaled by
+                // the share of its hit points the feller took off it since it was
+                // last whole, and never under a quarter. A fight fought from whole is
+                // a whole share.
+                let mine_of_it = if is_boss(&cname) {
+                    1.0
+                } else {
+                    let max = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(1.0).max(1.0);
+                    let mine = match w.store.entity(creature).and_then(|e| e.components.get(CREATURE)).and_then(|c| c.fields.get("dmg_by")) {
+                        Some(Field::Plain(Value::Object(o))) => {
+                            // A blow with nobody else's before it is the whole fight.
+                            if o.keys().all(|k| *k == ctx.actor) { max } else { o.get(&ctx.actor).and_then(Value::as_f64).unwrap_or(0.0) }
+                        }
+                        _ => max,
+                    };
+                    (mine / max).clamp(FELLER_FLOOR, 1.0)
+                };
+                let share = share * mine_of_it;
                 let base_vividity = fight_vividity(w, f.citizen, creature);
                 let cap = super::memory::level(w, f.window) + KILL_PAY_OVER_LEVEL;
                 let xp = share.min(cap).max(0.0);
