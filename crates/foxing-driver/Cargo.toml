@@ -28,7 +28,7 @@ axum = { workspace = true }
 tower-http = { workspace = true }
 futures-util = { workspace = true }
 thiserror = { workspace = true }
-argon2 = "0.5"
+argon2 = "0.6"
 ureq = { version = "2", default-features = false, features = ["tls"] }
 rand_core = { version = "0.6", features = ["getrandom"] }
 # systemd socket activation: the HTTP listener is handed in across restarts, so a
