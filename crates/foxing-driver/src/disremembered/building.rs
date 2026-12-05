@@ -631,9 +631,10 @@ pub(crate) fn owner_only(
     if owner.as_deref() == Some(ctx.actor.as_str()) {
         Ok(())
     } else if is_built(world, room) {
-        Err(CommandError::precondition(
-            "Only the room's owner gives or takes permission here: this room is another name's. In a room you dug it is yours to give (`mine` lists your rooms and the way to each).",
-        ))
+        Err(CommandError::precondition(format!(
+            "Only the room's owner gives or takes permission here: this room is {}. In a room you dug it is yours to give (`mine` lists your rooms and the way to each).",
+            match &owner { Some(o) => format!("{o}'s"), None => "another name's".to_string() }
+        )))
     } else {
         Err(CommandError::precondition(
             "This room is the world's; it has no owner to permit anyone.",

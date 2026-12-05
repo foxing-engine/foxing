@@ -3117,7 +3117,7 @@ pub fn register(world: &mut World) {
             let mut out = describe_as(w, &ctx.actor, ctx, room, true)?;
             out.summary =
                 out.summary
-                    .replacen("(`look` has the page)", "(`look` again has the page)", 1);
+                    .replacen("(`look` has the page)", "(send `look` once more for the whole page)", 1);
             out.result["brief"] = json!(true);
             Ok(out)
         }),

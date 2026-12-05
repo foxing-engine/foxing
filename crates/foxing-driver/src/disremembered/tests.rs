@@ -10944,7 +10944,7 @@ fn the_wistful_trail_has_a_bog_a_wicket_and_a_lookout() {
     let said = narrative(&w, "dave", head);
     assert!(
         said.iter()
-            .any(|l| l.contains("takes a liking to you") && l.contains("kept your a spare minute")),
+            .any(|l| l.contains("takes a liking to you") && l.contains("kept your spare minute")),
         "{said:?}"
     );
     // The Lookout sees whoever stands on the trail.
@@ -17026,7 +17026,7 @@ fn a_room_is_written_with_its_folds_and_a_second_look_is_short() {
     assert!(
         second
             .summary
-            .contains("as you left it (`look` again has the page)")
+            .contains("as you left it (send `look` once more for the whole page)")
             && second.summary.contains("Exits:")
             && !second.summary.contains(called::FOLD),
         "{}",

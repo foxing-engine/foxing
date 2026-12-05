@@ -196,7 +196,7 @@ fn bog(world: &mut World, payload: &Value) -> Result<(), String> {
     let said = format!(
         "The bog takes a liking to you. It has you to the waist before you notice, then to the chest, and then it loses interest and spits you out at {to_name}, {taken:.0} hit points the poorer{}. The tussocks are the path; cross, do not linger. The trail forgets the bog: `back` from here is the way you came before it.",
         kept_name
-            .map(|n| format!(", and it has kept your {n}"))
+            .map(|n| format!(", and it has kept your {}", n.trim_start_matches("a ").trim_start_matches("an ")))
             .unwrap_or_default()
     );
     super::combat::narrate(world, &actor, said);
