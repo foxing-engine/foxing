@@ -668,6 +668,9 @@
     header .state #b-guide, header .state a[href*="guide"] { display: none; }
     #scene-wrap { font-size: 0; } #scene-wrap select { font-size: 13px; }
     #scene > section:first-of-type > h2 { display: none; }
+    /* The picture whole and nothing under it: the DO row and the caption are the
+       chips and the reply. */
+    #main:not(.strip):not(.collapsed) #scene { max-height: 184px; overflow: hidden; }
     #morebelow::after { content: "\2193"; font-size: 14px; }
     #settings-menu label, #panels-menu label, #panels-menu .hint { white-space: normal; }
     /* Room for the words (David, 11-25: "let's try collapsing the first hours card and
@@ -4453,14 +4456,20 @@
         // 11-25 read a long reply four lines at a time under it).
         if (sawRoom !== null && name && name !== sawRoom) { sawRoom = name; keepOpen = pinned; autoFold(false); return; }
         if (name) sawRoom = name;
-        if (log.scrollHeight - log.scrollTop - log.clientHeight >= 48) autoFold(true);
-        else foldLabel();
+        // D66 b, kept at last (Watch 42, 43: "the picture is a strip at rest whenever
+        // a reply is long", which on a phone is always): a long reply no longer folds
+        // the picture by itself. It is whole until a thumb scrolls the words back.
+        scrolledBack = false; auto = false; foldLabel(); stripFor();
       }));
     });
+    // A thumb or a wheel moved the words: that is "scrolled back". Where the page
+    // itself puts a long reply (at its first line) is not.
+    let scrolledBack = false;
+    for (const ev of ["touchmove", "wheel"]) log.addEventListener(ev, () => { scrolledBack = true; }, { passive: true });
     // D66 b: the keyboard up, or the words scrolled back: a strip; neither: the picture.
     const stripFor = () => {
       if (!phone.matches || !actor || keepOpen) return;
-      const reading = log.scrollHeight - log.scrollTop - log.clientHeight >= 48;
+      const reading = scrolledBack && log.scrollHeight - log.scrollTop - log.clientHeight >= 48;
       // Watch 41: the line has the focus from the first moment, so the picture was a
       // strip always. The keyboard is up when the visible page is much shorter than
       // the window.

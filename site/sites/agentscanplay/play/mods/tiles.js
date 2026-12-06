@@ -328,6 +328,9 @@ export default function install(m) {
   // Two lines at most (the full text on hover): a long room description once pushed
   // the verbs into the page's command bar.
   hud.style.cssText = "font-size:12px;color:var(--dim);margin-top:6px;min-height:1.2em;line-height:1.3;max-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical";
+  // On a phone the room's words are in the reply under the picture already; here
+  // they took two lines of a short screen (Watch 43).
+  if (window.matchMedia && window.matchMedia("(max-width: 560px)").matches) hud.style.display = "none";
   hud.textContent = "Log in to see the room.";
   const verbs = document.createElement("div");
   verbs.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:6px";
