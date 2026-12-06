@@ -4168,7 +4168,9 @@
     document.querySelectorAll("#tabs [data-tab]").forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
     $("compose").hidden = which !== "compose"; $("observe").hidden = which !== "observe"; log.hidden = which !== "terminal"; form.hidden = which !== "terminal";
     $("verbbar").hidden = which !== "terminal"; $("first").hidden = which !== "terminal" || !firstHours.showing();
-    if (which === "compose") { if (!C.rows.length) { C.rows.push(rowDefaults("DO")); drawRows(); } refreshRef(); composeChanged(); }
+    if (which === "compose") { // Watch 43: the tab opened on an empty DO, which is an error in red before a
+    // visitor had typed a letter. It opens on `look`, which passes and costs nothing.
+    if (!C.rows.length) { C.rows.push(Object.assign(rowDefaults("DO"), { verb: "look" })); drawRows(); } refreshRef(); composeChanged(); }
     else if (which === "observe") queryChanged();
     else input.focus();
   }));
