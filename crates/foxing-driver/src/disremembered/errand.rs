@@ -829,8 +829,17 @@ pub fn carried_word(
                 let f = me_by_name(world, actor)?;
                 let curves =
                     super::Curves::with_half_life(foxing_time::Duration::seconds(3 * 3600));
+                // D82 a for the second carrier too: by how far the first one's
+                // sender stands from here (it was the flat figure).
+                let far_factor = ev.payload["creature"]
+                    .as_u64()
+                    .map(EntityId)
+                    .filter(|c| world.store.entity(*c).is_some())
+                    .map(|c| far(world, c, receiver).0)
+                    .unwrap_or(1.0);
                 let word_xp =
-                    (WORD_XP * mind::scarcity(world) * super::almanac::wants(world).0).round();
+                    (WORD_XP * mind::scarcity(world) * super::almanac::wants(world).0 * far_factor)
+                        .round();
                 let chunk = super::memory::earn_chunk(
                     world,
                     actor,

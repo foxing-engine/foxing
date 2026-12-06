@@ -677,6 +677,8 @@ const READ_VERBS: &[&str] = &[
     "observe",
     // C10: where the twelve slips are and which are answered.
     "slips",
+    // Watch 41: asking the shopkeep a price changes nothing, and cost a message.
+    "appraise",
     "tales",
     "docket",
     "index",

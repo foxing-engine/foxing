@@ -317,7 +317,7 @@ RULES = (
     "memory up to one and three quarters for the most vivid: a fight nearly lost is the one to "
     "tell. Nothing up there strikes on its own: a blow answers a telling or a blade, so a "
     "teller may take the time the words want. Sixty words is the "
-    "most one telling counts. The kinds hold 20 to 50 and hit 3 to 7 (a lampmoth has 30 hit points, the rest 28 to 36). A proofreader strikes a "
+    "most one telling counts. The kinds hold 20 to 50 and hit 3 to 7 (a lampmoth has about 30 hit points, give or take a third, the rest 28 to 36). A proofreader strikes a "
     "point harder for every word of four letters or more that is repeated, in a telling or "
     "across the fight, ten at most; the commonest words (that, with, then, were) are let pass. An erratum's touch goes on correcting for a minute. A "
     "shusher, one hit in three, takes your elbow to another of the rooms and the fight is over. "
