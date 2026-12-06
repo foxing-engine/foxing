@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+Night batch 20 (12-06). The player's guide had none of the week's places: it has the LetterForm Archive, the Branch Line, the Reading Rooms' row among the districts, and the lines for notes and `ignore` in its table of verbs.
 Night batch 19 (12-06, the page). "You are fighting the wisp, and travel does not leave a fight: send `retreat`" showed the word in raw backticks inside a red line (R283); it is a chip, and in a fight a tap on it retreats at once.
 Night batch 18 (12-06, the page). The turned sorts of the LetterForm Archive hung under the line since the morning's mend (unseen then); on the line exactly, a turned s could not be told from an s, and the sheet could not be solved by eye. Each stands a little proud of the line now. Seen in a browser, with the capitals and the italic sheets.
 Night batch 17 (12-06, the page). On a phone in a fight, with the picture whole and two rows of chips, the Send button was pushed off the bottom of the screen; the words give way first now. Seen in a browser at 390 by 844.
