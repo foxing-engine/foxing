@@ -19243,7 +19243,7 @@ fn the_letterform_archive_hides_a_word_in_how_each_sheet_is_set() {
         by("capitals-cabinet")
             .lines
             .iter()
-            .map(|l| l.chars().next().unwrap())
+            .map(|l| l.chars().nth(5).unwrap())
             .collect::<String>(),
         "MOTHS"
     );
@@ -19275,7 +19275,7 @@ fn the_letterform_archive_hides_a_word_in_how_each_sheet_is_set() {
                 .to_string()
         })
         .collect();
-    let col = tt[0].chars().position(|c| c == '↓').unwrap();
+    let col = tt[0].chars().position(|c| c == 'v').unwrap();
     assert_eq!(
         tt[1..]
             .iter()

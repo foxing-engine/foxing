@@ -207,7 +207,7 @@ pub const RECIPES: &[Recipe] = &[
         name: "a marginal gloss",
         of: &["an erratum slip", "a held breath"],
         chunk_at_least: 8.0,
-        does: "(an erratum slip is what the Errata Desk's errata leave, a held breath the Returns Cage's shushers) does what a moth charm does: your next fight's memory, or your next telling's, is much more vivid, and it is spent by it",
+        does: "(an erratum slip is what the Errata Desk's errata leave, a held breath the Returns Cage's shushers) does what a moth charm does: the memory your next kill pays, by a fight or by a telling, is much more vivid, and it is spent by it (it does not make a blow or a telling land harder)",
         uses: 1,
         fixed: false,
         takes_lines: false,
@@ -3396,6 +3396,16 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             if !carried && resolve_item(w, &arg, here).is_err() {
                 if let Some(out) = super::nouns::read(w, &ctx.actor, here, &arg) {
+                    // Watch 42: the Mezzanine's card, read, says what a telling of
+                    // yours would land (it was on `look` only, and two read the card).
+                    if plain_str(w, here, super::ROOM, "key") == Some("mezzanine") {
+                        if let Some(f) = super::find_citizen(w, &ctx.actor) {
+                            return Ok(Outcome::new(
+                                format!("{} {}", out.summary, super::reading::landing_said(w, &f)),
+                                out.result,
+                            ));
+                        }
+                    }
                     return Ok(out);
                 }
                 // R259: a thing the room's own words name and nothing else stands

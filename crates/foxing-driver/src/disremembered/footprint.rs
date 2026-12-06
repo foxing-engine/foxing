@@ -772,6 +772,8 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
 
     // The night's falls: what the next one costs.
     let falls = super::death::recent_falls(world, f.citizen);
+    let young = super::plain_num(world, f.citizen, super::CITIZEN, "named_at")
+        .is_some_and(|t| world.now().0 - (t as i64) < super::kindle::GRACE_MS);
     // The falls line is not a thing of yours: with only it, "What remembers
     // you:" headed an empty list.
     let owns = !lines.is_empty();
@@ -823,9 +825,11 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
                 .unwrap_or_default();
             let next = (takes * factor).max(0.0);
             Some(format!(
-                "{last} The next fall would take {}, and leave your strikes unsteady for {} minutes (five more with each fall of the night, whatever the memory cost).",
+                "{last} The next fall would take {}, and leave your strikes unsteady for {} minutes ({}).",
                 if next < 1.0 { "no memory (its share would come to less than one point, and a share that small takes nothing)".to_string() } else { format!("about {next:.1} XP of the {level:.0} you carry now") },
-                5 * (falls + 1)
+                // (D71 b: five, flat, in a name's first hour; `mine` said the old sum.)
+                if young { 5 } else { 5 * (falls + 1) },
+                if young { "no longer for a second fall or a third, in a name's first hour" } else { "five more with each fall of the night, whatever the memory cost" }
             ))
         } else {
             None

@@ -61,11 +61,11 @@ pub const SHEETS: &[Sheet] = &[
         name: "the sheet of capitals",
         asks: "Its lines mean little across. Read it down, by its capitals.",
         lines: &[
-            "Many came in by the lamp.",
-            "Only a few went out.",
-            "The rest are shelved,",
-            "Here under glass,",
-            "Still warm.",
+            "{cap|M}any came in by the lamp.",
+            "{cap|O}nly a few went out.",
+            "{cap|T}he rest are shelved,",
+            "{cap|H}ere under glass,",
+            "{cap|S}till warm.",
         ],
         answers: &["moths", "moth"],
         nudge: "Five lines, five capitals, one to a line.",
@@ -88,11 +88,11 @@ pub const SHEETS: &[Sheet] = &[
         name: "the accession sheet",
         asks: "Five entries, all claiming one year. Four were set when a printer still used the long s (ſ) inside a word; one was set long after, by a hand that did not know to. Whose gift is the late one?",
         lines: &[
-            "Receiued of Miſtreſs Aſhdown, one cheſt of ſermons.",
-            "Receiued of Maſter Liſle, a paſſage of pſalms.",
+            "Received of Miſtreſs Aſhdown, one cheſt of ſermons.",
+            "Received of Maſter Liſle, a paſſage of pſalms.",
             "Received of Master Sorrel, six missals.",
-            "Receiued of the Widow Roſs, her huſband's ſums.",
-            "Receiued of Doctor Veſey, ſeven ſtarred atlaſes.",
+            "Received of the Widow Roſs, her huſband's ſums.",
+            "Received of Doctor Veſey, ſeven ſtarred atlaſes.",
         ],
         answers: &["sorrel", "master sorrel"],
         nudge: "Look for the entry with no long s in it at all.",
@@ -100,9 +100,12 @@ pub const SHEETS: &[Sheet] = &[
     Sheet {
         room: "case-room",
         name: "the typewriter sheet",
-        asks: "It is set in a face where every letter is one column wide, and the compositor has marked one column with an arrow. Read down it.",
+        asks: "It is set in a face where every letter is one column wide, and the compositor has marked one column with a small v in a row of points above it. Read down it.",
         lines: &[
-            "{tt|   ↓    }",
+            // (A v of the face itself, in a row of points: an arrow from another fount
+            // stood between two columns at the page, and the gate closed up the
+            // spaces around it so its column was lost, Watch 42.)
+            "{tt|...v.....}",
             "{tt|SLEEP IN }",
             "{tt|WARM ASH }",
             "{tt|LAMB FAT }",
@@ -110,7 +113,7 @@ pub const SHEETS: &[Sheet] = &[
             "{tt|DOOR AJAR}",
         ],
         answers: &["ember"],
-        nudge: "The arrow stands over the fourth column. Take the fourth letter of each line under it.",
+        nudge: "The v stands over the fourth column. Take the fourth letter of each line under it.",
     },
     Sheet {
         room: "small-capitals",
@@ -145,7 +148,7 @@ pub const SHEETS: &[Sheet] = &[
 ];
 
 /// The legend, for a reader with no page to draw the faces.
-pub const LEGEND: &str = "Where there is no page to draw a face, a sheet's setting is marked in braces: {i|e} is an e in italic, {sc|well} small capitals, {bl|…} blackletter, {rm|t} roman, {tt|…} a typewriter face (every letter and space one column wide), {turn|w} a sort set upside down, {wide|Dig} letterspaced; ſ is a long s.";
+pub const LEGEND: &str = "Where there is no page to draw a face, a sheet's setting is marked in braces: {i|x} is an x in italic, {sc|ink} small capitals, {bl|…} blackletter, {rm|x} roman, {cap|A} a great capital, {tt|…} a typewriter face (every letter and space one column wide), {turn|w} a sort set upside down, {wide|Set} letterspaced; ſ is a long s.";
 
 fn sheet_in(world: &World, room: EntityId) -> Option<(usize, &'static Sheet)> {
     let key = plain_str(world, room, ROOM, "key")?;
@@ -242,8 +245,32 @@ pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
 pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Outcome> {
     let a = arg.trim().trim_matches('"').to_lowercase();
     let first = a.split_whitespace().next().unwrap_or("");
+    if plain_str(world, room, ROOM, "key") == Some(HALL) && first == "ledger" {
+        // Watch 42: "the hall's ledger has your name", and `read ledger` read the card.
+        let mut names: Vec<String> = Vec::new();
+        for e in world
+            .recent_events(20000)
+            .iter()
+            .filter(|e| e.kind == FOUNT)
+        {
+            if let Some(n) = e.payload["by"].as_str() {
+                if !names.iter().any(|x| x == n) {
+                    names.push(n.to_string());
+                }
+            }
+        }
+        let said = if names.is_empty() {
+            "The ledger on the hall table is ruled and headed FOUNTS MADE WHOLE, and has no name in it yet. All eight sheets read puts one there.".to_string()
+        } else {
+            format!(
+                "The ledger on the hall table, headed FOUNTS MADE WHOLE: {}.",
+                names.join(", ")
+            )
+        };
+        return Some(Outcome::new(said, json!({"whole": names})));
+    }
     if plain_str(world, room, ROOM, "key") == Some(HALL)
-        && matches!(first, "card" | "sheet" | "sheets" | "specimen" | "ledger")
+        && matches!(first, "card" | "sheet" | "sheets" | "specimen")
     {
         let done = find_citizen(world, actor)
             .map(|f| mine(world, f.citizen).done)
@@ -277,6 +304,22 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
     let (i, s) = sheet_in(world, room)?;
     let f = find_citizen(world, actor)?;
     let m = mine(world, f.citizen);
+    if !m.done.iter().any(|d| d == s.room) {
+        if let Some((at, _)) = m.tried.get(s.room) {
+            if at + RETRY_MS > world.now().0 {
+                return Some(Outcome::new(
+                    format!(
+                        "Specimen {} of {}, {}, is face down for {} more: a wrong answer is paid for in time, and there is nothing to read of it till then.",
+                        i + 1,
+                        SHEETS.len(),
+                        s.name,
+                        super::combat::human(at + RETRY_MS - world.now().0)
+                    ),
+                    json!({"face_down": true}),
+                ));
+            }
+        }
+    }
     let state = if m.done.iter().any(|d| d == s.room) {
         " You have read this one; it pays once.".to_string()
     } else {
@@ -420,7 +463,7 @@ fn solve(
             ctx.actor
         ));
         said.push_str(&format!(
-            " That was the last. Every sort is back in its case and the fount is whole: a memory, {}, worth {FOUNT_XP:.0} XP, that will not fade soon, and your name goes in the hall's ledger.",
+            " That was the last. Every sort is back in its case and the fount is whole: a memory, {}, worth {FOUNT_XP:.0} XP, that will not fade soon, and your name goes in the hall's ledger (`read ledger` there).",
             super::called::chunk_word(world, all)
         ));
     }

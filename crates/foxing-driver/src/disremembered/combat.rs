@@ -2676,7 +2676,8 @@ impl Death {
         out.push_str(&format!(
             ", shaken: your strikes land less often for {}, steadying as it passes{}. A fight taken now is a fight taken at a disadvantage: `look` sizes one up as you stand, and a story told to a named creature pays while your hand steadies.",
             human(self.shaken_ms),
-            if self.fall > 1 {
+            // (D71 b: in a first hour it does not grow, and the line said it did.)
+            if self.fall > 1 && self.shaken_ms > SHAKEN_PER_FALL_MS {
                 " (longer with each fall of the night, whatever the memory cost)"
             } else {
                 ""
