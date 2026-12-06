@@ -2817,7 +2817,9 @@
     const TOLD_AT = /^(proofreader|lampmoth|erratum|shusher|redactor)$/;
     const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name;
       if (TOLD_AT.test(n.components["disremembered.creature"].name)) { add((phone && me && me.engaged && String(n.id) === String(me.engaged) ? "on you: " : "") + "tell " + w, "story " + (/ /.test(w) ? '"' + w + '"' : w) + ' "'); return; }
-      add((phone && me && me.engaged ? (String(n.id) === String(me.engaged) ? "on you: " : "") : "attack ") + w, "attack " + w); };
+      // Watch 43: in a fight the chips lost their verb ("on you: proud hollow", and a
+      // bare "bright hollow" beside it), and a thumb could not tell what a tap did.
+      add("attack " + w + (phone && me && me.engaged && String(n.id) === String(me.engaged) ? " (on you)" : ""), "attack " + w); };
     // Watch 35: `retreat` led the row after the opponent had gone; and of four creatures
     // two had chips. The fight's row is for a fight whose opponent stands here; its chips
     // drop the word "attack" (the cross says it), and the row scrolls for the rest.
@@ -3096,7 +3098,11 @@
     const rest = list.filter(ex => ex.owner && ex.owner !== actor).sort((a, b) => Number(b.id) - Number(a.id));
     return own.concat(mine, rest).slice(0, Math.max(9, own.length + mine.length));
   }
-  function prefill(text) { input.value = text; input.focus(); const ph = text.endsWith('"A Name"') ? text.length - 7 : -1; requestAnimationFrame(() => ph >= 0 ? input.setSelectionRange(ph, text.length - 1) : input.setSelectionRange(text.length, text.length)); renderPicker(); staged(true); }
+  function prefill(text) { input.value = text; input.focus(); const ph = text.endsWith('"A Name"') ? text.length - 7 : -1;
+    // Watch 43: "fill it in" left the caret after a <blank>, and what was typed went
+    // in beside it. The first blank is selected, so typing writes over it.
+    const blank = /<[^<>"]{1,60}>/.exec(text);
+    requestAnimationFrame(() => ph >= 0 ? input.setSelectionRange(ph, text.length - 1) : blank ? input.setSelectionRange(blank.index, blank.index + blank[0].length) : input.setSelectionRange(text.length, text.length)); renderPicker(); staged(true); }
   // On a phone, what a tap staged shows as a chip above the prompt with a Send and an
   // ×, so a staged verb is finished with one thumb and is not missed in the small input.
   function staged(flash) {
@@ -3508,7 +3514,7 @@
       const have = !!(subs.window && subs.window.root);
       if (have) myLevel = level;
       const movedAt = moved.level && moved.level.at;
-      const lv = cell("level", "level", level.toFixed(1), have ? { num: level, step: 0.5 } : {});
+      const lv = cell("level", "level", level.toFixed(1), have ? { num: level, step: 0.5, run: "chunks", title: "chunks: your level is the sum of these" } : { run: "chunks", title: "chunks: your level is the sum of these" });
       // A level that drops at a stroke (a memory spent, given or lost) is said in
       // the transcript once, and the figure is lit while its arrow shows.
       const mv = moved.level;
