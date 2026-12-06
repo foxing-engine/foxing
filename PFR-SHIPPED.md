@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+Night batch 15 (12-06, the page). On a phone the panels menu's ticks are one size, its hint says to tick and untick (it said to drag a corner), and the figure pill no longer shows through it. Seen in a browser at 390 wide.
 Night batch 14 (12-06). Nobody in the forty-third Watch found notes or `ignore`. In another's dug room with a bare floor, `look` says a note may be left; a name that is dubbed is told `ignore` stops the dubber's marks.
 Night batch 13 (12-06, the page). The Branch Line's pigeons are drawn (they were the letter p). Seen in a browser on Orchard Platform.
 Night batch 12 (12-06, the page). On a phone the header is one row (the guide is under ?, the word "scene" goes) and the picture's own heading goes, its room's name being on it: about sixty pixels back for the words. Seen in a browser at 390 wide.
