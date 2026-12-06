@@ -38,6 +38,7 @@ pub mod grammar;
 mod identity;
 pub mod kept;
 pub mod kindle;
+pub mod letterform;
 pub mod letters;
 pub mod life;
 pub mod lore;
@@ -621,6 +622,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // C10: the reference slips a name has answered today, and when it
             // last answered each wrongly.
             .field("slips", FieldKind::Plain, Visibility::Owner)
+            // C20: the specimen sheets a name has read, and its wrong answers.
+            .field("specimens", FieldKind::Plain, Visibility::Owner)
             .field("shelve_said", FieldKind::Plain, Visibility::Owner)
             .field("faint_said", FieldKind::Plain, Visibility::Owner),
         ComponentSchema::new(ACCOUNT, 1).field(

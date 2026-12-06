@@ -8601,8 +8601,9 @@ fn a_room_takes_eight_doors_and_a_forgotten_one_is_unmade_on_the_round() {
     w.fixed_now = Some(t0.plus(Duration::seconds(10 * 86_400)));
     w.tick();
     let mut unmade = 0;
-    // (Thirteen rooms more to walk since the Drowned Wing: the round is longer.)
-    for _ in 0..800 {
+    // (Thirteen rooms more to walk since the Drowned Wing, and nine since the
+    // LetterForm Archive: the round is longer.)
+    for _ in 0..1100 {
         let did = docent::round_step(&mut w).unwrap();
         unmade += did
             .iter()
@@ -19211,4 +19212,176 @@ fn a_want_is_read_by_what_a_story_is_about() {
             != Some("a lantern that would not go out")),
         "the want is met"
     );
+}
+
+/// C20 (David, 12-05): the LetterForm Archive. Every sheet's answer is read off its
+/// own setting, a sheet pays once, and all eight pay a fount.
+#[test]
+fn the_letterform_archive_hides_a_word_in_how_each_sheet_is_set() {
+    use super::letterform::{self, SHEETS};
+    // The answers are in the marks, not in a table beside them.
+    let marked = |lines: &[&str], tag: &str| -> String {
+        let mut out = String::new();
+        for l in lines {
+            let mut rest = *l;
+            let open = format!("{{{tag}|");
+            while let Some(a) = rest.find(&open) {
+                let b = rest[a..].find('}').unwrap() + a;
+                out.push_str(&rest[a + open.len()..b]);
+                out.push(' ');
+                rest = &rest[b + 1..];
+            }
+        }
+        out
+    };
+    let by = |room: &str| SHEETS.iter().find(|s| s.room == room).unwrap();
+    assert_eq!(
+        marked(by("italic-cabinet").lines, "i").replace(' ', ""),
+        "lantern"
+    );
+    assert_eq!(
+        by("capitals-cabinet")
+            .lines
+            .iter()
+            .map(|l| l.chars().next().unwrap())
+            .collect::<String>(),
+        "MOTHS"
+    );
+    assert_eq!(
+        by("capitals-cabinet")
+            .lines
+            .iter()
+            .map(|l| l.chars().filter(|c| c.is_uppercase()).count())
+            .sum::<usize>(),
+        5
+    );
+    assert_eq!(
+        marked(by("blackletter-press").lines, "rm").replace(' ', ""),
+        "tide"
+    );
+    let late: Vec<&&str> = by("old-style-case")
+        .lines
+        .iter()
+        .filter(|l| !l.contains('ſ'))
+        .collect();
+    assert_eq!(late.len(), 1);
+    assert!(late[0].contains("Sorrel"));
+    let tt: Vec<String> = by("case-room")
+        .lines
+        .iter()
+        .map(|l| {
+            l.trim_start_matches("{tt|")
+                .trim_end_matches('}')
+                .to_string()
+        })
+        .collect();
+    let col = tt[0].chars().position(|c| c == '↓').unwrap();
+    assert_eq!(
+        tt[1..]
+            .iter()
+            .map(|l| l.chars().nth(col).unwrap())
+            .collect::<String>(),
+        "EMBER"
+    );
+    assert_eq!(
+        marked(by("small-capitals").lines, "sc").trim(),
+        "ask the well"
+    );
+    assert_eq!(
+        marked(by("turned-sorts").lines, "turn").replace(' ', ""),
+        "wisp"
+    );
+    assert_eq!(
+        marked(by("spacing-bench").lines, "wide")
+            .split_whitespace()
+            .map(|w| w.chars().next().unwrap())
+            .collect::<String>(),
+        "DUST"
+    );
+
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    for step in ["north", "north", "names", "specimens"] {
+        ok(&mut w, "dave", "travel", json!([step]));
+    }
+    ok(&mut w, "dave", "look", json!([]));
+    let hall = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(hall.contains("Eight cabinets"), "{hall}");
+    let card = ok(&mut w, "dave", "read", json!(["card"])).summary;
+    assert!(
+        card.contains("THE LETTERFORM ARCHIVE") && card.contains("{i|e}"),
+        "{card}"
+    );
+    ok(&mut w, "dave", "travel", json!(["italic"]));
+    let sheet = ok(&mut w, "dave", "read", json!(["sheet"])).summary;
+    assert!(
+        sheet.contains("Specimen 1 of 8") && sheet.contains("{i|l}ibrary"),
+        "{sheet}"
+    );
+    // Wrong: face down five minutes (the first miss at a keyboard is free, and the
+    // test's door is not a keyboard).
+    let no = ok(&mut w, "dave", "solve", json!(["library"]));
+    assert_eq!(no.result["right"], false, "{}", no.summary);
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "solve",
+        json!(["lantern"])
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("face down"));
+    w.fixed_now = Some(Timestamp(1_000_000 + 6 * 60 * 1000));
+    let before = level(&mut w, "dave");
+    let yes = ok(&mut w, "dave", "solve", json!(["Lantern"]));
+    assert_eq!(yes.result["right"], true, "{}", yes.summary);
+    assert!(level(&mut w, "dave") > before + 10.0);
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "solve",
+        json!(["lantern"])
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("pays once"));
+    // The rest, and the fount.
+    let way: &[(&[&str], &str)] = &[
+        (&["capitals"], "moths"),
+        (&["back", "hall", "black"], "tide"),
+        (&["oldstyle"], "Master Sorrel"),
+        (&["back", "hall", "column"], "ember"),
+        (&["small"], "the well"),
+        (&["back", "hall", "turned"], "wisp"),
+        (&["spaces"], "dust"),
+    ];
+    let mut last = String::new();
+    for (steps, answer) in way {
+        for s in *steps {
+            ok(&mut w, "dave", "travel", json!([s]));
+        }
+        let o = ok(&mut w, "dave", "solve", json!([answer]));
+        assert_eq!(o.result["right"], true, "{answer}: {}", o.summary);
+        last = o.summary;
+    }
+    assert!(last.contains("the fount is whole"), "{last}");
+    assert!(w
+        .recent_events(200)
+        .iter()
+        .any(|e| e.kind == letterform::FOUNT));
+    // Elsewhere `solve` is still the slips'.
+    ok(&mut w, "dave", "travel", json!(["back"]));
+    ok(&mut w, "dave", "travel", json!(["hall"]));
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "solve",
+        json!(["anything"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("No reference slip is pinned here"), "{e}");
 }

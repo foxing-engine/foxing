@@ -1573,6 +1573,7 @@ pub fn report(world: &World) -> Value {
                 "almanac": super::almanac::said(world).0,
                 "recipes": super::craft::for_docent(world),
                 "makings_found": super::craft::FOUND,
+                "letterform": super::letterform::FOR_DOCENT,
             })
         })
         .collect();

@@ -421,6 +421,8 @@ def context(q):
     # makings lie, so that a making is read off and not supposed.
     if q.get("recipes"):
         lines.append("The recipes anyone can make (this is the whole list; say a making ONLY from these lines, with exactly these materials, and of anything not here say that `recipes` lists it): " + "; ".join(q["recipes"]) + ".")
+    if q.get("letterform"):
+        lines.append(str(q["letterform"])[:1200])
     if q.get("makings_found"):
         lines.append(str(q["makings_found"])[:900])
     wants = q.get("wants") or []

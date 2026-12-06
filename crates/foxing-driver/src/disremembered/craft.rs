@@ -3280,6 +3280,10 @@ pub fn register(world: &mut World, curves: Curves) {
             if let Some(out) = super::tide::read(w, &ctx.actor, here, &arg)? {
                 return Ok(out);
             }
+            // C20: a specimen sheet under glass, or the hall's card.
+            if let Some(out) = super::letterform::read(w, &ctx.actor, here, &arg) {
+                return Ok(out);
+            }
             // C10: the slip pinned here, and the Card Catalogue's index.
             if let Some(out) = super::slips::read(w, &ctx.actor, here, &arg) {
                 return Ok(out);

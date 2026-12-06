@@ -47,7 +47,7 @@ pub const DISTRICTS: &[District] = &[
     District { name: "the Door", entry: ARRIVAL, blurb: "" },
     District { name: "the Diggings", entry: MUDROOM, blurb: "every room past this one was dug by a visitor, and fades unless somebody comes" },
     District { name: "the Wilds", entry: "fogbank", blurb: "the fighter's road, and it goes one way: the fog, the Shallows, the Ossuary, the Gallery, the Oubliette, each door harder than the last (the Midden is off the fog, and mild)" },
-    District { name: "the Library", entry: "lantern-row", blurb: "things to read and creatures to tell: the Row, the Archive, the Namery, and a lane to the Orchard that nothing hunts on, with the Court of Lethe by the back gate" },
+    District { name: "the Library", entry: "lantern-row", blurb: "things to read and creatures to tell: the Row, the Archive, the Namery (and the LetterForm Archive off it, eight specimen sheets that hide a word in how they are set), and a lane to the Orchard that nothing hunts on, with the Court of Lethe by the back gate" },
     District { name: "the Deep Water", entry: "stairwell", blurb: "the stair under the Row, the Cistern and the Undertow, which comes up in the Shallows" },
     District { name: "the Stacks", entry: "lower-stacks", blurb: "the library's lower floors; the stair is for level 100 or so, and a lantern keeps the map" },
     District { name: "the Clock Quarter", entry: "orchard", blurb: "the Orchard and the Stopped Clocktower over it; the Conclave sits inside the clock, `up` the Escapement from the trees; the Exergue District lies under it, past what is wound in the works; and the Wistful Trail starts north" },
@@ -743,10 +743,93 @@ pub const ROOMS: &[RoomDef] = &[
         key: "namery",
         name: "The Namery",
         description: "A narrow office of pigeonholes, floor to ceiling, each with a slip of paper in it and a name on the slip, waiting for something to earn it. A few holes are empty and their slips are gone. The pigeonholes are refilled at night, by a hand that writes in a very old register. Nothing hunts here; the names are not yet anyone's.",
-        exits: &[("out", "archive"), ("post", "dead-letters")],
+        exits: &[("out", "archive"), ("post", "dead-letters"), ("specimens", "specimen-hall")],
         spawn: None,
         former: &[],
         tint: "#4a4638",
+    },
+    // C20: the LetterForm Archive, off the Namery: a hall and eight cabinets, a
+    // specimen sheet in each (`letterform.rs`). Nothing hunts here.
+    RoomDef {
+        key: "specimen-hall",
+        name: "The Specimen Hall",
+        description: "A long room of flat drawers, each labelled with the name of a fount and most of them stuck. Down the middle runs a table under green shades, and on it a card, a ledger, and a composing stick somebody set down mid-line and never took up again. Four doors lead off to the cabinets, two to a side, and each cabinet has another behind it. The sheets are under glass. Nothing hunts here; the only thing ever lost in this wing was a serif.",
+        exits: &[("out", "namery"), ("italic", "italic-cabinet"), ("black", "blackletter-press"), ("column", "case-room"), ("turned", "turned-sorts")],
+        spawn: None,
+        former: &[],
+        tint: "#4a4638",
+    },
+    RoomDef {
+        key: "italic-cabinet",
+        name: "The Italic Cabinet",
+        description: "Everything in here leans. The founts in the drawers are all italics, cut by people who believed a letter should look as if it were on its way somewhere. One sheet lies under glass on the slope of the desk.",
+        exits: &[("hall", "specimen-hall"), ("capitals", "capitals-cabinet")],
+        spawn: None,
+        former: &[],
+        tint: "#4a4638",
+    },
+    RoomDef {
+        key: "capitals-cabinet",
+        name: "The Cabinet of Capitals",
+        description: "A small room behind the italics, lined with the big wooden letters used for the first line of a poster. They are stacked upright like plates. The sheet under glass here has very little to say across, and the caretaker's note beside it reads: try the other way.",
+        exits: &[("out", "italic-cabinet")],
+        spawn: None,
+        former: &[],
+        tint: "#4a4638",
+    },
+    RoomDef {
+        key: "blackletter-press",
+        name: "The Blackletter Press",
+        description: "An iron hand press, black with a century of ink, and cases of blackletter so heavy the floor has settled under them. The last job is still on the bed. Whoever set it ran out of a few sorts and made do from the nearest case, which was not a black one.",
+        exits: &[("hall", "specimen-hall"), ("oldstyle", "old-style-case")],
+        spawn: None,
+        former: &[],
+        tint: "#3f3b33",
+    },
+    RoomDef {
+        key: "old-style-case",
+        name: "The Old Style Case",
+        description: "Behind the press, a cabinet of accession sheets from the years when a printer set a long s inside a word and a round one only at its end. The library's first gifts are entered here. A later hand has been at the list, and was careful about everything but that.",
+        exits: &[("out", "blackletter-press")],
+        spawn: None,
+        former: &[],
+        tint: "#3f3b33",
+    },
+    RoomDef {
+        key: "case-room",
+        name: "The Case Room",
+        description: "Typewriters, a row of them, and the faces cut to imitate them: every letter the same width, an i as wide as an m, so that a page of it stands in columns like a ledger. The sheet under glass has a small arrow inked above one of its columns.",
+        exits: &[("hall", "specimen-hall"), ("small", "small-capitals")],
+        spawn: None,
+        former: &[],
+        tint: "#45423c",
+    },
+    RoomDef {
+        key: "small-capitals",
+        name: "The Small Capitals",
+        description: "A quiet cabinet of founts in two sizes: full capitals, and the small ones cut to the height of a lowercase x, which a careful printer uses when he wants a word to be noticed without raising his voice. The sheet here raises its voice three times, quietly.",
+        exits: &[("out", "case-room")],
+        spawn: None,
+        former: &[],
+        tint: "#45423c",
+    },
+    RoomDef {
+        key: "turned-sorts",
+        name: "The Turned Sorts",
+        description: "The apprentices' room. A sort picked up in a hurry goes into the stick upside down, and the proof comes back with a letter standing on its head; the worst proofs were pinned to this wall as a warning and have been here ever since. One is under glass.",
+        exits: &[("hall", "specimen-hall"), ("spaces", "spacing-bench")],
+        spawn: None,
+        former: &[],
+        tint: "#4a4038",
+    },
+    RoomDef {
+        key: "spacing-bench",
+        name: "The Spacing Bench",
+        description: "A bench of thin brass and thinner paper: the spaces a compositor slips between letters to make a word take up more room than it needs. Letterspacing, it is called, and it is how a printer underlines without a line. The sheet here underlines four times.",
+        exits: &[("out", "turned-sorts")],
+        spawn: None,
+        former: &[],
+        tint: "#4a4038",
     },
     // C3: the Dead Letter Office, where a word left for a name the world then forgot
     // is kept (`letters`, `reply`, `carry`).
@@ -2822,6 +2905,10 @@ pub fn describe_as(
         text.push_str(&t);
     }
     if let Some(t) = super::under::look_line(world, room) {
+        text.push(' ');
+        text.push_str(&t);
+    }
+    if let Some(t) = super::letterform::look_line(world, actor, room) {
         text.push(' ');
         text.push_str(&t);
     }

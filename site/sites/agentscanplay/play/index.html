@@ -112,6 +112,16 @@
   .line .me { background: rgba(217,181,122,.16); border-radius: 3px; padding: 0 2px; }
   .line .lbl { color: var(--dim); }
   /* A line the world says you can type is a small button: a click puts it in the prompt. */
+  /* C20: the LetterForm Archive's faces. A blackletter where the system has one; where
+     it has none, a heavy upright serif, so a roman sort among it still shows. */
+  .line .lf { font-family: var(--serif); font-size: 1.06em; color: var(--ink); }
+  .line .lf-i { font-style: italic; }
+  .line .lf-sc { font-variant: small-caps; letter-spacing: .04em; }
+  .line .lf-bl { font-family: "UnifrakturCook", "UnifrakturMaguntia", "Old English Text MT", "Luminari", "Blackadder ITC", "Apple Chancery", fantasy; font-weight: 700; font-size: 1.18em; }
+  .line .lf-rm { font-family: var(--serif); font-weight: 400; }
+  .line .lf-tt { font-family: var(--mono); white-space: pre; letter-spacing: 0; font-size: 1em; }
+  .line .lf-turn { display: inline-block; transform: rotate(180deg); }
+  .line .lf-wide { letter-spacing: .34em; margin-right: -.2em; }
   .line .cmd { color: #b5d3e6; font: 13.5px var(--mono); cursor: pointer; padding: 0 5px 1px; border: 1px solid rgba(158,195,217,.3); border-radius: 4px; background: rgba(158,195,217,.07); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .line .cmd:hover { border-color: #9ec3d9; background: rgba(158,195,217,.14); }
   .line .cmd.blank { border-style: dashed; }
@@ -1198,6 +1208,9 @@
   // The marks: each rule wraps what it matches in a span, first rule first, and a
   // piece already marked is left alone. The text itself is never changed.
   const MARKS = [
+    // C20: a specimen sheet's setting, marked in braces by the world and drawn here as
+    // the face it names. First, so nothing else colors a letter of it.
+    ["face", /\{(?:i|sc|bl|rm|tt|turn|wide)\|[^{}\n]*\}/g],
     ["tower", /The Clocktower strikes\.[^\n]*|(?:By statute, )?[Tt]he Conclave (?:enlarges|narrows|relents|tightens|raises|lowers|eases|lengthens|shortens|has sat|is in session|proceeds|notes that|reads that|has examined|rises)[^\n]*|Order\. The Conclave[^\n]*|The Roll is called\.[^\n]*|The Book is opened[^\n]*|No petition lies[^\n]*|The minutes are engrossed[^\n]*|The Conclave's (?:hoard|gift) tax[^.\n]*\./g],
     ["room", /(?<=^(?:You (?:go|take) [^.\n]+\. )?)(?!You |There |Nothing |Something )(?:The |An? )?[A-Z][\w' -]{2,40}\.(?= [A-Z])/g],
     ["hit", /[^.\n]{1,40}? (?:hits you for [\d.]+(?:\. You have [\d.]+\/[\d.]+\.|: [\d.]+ \u2192 [\d.]+ of [\d.]+\.)|The venom works: [\d.]+, [\d.]+ \u2192 [\d.]+ of [\d.]+\.|comes at you[^.\n]*\.|surfaces beside you[^.\n]*\.|stands up out of the water[^.\n]*\.|takes hold[^.\n]*\.)|You (?:have )?die[sd]?\b[^.\n]*\.|You wake[^.\n]*\.|Attack it, or retreat\.|Retreat first, or finish it\.|send `retreat` \(it gets you out, for one parting blow\), or finish it\.|Its bite stays in you[^.\n]*\.|The venom works[^.\n]*\.|The usher takes your elbow[^.\n]*\.|A ray of forgetfulness[^.\n]*\.|The tipstaff shows you below the bar\.|An engrosser enters chunk-[^.\n]*\./g],
@@ -1265,7 +1278,11 @@
       if (!seg.c) { frag.append(seg.t); continue; }
       const sp = document.createElement("span"); sp.className = seg.c; frag.append(sp);
       let m;
-      if (seg.c === "cmd") {
+      if (seg.c === "face") {
+        const f = /^\{(\w+)\|([^]*)\}$/.exec(seg.t);
+        sp.className = "lf lf-" + f[1]; sp.textContent = f[2];
+        sp.setAttribute("aria-label", ({ i: "italic", sc: "small capitals", bl: "blackletter", rm: "roman", tt: "typewriter", turn: "upside down", wide: "letterspaced" })[f[1]] + ": " + f[2]);
+      } else if (seg.c === "cmd") {
         // Without its backticks; one with a <blank> in it is dashed (it is put in
         // the prompt to be finished, like any other).
         const t = seg.t.replace(/^`|`$/g, ""); sp.textContent = t; if (/<[^>]*>/.test(t)) sp.classList.add("blank");
