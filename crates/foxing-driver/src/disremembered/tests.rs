@@ -17192,7 +17192,8 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     assert_eq!(pend.len(), 1);
     let wants = meaning::wants_note(&w, "tyler", a);
     assert!(
-        wants.contains("it keeps a meaning, and weighs your next story against it in 60 minutes"),
+        // D69 b: the first, told on the faintest hint, is free: the next is weighed now.
+        wants.contains("it keeps a meaning, and weighs the next story you tell it against it"),
         "{wants}"
     );
     assert_eq!(pend[0]["meaning"], meaning::kept(&w, a).unwrap().meaning);

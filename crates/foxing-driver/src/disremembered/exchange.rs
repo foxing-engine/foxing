@@ -573,7 +573,10 @@ pub fn register(world: &mut World, curves: Curves) {
             // D13: within its hour with you, a story that carries the word under the
             // others is still heard, paying the bonus alone (the hint once arrived
             // after the hour had closed the only creature).
-            let within_hour = told_this_hour(w, &ctx.actor, creature);
+            // D69 b: after a first story weighed free, the next is heard and weighed
+            // though the hour has not turned (Watch 41: the verdict promised it and
+            // "takes one an hour" refused it).
+            let within_hour = told_this_hour(w, &ctx.actor, creature) && !super::meaning::free_follow_up(w, &ctx.actor, creature);
             let was_wanted = super::errand::wants_story(w, creature, &text);
             let bonus_only = within_hour && super::secret::would_strike(w, &ctx.actor, creature, &text);
             // D19 (b): the story it wants is heard inside the hour too, at base pay,
@@ -719,6 +722,16 @@ pub fn register(world: &mut World, curves: Curves) {
                             && w.now().since(e.at).0 < STORY_COOLDOWN_MS
                     })
                     .count();
+                // D51 c, Watch 41: "second miss ... closed to you" stood over a story the
+                // reading then paid as the wanted one. While a reading is to come, the
+                // miss is by its words only, and says so.
+                if reading {
+                    return format!(
+                        "{} It is still thinking about the story itself: if it was about what it wants, in other words than its own, it is paid as the wanted one within a minute or so{}",
+                        m.replacen("Not the one it wanted:", "Not the one it wanted by its words:", 1),
+                        if prior == 0 { "." } else { "; if not, that is the second miss, and its want is closed to you for the hour." }
+                    );
+                }
                 if prior == 0 {
                     // (Watch 36: read as a promise about the weighing of its meaning, which is another count.)
                     format!(
@@ -861,7 +874,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // narrator line, so the outcome does not repeat it.
                 format!(
                     "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}. {display} keeps half as much, {:.1}, as its own memory of the story.{tale_said}{}{}",
-                    if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted && reading { " It has the words of the story it wanted; it is thinking about whether that is what your story is about, and if it is the memory's other half (a wanted story is worth double) follows within a minute or so." } else if wanted { " It was the story it wanted, so the memory is worth double." } else if reading && missed.is_some() { " (It is also thinking about the story itself: one that is about what it wants, in other words than its own, is paid as the wanted one.)" } else { "" },
+                    if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted && reading { " It has the words of the story it wanted; it is thinking about whether that is what your story is about, and if it is the memory's other half (a wanted story is worth double) follows within a minute or so." } else if wanted { " It was the story it wanted, so the memory is worth double." } else { "" },
                     struck.as_ref().map(|(b, _, l)| format!(" It carried the word under the others, the {} of three: {}, and vivid.", ["first", "second", "third"][(*l as usize).clamp(1, 3) - 1], if bonus_only { format!("heard inside its hour with you, so the bonus alone, {paid:.1} XP: {} of what a story pays", match (b * 10.0).round() as i64 { 15 => "half again".to_string(), 20 => "as much again".to_string(), 25 => "one and a half times again".to_string(), _ => format!("{:.1} times", b - 1.0) }) } else { format!("{b:.1} times the pay, {paid:.1} XP") })).unwrap_or_default(),
                     earned.0,
                     if vivid > 0.4 { format!(", vividity {vivid:.2}{}", if long > 0.0 && struck.is_none() { " (length buys vividity, to 0.90 at two hundred words)" } else { "" }) } else { String::new() },

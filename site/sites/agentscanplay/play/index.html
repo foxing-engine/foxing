@@ -3704,7 +3704,7 @@
       const common = (n) => ["look", "travel", "attack", "story", "rest", "chunks", "map", "help", "read", "take", "gather", "tell", "say", "retreat", "wants", "remember", "dig", "craft"].includes(n) ? 1 : 0;
       const near = w.length > 1 ? names.map(n => [editDistance(w, n), n]).filter(p => p[0] <= (w.length > 4 ? 2 : 1)).sort((a, b) => a[0] - b[0] || common(b[1]) - common(a[1]))[0] : null;
       // The Watch of 11-22 evening: `make` was offered `take`, `learn` was offered `earn`.
-      const meant = { make: "craft", build: "craft", learn: "lore", unlock: "lore", know: "lore", knowledge: "lore", answer: "study", open: "study", examine: "read", inspect: "read", inv: "satchel", inventory: "satchel", bag: "satchel", go: "travel", walk: "travel", move: "travel", talk: "tell", speak: "tell", fight: "attack", hit: "attack", kill: "attack", flee: "retreat", run: "retreat", heal: "rest", sleep: "rest", stats: "chunks", status: "chunks", level: "chunks", quests: "wants", quest: "wants", start: "tutorial", play: "tutorial", begin: "tutorial", guide: "tutorial", hunt: "tutorial hunt", hint: "next", todo: "next", now: "next" }[w];
+      const meant = { use: "satchel", wield: "satchel", equip: "satchel", make: "craft", build: "craft", learn: "lore", unlock: "lore", know: "lore", knowledge: "lore", answer: "study", open: "study", examine: "read", inspect: "read", inv: "satchel", inventory: "satchel", bag: "satchel", go: "travel", walk: "travel", move: "travel", talk: "tell", speak: "tell", fight: "attack", hit: "attack", kill: "attack", flee: "retreat", run: "retreat", heal: "rest", sleep: "rest", stats: "chunks", status: "chunks", level: "chunks", quests: "wants", quest: "wants", start: "tutorial", play: "tutorial", begin: "tutorial", guide: "tutorial", hunt: "tutorial hunt", hint: "next", todo: "next", now: "next" }[w];
       if (meant) return "The world does not run `" + w + "`; the nearest it has is `" + meant + "` (`help " + meant.split(" ")[0] + "` shows a worked line).";
       if (near) return "The world does not run `" + w + "`. Did you mean `" + near[1] + "`?";
       if (/^(what|how|where|who|why|can|help|please|i)$/.test(w)) return "The world takes one verb at a time, not a question. `next` names one thing worth doing from where you stand; `help` gives a worked line for each verb; the buttons under the transcript are what you can do right here.";
@@ -4390,9 +4390,16 @@
     const stripFor = () => {
       if (!phone.matches || !actor || keepOpen) return;
       const reading = log.scrollHeight - log.scrollTop - log.clientHeight >= 48;
-      main.classList.toggle("strip", auto || reading || document.activeElement === input);
+      // Watch 41: the line has the focus from the first moment, so the picture was a
+      // strip always. The keyboard is up when the visible page is much shorter than
+      // the window.
+      const vv = window.visualViewport, keys = !!vv && vv.height < window.innerHeight * 0.78;
+      const was = main.classList.contains("strip");
+      main.classList.toggle("strip", auto || reading || keys);
+      if (was !== main.classList.contains("strip")) { const sc = $("scene"); if (sc) sc.scrollTop = 0; }
     };
-    input.addEventListener("focus", stripFor);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", stripFor);
+    input.addEventListener("focus", () => setTimeout(stripFor, 350));
     input.addEventListener("blur", () => setTimeout(stripFor, 200));
     log.addEventListener("scroll", () => { clearTimeout(stripFor.t); stripFor.t = setTimeout(stripFor, 120); }, { passive: true });
     on_("observation", () => { if (phone.matches) { const name = roomName(); if (sawRoom !== null && name && name !== sawRoom) { sawRoom = name; autoFold(false); } else foldLabel(); } });

@@ -999,7 +999,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.solve",
-            "Answer the reference slip pinned in the room you stand in (`read slip` gives its question and where a reader might look). A few words: a name, a figure, a choice. Right is a memory worth 25, once a day (UTC) for each of the twelve slips; wrong costs ten minutes before that slip hears you again, thirty where the answer is one of three. `slips` lists them.",
+            "Answer the reference slip pinned in the room you stand in (`read slip` gives its question and where a reader might look). A few words: a name, a figure, a choice. Right is a memory worth 15, once a day (UTC) for each of the twelve slips; wrong costs ten minutes before that slip hears you again, thirty where the answer is one of three. `slips` lists them.",
         )
         .param("text", ParamType::Text, false, "your answer, in a few words")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),

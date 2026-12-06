@@ -546,6 +546,9 @@ pub fn describe_as(world: &World, creature: EntityId, worded: bool) -> Option<St
             (_, None) if mind::find_named(world, to).is_none() => {
                 " (there is no one by that name in the world now; the want will turn)".to_string()
             }
+            (_, Some(b)) if Some(b) == super::rooms::room_by_key(world, super::kept::ROAD) => {
+                " (it is away on the road today, where no door leads, and home tomorrow; the want will turn)".to_string()
+            }
             (Some(a), Some(b)) if a == b => " (it is here)".to_string(),
             (Some(a), Some(b)) => route(world, a, b)
                 .filter(|p| !p.is_empty())
@@ -1064,7 +1067,15 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
                 && rotatable(&e.word_by)
                 && e.word_to
                     .as_deref()
-                    .is_some_and(|to| mind::find_named(world, to).is_none())
+                    // Watch 41: nor is a word for one of the Kept House that is away
+                    // on the road for the day (a go-between carried Quillon's word to
+                    // a Pettifer no door led to, and the Docent sent it to the kitchen).
+                    .is_some_and(|to| match mind::find_named(world, to) {
+                        None => true,
+                        Some((_, r)) => {
+                            r.is_some() && r == super::rooms::room_by_key(world, super::kept::ROAD)
+                        }
+                    })
         });
         if dead {
             clear_word(world, c).map_err(|e| e.to_string())?;

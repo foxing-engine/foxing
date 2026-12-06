@@ -3289,10 +3289,16 @@ pub fn register(world: &mut World) {
                 // unrelated halls).
                 let beyond = order.iter().find_map(|(via, to)| {
                     exits_of(w, **to).get(&exit).map(|far| {
+                        // (Watch 41: a room on no sign is not walked to by its name,
+                        // and the hint offered it: the Vellum Way's skins.)
+                        let by_name = if super::plain_bool(w, *far, ROOM, "hidden") {
+                            String::new()
+                        } else {
+                            format!(" (or `travel \"{}\"`, which walks the way)", plain_str(w, *far, ROOM, "name").unwrap_or("?"))
+                        };
                         format!(
-                            " A door called '{exit}' is one room on, in {}: `travel {via}`, then `travel {exit}` (or `travel \"{}\"`, which walks the way).",
+                            " A door called '{exit}' is one room on, in {}: `travel {via}`, then `travel {exit}`{by_name}.",
                             plain_str(w, **to, ROOM, "name").unwrap_or("?"),
-                            plain_str(w, *far, ROOM, "name").unwrap_or("?")
                         )
                     })
                 });
