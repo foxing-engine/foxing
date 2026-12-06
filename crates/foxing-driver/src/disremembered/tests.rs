@@ -19308,10 +19308,7 @@ fn the_letterform_archive_hides_a_word_in_how_each_sheet_is_set() {
     let hall = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(hall.contains("Eight cabinets"), "{hall}");
     let card = ok(&mut w, "dave", "read", json!(["card"])).summary;
-    assert!(
-        card.contains("THE LETTERFORM ARCHIVE") && card.contains("{i|e}"),
-        "{card}"
-    );
+    assert!(card.contains("THE LETTERFORM ARCHIVE"), "{card}");
     ok(&mut w, "dave", "travel", json!(["italic"]));
     let sheet = ok(&mut w, "dave", "read", json!(["sheet"])).summary;
     assert!(

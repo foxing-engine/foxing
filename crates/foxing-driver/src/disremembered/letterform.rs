@@ -223,7 +223,9 @@ pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
     let m = mine(world, f.citizen);
     if plain_str(world, room, ROOM, "key") == Some(HALL) {
         return Some(match m.done.len() {
-            0 => format!("Eight cabinets, a sheet in each, and none of them read by you yet (`read sheet` in a cabinet; `read card` here says how). {LEGEND}"),
+            // (The legend is for a reader with no page: at the page its examples
+            // were drawn as the faces they name.)
+            0 => format!("Eight cabinets, a sheet in each, and none of them read by you yet (`read sheet` in a cabinet; `read card` here says how).{}", if super::combat::through_the_gate(world, actor) { format!(" {LEGEND}") } else { String::new() }),
             n if n >= SHEETS.len() => "You have read all eight sheets: the fount is whole, and the hall's ledger has your name.".to_string(),
             n => format!("You have read {n} of the eight sheets."),
         });
@@ -262,8 +264,9 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
             .collect();
         return Some(Outcome::new(
             format!(
-                "The card on the hall table: \"THE LETTERFORM ARCHIVE. A specimen sheet shows what a fount can do, and a compositor with time on his hands hides things in one. Eight sheets, one to a cabinet: {}. What a sheet says matters less than how it is set. `read sheet` in a cabinet shows it; `solve \"<a word>\"` there answers it: a memory worth {SHEET_XP:.0} for each, once, and something more for all eight. A wrong answer and the sheet is turned face down for five minutes.\" {LEGEND}",
-                list.join("; ")
+                "The card on the hall table: \"THE LETTERFORM ARCHIVE. A specimen sheet shows what a fount can do, and a compositor with time on his hands hides things in one. Eight sheets, one to a cabinet: {}. What a sheet says matters less than how it is set. `read sheet` in a cabinet shows it; `solve \"<a word>\"` there answers it: a memory worth {SHEET_XP:.0} for each, once, and something more for all eight. A wrong answer and the sheet is turned face down for five minutes.\"{}",
+                list.join("; "),
+                if super::combat::through_the_gate(world, actor) { format!(" {LEGEND}") } else { String::new() }
             ),
             json!({"sheets": SHEETS.iter().map(|s| json!({"room": s.room, "name": s.name, "read": done.iter().any(|d| d == s.room)})).collect::<Vec<_>>(), "legend": LEGEND}),
         ));

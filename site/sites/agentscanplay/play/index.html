@@ -112,6 +112,9 @@
   .line .me { background: rgba(217,181,122,.16); border-radius: 3px; padding: 0 2px; }
   .line .lbl { color: var(--dim); }
   /* A line the world says you can type is a small button: a click puts it in the prompt. */
+  /* UnifrakturCook Bold (j. 'mach' wust and Peter Wiegel; SIL Open Font License, the
+     license beside it in fonts/): loaded only when a blackletter sheet is on the page. */
+  @font-face { font-family: "UnifrakturCook"; src: url("fonts/UnifrakturCook-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
   /* C20: the LetterForm Archive's faces. A blackletter where the system has one; where
      it has none, a heavy upright serif, so a roman sort among it still shows. */
   .line .lf { font-family: var(--serif); font-size: 1.06em; color: var(--ink); }
