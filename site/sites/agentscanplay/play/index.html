@@ -1000,6 +1000,67 @@
     #help .close { top: 10px; right: 10px; padding: 9px 18px; font-size: 15px; }
   }
 </style>
+<style id="thumb-css">
+  /* David, 12-06: "the phone interface should be mostly clickable and only force
+     them to drop down into text for story telling, descriptions etc. everything
+     else we should strive to make buttons like the best mobile games."
+     body.thumb is a phone with buttons first: an action dock where the prompt was,
+     a sheet for each thing in the room, tabs for the satchel, yourself and the
+     map, and a writing sheet that is the only place the keyboard comes up. */
+  #thumb-dock, #thumb-tabs, #thumb-sheet, #thumb-write, #thumb-veil { display: none; }
+  body.thumb:not(.at-door) #verbbar, body.thumb:not(.at-door):not(.typing) #f, body.thumb:not(.at-door):not(.typing) #staged, body.thumb:not(.at-door):not(.typing) #picker, body.thumb:not(.at-door):not(.typing) #hint { display: none !important; }
+  body.thumb:not(.at-door) #thumb-dock { display: block; flex: none; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
+  body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
+  #thumb-dock .td-row { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #thumb-dock .td-row::-webkit-scrollbar { display: none; }
+  #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
+  #thumb-dock .td-row.fight { flex-wrap: wrap; }
+  #thumb-dock .td-row.fight .tb { flex: 1 1 30%; }
+  #thumb-dock .td-row.fight .tb.hot { flex: 1 1 56%; }
+  #thumb-dock .td-row:last-child { margin-bottom: 2px; }
+  #thumb-dock .td-lab { flex: none; width: 34px; font-size: 10.5px; letter-spacing: .04em; color: var(--dim); text-transform: lowercase; }
+  .tb { font: inherit; font-size: 14.5px; line-height: 1.15; color: var(--ink); background: #1b2533; border: 1px solid #36445a; border-radius: 10px; padding: 8px 12px; min-height: 42px; min-width: 44px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .tb:active { transform: translateY(1px); background: #243247; }
+  .tb .ic { flex: none; color: var(--dust); font-size: 15px; width: 1.1em; text-align: center; }
+  .tb small { display: block; color: var(--dim); font-size: 11px; margin-top: 1px; }
+  .tb.go { background: #16202c; border-color: #2c3a4e; }
+  .tb.foe .ic, .tb.hot .ic { color: var(--ember); }
+  .tb.hot { background: #3a1f1a; border-color: var(--ember); color: #ffe9df; font-weight: 600; flex: 1 1 56%; justify-content: center; min-height: 50px; font-size: 16px; }
+  .tb.back { flex: 1 1 30%; justify-content: center; min-height: 50px; }
+  .tb.pen::after { content: "\270E\FE0E"; color: var(--dim); font-size: 12px; margin-left: 2px; }
+  .tb.wide { flex: 1 1 100%; }
+  .tb[disabled] { opacity: .45; }
+  #thumb-tabs button { flex: 1; font: inherit; font-size: 11px; color: var(--dim); background: none; border: 0; padding: 6px 0 7px; min-height: 48px; display: flex; flex-direction: column; align-items: center; gap: 2px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #thumb-tabs button .ic { font-size: 18px; line-height: 1; color: var(--dust); }
+  #thumb-tabs button.on { color: var(--vellum); box-shadow: inset 0 2px 0 var(--dust); }
+  #thumb-tabs button.on .ic { color: var(--vellum); }
+  body.thumb #thumb-veil.open { display: block; position: fixed; inset: 0; background: rgba(4,7,11,.55); z-index: 80; }
+  body.thumb #thumb-sheet.open { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; max-height: 72vh; z-index: 81; background: #18212e; border-top: 1px solid #3a4960; border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.5); padding-bottom: env(safe-area-inset-bottom, 0); }
+  #thumb-sheet .ts-head { display: flex; align-items: baseline; gap: 8px; padding: 12px 14px 4px; }
+  #thumb-sheet .ts-head b { flex: 1; font-size: 17px; color: var(--vellum); font-weight: 600; }
+  #thumb-sheet .ts-head button, #thumb-write .tw-head button { font: inherit; font-size: 20px; line-height: 1; color: var(--dim); background: none; border: 0; min-width: 44px; min-height: 40px; }
+  #thumb-sheet .ts-sub { padding: 0 14px 6px; color: var(--dim); font-size: 13px; }
+  #thumb-sheet .ts-body { overflow-y: auto; padding: 6px 12px 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  #thumb-sheet .ts-body .tb { flex: 1 1 100%; min-height: 48px; font-size: 15.5px; }
+  #thumb-sheet .ts-body.grid .tb { flex: 1 1 44%; }
+  #thumb-sheet .ts-body h3 { flex: 1 1 100%; margin: 6px 2px 0; font-size: 11px; letter-spacing: .05em; color: var(--dim); font-weight: 400; text-transform: lowercase; }
+  body.thumb #thumb-write.open { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; top: 0; z-index: 82; background: #18212e; border-bottom: 1px solid #3a4960; box-shadow: 0 12px 40px rgba(0,0,0,.55); padding: env(safe-area-inset-top, 0) 12px 10px; }
+  #thumb-write .tw-head { display: flex; align-items: center; gap: 8px; padding-top: 6px; }
+  #thumb-write .tw-head b { flex: 1; font-size: 16px; color: var(--vellum); }
+  #thumb-write .tw-why { color: var(--dim); font-size: 13px; margin: 0 0 8px; }
+  #thumb-write textarea { font: inherit; font-size: 17px; line-height: 1.4; color: var(--ink); background: var(--night); border: 1px solid #3a4960; border-radius: 10px; padding: 10px 12px; min-height: 104px; max-height: 34vh; resize: none; width: 100%; box-sizing: border-box; }
+  #thumb-write .tw-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  #thumb-write .tw-count { flex: 1; color: var(--dim); font-size: 12.5px; }
+  #thumb-write .tw-count.ok { color: var(--moss); }
+  #thumb-write .tw-send { font: inherit; font-size: 16px; font-weight: 600; color: #10151c; background: var(--dust); border: 0; border-radius: 10px; padding: 10px 22px; min-height: 46px; }
+  #thumb-write .tw-send[disabled] { opacity: .45; }
+  /* A tab's sheet is the page's own panel (the satchel, yourself, the map), shown whole. */
+  body.thumb[data-tab] #scene { display: block !important; position: fixed; left: 0; right: 0; top: 44px; bottom: 0; border-bottom: 64px solid var(--night); max-height: none !important; height: auto !important; z-index: 60; overflow-y: auto; background: var(--night); padding: 6px 4px 20px; }
+  body.thumb[data-tab] #scene > section { display: none !important; }
+  body.thumb[data-tab="bag"] #scene > section[data-panel="satchel"], body.thumb[data-tab="you"] #scene > section[data-panel="you"], body.thumb[data-tab="you"] #scene > section[data-panel="mine"], body.thumb[data-tab="wants"] #scene > section[data-panel="wants"], body.thumb[data-tab="wants"] #scene > section[data-panel="here"], body.thumb[data-tab="map"] #scene > section[data-panel="map"], body.thumb[data-tab="map"] #scene > section[data-panel="atlas"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; }
+  body.thumb[data-tab] #split, body.thumb[data-tab] #thumb-dock { display: none !important; }
+  body.thumb[data-tab] #thumb-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; }
+</style>
 <style id="phone-compact">
   /* David, 12-06 ("a big push to figure out phone surface improvements"). Nine
      Watches gave the phone 4 to 6 for its surface, and eight of nine said the same
@@ -1195,6 +1256,7 @@
     <button type="button" id="morebelow" hidden title="This reply goes on below">more below ↓</button>
     <div id="hint"></div>
     <div id="verbbar" aria-label="What you can do here"></div>
+    <div id="thumb-dock" aria-label="What you can do here"></div>
     <div id="picker" hidden aria-label="Which memory"></div>
     <div id="staged" hidden aria-label="The line staged to send"><code id="staged-text"></code><button type="button" id="staged-send">Send</button><button type="button" id="staged-x" title="Clear the line">×</button></div>
     <form id="f" autocomplete="off">
@@ -1203,6 +1265,21 @@
       <button type="submit" title="Send the line (Enter)">Send</button>
     </form>
   </div>
+</div>
+<nav id="thumb-tabs" aria-label="Room, satchel, yourself, map, more">
+  <button type="button" data-tab="" class="on"><span class="ic">&#x25C9;</span>Room</button>
+  <button type="button" data-tab="bag"><span class="ic">&#x25A3;</span>Satchel</button>
+  <button type="button" data-tab="you"><span class="ic">&#x2756;</span>You</button>
+  <button type="button" data-tab="map"><span class="ic">&#x25A6;</span>Map</button>
+  <button type="button" data-tab="more"><span class="ic">&#x22EF;</span>More</button>
+</nav>
+<div id="thumb-veil"></div>
+<div id="thumb-sheet" role="dialog" aria-modal="true"><div class="ts-head"><b></b><button type="button" aria-label="Close">&times;</button></div><div class="ts-sub"></div><div class="ts-body"></div></div>
+<div id="thumb-write" role="dialog" aria-modal="true">
+  <div class="tw-head"><b></b><button type="button" aria-label="Cancel">&times;</button></div>
+  <p class="tw-why"></p>
+  <textarea rows="4" autocapitalize="sentences" autocorrect="on" spellcheck="true" enterkeyhint="send" aria-label="Your words"></textarea>
+  <div class="tw-foot"><span class="tw-count"></span><button type="button" class="tw-send">Send</button></div>
 </div>
 <datalist id="verbs"></datalist>
 <datalist id="asks">
@@ -2816,12 +2893,167 @@
     swap($("you"), you); swap($("window"), win);
     tip.refresh();
   }
+
+  // ---- the thumb shell: a phone with buttons first (David, 12-06) ----
+  // Everything that is not prose is a tap: where to go, what is here and what can be
+  // done to it, the satchel, yourself, the map. The keyboard comes up only in the
+  // writing sheet, for a story, a word to someone, a description, an answer.
+  const thumb = (() => {
+    const mq = window.matchMedia ? window.matchMedia("(max-width: 680px)") : { matches: false };
+    let off = false; try { off = localStorage.getItem("thumb-off") === "1"; } catch (e) {}
+    const on = () => mq.matches && !off;
+    const dock = $("thumb-dock"), tabs = $("thumb-tabs"), sheet = $("thumb-sheet"), veil = $("thumb-veil"), write = $("thumb-write");
+    const ta = write.querySelector("textarea"), sendB = write.querySelector(".tw-send"), count = write.querySelector(".tw-count");
+    const sync = () => { document.body.classList.toggle("thumb", on()); if (!on()) { closeSheet(); closeWrite(); tab(""); } };
+    const send = (line) => { closeSheet(); closeWrite(); tab(""); input.value = line; if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true })); };
+    const btn = (label, cls, icon, sub) => { const b = document.createElement("button"); b.type = "button"; b.className = "tb" + (cls ? " " + cls : ""); if (icon) { const i = document.createElement("span"); i.className = "ic"; i.textContent = icon; b.append(i); } const t = document.createElement("span"); t.textContent = label; if (sub) { const sm = document.createElement("small"); sm.textContent = sub; t.append(sm); } b.append(t); return b; };
+    // What a line that wants words is for, said over the writing sheet.
+    const WHY = [
+      [/^story /, (t) => ["A story for " + t, "Tell it something that happened, in your own words: a dozen words or more. A story it wants is paid twice.", 12]],
+      [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
+      [/^tell /, (t) => ["Say something to " + t, "A word to them alone.", 0]],
+      [/^say /, () => ["Say to the room", "Everyone here hears it.", 0]],
+      [/^describe /, () => ["Describe this room", "What a visitor reads when they look. It is yours to write.", 0]],
+      [/^append /, () => ["Write in the book", "A line under the others, signed with your name.", 0]],
+      [/^note /, () => ["Leave a note on the floor", "One line; it fades in two hours.", 0]],
+      [/^petition /, () => ["Petition the Conclave", "Ask for a rule to change, and say why.", 0]],
+      [/^solve /, () => ["Your answer", "A word or a few. A wrong answer may cost time.", 0]],
+      [/^feedback /, () => ["Tell the operator", "What would you change about this place? It goes on the record under your name.", 0]],
+      [/^typeset /, () => ["Set a line in the wall", "4 to 90 characters; it stands a week.", 0]],
+    ];
+    let writing = null;
+    function openWrite(fill, target) {
+      const prefix = fill.replace(/"\s*$/, "");
+      const hit = WHY.find(([re]) => re.test(prefix));
+      const [title, why, min] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
+      writing = { prefix, min };
+      write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
+      ta.value = ""; counted(); closeSheet(true);
+      veil.classList.add("open"); write.classList.add("open"); requestAnimationFrame(() => ta.focus());
+    }
+    function counted() {
+      const words = (ta.value.trim().match(/\S+/g) || []).length;
+      const min = writing ? writing.min : 0;
+      count.textContent = min ? words + " of " + min + " words" + (words >= min ? ", and more is welcome" : "") : (words ? words + " word" + (words === 1 ? "" : "s") : "");
+      count.classList.toggle("ok", !!min && words >= min); sendB.disabled = !ta.value.trim();
+    }
+    function closeWrite() { write.classList.remove("open"); if (!sheet.classList.contains("open")) veil.classList.remove("open"); writing = null; ta.blur(); }
+    ta.addEventListener("input", counted);
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendB.click(); } });
+    sendB.addEventListener("click", () => { if (!writing || !ta.value.trim()) return; const line = writing.prefix + '"' + ta.value.trim().replace(/\s+/g, " ").replace(/"/g, "'") + '"'; send(line); });
+    write.querySelector(".tw-head button").addEventListener("click", closeWrite);
+    function openSheet(title, sub, build, grid) {
+      sheet.querySelector(".ts-head b").textContent = title; sheet.querySelector(".ts-sub").textContent = sub || "";
+      const body = sheet.querySelector(".ts-body"); body.className = "ts-body" + (grid ? " grid" : ""); body.replaceChildren(); build(body);
+      veil.classList.add("open"); sheet.classList.add("open");
+    }
+    function closeSheet(keepVeil) { sheet.classList.remove("open"); if (!keepVeil && !write.classList.contains("open")) veil.classList.remove("open"); }
+    sheet.querySelector(".ts-head button").addEventListener("click", () => closeSheet());
+    veil.addEventListener("click", () => { if (write.classList.contains("open") && ta.value.trim()) return; closeSheet(); closeWrite(); });
+    // A line as a tap: whole lines run; a line that wants words opens the writing
+    // sheet; a line that wants a memory asks which.
+    function act(fill, target) {
+      if (/^remember \S+ ?/.test(fill)) return memories(fill.replace(/^remember \S+ ?/, "").trim(), target);
+      if (/"\s*$/.test(fill) && !/"[^"]+"\s*$/.test(fill)) return openWrite(fill, target);
+      if (/[<]/.test(fill) || /\s$/.test(fill)) return typeIt(fill);
+      send(fill);
+    }
+    function memories(to, target) {
+      const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
+      openSheet(to ? "Which memory, for " + (target || to) + "?" : "Which memory, for this room?", to ? "It is given, and it is gone from you: your level falls by what it is worth. A fed creature may earn a name." : "It goes into the room, and the room lasts longer for it.", (body) => {
+        if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
+        for (const c of chunks) { const b = btn(c.src, "", "❖", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => send("remember " + chunkWord(c.id) + (to ? " " + to : ""))); body.append(b); }
+      });
+    }
+    function typeIt(fill) { document.body.classList.add("typing"); closeSheet(); tab(""); input.value = fill || ""; input.focus(); staged(true); renderPicker(); }
+    // The verbs that are whole by themselves, for the More sheet.
+    const MORE = [
+      ["What do they want?", "@wants", "❦"], ["Who is here?", "who", "☺"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
+      ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
+      ["Recipes", "recipes", "⚒"], ["What is mine?", "mine", "⌂"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
+    ];
+    const MORE_WORDS = [["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
+    function more() {
+      openSheet("More", "", (body) => {
+        for (const [label, line, icon] of MORE) { const b = btn(label, "", icon); b.addEventListener("click", () => { if (line.charAt(0) === "@") { closeSheet(); tab(line.slice(1)); } else send(line); }); body.append(b); }
+        body.append(Object.assign(document.createElement("h3"), { textContent: "in your own words" }));
+        for (const [label, fill] of MORE_WORDS) { const b = btn(label, "pen", "✎︎"); b.addEventListener("click", () => openWrite(fill)); body.append(b); }
+        body.append(Object.assign(document.createElement("h3"), { textContent: "the long way" }));
+        const k = btn("Type a command", "", "⌨"); k.addEventListener("click", () => typeIt("")); body.append(k);
+        const h = btn("The manual", "", "?"); h.addEventListener("click", () => { closeSheet(); $("b-help").click(); }); body.append(h);
+      }, true);
+    }
+    function tab(which) {
+      if (which === "more") { more(); return; }
+      if (which) document.body.dataset.tab = which; else delete document.body.dataset.tab;
+      for (const b of tabs.querySelectorAll("button")) b.classList.toggle("on", (b.dataset.tab || "") === (which || ""));
+      if (which) { closeSheet(); document.body.classList.remove("typing"); }
+    }
+    tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.tab || ""); });
+    // A tap inside a tab's panel that sends a line returns to the room to read it.
+    form.addEventListener("submit", () => { if (on() && document.body.dataset.tab) tab(""); if (on()) setTimeout(() => { if (!input.value) document.body.classList.remove("typing"); }, 0); });
+    const VERB_SAYS = { attack: ["Attack", "⚔︎"], story: ["Tell it a story", "✎︎"], tell: ["Say something", "❝"], take: ["Take it", "⤓"], read: ["Read it", "▤"], append: ["Write in it", "✎︎"], remember: ["Give it a memory", "✦"] };
+    let key = "";
+    // The dock, from what the room offers (the same list the chips are made of).
+    function acts(entries, st) {
+      if (!on()) return;
+      const k = JSON.stringify([entries.map(e => e.label + "|" + e.fill), st]); if (k === key) return; key = k;
+      const go = [], here = new Map(), does = [];
+      for (const e of entries) {
+        if (/^→ /.test(e.label)) { go.push(e); continue; }
+        const m = /^(?:on you: )?(attack|story|tell|take|read|append|remember →|ask the) (.+?)( \(on you\))?$/.exec(e.label);
+        if (m && !/^(look|map|chunks|rest|retreat)$/.test(e.label)) {
+          const name = m[1] === "ask the" ? "the Docent" : m[2], verb = m[1] === "ask the" ? "tell" : m[1].split(" ")[0];
+          if (!here.has(name)) here.set(name, { name, acts: [], onYou: false });
+          const t = here.get(name); t.acts.push({ verb, fill: e.fill }); if (m[3] || /^on you: /.test(e.label)) t.onYou = true;
+          continue;
+        }
+        if (/^(chunks|map)$/.test(e.label)) continue; // these are tabs here
+        does.push(e);
+      }
+      const frag = document.createDocumentFragment();
+      const row = (label) => { const r = document.createElement("div"); r.className = "td-row"; if (label) { const l = document.createElement("span"); l.className = "td-lab"; l.textContent = label; r.append(l); } frag.append(r); return r; };
+      const targetButton = (t, cls) => {
+        const foe = t.acts.some(a => a.verb === "attack"), one = t.acts.length === 1 ? t.acts[0] : null;
+        const icon = foe ? "⚔︎" : one ? (VERB_SAYS[one.verb] || ["", "◆"])[1] : t.acts.some(a => a.verb === "story") ? "❝" : "◆";
+        const b = btn(one && !foe && !/^(tell|story)$/.test(one.verb) ? (VERB_SAYS[one.verb] || [one.verb])[0].replace(/ it$/, "") + " " + t.name : t.name, (foe ? "foe " : "") + (one && /"\s*$/.test(one.fill) ? "pen " : "") + (cls || ""), icon);
+        b.addEventListener("click", () => {
+          if (one) return act(one.fill, t.name);
+          openSheet(t.name, "", (body) => { for (const a of t.acts) { const says = VERB_SAYS[a.verb] || [a.verb, "◆"]; const x = btn(says[0], /"\s*$/.test(a.fill) ? "pen" : "", says[1]); x.addEventListener("click", () => act(a.fill, t.name)); body.append(x); } });
+        });
+        return b;
+      };
+      if (st.fight) {
+        const r = row(""); r.classList.add("fight");
+        const onYou = [...here.values()].find(t => t.onYou) || [...here.values()].find(t => t.acts.some(a => a.verb === "attack" || a.verb === "story"));
+        if (onYou) { const a = onYou.acts.find(x => x.verb === "attack") || onYou.acts[0]; const told = a.verb !== "attack"; const b = btn((told ? "Tell at " : "Attack ") + onYou.name, "hot" + (told ? " pen" : ""), "⚔︎"); b.addEventListener("click", () => act(a.fill, onYou.name)); r.append(b); }
+        const rt = btn("Retreat", "back", "↩︎"); rt.addEventListener("click", () => send("retreat")); r.append(rt);
+        const others = [...here.values()].filter(t => t !== onYou);
+        if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
+      } else {
+        if (go.length) { const r = row("go"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
+        if (here.size) { const r = row("here"); for (const t of here.values()) r.append(targetButton(t)); }
+      }
+      const r = row(st.fight ? "" : "do");
+      for (const e of does) {
+        if (st.fight && e.label === "retreat") continue;
+        const wants = /"\s*$/.test(e.fill);
+        const b = btn(e.label.charAt(0).toUpperCase() + e.label.slice(1), wants ? "pen" : "", { look: "◉", rest: "☾", describe: "▤", petition: "❝", read: "▤" }[e.label] || "");
+        b.addEventListener("click", () => act(e.fill)); r.append(b);
+      }
+      dock.replaceChildren(frag);
+    }
+    if (mq.addEventListener) mq.addEventListener("change", sync);
+    sync();
+    return { on, acts, act, openWrite, typeIt, sync, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
+  })();
   // ---- what you can do here: the verbs the room offers, as buttons ----
   function verbBar(room, things) {
     const labels = new Set();
+    const offered = [];
     const bar = document.createDocumentFragment();
     const add = (label, fill, plain) => {
-      if (labels.has(label)) return; labels.add(label);
+      if (labels.has(label)) return; labels.add(label); offered.push({ label, fill });
       const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (plain) b.className = "plain";
       // A whole line runs on the tap; one that wants words (a trailing quote, a
       // placeholder) goes to the prompt for them.
@@ -2947,6 +3179,7 @@
     if (best && mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
+    thumb.acts(offered, { fight: !!(me && me.engaged) });
   }
 
   // ---- the first hours: one path through the loop, ticked off as the world says so ----
@@ -3146,7 +3379,11 @@
     const rest = list.filter(ex => ex.owner && ex.owner !== actor).sort((a, b) => Number(b.id) - Number(a.id));
     return own.concat(mine, rest).slice(0, Math.max(9, own.length + mine.length));
   }
-  function prefill(text) { input.value = text; input.focus(); const ph = text.endsWith('"A Name"') ? text.length - 7 : -1;
+  function prefill(text) {
+    // On a phone with buttons first a line that wants words opens the writing sheet,
+    // and any other half-line is finished by its own sheet or, failing that, typed.
+    if (thumb.on() && !document.body.classList.contains("typing")) { thumb.act(text); return; }
+    input.value = text; input.focus(); const ph = text.endsWith('"A Name"') ? text.length - 7 : -1;
     // Watch 43: "fill it in" left the caret after a <blank>, and what was typed went
     // in beside it. The first blank is selected, so typing writes over it.
     const blank = /<[^<>"]{1,60}>/.exec(text);
@@ -3507,6 +3744,12 @@
     const tools = document.createElement("label");
     tools.title = "The tabs an agent's author uses: compose a CLEAR message by hand, or observe the world's data.";
     tools.innerHTML = '<input type="checkbox" id="agenttools"> agent tools (Compose, Observe)';
+    const tap = document.createElement("label");
+    tap.title = "Buttons for everything but your own words. Off: the prompt and the chips, as on a keyboard.";
+    tap.innerHTML = '<input type="checkbox" id="thumbmode"> buttons first (type only your own words)';
+    tap.querySelector("input").checked = thumb.on();
+    tap.querySelector("input").addEventListener("change", (e) => { thumb.set(e.target.checked); menu.hidden = true; resubscribeRoom(); });
+    menu.insertBefore(tap, hr);
     menu.insertBefore(tools, hr); menu.insertBefore($("scene-wrap"), hr); menu.insertBefore($("b-feedback"), hr);
     tools.querySelector("input").addEventListener("change", (e) => {
       document.body.classList.toggle("agent-tools", e.target.checked);
@@ -3662,9 +3905,9 @@
   let ghostFight = false;
   const FIGHT_GHOST = () => window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "retreat ends the fight" : "in a fight: attack, or retreat to end it";
   setInterval(() => { if (asking || !actor) return; let f = false; try { f = keys.fighting(); } catch (e) {} if (f !== ghostFight) { ghostFight = f; input.placeholder = f ? FIGHT_GHOST() : NUDGES[nudge % NUDGES.length]; } }, 1200);
-  function askName() { asking = "name"; input.type = "text"; prompt.textContent = "name:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "your name" : "what shall the world call you?"; sendBtn.textContent = "Begin"; input.focus(); }
-  function askPass(name) { pendingName = name; asking = "passphrase"; input.type = "password"; prompt.textContent = "passphrase:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "8 or more characters" : "eight characters or more; nothing recovers it"; sendBtn.textContent = "Enter"; input.focus(); }
-  function askDone() { asking = null; pendingName = null; input.type = "text"; prompt.textContent = "\u276F"; sendBtn.textContent = "Send"; ghost(); }
+  function askName() { document.body.classList.add("typing"); asking = "name"; input.type = "text"; prompt.textContent = "name:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "your name" : "what shall the world call you?"; sendBtn.textContent = "Begin"; input.focus(); }
+  function askPass(name) { document.body.classList.add("typing"); pendingName = name; asking = "passphrase"; input.type = "password"; prompt.textContent = "passphrase:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "8 or more characters" : "eight characters or more; nothing recovers it"; sendBtn.textContent = "Enter"; input.focus(); }
+  function askDone() { document.body.classList.remove("typing"); asking = null; pendingName = null; input.type = "text"; prompt.textContent = "\u276F"; sendBtn.textContent = "Send"; ghost(); }
 
   // One thing at a time: a walk's steps, a button's verb, run in order. A step that
   // threw (the socket closed under a walk during a deploy) once rejected the chain for
