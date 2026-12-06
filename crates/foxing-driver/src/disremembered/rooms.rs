@@ -2830,6 +2830,11 @@ pub fn describe_as(
                     + if super::combat::at_a_keyboard(world, actor) { super::combat::ARRIVAL_GRACE_S } else { 0 },
                 if new_name {
                     "; not you yet: a new name is left alone until it reaches level 100 or its first hour is out, whichever comes first (level 100 can come in ten minutes), and never again after"
+                } else if super::combat::through_the_gate(world, actor) {
+                    // Watch 43: two agents read "unless you have gone", sent `travel`
+                    // in their next message, and were refused: the blow had landed
+                    // between the two.
+                    "; by message that is before your next one arrives, so count on its first blow: a `travel` on in the SAME message as the one that brought you here leaves before it, and after it `retreat` is the way out, for one parting blow"
                 } else {
                     ""
                 }

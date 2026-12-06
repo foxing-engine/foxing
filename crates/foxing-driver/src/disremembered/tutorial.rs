@@ -805,8 +805,15 @@ pub fn register(world: &mut World) {
             st["skipped"] = json!(false);
             write(w, &name, st)?;
             let _ = w.note(Actor::Citizen(name.clone()), TUTORED, json!({"by": name, "path": p.key, "what": "chosen"}));
+            // Watch 43: a passing name met `dig`, `petition`, `plead` and the Book as
+            // walls, one at a time, after the walk to each.
+            let passing_note = if p.key == "keep" && find_citizen(w, &name).is_some_and(|f| super::is_passing(w, f.citizen)) {
+                " (Yours is a passing name, and this road is a kept name's from its third step: digging, petitions, pleading and the Visitors' Book all ask for one. `keep` makes yours kept, free the first time.)"
+            } else {
+                ""
+            };
             Ok(Outcome::new(
-                if looked_already {
+                format!("{}{passing_note}", if looked_already {
                     format!(
                         "The {} road, then: {}. I tick each step when you do it, however you do it. You have looked already, so the first of five is ticked. {}",
                         p.key,
@@ -834,7 +841,7 @@ pub fn register(world: &mut World) {
                         p.pitch,
                         step_said(w, &name, p, 0)
                     )
-                },
+                }),
                 json!({"tutorial": state(w, &name)}),
             ))
         }),
