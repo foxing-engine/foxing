@@ -142,6 +142,13 @@ pub const MATERIALS: &[(&str, &str)] = &[
     ("sweater", "a pinch of coin sweat"),
     ("assayer", "an assay needle"),
     ("warden", "a warden's key"),
+    // D83 b (David, 12-06): the Stacks' small kinds leave things of their own (a
+    // silverfish left moth dust by its first letters, a custodian a small key).
+    ("silverfish", "a silver scale"),
+    ("bookworm", "a bookworm's thread"),
+    ("shelf mouse", "a nibbled corner"),
+    ("dust devil", "a twist of dust"),
+    ("custodian", "a custodian's ring"),
     // C2: the Reading Rooms' kinds leave what the ground floor leaves. Named here
     // so none is taken for a hybrid of the kind it sounds like (a lampmoth left a
     // lamprey's tooth on its first night, a shusher would have left an usher's
@@ -214,6 +221,59 @@ pub const RECIPES: &[Recipe] = &[
         tier: 1,
         vividity_at_least: 0.0,
         effect: "charm",
+    },
+    // D83 b: what the Stacks' small kinds leave, made into things.
+    Recipe {
+        key: "silk-stitch",
+        name: "a silk stitch",
+        of: &["a bookworm's thread", "rag thread"],
+        chunk_at_least: 0.0,
+        does: "(a bookworm's thread is what the Overdue Desk's bookworms leave) does what a bandage does, twice: in your pocket it gives eight back when a blow leaves you under a third of yourself, or takes a bleeding bite as it lands, or closes one on `rest`",
+        uses: 2,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "bandage",
+    },
+    Recipe {
+        key: "dust-veil",
+        name: "a dust veil",
+        of: &["a twist of dust", "a silver scale"],
+        chunk_at_least: 0.0,
+        does: "(a twist of dust is what the Stairwell's dust devil leaves, a silver scale the Catalogue's silverfish) covers a retreat as a jar of fog does: carried, `retreat` shakes it out and the parting blow misses; the veil is spent",
+        uses: 0,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "jar",
+    },
+    Recipe {
+        key: "keepsake",
+        name: "a mouse's keepsake",
+        of: &["a nibbled corner", "a silver scale"],
+        chunk_at_least: 5.0,
+        does: "(a nibbled corner is what the shelf mouse of Lost Things leaves, a silver scale the Catalogue's silverfish) makes your next two fights' memories much more vivid (half the scale) while carried, one each, as a moth charm does once",
+        uses: 2,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "charm",
+    },
+    Recipe {
+        key: "ring-of-blanks",
+        name: "a ring of blanks",
+        of: &["a custodian's ring", "a small key", "a silver scale"],
+        chunk_at_least: 20.0,
+        does: "(a custodian's ring is what the Strongroom's custodian leaves) turns the ray as a smoked lens does, five times: while you carry it, a ray of forgetfulness takes half of what it would have. It has a past",
+        uses: 5,
+        fixed: false,
+        takes_lines: false,
+        tier: 2,
+        vividity_at_least: 0.6,
+        effect: "lens",
     },
     Recipe {
         key: "lantern",
@@ -652,7 +712,7 @@ impl From<&Recipe> for Rx {
 /// keeps a past; what it is made of is what a creature leaves. Three a name.
 /// D27 a: where the materials are, said with the recipes (a maker of 11-10 never
 /// found rag thread, which the Midden gives to the hand).
-pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard and the Stile (and the mothwings); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers. a proof mark, an erratum slip, a held breath and a black bar, the Reading Rooms' proofreaders, errata, shushers and redactor (up the stair from the Archive). The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
+pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard and the Stile (and the mothwings); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers; a bookworm's thread, a silver scale, a nibbled corner and a twist of dust, the Stacks' bookworms, silverfish, shelf mouse and dust devil (the Overdue Desk, the Catalogue, Lost Things, the Stairwell). A proof mark, an erratum slip, a held breath and a black bar, the Reading Rooms' proofreaders, errata, shushers and redactor (up the stair from the Archive). The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
 /// R208: where a first-tier making is, said beside "You lack" (the whole list is at
 /// the foot of `recipes`, and a newcomer read the first line and not the foot).
 fn making_is(m: &str) -> Option<&'static str> {
@@ -3278,6 +3338,10 @@ pub fn register(world: &mut World, curves: Curves) {
             // C9: the Drowned Wing's own (the Tide Table, the grate, the burning
             // book, a page that stayed dry). First, since the book pays.
             if let Some(out) = super::tide::read(w, &ctx.actor, here, &arg)? {
+                return Ok(out);
+            }
+            // D84 b: the notes on a dug room's floor.
+            if let Some(out) = super::notes::read(w, here, &ctx.actor, &arg) {
                 return Ok(out);
             }
             // C20: a specimen sheet under glass, or the hall's card.

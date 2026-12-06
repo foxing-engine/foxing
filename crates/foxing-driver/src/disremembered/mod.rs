@@ -45,9 +45,11 @@ pub mod lore;
 pub mod meaning;
 pub mod memory;
 pub mod mind;
+pub mod moderation;
 pub mod morphos;
 pub mod namery;
 pub mod news;
+pub mod notes;
 pub mod nouns;
 pub mod past;
 pub mod pilots;
@@ -262,6 +264,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("book", FieldKind::Plain, Visibility::Public)
             // The last dozen names through, with when: the chalk tally and the bench.
             .field("came_through", FieldKind::Plain, Visibility::Public)
+            // D84 b: notes left on a dug room's floor ([{by, text, at}]).
+            .field("notes", FieldKind::Plain, Visibility::Public)
             .field("name", FieldKind::Plain, Visibility::Public)
             .field("description", FieldKind::Plain, Visibility::Public)
             // A dug room's own memory of itself: 1 when visited, fading on the half-life
@@ -429,6 +433,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("sittings", FieldKind::Plain, Visibility::Public)
             .field("petitions", FieldKind::Plain, Visibility::Public)
             .field("resolutions", FieldKind::Plain, Visibility::Public)
+            // D81 b: brass plates on rooms the Conclave has noticed.
+            .field("plates", FieldKind::Plain, Visibility::Public)
             .field("minutes", FieldKind::Plain, Visibility::Public)
             .field("decided", FieldKind::Plain, Visibility::Public)
             .field("last_ticket", FieldKind::Plain, Visibility::Public)
@@ -624,6 +630,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("slips", FieldKind::Plain, Visibility::Owner)
             // C20: the specimen sheets a name has read, and its wrong answers.
             .field("specimens", FieldKind::Plain, Visibility::Owner)
+            // D79: the names this one has cotton in its ear for.
+            .field("ignoring", FieldKind::Plain, Visibility::Owner)
             .field("shelve_said", FieldKind::Plain, Visibility::Owner)
             .field("faint_said", FieldKind::Plain, Visibility::Owner),
         ComponentSchema::new(ACCOUNT, 1).field(
@@ -1155,23 +1163,45 @@ pub fn login_as(
     passphrase: &str,
     passing: bool,
 ) -> Result<Found, LoginError> {
+    login_inner(world, actor, origin, passphrase, passing, false)
+}
+
+/// D80 b: arrive on a session the door has already checked (a token it issued to
+/// this name after its passphrase, within the hour). Only a name that exists.
+pub fn login_trusted(world: &mut World, actor: &str, origin: &str) -> Result<Found, LoginError> {
+    if find_citizen(world, actor).is_none() {
+        return Err(LoginError::Missing);
+    }
+    login_inner(world, actor, origin, "", false, true)
+}
+
+fn login_inner(
+    world: &mut World,
+    actor: &str,
+    origin: &str,
+    passphrase: &str,
+    passing: bool,
+    trusted: bool,
+) -> Result<Found, LoginError> {
     let internal = |e: foxing_store::StoreError| LoginError::Internal(e.to_string());
     let me = Actor::Citizen(actor.to_string());
     let now = world.now();
     if let Some(f) = find_citizen(world, actor) {
-        if let Some(minutes) = world.locked_for(actor) {
-            return Err(LoginError::Locked {
-                name: actor.to_string(),
-                minutes,
-            });
-        }
-        if let Err(e) = identity::check(world, f.citizen, passphrase) {
-            if matches!(e, LoginError::WrongPassphrase { .. }) {
-                world.failed_login(actor);
+        if !trusted {
+            if let Some(minutes) = world.locked_for(actor) {
+                return Err(LoginError::Locked {
+                    name: actor.to_string(),
+                    minutes,
+                });
             }
-            return Err(e);
+            if let Err(e) = identity::check(world, f.citizen, passphrase) {
+                if matches!(e, LoginError::WrongPassphrase { .. }) {
+                    world.failed_login(actor);
+                }
+                return Err(e);
+            }
+            world.succeeded_login(actor);
         }
-        world.succeeded_login(actor);
         if world
             .store
             .entity(f.citizen)
@@ -1190,7 +1220,7 @@ pub fn login_as(
                 .map_err(internal)?;
         }
         // Citizens from before passphrases and bodies existed get them on their next login.
-        if plain_str(world, f.citizen, ACCOUNT, "passphrase_hash").is_none() {
+        if !trusted && plain_str(world, f.citizen, ACCOUNT, "passphrase_hash").is_none() {
             identity::acceptable(passphrase)?;
             world
                 .record(
@@ -1604,6 +1634,8 @@ pub fn register(world: &mut World, curves: Curves) {
     exchange::register(world, curves.clone());
     meaning::register(world, curves.clone());
     wanted::register(world, curves.clone());
+    moderation::register(world);
+    notes::register(world);
     figure::register(world);
     places::register(world);
     errand::register(world);

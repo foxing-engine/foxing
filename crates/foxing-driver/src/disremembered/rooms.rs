@@ -2908,6 +2908,14 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&t);
     }
+    if let Some(t) = super::conclave::plate_line(world, room) {
+        text.push(' ');
+        text.push_str(&t);
+    }
+    if let Some(t) = super::notes::look_line(world, room, actor) {
+        text.push(' ');
+        text.push_str(&t);
+    }
     if let Some(t) = super::letterform::look_line(world, actor, room) {
         text.push(' ');
         text.push_str(&t);

@@ -1585,6 +1585,8 @@ pub fn report(world: &World) -> Value {
         "tattoos": super::courthouse::pending_tattoos(world),
         // D33: the stories being weighed against a creature's meaning.
         "weighing": super::meaning::pending(world),
+        // D81 a: the Conclave's Resolutions granted and not yet ruled upon in prose.
+        "rulings": super::conclave::unruled(world),
         // D51 c: the stories being read against a creature's want.
         "wanting": super::wanted::pending(world),
         // The fourth level: called creatures with nothing in hand, each with the

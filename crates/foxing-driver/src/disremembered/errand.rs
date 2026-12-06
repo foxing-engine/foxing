@@ -34,8 +34,50 @@ pub const DONE: &str = "disremembered.errand_done";
 pub const CARRIED_TOO: &str = "disremembered.errand_carried_too";
 /// A want of the world's own was dropped before it was done: `{creature, name, why}`.
 pub const TURNED: &str = "disremembered.errand_turned";
-/// What carrying a word earns.
+/// What carrying a word earns, over a way of four steps.
 pub const WORD_XP: f64 = 20.0;
+/// D82 a (David, 12-06): a carry pays by how far it was: a tenth of the figure a
+/// step over or under four, between these ("a fourteen-step carry pays what a
+/// two-step one does").
+pub const FAR_LOW: f64 = 0.8;
+pub const FAR_HIGH: f64 = 2.4;
+/// D82 c: a chain runs past its two legs: the one who gets the way home's word
+/// sends the carrier on to a third, and that one to a fourth, where it ends. Each
+/// leg past the second pays a quarter more than the one before.
+pub const CHAIN_LEGS: usize = 4;
+const ONWARD: &str = "the chain, onward";
+const LAST: &str = "the chain, its last leg";
+
+/// Which leg of a chain a word is, by who set it.
+fn leg_of(word_by: &str) -> usize {
+    match word_by {
+        "the way home" => 2,
+        ONWARD => 3,
+        LAST => 4,
+        _ => 1,
+    }
+}
+
+/// What a carry between two creatures pays of the figure, and the steps between.
+pub fn far(world: &World, sender: EntityId, receiver: EntityId) -> (f64, Option<usize>) {
+    let a = world.store.entity(sender).and_then(|e| e.parent);
+    let b = world.store.entity(receiver).and_then(|e| e.parent);
+    let steps = match (a, b) {
+        (Some(a), Some(b)) => route(world, a, b).map(|p| p.len()),
+        _ => None,
+    };
+    (
+        steps
+            .map(|n| (0.6 + 0.1 * n as f64).clamp(FAR_LOW, FAR_HIGH))
+            .unwrap_or(1.0),
+        steps,
+    )
+}
+
+/// What a leg pays over the figure for being late in a chain.
+fn leg_factor(leg: usize) -> f64 {
+    1.0 + 0.25 * leg.saturating_sub(2) as f64
+}
 
 /// Words a want is matched on: the content words.
 const STOP: &[&str] = &[
@@ -569,11 +611,29 @@ pub fn describe_as(world: &World, creature: EntityId, worded: bool) -> Option<St
         // The errand is two legs: the one it names hands back a word for the way
         // home, and the birth is on the way home. Said up front, so a passing name
         // with an hour does not take the first leg for the whole.
-        let halves = if e.word_by == "the way home" {
-            " This is the way home: the second half of an errand, and what may be born of it is born on this leg."
-        } else {
-            " That is half the errand: it will hand you a word for the way home, and the way home is the other half."
+        let pays = mind::find_named(world, to)
+            .map(|(c, _)| far(world, creature, c))
+            .and_then(|(f, steps)| steps.map(|n| (f, n)))
+            .map(|(f, n)| {
+                format!(
+                    " The carry is {n} step{} and pays about {:.0} XP (a carry pays by how far).",
+                    if n == 1 { "" } else { "s" },
+                    (WORD_XP
+                        * mind::scarcity(world)
+                        * super::almanac::wants(world).0
+                        * f
+                        * leg_factor(leg_of(&e.word_by)))
+                    .round()
+                )
+            })
+            .unwrap_or_default();
+        let halves = match leg_of(&e.word_by) {
+            2 => " This is the way home: the second leg, and what may be born of it is born on this leg. The chain may go on from there, to a fourth leg at most.".to_string(),
+            3 => " This is the third leg of a chain; one more follows it.".to_string(),
+            4 => " This is the last leg of a chain.".to_string(),
+            _ => " That is the first leg: it will hand you a word for the way home, and from there the chain may go on, four legs at most.".to_string(),
         };
+        let halves = format!("{pays}{halves}");
         parts.push(if worded {
             format!("{n} wants word carried to {to}{place}: \"{phrase}\"{way}.{halves}")
         } else {
@@ -807,7 +867,15 @@ pub fn carried_word(
     let f = me_by_name(world, actor)?;
     let curves = super::Curves::with_half_life(foxing_time::Duration::seconds(3 * 3600));
     // A word carried pays more when names are few: the errands are what keep them.
-    let word_xp = (WORD_XP * mind::scarcity(world) * super::almanac::wants(world).0).round();
+    // D82 a, c: and by how far it was carried, and how late in a chain.
+    let leg = leg_of(&e.word_by);
+    let (far_factor, steps) = far(world, sender, receiver);
+    let word_xp = (WORD_XP
+        * mind::scarcity(world)
+        * super::almanac::wants(world).0
+        * far_factor
+        * leg_factor(leg))
+    .round();
     let chunk = super::memory::earn_chunk(
         world,
         actor,
@@ -824,7 +892,52 @@ pub fn carried_word(
     // already wants carried is not replaced.
     let homeward = e.word_by == "the way home";
     let has_word = of(world, receiver).is_some_and(|er| er.word.is_some());
-    let reply_phrase = if !homeward && !has_word {
+    // D82 c: past the way home, the chain goes on to a creature it has not touched,
+    // the farthest that can be walked to, and ends at its fourth leg.
+    let onward: Option<(EntityId, String)> = if (2..CHAIN_LEGS).contains(&leg) && !has_word {
+        let here = world.store.entity(receiver).and_then(|x| x.parent);
+        let mut others: Vec<(usize, EntityId, String)> = world
+            .store
+            .of_kind("creature")
+            .filter(|x| x.id != receiver && x.id != sender)
+            .filter_map(|x| mind::name(world, x.id).map(|n| (x.id, n, x.parent)))
+            .filter(|(c, _, _)| !of(world, *c).is_some_and(|er| er.word.is_some()))
+            .filter(|(_, _, r)| *r != super::rooms::room_by_key(world, super::kept::ROAD))
+            .filter_map(|(c, n, r)| {
+                let d = route(world, here?, r?)?.len();
+                (d > 0).then_some((d, c, n))
+            })
+            .collect();
+        others.sort_by(|a, b| b.0.cmp(&a.0).then(a.1 .0.cmp(&b.1 .0)));
+        // Not always the very farthest: one of the far three, by the pair.
+        let pick = (sender.0 as usize + receiver.0 as usize) % others.len().clamp(1, 3);
+        others.into_iter().nth(pick).map(|(_, c, n)| (c, n))
+    } else {
+        None
+    };
+    let reply_phrase = if let Some((_, to_name)) = &onward {
+        let times = world
+            .recent_events(4000)
+            .iter()
+            .filter(|x| x.kind == DONE && x.payload["errand"] == "word")
+            .count();
+        let on = RETURN_WORDS[(receiver.0 as usize * 17 + times * 5 + leg) % RETURN_WORDS.len()];
+        set_word(
+            world,
+            receiver,
+            on,
+            to_name,
+            if leg + 1 >= CHAIN_LEGS { LAST } else { ONWARD },
+        )?;
+        hear(world, receiver, actor)?;
+        format!(
+            " And since you are walking: {} is owed a word of mine. Carry this on to {to_name}: \"{on}\" (leg {} of the chain; each leg past the second pays a quarter more, and by how far it is).",
+            to_name,
+            leg + 1
+        )
+    } else if leg >= CHAIN_LEGS {
+        " That is the end of the chain: four legs, and nobody is owed a word.".to_string()
+    } else if !homeward && !has_word {
         // F20: a pair that has exchanged before gets a different phrase each time,
         // not the same way home re-issued.
         let times = world
@@ -845,8 +958,19 @@ pub fn carried_word(
         world,
         actor,
         format!(
-            "You remember the carrying: chunk-{} worth {word_xp:.0} XP.",
-            chunk.0
+            "You remember the carrying: chunk-{} worth {word_xp:.0} XP{}.",
+            chunk.0,
+            match (steps, leg) {
+                (Some(n), l) if l > 2 => format!(
+                    " ({n} step{} carried, leg {l} of a chain)",
+                    if n == 1 { "" } else { "s" }
+                ),
+                (Some(n), _) => format!(
+                    " ({n} step{} carried; a carry pays by how far)",
+                    if n == 1 { "" } else { "s" }
+                ),
+                _ => String::new(),
+            }
         ),
     );
     // The chain closed: the two have shared a memory through this visitor. One time in
@@ -1000,7 +1124,10 @@ pub fn did_for(world: &World, creature: EntityId, actor: &str) -> bool {
 pub const ROTATION_MS: i64 = 4 * 3600 * 1000;
 /// Whose errands the rotation may replace.
 fn rotatable(by: &str) -> bool {
-    matches!(by, "forgetting" | "the rotation" | "the way home")
+    matches!(
+        by,
+        "forgetting" | "the rotation" | "the way home" | ONWARD | LAST
+    )
 }
 
 /// The rotation. Each named creature always wants a story: the one it has most

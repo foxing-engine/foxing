@@ -530,6 +530,18 @@ fn lapse(world: &mut World, creature: EntityId, a: &Ask, why: &str) -> Result<f6
     Ok(worth)
 }
 
+/// D79: the house blots a want left with a creature. Whose it was, and its line.
+pub fn blot(
+    world: &mut World,
+    creature: EntityId,
+) -> Result<Option<(String, String)>, CommandError> {
+    let Some(a) = of(world, creature) else {
+        return Ok(None);
+    };
+    lapse(world, creature, &a, "the house blotted it")?;
+    Ok(Some((a.by.clone(), a.line.clone())))
+}
+
 /// Once a minute: a want whose stake has faded under the floor lapses, as does one
 /// whose creature has lost its name, whose word has nobody left to go to, or whose
 /// player the world has forgotten.

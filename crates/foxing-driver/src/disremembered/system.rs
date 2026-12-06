@@ -858,11 +858,11 @@ fn register_rest(world: &mut World) {
                     ("move", &["travel", "retreat", "rest", "home"]),
                     ("fight", &["attack"]),
                     ("remember", &["remember", "entrust", "withdraw", "shelve", "reminisce", "give", "take", "drop", "craft", "gather", "trade", "carry"]),
-                    ("talk", &["say", "tell", "story", "greet", "reply", "petition", "attend", "feedback"]),
+                    ("talk", &["say", "tell", "story", "greet", "reply", "petition", "attend", "feedback", "ignore", "heed"]),
                     ("getting started", &["tutorial", "next"]),
                     ("the reader's craft", &["study", "solve", "index"]),
                     ("the teller's craft", &["ballad", "jest", "eulogy", "flyting", "beseech", "dub", "coax"]),
-                    ("build", &["dig", "describe", "append", "erase", "name", "permit", "welcome", "revoke", "invite", "ward", "unward", "unbind"]),
+                    ("build", &["dig", "describe", "append", "note", "erase", "name", "permit", "welcome", "revoke", "invite", "ward", "unward", "unbind"]),
                     ("the court", &["plead", "defend", "murmur"]),
                     ("the name", &["keep", "leave", "pto", "resume"]),
                 ];

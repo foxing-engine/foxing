@@ -333,9 +333,15 @@ pub fn messages(world: &World, actor: &str, count: usize) -> Outcome {
             }
             k if k == super::combat::NARRATIVE
                 && p["to"] == actor
-                && p["text"]
-                    .as_str()
-                    .is_some_and(|t| t.starts_with("Upon your petition")) =>
+                && p["text"].as_str().is_some_and(|t| {
+                    t.starts_with("Upon your petition")
+                            // D79, D81, D84: the house's blot with its reason, a
+                            // commendation, a ruling, a note left in a room of yours.
+                            || t.starts_with("A blot of ink")
+                            || t.starts_with("A tipstaff you have never seen")
+                            || t.starts_with("The Conclave's ruling upon your petition")
+                            || t.contains(" left a note on the floor of ")
+                }) =>
             {
                 json!({"at": e.at.0, "from": "the Conclave", "text": p["text"], "kind": "conclave"})
             }

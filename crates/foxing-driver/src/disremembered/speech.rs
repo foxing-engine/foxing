@@ -51,6 +51,8 @@ pub fn register(world: &mut World) {
                 .filter(|e| e.kind == "citizen" && super::presence::is_here(w, e.id))
                 .filter_map(|e| e.owner.clone())
                 .filter(|o| o != &ctx.actor)
+                // D79: cotton in the ear that faces the speaker.
+                .filter(|o| !super::moderation::ignores(w, o, &ctx.actor))
                 .collect();
             super::combat::narrate_many(w, &listeners, format!("{} says, \"{text}\"", ctx.actor));
             // The Conclave's clerks write down everything said, word for word.

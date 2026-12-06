@@ -145,6 +145,162 @@ impl Shared {
     }
 }
 
+/// D80 b (David, 12-06): sessions. `POST /v0/login` returns a token; sent after in
+/// the `X-Foxing-Session` header (or `Authorization: Bearer`), it stands in for the
+/// passphrase, which then need not travel in any body or query again. A token ends
+/// an hour after its last use, a day after it was made, when the name's passphrase
+/// changes, at `POST /v0/logout`, and when the world restarts (they are kept in
+/// memory only, never written, never logged).
+pub(crate) mod tokens {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+
+    pub const IDLE: Duration = Duration::from_secs(60 * 60);
+    pub const LIFE: Duration = Duration::from_secs(24 * 60 * 60);
+    /// Sessions a name may hold at once; the oldest goes for a ninth.
+    const MOST: usize = 8;
+
+    struct Session {
+        token: String,
+        made: Instant,
+        used: Instant,
+    }
+
+    static SESSIONS: Mutex<Option<HashMap<String, Vec<Session>>>> = Mutex::new(None);
+
+    fn key(actor: &str) -> String {
+        actor.to_ascii_lowercase()
+    }
+
+    fn live(s: &Session, now: Instant) -> bool {
+        now.duration_since(s.used) < IDLE && now.duration_since(s.made) < LIFE
+    }
+
+    /// A new token for a name whose passphrase was just checked. `None` only if the
+    /// machine has no randomness to give, and then there is no session.
+    pub fn issue(actor: &str) -> Option<String> {
+        let mut raw = [0u8; 32];
+        getrandom::fill(&mut raw).ok()?;
+        let token: String = raw.iter().map(|b| format!("{b:02x}")).collect();
+        let now = Instant::now();
+        let mut g = SESSIONS.lock().ok()?;
+        let m = g.get_or_insert_with(HashMap::new);
+        // The dead are swept as the living are counted.
+        m.retain(|_, v| {
+            v.retain(|s| live(s, now));
+            !v.is_empty()
+        });
+        let v = m.entry(key(actor)).or_default();
+        if v.len() >= MOST {
+            v.remove(0);
+        }
+        v.push(Session {
+            token: token.clone(),
+            made: now,
+            used: now,
+        });
+        Some(token)
+    }
+
+    /// Whether this is a live token of this name's; a good one is good an hour more.
+    pub fn check(actor: &str, token: &str) -> bool {
+        let now = Instant::now();
+        let Ok(mut g) = SESSIONS.lock() else {
+            return false;
+        };
+        let Some(v) = g.as_mut().and_then(|m| m.get_mut(&key(actor))) else {
+            return false;
+        };
+        let mut ok = false;
+        for s in v.iter_mut() {
+            // Every one is compared, in time that does not say which matched.
+            if super::constant_time_eq(s.token.as_bytes(), token.as_bytes()) && live(s, now) {
+                s.used = now;
+                ok = true;
+            }
+        }
+        ok
+    }
+
+    /// End every session of a name's (its passphrase changed), or one (`logout`).
+    pub fn end(actor: &str, only: Option<&str>) -> usize {
+        let Ok(mut g) = SESSIONS.lock() else {
+            return 0;
+        };
+        let Some(v) = g.as_mut().and_then(|m| m.get_mut(&key(actor))) else {
+            return 0;
+        };
+        let before = v.len();
+        v.retain(|s| {
+            only.is_some_and(|t| !super::constant_time_eq(s.token.as_bytes(), t.as_bytes()))
+        });
+        before - v.len()
+    }
+}
+
+/// The session token a request carries, if any.
+fn session_header(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get("x-foxing-session")
+        .and_then(|v| v.to_str().ok())
+        .or_else(|| {
+            headers
+                .get(axum::http::header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.strip_prefix("Bearer "))
+        })
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+}
+
+/// Who is calling: by a session token if one is sent (D80 b), else by passphrase.
+/// A token that is not a live one of this name's is refused outright, never tried
+/// as a passphrase and never counted against the name's lock.
+pub(crate) fn http_auth(
+    w: &mut World,
+    headers: &HeaderMap,
+    actor: &str,
+    passphrase: &str,
+    origin: &str,
+    passing: bool,
+) -> Result<bool, (StatusCode, Json<Value>)> {
+    let Some(token) = session_header(headers) else {
+        return http_login(w, actor, passphrase, origin, passing);
+    };
+    valid_name(actor).map_err(|e| err_json(StatusCode::BAD_REQUEST, e))?;
+    let ended = || {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(
+                json!({"ok": false, "reason": "session_ended", "error": "That session has ended, or was never this name's: a session lasts an hour from its last use and a day at most, and none outlives a restart of the world. POST /v0/login {actor, passphrase} gives a new one."}),
+            ),
+        )
+    };
+    if !tokens::check(actor, token) {
+        refused("session", "ended");
+        return Err(ended());
+    }
+    disremembered::login_trusted(w, actor, origin).map_err(|e| match e {
+        // The name is gone (forgotten, or a passing name's hour ran out).
+        disremembered::LoginError::Missing => {
+            tokens::end(actor, None);
+            ended()
+        }
+        e => err_json(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    })?;
+    Ok(false)
+}
+
+/// `POST /v0/logout {actor}` with the session header: end that session now.
+async fn logout(headers: HeaderMap, Body(body): Body<LoginBody>) -> Reply {
+    let ended = match session_header(&headers) {
+        Some(t) if tokens::check(&body.actor, t) => tokens::end(&body.actor, Some(t)),
+        _ => 0,
+    };
+    Ok(Json(json!({"ok": true, "ended": ended})))
+}
+
 /// Equal, in time that does not depend on where they differ.
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     let mut diff = (a.len() ^ b.len()) as u8;
@@ -467,7 +623,7 @@ fn wants(path: &str) -> &'static str {
             r#"{"actor": "<your name>", "passphrase": "<yours>", "command": "<a verb, as GET /v0/commands lists them>", "args": [..]}"#
         }
         "/v0/gate" => {
-            r#"{"actor": "<your name>", "passphrase": "<yours>", "message": "<a CLEAR message, FROM: your name>"}"#
+            r#"{"actor": "<your name>", "passphrase": "<yours>", "message": "<a CLEAR message, FROM: your name>"} (or, with the header X-Foxing-Session: <the session POST /v0/login gave>, no passphrase)"#
         }
         "/v0/observe" => {
             r#"{"actor": "<your name>", "passphrase": "<yours>", "query": {"root": "here"}}"#
@@ -1016,8 +1172,17 @@ pub(crate) fn login_for_session(
     w: &mut World,
     actor: &str,
     passphrase: &str,
+    session: Option<&str>,
 ) -> Result<bool, String> {
     valid_name(actor)?;
+    // D80 b: a session token stands in for the passphrase on the socket too.
+    if let Some(t) = session.map(str::trim).filter(|t| !t.is_empty()) {
+        if !tokens::check(actor, t) {
+            return Err("That session has ended, or was never this name's. POST /v0/login {actor, passphrase} gives a new one.".into());
+        }
+        disremembered::login_trusted(w, actor, "session").map_err(|e| e.to_string())?;
+        return Ok(false);
+    }
     let fresh = !w.store.owned(actor, "citizen").next().is_some();
     disremembered::login(w, actor, "session", passphrase).map_err(|e| e.to_string())?;
     Ok(fresh)
@@ -1103,8 +1268,10 @@ async fn passphrase(State(s): State<Shared>, Body(body): Body<PassphraseBody>) -
             _ => err_json(StatusCode::BAD_REQUEST, e.to_string()),
         },
     )?;
+    // Every session made under the old passphrase ends with it.
+    let ended = tokens::end(&body.actor, None);
     Ok(Json(
-        json!({"ok": true, "actor": body.actor, "changed": true}),
+        json!({"ok": true, "actor": body.actor, "changed": true, "sessions_ended": ended}),
     ))
 }
 
@@ -1119,9 +1286,15 @@ async fn login(State(s): State<Shared>, headers: HeaderMap, Body(body): Body<Log
     // An arrival is a change: the sessions in the room see the newcomer now, not
     // with whatever happens next.
     s.announce();
-    Ok(Json(
-        json!({"ok": true, "actor": body.actor, "fresh": fresh}),
-    ))
+    // D80 b: a session, so the passphrase need not travel again.
+    let token = tokens::issue(&body.actor);
+    Ok(Json(json!({
+        "ok": true, "actor": body.actor, "fresh": fresh,
+        "session": token,
+        "session_idle_s": tokens::IDLE.as_secs(),
+        "session_life_s": tokens::LIFE.as_secs(),
+        "session_header": "X-Foxing-Session",
+    })))
 }
 
 async fn command(
@@ -1139,7 +1312,14 @@ async fn command(
     let mut w = lock(&s)?;
     let mark = crate::ops::Mark::locked(asked);
     w.client_ip = Some(client_ip(&headers));
-    http_login(&mut w, &body.actor, &body.passphrase, "http", body.passing)?;
+    http_auth(
+        &mut w,
+        &headers,
+        &body.actor,
+        &body.passphrase,
+        "http",
+        body.passing,
+    )?;
     if body.command == "observe" {
         // A read, not speech: runs outside the gate.
         let ctx = CallContext {
@@ -1271,7 +1451,14 @@ async fn observe_http(
     let admin = s.is_admin(token);
     let mut w = lock(&s)?;
     w.client_ip = Some(client_ip(&headers));
-    http_login(&mut w, &body.actor, &body.passphrase, "http", false)?;
+    http_auth(
+        &mut w,
+        &headers,
+        &body.actor,
+        &body.passphrase,
+        "http",
+        false,
+    )?;
     let now = w.now();
     s.budget
         .lock()
@@ -1338,7 +1525,14 @@ async fn gate_http(
     let mut w = lock(&s)?;
     let mark = crate::ops::Mark::locked(asked);
     w.client_ip = Some(client_ip(&headers));
-    http_login(&mut w, &body.actor, &body.passphrase, "gate", body.passing)?;
+    http_auth(
+        &mut w,
+        &headers,
+        &body.actor,
+        &body.passphrase,
+        "gate",
+        body.passing,
+    )?;
     let mut budget = s
         .hour_budget
         .lock()
@@ -1416,8 +1610,9 @@ async fn log(
     let viewer = if s.is_admin(token) {
         Viewer::admin()
     } else if let Some(actor) = q.get("actor") {
-        http_login(
+        http_auth(
             &mut w,
+            &headers,
             actor,
             q.get("passphrase").map(String::as_str).unwrap_or(""),
             "http",
@@ -1472,6 +1667,8 @@ pub fn router(shared: Shared) -> Router {
         .allow_headers([
             header::CONTENT_TYPE,
             HeaderName::from_static("x-foxing-admin"),
+            HeaderName::from_static("x-foxing-session"),
+            axum::http::header::AUTHORIZATION,
             HeaderName::from_static("x-moondial-admin"),
         ])
         .max_age(std::time::Duration::from_secs(3600));
@@ -1486,6 +1683,7 @@ pub fn router(shared: Shared) -> Router {
         .route("/v0/whoami", get(whoami))
         .route("/v0/commands", get(commands))
         .route("/v0/login", post(login))
+        .route("/v0/logout", post(logout))
         .route("/v0/cloak", get(cloak_get).post(cloak_post))
         .route("/v0/passphrase", post(passphrase))
         .route("/v0/command", post(command))
@@ -1583,4 +1781,35 @@ pub async fn shutdown_signal() {
         let _ = ctrl_c.await;
     }
     eprintln!("http: stopping; finishing what is in flight");
+}
+
+#[cfg(test)]
+mod token_tests {
+    use super::tokens;
+
+    #[test]
+    fn a_session_is_one_names_and_ends_when_told() {
+        let a = tokens::issue("Token-Tester").unwrap();
+        let b = tokens::issue("token-tester").unwrap();
+        assert_eq!(a.len(), 64);
+        assert_ne!(a, b);
+        assert!(tokens::check("token-tester", &a));
+        assert!(tokens::check("TOKEN-TESTER", &b));
+        // Not another name's, not a near miss, not the empty string.
+        assert!(!tokens::check("someone-else", &a));
+        assert!(!tokens::check("token-tester", &a[..63]));
+        assert!(!tokens::check("token-tester", ""));
+        // `logout` ends the one; a changed passphrase ends the rest.
+        assert_eq!(tokens::end("token-tester", Some(&a)), 1);
+        assert!(!tokens::check("token-tester", &a));
+        assert!(tokens::check("token-tester", &b));
+        assert_eq!(tokens::end("token-tester", None), 1);
+        assert!(!tokens::check("token-tester", &b));
+        // A ninth session puts out the first.
+        let first = tokens::issue("token-many").unwrap();
+        for _ in 0..8 {
+            tokens::issue("token-many").unwrap();
+        }
+        assert!(!tokens::check("token-many", &first));
+    }
 }

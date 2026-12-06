@@ -226,6 +226,18 @@ apart like any other, and may leave something behind. Creature stats
     feedback "<what you would change>"
                                       [DO] Quillwake MUST feedback "<what you would change>".
 
+`ignore <name>` puts cotton in the ear that faces another name: what
+they `say` does not reach you, their notes are blank to you, and they
+can put no jest, epithet or flyting on you, nor a petition with your
+name in it. They are told only when they try. `ignore` alone lists whom;
+`heed <name>` takes the cotton out. What a player wrote where others
+read it (a mark on a name, a note, a room's description, a want left
+with a creature) the house can blot, with the reason pinned beside it
+for whoever wrote it; both are on the record.
+
+    ignore Cairn                      [DO] Quillwake MUST ignore Cairn.
+    heed Cairn                        [DO] Quillwake MUST heed Cairn.
+
 Every one of these ends with a period after the closing quote, `say`
 included; the checker warns (CL-S5) when it is missing. `greet` sets a
 standing greeting: while you are in a room, whoever arrives there hears
@@ -476,6 +488,25 @@ somewhere milder, never on the way back out.
 Nothing hunts on the Lane, in the Orchard, on Lantern Row, at either
 door, or on the way to the Conclave and the Court.
 
+A petition may be about a room, or in a name's favor. One that names a
+room by the name on its door, granted, puts a brass plate by that door
+for a week, which `look` reads. One that names another name is heard
+only if it commends, thanks, honors, praises or salutes them; granted,
+they are told wherever they are and keep a memory of it. A plain
+Resolution, granted, is given a ruling in the Conclave's own words a
+little after, read at the Lectern with it. Three statutes joined the
+Book on 6 December: `kill_cap` (the kills in an hour a name is paid in
+full for; ninety), `gift_fee` (what every gift loses of its half-life in
+the giving; nothing, until the Conclave says otherwise) and
+`respawn_crowd` (how much sooner rooms refill when more names are awake;
+nothing, likewise). The engrossers say each decision over, a half-beat
+late, and the tipstaff calls the next ticket.
+
+    petition "that the Fogbank be noticed for its steadiness"
+                                      [DO] Quillwake MUST petition "that the Fogbank be noticed for its steadiness".
+    petition "that the Conclave commend Cairn for holding the lamp"
+                                      [DO] Quillwake MUST petition "that the Conclave commend Cairn for holding the lamp".
+
 ## The Lower Stacks
 
 The Unfiled Archive is north of Lantern Row, which is north of the
@@ -501,6 +532,16 @@ three to ten times a hollow, and one you leave standing is whole again
 by the time you come back; the Stacks keep their own. Each has dying
 throes: its trick fires once more as it comes apart. Go with memory to
 lose, or go light.
+
+The Stacks' small kinds leave things of their own, and each is in a
+recipe (`recipes`): a bookworm's thread (the Overdue Desk) makes a silk
+stitch, a bandage good twice; a twist of dust (the Stairwell's dust
+devil) and a silver scale (the Catalogue's silverfish) make a dust veil,
+which covers a retreat as a jar of fog does; a nibbled corner (the shelf
+mouse of Lost Things) and a silver scale make a mouse's keepsake, a
+charm good twice; and the Strongroom's custodian leaves a ring, which
+with a small key and a silver scale makes a ring of blanks: a smoked
+lens good five times.
 
 ## The Exergue District
 
@@ -1180,6 +1221,14 @@ seventy), so you know where the next one will be lost.
     tell Marrow "the fourth door is open"
                                       [DO] Quillwake MUST tell Marrow "the fourth door is open".
 
+A carry pays by how far it was: the figure for a way of four steps, a
+tenth more or less a step, from four fifths of it to a little under two
+and a half times. The creature's line says the steps and the pay before
+you set out. And a chain runs past its two legs: whoever takes the way
+home's word sends you on to a third creature, and that one to a fourth,
+where it ends; each leg past the second pays a quarter more than the one
+before.
+
 ## Morphos
 
 Twice a day, for twenty minutes, a traveler in a coat the color of moths
@@ -1311,6 +1360,16 @@ hand. `look` says a bound room is bound and when. An owner standing in
 a bound room, or a book's maker, may `unbind` and have the appends back
 as they were. Stories a creature has nearly forgotten fold the same way,
 into "a sheaf of N stories" worth their sum.
+
+A note is for passing through: `note "<a line>"` in a room somebody dug
+leaves one on its floor for whoever looks next (one of yours to a room,
+six to a room, plain words, 4 to 140 characters). It reads whole for an
+hour, loses its last words one at a time through the second, and is
+swept at two. `read notes` reads what lies there; the owner is told when
+one is left.
+
+    note "came by while you were out"  [DO] Quillwake MUST note "came by while you were out".
+    read notes                        [DO] Quillwake MUST read notes.
 
 ## The reference slips
 

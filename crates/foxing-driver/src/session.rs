@@ -53,6 +53,9 @@ enum Frame {
         actor: String,
         #[serde(default)]
         passphrase: String,
+        /// D80 b: a session token from `POST /v0/login`, in place of the passphrase.
+        #[serde(default)]
+        session: Option<String>,
         #[serde(default)]
         admin: Option<String>,
         /// `"all"`: every event this actor may see, as before S5. Otherwise the
@@ -449,7 +452,7 @@ async fn run(socket: WebSocket, s: Shared) {
                     }
                 };
                 match frame {
-                    Frame::Login { actor: name, passphrase, admin: token, events } => {
+                    Frame::Login { actor: name, passphrase, session, admin: token, events } => {
                         all_events = events.as_deref() == Some("all");
                         // The cursor is the log's head from before the login, so what the
                         // login itself said to the name (the Docent's greeting, words left
@@ -457,7 +460,7 @@ async fn run(socket: WebSocket, s: Shared) {
                         let logged_in: Result<(bool, u64), String> = {
                             let Ok(mut w) = s.world.lock() else { continue };
                             let before = w.log.head(&w.id).ok().flatten().map(|x| x.0).unwrap_or(0);
-                            crate::net::login_for_session(&mut w, &name, &passphrase).map(|fresh| {
+                            crate::net::login_for_session(&mut w, &name, &passphrase, session.as_deref()).map(|fresh| {
                                 // The page logs in over HTTP first, and the arrival (with the
                                 // Docent's greeting) was spoken then: start from just before
                                 // the name's latest arrival if it was within the minute.

@@ -354,13 +354,16 @@ pub fn register(world: &mut World, curves: Curves) {
             // whoever gives it: the allowance is for what a name earned as itself.
             let marked = super::memory::is_passing_chunk(w, chunk);
             let over = if marked { 1.0 } else { over_giving.max(over_receiving) };
-            let taxed = over > 0.0;
+            // D81 c: the statute `gift_fee`: what every gift loses of its half-life in
+            // the giving (nothing, by default).
+            let fee = super::conclave::statute(w, "gift_fee").clamp(0.0, 0.9);
+            let taxed = over > 0.0 || fee > 0.0;
             let (id, source) = mind::move_chunk(w, &ctx.actor, chunk, them.window, Some(to.clone()))?;
             if taxed {
                 let keep_full = super::conclave::statute(w, "gift_tax");
                 // Keep all of the half-life for the part under the line, `gift_tax` of it
                 // for the part over.
-                let keep = 1.0 - (1.0 - keep_full) * over;
+                let keep = (1.0 - (1.0 - keep_full) * over) * (1.0 - fee);
                 if let Some(foxing_store::Field::Timed(t)) = w.store.entity(id).and_then(|e| e.components.get(super::CHUNK)).and_then(|c| c.fields.get("value")).cloned() {
                     let curve = match t.curve {
                         foxing_time::Curve::Exponential { half_life } => foxing_time::Curve::Exponential { half_life: foxing_time::Duration((half_life.0 as f64 * keep) as i64) },

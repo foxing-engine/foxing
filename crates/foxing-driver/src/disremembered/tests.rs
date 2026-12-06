@@ -8322,8 +8322,8 @@ fn the_conclave_takes_petitions_and_always_decides_eventually() {
     )
     .unwrap_err();
     assert!(
-        err.to_string()
-            .contains("no petition aimed at a name; this one names tyler"),
+        err.to_string().contains("only in its favor")
+            && err.to_string().contains("this one names tyler"),
         "{err}"
     );
     let out = ok(
@@ -8338,11 +8338,7 @@ fn the_conclave_takes_petitions_and_always_decides_eventually() {
         "{}",
         out.summary
     );
-    assert!(
-        out.summary.contains("becomes a Resolution"),
-        "{}",
-        out.summary
-    );
+    assert!(out.summary.contains("a brass plate"), "{}", out.summary);
     let ticket = out.result["ticket"].as_u64().unwrap();
     assert!(ticket > 41);
     let err = call(
@@ -19381,4 +19377,373 @@ fn the_letterform_archive_hides_a_word_in_how_each_sheet_is_set() {
     .unwrap_err()
     .to_string();
     assert!(e.contains("No reference slip is pinned here"), "{e}");
+}
+
+/// D79 a (David, 12-06): a player's cotton and the house's blot. D84 b: notes on a
+/// dug room's floor, which fade from the last word.
+#[test]
+fn cotton_in_the_ear_a_blot_from_the_house_and_notes_that_fade() {
+    use super::{moderation, notes};
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    // Cotton: tyler's `say` no longer reaches dave, and it is on the record.
+    let out = ok(&mut w, "dave", "ignore", json!(["Tyler"]));
+    assert!(out.summary.contains("cotton"), "{}", out.summary);
+    assert!(moderation::ignores(&w, "dave", "tyler"));
+    assert!(!moderation::ignores(&w, "tyler", "dave"));
+    assert!(w
+        .recent_events(50)
+        .iter()
+        .any(|e| e.kind == moderation::IGNORED));
+    let said = ok(&mut w, "tyler", "say", json!(["can you hear this"]));
+    assert!(!said.summary.contains("dave hears you"), "{}", said.summary);
+    let list = ok(&mut w, "dave", "ignore", json!([]));
+    assert!(list.summary.contains("tyler"), "{}", list.summary);
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "ignore",
+        json!(["dave"])
+    )
+    .is_err());
+    ok(&mut w, "dave", "heed", json!(["tyler"]));
+    assert!(!moderation::ignores(&w, "dave", "tyler"));
+    let said = ok(&mut w, "tyler", "say", json!(["and now"]));
+    assert!(said.summary.contains("dave hears you"), "{}", said.summary);
+
+    // Notes: only in a dug room; one to a name; shown on `look`; read; fading.
+    let e = call(
+        &mut w,
+        "tyler",
+        ActorKind::Citizen,
+        "note",
+        json!(["nobody home, it seems"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("rooms somebody dug"), "{e}");
+    let c = admin(&mut w, "dave", "earn", json!(["wisp", 30, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "dave", "travel", json!(["west"]));
+    ok(&mut w, "dave", "dig", json!(["cellar", c, "Dave's Cellar"]));
+    ok(&mut w, "tyler", "travel", json!(["west"]));
+    ok(&mut w, "tyler", "travel", json!(["cellar"]));
+    assert!(call(
+        &mut w,
+        "tyler",
+        ActorKind::Citizen,
+        "note",
+        json!(["see [this]"])
+    )
+    .is_err());
+    ok(&mut w, "tyler", "note", json!(["first try at a note"]));
+    let left = ok(
+        &mut w,
+        "tyler",
+        "note",
+        json!(["came by while you were out and liked the shelves"]),
+    );
+    assert!(
+        left.summary.contains("in place of the one you left before"),
+        "{}",
+        left.summary
+    );
+    ok(&mut w, "dave", "travel", json!(["cellar"]));
+    let look = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(look.contains("A note lies on the floor"), "{look}");
+    let read = ok(&mut w, "dave", "read", json!(["notes"])).summary;
+    assert!(
+        read.contains("tyler") && read.contains("liked the shelves") && read.contains("fresh"),
+        "{read}"
+    );
+    // An ignored name's note is blank to the one ignoring.
+    ok(&mut w, "dave", "ignore", json!(["tyler"]));
+    let read = ok(&mut w, "dave", "read", json!(["notes"])).summary;
+    assert!(read.contains("No note lies here"), "{read}");
+    ok(&mut w, "dave", "heed", json!(["tyler"]));
+    // Ninety minutes on, half its words are gone; at two hours, all of it.
+    assert_eq!(
+        notes::faded("one two three four", notes::WHOLE_MS + notes::WHOLE_MS / 2),
+        "one two …"
+    );
+    w.fixed_now = Some(Timestamp(t0.0 + notes::WHOLE_MS + notes::WHOLE_MS / 2));
+    let read = ok(&mut w, "dave", "read", json!(["notes"])).summary;
+    assert!(
+        read.contains("going") && !read.contains("shelves"),
+        "{read}"
+    );
+    w.fixed_now = Some(Timestamp(t0.0 + notes::LASTS_MS + 60_000));
+    let look = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(!look.contains("on the floor here"), "{look}");
+
+    // The blot: a note, then the room's own description, each with its reason.
+    ok(
+        &mut w,
+        "tyler",
+        "note",
+        json!(["a note the house will not care for"]),
+    );
+    assert!(
+        call(
+            &mut w,
+            "tyler",
+            ActorKind::Citizen,
+            "blot",
+            json!(["note", "tyler", "because"])
+        )
+        .is_err(),
+        "the operator's verb"
+    );
+    let b = admin(
+        &mut w,
+        "dave",
+        "blot",
+        json!(["note", "tyler", "not for the floor of somebody else's room"]),
+    );
+    assert!(
+        b.summary.contains("Blotted") && b.summary.contains("tyler"),
+        "{}",
+        b.summary
+    );
+    let told = ok(&mut w, "tyler", "messages", json!([])).summary;
+    assert!(
+        told.contains("blot of ink") && told.contains("not for the floor"),
+        "{told}"
+    );
+    assert!(ok(&mut w, "dave", "read", json!(["notes"]))
+        .summary
+        .contains("No note lies here"));
+    let ev: Vec<_> = w
+        .recent_events(50)
+        .into_iter()
+        .filter(|e| e.kind == moderation::BLOTTED)
+        .collect();
+    assert_eq!(ev.len(), 1);
+    assert_eq!(
+        ev[0].payload["why"],
+        "not for the floor of somebody else's room"
+    );
+    let none = admin(
+        &mut w,
+        "dave",
+        "blot",
+        json!(["note", "tyler", "again, to see"]),
+    );
+    assert!(
+        none.summary.contains("Nothing stands there"),
+        "{}",
+        none.summary
+    );
+    let key = plain_str(
+        &w,
+        rooms::room_of(&w, find_citizen(&w, "dave").unwrap().citizen).unwrap(),
+        ROOM,
+        "key",
+    )
+    .unwrap()
+    .to_string();
+    admin(
+        &mut w,
+        "dave",
+        "blot",
+        json!(["room", key, "the description, for the test"]),
+    );
+    let room = rooms::room_of(&w, find_citizen(&w, "dave").unwrap().citizen).unwrap();
+    assert_eq!(
+        plain_str(&w, room, ROOM, "description"),
+        Some(moderation::BLOT_ROOM)
+    );
+}
+
+/// D81 (David, 12-06: "all"): three more statutes, a petition about a room or in a
+/// name's favor, and the ruling a granted Resolution is given after.
+#[test]
+fn the_conclave_notices_rooms_commends_names_and_rules_in_prose() {
+    use super::conclave;
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    for name in ["kill_cap", "gift_fee", "respawn_crowd"] {
+        assert!(conclave::STATUTES.iter().any(|s| s.name == name), "{name}");
+    }
+    assert_eq!(conclave::statute(&w, "gift_fee"), 0.0);
+    assert_eq!(conclave::statute(&w, "respawn_crowd"), 0.0);
+    admin(&mut w, "dave", "bring", json!(["dave", "petition-gallery"]));
+    admin(
+        &mut w,
+        "tyler",
+        "bring",
+        json!(["tyler", "petition-gallery"]),
+    );
+    // In a name's favor, or not at all.
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "petition",
+        json!(["that tyler be shown the door at once"])
+    )
+    .is_err());
+    let out = ok(
+        &mut w,
+        "dave",
+        "petition",
+        json!(["that the Conclave commend tyler for holding the lamp"]),
+    );
+    assert!(out.summary.contains("It commends tyler"), "{}", out.summary);
+    let out = ok(
+        &mut w,
+        "tyler",
+        "petition",
+        json!(["that the Fogbank be noticed for its steadiness in all weathers"]),
+    );
+    assert!(out.summary.contains("a brass plate"), "{}", out.summary);
+    // The divisions, until both are decided.
+    let mut now = t0.0;
+    for _ in 0..40 {
+        now += conclave::DIVIDE_EVERY_MS;
+        w.fixed_now = Some(Timestamp(now));
+        conclave::divide(&mut w).unwrap();
+        if conclave::table_is_bare(&w) {
+            break;
+        }
+    }
+    assert!(
+        conclave::table_is_bare(&w),
+        "the Conclave always decides, eventually"
+    );
+    let j = conclave::to_json(&w);
+    let granted_room = j["resolutions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["kind"] == "room");
+    let granted_name = j["resolutions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["kind"] == "name");
+    if granted_room {
+        let fog = rooms::room_by_key(&w, "fogbank").unwrap();
+        let plate = conclave::plate_line(&w, fog).unwrap();
+        assert!(
+            plate.contains("Noticed by the Conclave") && plate.contains("tyler"),
+            "{plate}"
+        );
+    }
+    if granted_name {
+        let told = ok(&mut w, "tyler", "messages", json!([])).summary;
+        assert!(told.contains("A tipstaff you have never seen"), "{told}");
+    }
+    // A granted Resolution wants its ruling, once, in plain prose.
+    let unruled = conclave::unruled(&w);
+    assert_eq!(unruled.len(), j["resolutions"].as_array().unwrap().len());
+    if let Some(r) = unruled.first() {
+        let ticket = r["ticket"].as_u64().unwrap();
+        assert!(call(
+            &mut w,
+            "dave",
+            ActorKind::Admin,
+            "ruling",
+            json!([ticket, "too short"])
+        )
+        .is_err());
+        assert!(call(
+            &mut w,
+            "dave",
+            ActorKind::Admin,
+            "ruling",
+            json!([
+                ticket,
+                "The Conclave finds [as asked] and orders the bell not rung in recognition."
+            ])
+        )
+        .is_err());
+        let text = "The Conclave finds as asked, and orders that the bell be not rung in recognition, which is minuted.";
+        admin(&mut w, "dave", "ruling", json!([ticket, text]));
+        assert!(
+            call(
+                &mut w,
+                "dave",
+                ActorKind::Admin,
+                "ruling",
+                json!([ticket, text])
+            )
+            .is_err(),
+            "once"
+        );
+        assert_eq!(conclave::unruled(&w).len(), unruled.len() - 1);
+        admin(&mut w, "dave", "bring", json!(["dave", "book-lectern"]));
+        let book = ok(&mut w, "dave", "read", json!([])).summary;
+        assert!(book.contains("the bell be not rung"), "{book}");
+    }
+    // A statute at nothing is raised by a step, and lowered back to nothing.
+    admin(&mut w, "dave", "bring", json!(["dave", "petition-gallery"]));
+    ok(
+        &mut w,
+        "dave",
+        "petition",
+        json!(["that the Conclave raise the gift fee, a little"]),
+    );
+    let mut moved = false;
+    for _ in 0..40 {
+        now += conclave::DIVIDE_EVERY_MS;
+        w.fixed_now = Some(Timestamp(now));
+        conclave::divide(&mut w).unwrap();
+        if conclave::table_is_bare(&w) {
+            moved = conclave::statute(&w, "gift_fee") > 0.0;
+            break;
+        }
+    }
+    if moved {
+        assert!(
+            (conclave::statute(&w, "gift_fee") - 0.03).abs() < 0.011,
+            "{}",
+            conclave::statute(&w, "gift_fee")
+        );
+    }
+}
+
+/// D82 a, c (David, 12-06): a carry pays by how far it was, and a chain runs to a
+/// third and a fourth leg.
+#[test]
+fn a_carry_pays_by_its_steps_and_a_chain_goes_on_past_the_way_home() {
+    use super::errand;
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let wisp = combat::creatures_in(&w, rooms::room_by_key(&w, "fogbank").unwrap())[0].0;
+    let moth = combat::creatures_in(&w, rooms::room_by_key(&w, "orchard").unwrap())[0].0;
+    let (f, steps) = errand::far(&w, wisp, moth);
+    let n = steps.unwrap();
+    assert!(n >= 1);
+    assert!((f - (0.6 + 0.1 * n as f64).clamp(errand::FAR_LOW, errand::FAR_HIGH)).abs() < 1e-9);
+    // Two in one room: no way to walk, the least a carry pays.
+    assert_eq!(errand::far(&w, wisp, wisp).0, errand::FAR_LOW);
+}
+
+/// D83 b (David, 12-06): the Stacks' small kinds leave things of their own, and
+/// each is in a recipe.
+#[test]
+fn the_stacks_small_kinds_leave_their_own_and_each_makes_something() {
+    for (kind, thing) in [
+        ("silverfish", "a silver scale"),
+        ("bookworm", "a bookworm's thread"),
+        ("shelf mouse", "a nibbled corner"),
+        ("dust devil", "a twist of dust"),
+        ("custodian", "a custodian's ring"),
+    ] {
+        assert_eq!(craft::material_for(kind), Some(thing));
+        assert!(
+            craft::RECIPES.iter().any(|r| r.of.contains(&thing)),
+            "{thing} is in no recipe"
+        );
+    }
+    for key in ["silk-stitch", "dust-veil", "keepsake", "ring-of-blanks"] {
+        assert!(craft::RECIPES.iter().any(|r| r.key == key), "{key}");
+    }
 }

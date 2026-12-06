@@ -943,6 +943,15 @@ fn schedule_respawn(world: &mut World, room: EntityId) -> Result<(), String> {
     // couple of minutes", never on the minute.
     let secs = (super::jitter(world, secs, RESPAWN_LOW, RESPAWN_HIGH)
         * super::economy::rate(world, "respawn")) as i64;
+    // D81 c: the statute `respawn_crowd`: a room refills sooner for each name awake
+    // beyond the first (at nothing, its default, a crowd changes nothing).
+    let crowd = super::conclave::statute(world, "respawn_crowd");
+    let secs = if crowd > 0.0 {
+        let others = super::conclave::crowd(world).saturating_sub(1) as f64;
+        ((secs as f64) / (1.0 + crowd * others)).max(10.0) as i64
+    } else {
+        secs
+    };
     // R75: the Wardens are longer coming back each time the Purse is taken.
     let secs = if plain_str(world, room, super::ROOM, "key") == Some("purse-room") {
         (secs as f64 * super::exergue::taking_stretch(world)) as i64
@@ -3700,6 +3709,17 @@ pub fn register(world: &mut World, curves: Curves) {
                 let base_vividity = fight_vividity(w, f.citizen, creature);
                 let cap = super::memory::level(w, f.window) + KILL_PAY_OVER_LEVEL;
                 let xp = share.min(cap).max(0.0);
+                // D81 c: the statute `kill_cap`: past so many kills in an hour, a
+                // kill pays a memory half the size until the hour has turned.
+                let kill_cap = super::conclave::statute(w, "kill_cap") as usize;
+                let now_ms = w.now().0;
+                let kills_this_hour = w
+                    .recent_events(4000)
+                    .iter()
+                    .filter(|e| e.kind == FELLED && e.payload["by"] == ctx.actor && now_ms - e.at.0 < 3_600_000)
+                    .count();
+                let over_kill_cap = kills_this_hour >= kill_cap;
+                let xp = if over_kill_cap { xp * 0.5 } else { xp };
                 let shared_line = if sharers.len() > 1 {
                     format!("an even share of {held:.0} among the {} who landed a blow on it since it was last whole, {}", sharers.len(), sharers_said(&sharers, &ctx.actor))
                 } else {
@@ -3719,7 +3739,11 @@ pub fn register(world: &mut World, curves: Curves) {
                 } else {
                     String::new()
                 };
-                // What it leaves behind, one time in three.
+                let capped_line = if over_kill_cap {
+                    format!("{capped_line} (by the statute kill_cap, a name is paid in full for {kill_cap} kills an hour; this was your {}, and pays half)", super::namery::ordinal(kills_this_hour + 1))
+                } else {
+                    capped_line
+                };
                 // What it leaves behind: by the fight's length, not a flat one in
                 // three (D4: fights past a hundred were clicking).
                 let length = fight_rounds(w, f.citizen, creature) + 1;
@@ -3850,7 +3874,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 set_engaged(w, &ctx.actor, f.citizen, None).map_err(internal)?;
                 end_fight(w, f.citizen).map_err(internal)?;
                 return Ok(noted(Outcome::new(
-                    format!("You open {jname} as you turn. The {cname} strikes at where the fog says you are, and you are not there. {}; you are away with {:.0}/{:.0}.", if jar_left > 1.5 { "The jar is good for one more" } else { "The jar is spent" }, hp_said(w, f.citizen), max_hp(w, f.citizen)),
+                    format!("You {} as you turn. The {cname} strikes at where the {} says you are, and you are not there. {}; you are away with {:.0}/{:.0}.", if jname.contains("veil") { format!("shake out {jname}") } else { format!("open {jname}") }, if jname.contains("veil") { "dust" } else { "fog" }, if jar_left > 1.5 { "It is good for one more" } else { "It is spent" }, hp_said(w, f.citizen), max_hp(w, f.citizen)),
                     json!({"retreated": true, "jar": true, "taken": 0, "hp": hp(w, f.citizen)}),
                 )));
             }

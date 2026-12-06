@@ -127,6 +127,14 @@ approved_verbs:
   forget: {params: [{name: name, type: string, required: true}]}
   bring: {params: [{name: creature, type: entity, required: true}, {name: room, type: string, required: true}]}
   unmark: {params: [{name: who, type: entity, required: true}]}
+  # D79: a player's cotton, and the house's blot
+  ignore: {params: [{name: name, type: entity, required: false}]}
+  heed: {params: [{name: name, type: entity, required: true}]}
+  blot: {params: [{name: what, type: string, required: true}, {name: "on", type: entity, required: true}, {name: why, type: text, required: true}]}
+  # D84 b: a note on a dug room's floor
+  note: {params: [{name: text, type: text, required: true}]}
+  # D81 a: the Conclave's ruling upon a granted Resolution
+  ruling: {params: [{name: ticket, type: integer, required: true}, {name: text, type: text, required: true}]}
   statutes: {params: []}
   petition: {params: [{name: text, type: text, required: false}]}
   petitions: {params: []}

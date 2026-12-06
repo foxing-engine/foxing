@@ -142,7 +142,209 @@ pub const STATUTES: &[StatuteDef] = &[
         high: 0.2,
         what: "the share of all held memory that sits in the Purse, a sack in the Purse Room at the foot of the Exergue (never under six hundred). Two Wardens guard it; `take purse` once both are felled takes it",
     },
+    // D81 c (David, 12-06): a kill cap, a fee on gifts, respawn by active names.
+    StatuteDef {
+        name: "kill_cap",
+        default: 90.0,
+        low: 20.0,
+        high: 1000.0,
+        what: "how many kills in an hour a name is paid for in full; a kill past it pays a memory half the size, until the hour has turned",
+    },
+    StatuteDef {
+        name: "gift_fee",
+        default: 0.0,
+        low: 0.0,
+        high: 0.25,
+        what: "what every gift loses of its half-life in the giving, allowance or no: at 0.1 a gift thins a tenth faster in the receiver's hands; at 0 there is no fee",
+    },
+    StatuteDef {
+        name: "respawn_crowd",
+        default: 0.0,
+        low: 0.0,
+        high: 0.5,
+        what: "how much sooner a room refills for each name awake in the world beyond the first: at 0.1, ten names awake halve the wait; at 0 a crowd changes nothing",
+    },
 ];
+
+/// D81 b: a brass plate on a room the Conclave has noticed: `{room, name, by, ticket, text, at}`.
+const PLATES_KEPT: usize = 12;
+const PLATE_LASTS_MS: i64 = 7 * 86_400_000;
+/// A commendation is worth this to the one commended, slow to fade.
+const COMMENDED_XP: f64 = 15.0;
+/// The words that make a petition about a name one in its favor.
+const COMMENDING: &[&str] = &[
+    "commend",
+    "thank",
+    "honor",
+    "honour",
+    "praise",
+    "recognize",
+    "recognise",
+    "salute",
+];
+/// A ruling was engrossed upon a Resolution: `{ticket, by, ruling}`. Public.
+pub const RULED: &str = "disremembered.ruling";
+const RULING_MIN: usize = 40;
+const RULING_MAX: usize = 420;
+
+/// How many names are awake in the world (for `respawn_crowd`).
+pub fn crowd(world: &World) -> usize {
+    present(world, None).len()
+}
+
+/// A room the text names, by the name on its door: `(id, name)`. The longest wins.
+fn names_a_room(world: &World, text: &str) -> Option<(EntityId, String)> {
+    let low = text.to_lowercase();
+    world
+        .store
+        .of_kind("room")
+        .filter_map(|e| {
+            let n = super::plain_str(world, e.id, super::ROOM, "name")?;
+            let bare = n.to_lowercase();
+            let bare = bare.trim_start_matches("the ").trim().to_string();
+            (bare.len() >= 5 && low.contains(&bare)).then(|| (e.id, n.to_string(), bare.len()))
+        })
+        .max_by_key(|(_, _, l)| *l)
+        .map(|(id, n, _)| (id, n))
+}
+
+/// The plates standing, newest last.
+fn plates(world: &World) -> Vec<Value> {
+    let now = world.now().0;
+    book(world, "plates")
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| now - p["at"].as_i64().unwrap_or(0) < PLATE_LASTS_MS)
+        .collect()
+}
+
+/// What `look` adds in a room the Conclave has noticed.
+pub fn plate_line(world: &World, room: EntityId) -> Option<String> {
+    let p = plates(world)
+        .into_iter()
+        .rev()
+        .find(|p| p["room"] == room.0)?;
+    Some(format!(
+        "A brass plate by the door, still bright: \u{201c}Noticed by the Conclave, upon petition {} of {}: {}.\u{201d}",
+        p["ticket"],
+        p["by"].as_str().unwrap_or("?"),
+        p["text"].as_str().unwrap_or("").trim_end_matches('.')
+    ))
+}
+
+/// Resolutions granted and not yet ruled upon in prose, for the tool: `[{ticket, by, text}]`.
+pub fn unruled(world: &World) -> Vec<Value> {
+    resolutions(world)
+        .iter()
+        .filter(|r| r["ruling"].is_null())
+        .map(|r| json!({"ticket": r["ticket"], "by": r["by"], "text": r["text"]}))
+        .collect()
+}
+
+/// The tool's ruling upon a granted Resolution, engrossed.
+pub fn rule(world: &mut World, ticket: u64, ruling: &str) -> Result<String, CommandError> {
+    let ruling = ruling.trim().to_string();
+    let n = ruling.chars().count();
+    if !(RULING_MIN..=RULING_MAX).contains(&n) {
+        return Err(CommandError::precondition(format!(
+            "A ruling is {RULING_MIN} to {RULING_MAX} characters; that was {n}."
+        )));
+    }
+    if ruling.contains(['[', ']', '`', '<', '>', '{', '}', '|', '\\'])
+        || ruling.chars().any(char::is_control)
+        || ruling.contains("http")
+    {
+        return Err(CommandError::precondition(
+            "A ruling is plain prose: no brackets, marks, links or lines.",
+        ));
+    }
+    let mut res = resolutions(world);
+    let Some(r) = res
+        .iter_mut()
+        .find(|r| r["ticket"].as_u64() == Some(ticket))
+    else {
+        return Err(CommandError::precondition(format!(
+            "No Resolution stands under ticket {ticket}."
+        )));
+    };
+    if !r["ruling"].is_null() {
+        return Err(CommandError::precondition(format!(
+            "Ticket {ticket} is ruled upon already; the Conclave does not rule twice."
+        )));
+    }
+    r["ruling"] = json!(ruling);
+    let by = r["by"].as_str().unwrap_or("?").to_string();
+    let mut changes = BTreeMap::new();
+    changes.insert("resolutions".into(), Value::Array(res));
+    write(world, changes).map_err(CommandError::internal)?;
+    let _ = world.note(
+        Actor::Driver,
+        RULED,
+        json!({"ticket": ticket, "by": by, "ruling": ruling}),
+    );
+    super::combat::narrate(
+        world,
+        &by,
+        format!("The Conclave's ruling upon your petition {ticket} has been engrossed, and is read at the Lectern after it: \u{201c}{ruling}\u{201d}"),
+    );
+    minute(
+        world,
+        "ruling",
+        vec![format!(
+            "The ruling upon petition {ticket}, of {by}, is engrossed: {ruling}"
+        )],
+    )
+    .map_err(CommandError::internal)?;
+    Ok(by)
+}
+
+/// D81 d: where an engrosser stands with a name in the house, it says a line over
+/// again, a half-beat late, as engrossers do.
+fn engross(world: &mut World, line: &str) {
+    let rooms: Vec<EntityId> = world
+        .store
+        .of_kind("room")
+        .filter(|e| is_house(world, e.id))
+        .map(|e| e.id)
+        .filter(|r| {
+            super::combat::creatures_in(world, *r)
+                .iter()
+                .any(|c| c.1 == "engrosser")
+        })
+        .collect();
+    let short: String = line.chars().take(110).collect();
+    let short = if short.len() < line.len() {
+        format!("{}…", short.trim_end())
+    } else {
+        short
+    };
+    for r in rooms {
+        super::combat::narrate_room(
+            world,
+            r,
+            &format!("An engrosser says it over a half-beat late, pen moving, to no one: \u{201c}{short}\u{201d}"),
+        );
+    }
+}
+
+/// D81 d: the tipstaff calls what is next upon the table.
+fn tipstaff_calls(world: &mut World, list: &[Value]) {
+    let Some(p) = list.first() else { return };
+    let line = format!(
+        "The tipstaff strikes the floor once with the foot of the staff and calls the table: \u{201c}Ticket {}, of {}, {}; taken first at the half hour.\u{201d}{}",
+        p["ticket"],
+        p["by"].as_str().unwrap_or("?"),
+        stage_name(p["stage"].as_u64().unwrap_or(0)),
+        match list.len() {
+            1 => String::new(),
+            n => format!(" And {} behind it.", n - 1),
+        }
+    );
+    for name in present(world, Some(true)) {
+        super::combat::narrate(world, &name, line.clone());
+    }
+}
 
 fn def(name: &str) -> Option<&'static StatuteDef> {
     STATUTES.iter().find(|s| s.name == name)
@@ -802,11 +1004,37 @@ fn file(
     // aimed at a name. (No statute takes back held memory and no standing is for sale
     // by construction: a petition moves a statute within its bounds or enters a
     // Resolution, nothing else.)
-    if let Some(named) = names_a_citizen(world, text, &ctx.actor) {
-        return Err(CommandError::precondition(format!(
-            "The Conclave takes no petition aimed at a name; this one names {named}. Ask for a rule, not a ruling on someone."
-        )));
+    // D81 b (David, 12-06): a petition may be about a name after all, in its favor
+    // only: a commendation. Anything else aimed at a name is refused as it was.
+    let about_name = names_a_citizen(world, text, &ctx.actor);
+    if let Some(named) = &about_name {
+        let low = text.to_lowercase();
+        if !COMMENDING.iter().any(|w| low.contains(w)) {
+            return Err(CommandError::precondition(format!(
+                "The Conclave hears a petition about a name only in its favor (commend, thank, honor, praise, salute); this one names {named} and does none of those. Ask for a rule, not a ruling on someone."
+            )));
+        }
+        if let Some(why) = super::bard::why_not_plain(text) {
+            return Err(CommandError::precondition(format!(
+                "A petition that names a name {why}."
+            )));
+        }
+        if let Some(word) = super::bard::unsaid(text) {
+            return Err(CommandError::precondition(format!(
+                "A petition that names a name does not say '{word}'."
+            )));
+        }
+        if super::moderation::ignores(world, named, &ctx.actor) {
+            return Err(CommandError::precondition(super::moderation::refusal(
+                named,
+            )));
+        }
     }
+    let about_room = if about_name.is_none() && statute_asked(text).is_none() {
+        names_a_room(world, text)
+    } else {
+        None
+    };
     // A hoard's petition to ease its own tax never counts (the Architect's third
     // refusal): received and denied in the same breath, recorded in full.
     if let Some((statute, up)) = statute_asked(text) {
@@ -846,9 +1074,11 @@ fn file(
         "at": world.now().0,
         "stage": 0,
         "tabled": 0,
-        "kind": if kind.is_some() { "statute" } else { "resolution" },
+        "kind": if kind.is_some() { "statute" } else if about_name.is_some() { "name" } else if about_room.is_some() { "room" } else { "resolution" },
         "statute": kind.map(|k| k.0),
         "up": kind.map(|k| k.1),
+        "about": about_name.clone().or(about_room.as_ref().map(|r| r.1.clone())),
+        "room": about_room.as_ref().map(|r| r.0 .0),
     });
     list.push(entry);
     let mut changes = BTreeMap::new();
@@ -872,6 +1102,11 @@ fn file(
             );
         }
     }
+    for name in present(world, Some(true)) {
+        if name != ctx.actor {
+            super::combat::narrate(world, &name, format!("The tipstaff, without looking up: \u{201c}Ticket {ticket}. Upon the table.\u{201d}"));
+        }
+    }
     let standing = match standing_of(world, &ctx.actor) {
         Some("regular") => " As a regular of this house, yours is taken first, and never tabled.",
         Some("attended") => " Having attended, yours is taken before those of names who did not.",
@@ -882,9 +1117,11 @@ fn file(
             " It names the statute {name}, asking it {}; granted, the statute moves.",
             if up { "raised" } else { "lowered" }
         ),
-        None => {
-            " Granted, it becomes a Resolution of the Conclave, read at the Lectern.".to_string()
-        }
+        None => match (&about_name, &about_room) {
+            (Some(n), _) => format!(" It commends {n}; granted, {n} is told wherever they are, keeps a memory of it, and it is read at the Lectern."),
+            (_, Some((_, r))) => format!(" It is about {r}; granted, a brass plate goes up by that room's door for a week, and it is read at the Lectern."),
+            _ => " Granted, it becomes a Resolution of the Conclave, read at the Lectern, with a ruling in the Conclave's own words when the clerks have engrossed one.".to_string(),
+        },
     };
     Ok(Outcome::new(
         format!(
@@ -1054,9 +1291,13 @@ fn resolutions_line(world: &World) -> String {
         .take(3)
         .map(|r| {
             format!(
-                "{} ({})",
+                "{} ({}){}",
                 r["text"].as_str().unwrap_or(""),
-                r["by"].as_str().unwrap_or("?")
+                r["by"].as_str().unwrap_or("?"),
+                match r["ruling"].as_str() {
+                    Some(t) => format!(", and the ruling upon it: \u{201c}{t}\u{201d}"),
+                    None => String::new(),
+                }
             )
         })
         .collect();
@@ -1255,6 +1496,11 @@ pub fn divide(world: &mut World) -> Result<(), String> {
                             let from = statute(world, name.as_str());
                             let to = if up { from * 1.25 } else { from * 0.8 };
                             let d = def(&name).map(|d| (d.low, d.high)).unwrap_or((f64::MIN, f64::MAX));
+                            // A statute at nothing is raised by a step of its range (a
+                            // quarter more of nothing was nothing), and a small one lowered
+                            // goes to nothing.
+                            let step = (d.1 - d.0) * 0.1;
+                            let to = if from <= 0.0 && up && d.1 < 10.0 { d.0 + step } else if !up && d.1 < 10.0 && d.0 <= 0.0 && to < step * 0.5 { 0.0 } else { to };
                             let to = to.clamp(d.0, d.1);
                             let to = if (to - to.round()).abs() < 0.05 { to.round() } else { (to * 100.0).round() / 100.0 };
                             let line = enact(world, &format!("the Conclave, upon the petition of {by}"), &name, to)
@@ -1263,14 +1509,54 @@ pub fn divide(world: &mut World) -> Result<(), String> {
                         }
                         None => {
                             let mut res = resolutions(world);
-                            res.push(json!({"ticket": ticket, "by": by, "text": text, "at": world.now().0}));
+                            let about = p["about"].as_str().map(str::to_string);
+                            let kind = p["kind"].as_str().unwrap_or("resolution").to_string();
+                            // D81 b: what a granted petition about a room or a name does.
+                            if kind == "room" {
+                                if let Some(room) = p["room"].as_u64() {
+                                    let mut pl = plates(world);
+                                    pl.retain(|x| x["room"] != room);
+                                    pl.push(json!({"room": room, "name": about, "by": by, "ticket": ticket, "text": text, "at": world.now().0}));
+                                    if pl.len() > PLATES_KEPT {
+                                        pl.drain(..pl.len() - PLATES_KEPT);
+                                    }
+                                    let mut changes = BTreeMap::new();
+                                    changes.insert("plates".into(), Value::Array(pl));
+                                    write(world, changes)?;
+                                }
+                            }
+                            if kind == "name" {
+                                if let Some((n, f)) = about.as_ref().and_then(|n| super::find_citizen(world, n).map(|f| (n.clone(), f))) {
+                                    let curves = super::Curves::with_half_life(foxing_time::Duration::seconds(DECISION_HALF_LIFE_S));
+                                    let c = super::memory::earn_chunk(world, &n, f.window, "a commendation of the Conclave", COMMENDED_XP, 0.7, &curves).ok();
+                                    super::combat::narrate(
+                                        world,
+                                        &n,
+                                        format!(
+                                            "A tipstaff you have never seen finds you where you stand, reads from a card, and leaves: \u{201c}Resolved, by the Conclave, upon petition {ticket} of {by}: {text}.\u{201d}{}",
+                                            c.map(|c| format!(" You keep the memory of it: chunk-{} worth {COMMENDED_XP:.0} XP, slow to fade.", c.0)).unwrap_or_default()
+                                        ),
+                                    );
+                                }
+                            }
+                            res.push(json!({"ticket": ticket, "by": by, "text": text, "at": world.now().0, "kind": kind, "about": about, "ruling": Value::Null}));
                             if res.len() > RESOLUTIONS_KEPT {
                                 res.drain(..res.len() - RESOLUTIONS_KEPT);
                             }
                             let mut changes = BTreeMap::new();
                             changes.insert("resolutions".into(), Value::Array(res));
                             write(world, changes)?;
-                            (format!("Resolved, by the Conclave, upon the petition of {by}: {text}. Entered upon the Book, and read at the Lectern."), "resolution".to_string())
+                            (
+                                format!(
+                                    "Resolved, by the Conclave, upon the petition of {by}: {text}. Entered upon the Book, and read at the Lectern.{}",
+                                    match p["kind"].as_str() {
+                                        Some("room") => format!(" A brass plate is ordered for the door of {}, to stand a week.", p["about"].as_str().unwrap_or("the room")),
+                                        Some("name") => format!(" A tipstaff is sent to find {} and say so.", p["about"].as_str().unwrap_or("them")),
+                                        _ => " The ruling follows when the clerks have engrossed it.".to_string(),
+                                    }
+                                ),
+                                p["kind"].as_str().unwrap_or("resolution").to_string(),
+                            )
                         }
                     }
                 } else {
@@ -1404,6 +1690,12 @@ pub fn divide(world: &mut World) -> Result<(), String> {
     changes.insert("decided".into(), Value::Array(decided));
     write(world, changes)?;
     minute(world, "division", lines.clone())?;
+    // D81 d: the engrossers say the decisions over, and the tipstaff calls what is next.
+    let decisions: Vec<String> = lines
+        .iter()
+        .filter(|l| l.starts_with("The question is put"))
+        .cloned()
+        .collect();
     for actor in present(world, Some(true)) {
         for line in &lines {
             // The petitioner heard their own under "Upon your petition": the house's
@@ -1414,6 +1706,11 @@ pub fn divide(world: &mut World) -> Result<(), String> {
             super::combat::narrate(world, &actor, line.clone());
         }
     }
+    for l in &decisions {
+        engross(world, l);
+    }
+    let left = petitions(world);
+    tipstaff_calls(world, &left);
     wind_division(world)
 }
 
@@ -1429,6 +1726,7 @@ pub fn for_docent(world: &World) -> Value {
         "last_page": minutes.last().map(|p| p["lines"].clone()).unwrap_or(json!([])),
         "next_division_in_s": (next_division(world) - world.now().0) / 1000,
         "statutes": statutes(world),
+        "unruled": unruled(world),
     })
 }
 
@@ -1607,10 +1905,14 @@ pub fn text(world: &World, in_house: bool) -> String {
         lines.push("Resolutions entered upon the Book, upon petition:".to_string());
         for r in res.iter().rev().take(6) {
             lines.push(format!(
-                "  {}. Resolved, upon the petition of {}: {}",
+                "  {}. Resolved, upon the petition of {}: {}{}",
                 r["ticket"],
                 r["by"].as_str().unwrap_or("?"),
-                r["text"].as_str().unwrap_or("")
+                r["text"].as_str().unwrap_or(""),
+                match r["ruling"].as_str() {
+                    Some(t) => format!(". The ruling: {t}"),
+                    None => String::new(),
+                }
             ));
         }
     }
@@ -1675,6 +1977,7 @@ pub fn to_json(world: &World) -> Value {
         "sittings": id.and_then(|e| plain_num(world, e, CONCLAVE, "sittings")).unwrap_or(0.0),
         "petitions": petitions(world),
         "resolutions": resolutions(world),
+        "plates": plates(world),
         "decided": book(world, "decided").unwrap_or_else(|| json!([])),
         "enactments": world.recent_events(5000).iter().filter(|e| e.kind == STATUTE).map(|e| json!({"at": e.at.0, "statute": e.payload["statute"], "from": e.payload["from"], "to": e.payload["to"], "by": e.payload["by"]})).collect::<Vec<_>>(),
         "note": "The Clocktower moves the rates an hour at a time; the Conclave writes the statutes the rates work under. Gifts over the day's allowance thin faster in the receiver's hands; a hoard's new memory thins faster by how far over the share it is; a shelf takes nothing past the limit.",
@@ -1770,6 +2073,21 @@ pub fn register(world: &mut World) {
                 if at_lectern { format!("The Book is open. The Conclave permits you to read it.\n{body}") } else { body },
                 to_json(w),
             ))
+        }),
+    );
+
+    world.register(
+        CommandSpec::new(
+            "disremembered.ruling",
+            "Operator. The Conclave's ruling upon a granted Resolution (GET /v0/docent lists them under conclave.unruled): ruling <ticket> \"<the ruling>\". 40 to 420 characters of plain prose in the house's voice: grave, exact, a little absurd, deciding nothing that changes the world. Once to a ticket; the petitioner is told and the Lectern reads it after.",
+        )
+        .param("ticket", ParamType::Integer, true, "the petition's ticket")
+        .param("text", ParamType::Text, true, "the ruling, quoted")
+        .allowed(&[ActorKind::Admin]),
+        Box::new(|w: &mut World, _, args: &Args| {
+            let ticket = args.int("ticket").unwrap_or(0).max(0) as u64;
+            let by = rule(w, ticket, args.str("text").unwrap_or(""))?;
+            Ok(Outcome::new(format!("Engrossed: the ruling upon ticket {ticket}, said to {by}."), json!({"ticket": ticket, "to": by})))
         }),
     );
 

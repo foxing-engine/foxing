@@ -360,7 +360,7 @@ const UNSAID: &[&str] = &[
     "wanker",
 ];
 
-fn unsaid(line: &str) -> Option<&'static str> {
+pub(crate) fn unsaid(line: &str) -> Option<&'static str> {
     let low = line.to_lowercase();
     low.split(|c: char| !c.is_alphanumeric())
         .flat_map(|w| w.split('-'))
@@ -369,7 +369,7 @@ fn unsaid(line: &str) -> Option<&'static str> {
 
 /// The marks of text that is not plain words: what would read as markup, a link,
 /// or a line of the world's own.
-fn why_not_plain(line: &str) -> Option<&'static str> {
+pub(crate) fn why_not_plain(line: &str) -> Option<&'static str> {
     if line.contains([
         '[', ']', '"', '\u{201c}', '\u{201d}', '`', '<', '>', '{', '}', '|', '\\',
     ]) || line.chars().any(char::is_control)
@@ -1129,6 +1129,9 @@ pub fn register(world: &mut World) {
                 }
                 // And none at all on a name the world still leaves alone: it paid
                 // for a jest that did nothing.
+                if let Some(n) = citizen.as_ref().filter(|n| super::moderation::ignores(w, n, &ctx.actor)) {
+                    return Err(CommandError::precondition(super::moderation::refusal(n)));
+                }
                 if citizen.as_ref().and_then(|n| find_citizen(w, n)).is_some_and(|f| combat::sheltered(w, f.citizen)) {
                     return Err(CommandError::precondition(format!(
                         "{butt} is in their first hour, and the world lets no jest stand on a name so new. Nothing is spent."
@@ -1316,6 +1319,9 @@ pub fn register(world: &mut World) {
                     return Err(CommandError::precondition(format!(
                         "{them} is not here to be flyted, and has put nothing on you to answer from afar. A challenge is made to a name's face."
                     )));
+                }
+                if super::moderation::ignores(w, &them, &ctx.actor) {
+                    return Err(CommandError::precondition(super::moderation::refusal(&them)));
                 }
                 if find_citizen(w, &them).is_some_and(|tf| combat::sheltered(w, tf.citizen)) {
                     return Err(CommandError::precondition(format!(
@@ -1527,6 +1533,9 @@ pub fn register(world: &mut World) {
                 }
                 if !names_here(w, here).contains(&them) {
                     return Err(CommandError::precondition(format!("{them} is not here; a name is given to a face.")));
+                }
+                if super::moderation::ignores(w, &them, &ctx.actor) {
+                    return Err(CommandError::precondition(super::moderation::refusal(&them)));
                 }
                 if find_citizen(w, &them).is_some_and(|tf| combat::sheltered(w, tf.citizen)) {
                     return Err(CommandError::precondition(format!("{them} is in their first hour; the world lets a name that new alone.")));
