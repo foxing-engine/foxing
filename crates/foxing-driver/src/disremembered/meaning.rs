@@ -429,6 +429,19 @@ pub fn first_is_free(world: &World, actor: &str, creature: EntityId) -> bool {
         .any(|j| j["from"] == actor && j["creature"] == creature.0 && j["key"] == t.key)
 }
 
+/// D69 b: `actor`'s first story to `creature` was weighed free and found short, and
+/// the next has not been told: that next one is heard and weighed now.
+pub fn free_follow_up(world: &World, actor: &str, creature: EntityId) -> bool {
+    let Some(t) = kept(world, creature) else {
+        return false;
+    };
+    let mine: Vec<Value> = weighing(world)
+        .into_iter()
+        .filter(|j| j["from"] == actor && j["creature"] == creature.0 && j["key"] == t.key)
+        .collect();
+    mine.len() == 1 && mine[0]["free"] == true && mine[0]["score"].as_u64().is_some_and(|s| s < 3)
+}
+
 /// What `wants` says of a creature on a meaning rung: that it keeps one, and when it
 /// will weigh a story of `actor`'s (R269: the hour it pays by was the only one said).
 pub fn wants_note(world: &World, actor: &str, creature: EntityId) -> String {
@@ -667,7 +680,7 @@ fn weigh(
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
                 Some(m) => format!("; it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
-                None if free => ": ask its hint again, and the next story you tell it is weighed now, the first of one an hour".to_string(),
+                None if free => ": the next story you tell it is heard and weighed now, the first of one an hour (its hint, asked again, says another side of what it keeps)".to_string(),
                 None => "; it will weigh your next".to_string(),
             },
             mind::name(world, creature).unwrap_or(name.clone())
