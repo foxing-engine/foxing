@@ -1667,6 +1667,17 @@ pub fn divide(world: &mut World) -> Result<(), String> {
             )
             .ok()
         });
+        // C6: a petition granted is a thing of note.
+        if *granted {
+            if let Some(f) = super::find_citizen(world, by) {
+                super::craft::commonplace(
+                    world,
+                    by,
+                    f.citizen,
+                    &format!("The Conclave granted the petition of {by}, ticket {ticket}."),
+                );
+            }
+        }
         let kept = chunk
             .map(|c| {
                 format!(

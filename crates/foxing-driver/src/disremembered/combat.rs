@@ -3557,7 +3557,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     lines.push(format!(
                         "Your {} goes in with the blow: its next {DART_NUMBS:.0} blows land at half{}.",
                         name.trim_start_matches("a "),
-                        if left > 1.5 { format!(" ({:.0} left of the dart)", left - 1.0) } else { " (that was the last of the dart)".to_string() }
+                        if left > 1.5 { format!(" ({:.0} left of it)", left - 1.0) } else { " (that was the last of it)".to_string() }
                     ));
                 }
             }
@@ -3762,7 +3762,32 @@ pub fn register(world: &mut World, curves: Curves) {
                 let left = super::craft::leave_behind(w, &curves, room, creature, &cname, length)?;
                 // The dying throes of a creature of the Stacks: its trick, once more.
                 let (throes, _) = super::stacks::throes(w, &curves, creature, f.citizen, &ctx.actor).map_err(internal)?;
+                // D85: a named one felled, or a forgotten name's revenant, is
+                // remembered by the room a day.
+                let felled_said = super::mind::name(w, creature).map(|_| super::mind::display(w, creature));
+                let felled_of = super::age::revenant_of(w, creature);
                 w.record(Actor::Driver, StoreEvent::EntityRemoved { id: creature }).map_err(internal)?;
+                if let Some(who) = &felled_said {
+                    super::age::remember(w, room, who, &format!("was felled here by {}", ctx.actor));
+                }
+                if let Some(of) = &felled_of {
+                    super::age::remember(w, room, &format!("the revenant of {of}"), &format!("was laid here by {}", ctx.actor));
+                }
+                // C6: the first of a kind is a thing of note.
+                {
+                    let mut kinds: Vec<Value> = match w.store.entity(f.citizen).and_then(|e| e.components.get(super::CITIZEN)).and_then(|c| c.fields.get("felled_kinds")) {
+                        Some(Field::Plain(Value::Array(a))) => a.clone(),
+                        _ => Vec::new(),
+                    };
+                    if !kinds.iter().any(|k| k.as_str() == Some(cname.as_str())) {
+                        kinds.push(json!(cname));
+                        let mut fields = BTreeMap::new();
+                        fields.insert("felled_kinds".into(), Field::Plain(Value::Array(kinds)));
+                        let _ = super::merge_fields(w, Actor::Driver, f.citizen, super::CITIZEN, fields);
+                        let at = plain_str(w, room, super::ROOM, "name").unwrap_or("a room").to_string();
+                        super::craft::commonplace(w, &ctx.actor, f.citizen, &format!("{} felled a {cname} for the first time, in {at}.", ctx.actor));
+                    }
+                }
                 schedule_respawn(w, room).map_err(internal)?;
                 set_engaged(w, &ctx.actor, f.citizen, None).map_err(internal)?;
                 end_fight(w, f.citizen).map_err(internal)?;

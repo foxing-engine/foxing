@@ -105,6 +105,8 @@ pub fn forget(world: &mut World, citizen: EntityId) -> Result<(), String> {
     );
     if !passing {
         world.notice(format!("The world forgot **{name}**; the name is free."));
+        // D85 c: what it did not manage to forget walks in the Ossuary.
+        super::age::raise_revenant(world, &name)?;
     }
     Ok(())
 }

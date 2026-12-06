@@ -589,6 +589,34 @@ pub const RECIPES: &[Recipe] = &[
         vividity_at_least: 0.6,
         effect: "dart",
     },
+    // R75: the sweater's bag and the clippers' filings, as things. Each does in your
+    // hand what its maker did to a coin: a little off every one, and nobody the wiser.
+    Recipe {
+        key: "sweat-bag",
+        name: "a sweater's bag",
+        of: &["a pinch of coin sweat", "a pinch of coin sweat", "rag thread"],
+        chunk_at_least: 30.0,
+        does: "(a pinch of coin sweat is what the Exergue's sweaters leave) takes a little off whatever you strike, as the sweater's bag does off a coin: each blow you land gives you back four hit points, twelve blows in all, as a frill salve does for eight. It has a past",
+        uses: 12,
+        fixed: false,
+        takes_lines: false,
+        tier: 2,
+        vividity_at_least: 0.6,
+        effect: "salve",
+    },
+    Recipe {
+        key: "filings",
+        name: "a twist of clippers' filings",
+        of: &["a clipped sliver", "a clipped sliver", "a dab of ink"],
+        chunk_at_least: 30.0,
+        does: "(a clipped sliver is what the Exergue's clippers leave) goes in the eyes with a blow you land, as a stinging dart goes in the skin: what you fight lands its next three blows at half. Five pinches in the twist, and it has a past",
+        uses: 5,
+        fixed: false,
+        takes_lines: false,
+        tier: 2,
+        vividity_at_least: 0.6,
+        effect: "dart",
+    },
     // David, 11-17 ("go ahead and propose the new recipes"): the Court's two.
     Recipe {
         key: "splint",
@@ -2578,6 +2606,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 if let Some(out) = super::branch::take(w, &ctx.actor, room, args.str("item").unwrap_or("")) {
                     return out;
                 }
+                // D89 c: the composing stick on the hall table.
+                if let Some(out) = super::letterform::take_stick(w, &ctx.actor, room, args.str("item").unwrap_or("")) {
+                    return out;
+                }
             }
             // H8: a spade off the Mudroom's rack is taken like a thing on the floor.
             if rooms::is_mudroom(w, room)
@@ -3369,6 +3401,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 return Ok(out);
             }
             // C20: a specimen sheet under glass, or the hall's card.
+            if let Some(out) = super::letterform::hell_read(w, &ctx.actor, here, &arg) {
+                return Ok(out);
+            }
             if let Some(out) = super::letterform::read(w, &ctx.actor, here, &arg) {
                 return Ok(out);
             }

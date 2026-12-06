@@ -298,3 +298,10 @@ disremembered.sprite.frame
 disremembered.sprite.glyph
 disremembered.sprite.held
 disremembered.sprite.tint
+disremembered.citizen.felled_kinds
+disremembered.citizen.hellbox
+disremembered.creature.of
+disremembered.creature.of_at
+disremembered.mind.voiced
+disremembered.room.remembers
+disremembered.room.typeset

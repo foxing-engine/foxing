@@ -322,6 +322,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     )
                     .map_err(internal)?;
                     let where_ = super::plain_str(w, here, super::ROOM, "name").unwrap_or("nowhere").to_string();
+                    // R74: a thing that wanted a hand it had not been in.
+                    let thanks = super::past::handed(w, &super::Curves::from_env(), &ctx.actor, item, &to)?;
                     super::past::push(w, &ctx.actor, item, json!({"what": "given", "by": ctx.actor, "to": to, "room": where_}))?;
                     let _ = w.note(
                         Actor::Citizen(ctx.actor.clone()),
@@ -331,7 +333,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     narrate(w, &to, format!("{} hands you {name}: item-{}. It is in your satchel, past and all.", ctx.actor, item.0));
                     w.notice(format!("**{}** gave {name} to **{to}**.", ctx.actor));
                     return Ok(Outcome::new(
-                        format!("You hand {name} to {to}; it goes into their satchel with its past. `read` is theirs now too."),
+                        format!("You hand {name} to {to}; it goes into their satchel with its past. `read` is theirs now too.{}", thanks.map(|t| format!(" {t}")).unwrap_or_default()),
                         json!({"item": item.0, "name": name, "to": to}),
                     ));
                 }
@@ -819,6 +821,8 @@ pub fn register(world: &mut World, curves: Curves) {
                 STORY,
                 json!({"from": ctx.actor, "creature": creature.0, "kind": kind, "name": name, "words": words, "earned": earned.0, "kept": kept.0, "level": level, "keywords": story_words(&text), "repeats": repeats, "missed": missed.is_some() && struck.is_none(), "struck": struck.is_some(), "early": wanted_early, "wanted": was_wanted}),
             );
+            // R74: a carried thing that wanted a story told near it.
+            super::past::story_near(w, &curves, &ctx.actor)?;
             // A line of its own, drawn from what it holds beside the new story: four
             // creatures once thanked a teller in exactly the same words.
             let own = super::talk::line_of_its_own(w, creature, kept);

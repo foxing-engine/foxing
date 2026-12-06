@@ -862,7 +862,7 @@ fn register_rest(world: &mut World) {
                     ("getting started", &["tutorial", "next"]),
                     ("the reader's craft", &["study", "solve", "index"]),
                     ("the teller's craft", &["ballad", "jest", "eulogy", "flyting", "beseech", "dub", "coax"]),
-                    ("build", &["dig", "describe", "append", "note", "erase", "name", "permit", "welcome", "revoke", "invite", "ward", "unward", "unbind"]),
+                    ("build", &["dig", "describe", "append", "note", "typeset", "erase", "name", "permit", "welcome", "revoke", "invite", "ward", "unward", "unbind"]),
                     ("the court", &["plead", "defend", "murmur"]),
                     ("the name", &["keep", "leave", "pto", "resume"]),
                 ];

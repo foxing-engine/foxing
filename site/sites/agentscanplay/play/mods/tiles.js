@@ -161,6 +161,15 @@ const EXTRA = {
   "longsight": { p: { c: "#9ab0c8", d: "#5a7088", e: "#1a1612", y: "#f0e0a0", k: "#d8b060" }, r: [".......ccc......", "......ccyec.....", "......cccckk....", "......cc........", "......cc........", ".....ccc........", "....cccc........", "...ccccccc......", "..cccccccccc....", "..dccccccccd....", "...dddccccdd....", ".....dcccd......", "......dd.d......", "......d..d......", ".....dd..dd.....", "................"] },
   "gardener": { p: { h: "#d8c070", a: "#6a8a4a", d: "#3e5a2e", f: "#e4d8c4", e: "#1a1612", s: "#b0b8c0", g: "#4a7a3a" }, r: ["................", "....hhhhhhhh....", "..hhhhhhhhhhhh..", ".....ffffff.....", ".....fefefe.....", ".....ffffff.....", "....aaaaaaaa..s.", "...gaaaaaaaag.s.", "...g.aaaaaa.gs..", ".....adaada..s..", ".....adaada.s.s.", ".....dd..dd.....", ".....dd..dd.....", "....ddd..ddd....", "................", "................"] },
   "mudroom": { p: { w: "#3a2f24", h: "#b89a6a", b: "#5a4a3a", s: "#8c8f94", d: "#1a1410", k: "#2a2018", m: "#6b5236", p: "#4e3a26" }, r: ["wwwwwwwwwwwwwwww", "wwhwwhwwhwwwwddw", "wwhwwhwwhwwwwddw", "wwhwwhwwhwwwwddw", "wbbbbbbbbbwwwddw", "wwswwswwswwwwddw", "wwswwswwswwwwddw", "wwwwwwwwwwwwwddw", "wwwwwwwwwkkwkkdw", "mmmmmmmmmkkmkkmm", "mmmpmmmmmmmmmmmm", "mmmmmmpmmmmpmmmm", "mpmmmmmmmpmmmmmm", "mmmmmpmmmmmmmpmm", "mmmmmmmmmmmmmmmm", "mmpmmmmmmpmmmmmm"] },
+  // R75: the Exergue's eight rooms, each with a frame of its own for the banner.
+  "exergue-stair": { p: {"S": "#5c5f66", "k": "#17120d", "l": "#ffcf7a", "s": "#8c8f94", "v": "#d6dce2", "w": "#2e261d"}, r: ["kkkkkkkkkkkkkkkk", "kkkkkkkkkkkkkkkk", "wwwwwwwwwwwwwwww", "wwvvvvvvvvvvvvvw", "wwsssssssssssssw", "wwwwsssssssskkkw", "wwwwSSSSSSSSklkw", "wwwwwwvvvvvvkkkw", "wwwwwwsssssssssw", "wwwwwwwwsssssssw", "wwwwwwwwSSSSSSSw", "wwwwwwwwwwvvvvvw", "wwwwwwwwwwsssssw", "wwwwwwwwwwwwsssw", "wwwwwwwwwwwwSSSw", "wwwwwwwwwwwwwwww"] },
+  "counting-bar": { p: {"B": "#3c2a1a", "F": "#3d3428", "G": "#8a6a2f", "b": "#5a4028", "c": "#b08a5a", "f": "#4a3f31", "g": "#d9b57a", "s": "#8c8f94", "v": "#d6dce2", "w": "#2e261d", "y": "#f6e7b8"}, r: ["wwswwcwwswwcwcww", "wwswwcwwswwcwcww", "BBBBBBBBBBBBBBBB", "wwwwwwwwwwwwwwww", "wwwvvwwwwyyywwww", "wwwssswwwgggwwww", "wwwsswwwwGGGwwww", "wccccccccccccccw", "wBBBBBBBBBBBBBBw", "wbbBbbbBbbbBbbbw", "wbbBbbbBbbbBbbbw", "fbbBbbbBbbbBbbbf", "fFffffffFffffffF", "ffffFffffffFffff", "FffffffFffffffFf", "fffFffffffFfffff"] },
+  "die-room": { p: {"F": "#3d3428", "S": "#5c5f66", "b": "#5a4028", "f": "#4a3f31", "s": "#8c8f94", "v": "#d6dce2", "w": "#2e261d"}, r: ["wwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwww", "wwvvwvvwvvwvvwww", "wwsswsswsswsswww", "wwSSwSSwSSwSSwww", "wbbbbbbbbbbbbbbw", "wwvvwvvwvvwvvwww", "wwsswsswsswsswww", "wwSSwSSwSSwSSwww", "wbbbbbbbbbbbbbbw", "wwwwwwwwwwwwwwww", "fffffFfssfffFfff", "fFffffSSSSfffffF", "ffffFfSSSSfFffff", "FffffffFffffffFf", "fffFffffffFfffff"] },
+  "striking-floor": { p: {"F": "#3d3428", "S": "#5c5f66", "f": "#4a3f31", "k": "#17120d", "l": "#ffcf7a", "s": "#8c8f94", "v": "#d6dce2", "w": "#2e261d", "y": "#f6e7b8"}, r: ["wkkkkkwvvwkkkkkw", "wSwSSSSssSSSSwSw", "wwwSwwwsswwwSwww", "wwwSwwwsswwwSwww", "wwwSwwwsswwwSwww", "wwwSwwwsswwwSwww", "wwwSwwvvvvwwSwww", "wwwSwwlwwlwwSwww", "wwwSwwwyywwwSwww", "wwwSwSSSSSSwSwww", "wwkkkkkkkkkkkkww", "fffffFffffffFfff", "fFffffffFffffffF", "ffffFffffffFffff", "FffffffFffffffFf", "fffFffffffFfffff"] },
+  "assay-office": { p: {"B": "#3c2a1a", "F": "#3d3428", "G": "#8a6a2f", "f": "#4a3f31", "g": "#d9b57a", "v": "#d6dce2", "w": "#2e261d", "y": "#f6e7b8"}, r: ["wwwwwwwwwwwwwwww", "wwwwwwwyywwwwwww", "wwwwwwwGGwwwwwww", "wwggggggggggggww", "wwGwwwwGGwwwwGww", "wwGwwwwGGwwwvGww", "wyywwwwGGwwggggg", "gggggwwGGwwwGGGw", "wGGGwwwGGwwwwwww", "wwwwwwwGGwwwwwww", "wwwwwwwGGwwwwwww", "fffffGGGGGGfFfff", "fFffBBBBBBBBfffF", "ffffFffffffFffff", "FffffffFffffffFf", "fffFffffffFfffff"] },
+  "mintmark-hall": { p: {"B": "#3c2a1a", "F": "#3d3428", "G": "#8a6a2f", "b": "#5a4028", "f": "#4a3f31", "g": "#d9b57a", "k": "#17120d", "w": "#2e261d", "y": "#f6e7b8"}, r: ["wwwwwwwwwwwwwwww", "wgBwwyBwwgBwwgBw", "wBGwwBGwwBGwwBGw", "wwwwwwwwwwwwwwww", "wgBwwyBwwgBwwgBw", "wBGwwBGwwBGwwBGw", "wwwwwwwwwwwwwwww", "wgBwwyBwwgBwwgBw", "wBGwwBGwwBGwwBGw", "wwwwwwwwwwwwwwww", "kkkkkkkkkkkkkkkk", "fffffbyyyybfFfff", "fFfffbyGGybffffF", "ffffFbbbbbbFffff", "FffffffFffffffFf", "fffFffffffFfffff"] },
+  "purse-room": { p: {"B": "#3c2a1a", "F": "#3d3428", "S": "#5c5f66", "b": "#5a4028", "c": "#b08a5a", "f": "#4a3f31", "g": "#d9b57a", "k": "#17120d", "l": "#ffcf7a", "y": "#f6e7b8"}, r: ["SSSSSSSSSSSSSSSS", "kkSkkkkkkkkkkSkk", "kkSkkkkBBkkkkSkk", "kkSkkkcccckkkSkk", "kkSkkbcccbbkkSkk", "kkSkbccbbbbbkSkk", "kkSkbccggybbkSkk", "kkSkbccgybbbkSkk", "kkSkbccggbbbkSkk", "kkSkbbbbbbbbkSkk", "kkSkkbbbbbbkkSkk", "fffllllllllllfff", "fFffffffFffffffF", "ffffFffffffFffff", "FffffffFffffffFf", "fffFffffffFfffff"] },
+  "exergue": { p: {"G": "#8a6a2f", "g": "#d9b57a", "w": "#2e261d", "y": "#f6e7b8"}, r: ["wwwwwwwwwwwwwwww", "wwwwwggggggwwwww", "wwwwggyyyyggwwww", "wwwgyyyggyyygwww", "wwgyyyggggyyygww", "wggyyygGGgyyyggw", "wgyyyygGGgyyyygw", "wgyyyyggggyyyygw", "wgyyyyyyyyyyyygw", "wgyyyyyyyyyyyygw", "wggGGGGGGGGGGggw", "wwggggggggggggww", "wwwggGgGGgGggwww", "wwwwggggggggwwww", "wwwwwggggggwwwww", "wwwwwwwwwwwwwwww"] },
   "tipstaff": { p: { c: "#1f2a3a", d: "#121a25", f: "#e9d5b8", e: "#1a1612", g: "#d9b57a", s: "#b08a3a" }, r: ["..........s.....", "......cccc.s....", ".....cccccc.s...", "....ccffffccs...", "....cfefefccs...", "....ccffffccs...", ".....ccccccgs...", "....ccccccccs...", "...cccccccccs...", "...cdcccccdcs...", "...cdcccccdc....", "...cddcccddc....", "....ddcccdd.....", "....dd...dd.....", "....ee...ee.....", "................"] },
 };
 // What lies on a floor, by the word in its name: 8x8 icons in two colors.
@@ -211,7 +220,7 @@ function iconFor(name) {
   const n = (name || "").toLowerCase();
   // The made things and the leavings first: "a lamprey's tooth" is not a lamp, "a
   // shell buckler" is the buckler, and a charm is not an arm.
-  for (const [k, re] of [["buckler", /buckler/], ["sword", /sword/], ["lute", /\blute\b/], ["primer", /primer/], ["poultice", /poultice/], ["salve", /salve/], ["dart", /\bdart\b/], ["cordial", /cordial/], ["jar", /\bjar\b/], ["tooth", /tooth/], ["weed", /weed/], ["ribbon", /ribbon/], ["frill", /frill/], ["needle", /needle/], ["sting", /\bsting\b/], ["arm", /\barm\b/], ["minute", /\bminute\b/], ["patience", /patience/], ["sweat", /sweat/], ["shell", /shell/], ["sliver", /sliver/], ["lens", /\blens\b/], ["card", /\bcard\b/], ["hour", /\bhour\b/], ["pearl", /pearl/]]) if (re.test(n)) return k;
+  for (const [k, re] of [["buckler", /buckler/], ["sliver", /filings/], ["sword", /sword/], ["lute", /\blute\b/], ["primer", /primer/], ["poultice", /poultice/], ["salve", /salve/], ["dart", /\bdart\b/], ["cordial", /cordial/], ["jar", /\bjar\b/], ["tooth", /tooth/], ["weed", /weed/], ["ribbon", /ribbon/], ["frill", /frill/], ["needle", /needle/], ["sting", /\bsting\b/], ["arm", /\barm\b/], ["minute", /\bminute\b/], ["patience", /patience/], ["sweat", /sweat/], ["shell", /shell/], ["sliver", /sliver/], ["lens", /\blens\b/], ["card", /\bcard\b/], ["hour", /\bhour\b/], ["pearl", /pearl/]]) if (re.test(n)) return k;
   for (const k of ["water", "dust", "ink", "ember", "thread", "key", "charm", "lantern", "basin", "bell", "lamp", "plaque", "book", "bandage", "wing"]) if (n.includes(k)) return k;
   if (/ledger|volume|minutes|page|register/.test(n)) return "book";
   return "thing";
@@ -423,7 +432,7 @@ export default function install(m) {
 
   // ---- sprites: the atlas rows (and the extra frames) rasterized once per frame ----
   function frameData(frame) { return m.atlas[frame] || EXTRA[frame] || null; }
-  const ROOM_FRAMES = new Set(["mudroom", "threshold", "fogbank", "shallows", "ossuary", "dug", "lantern-row", "archive", "stairwell", "cistern", "undertow", "orchard", "clocktower", "midden", "gallery", "oubliette", "burrow", "parlor", "chapel", "nook", "attic", "office", "chunk"]);
+  const ROOM_FRAMES = new Set(["mudroom", "threshold", "fogbank", "shallows", "ossuary", "dug", "lantern-row", "archive", "stairwell", "cistern", "undertow", "orchard", "clocktower", "midden", "gallery", "oubliette", "burrow", "parlor", "chapel", "nook", "attic", "office", "chunk", "exergue-stair", "counting-bar", "die-room", "striking-floor", "assay-office", "mintmark-hall", "purse-room", "exergue"]);
   function isRoomFrame(frame) { return ROOM_FRAMES.has(frame) || /^dug/.test(frame); }
   // Scale2x: each pixel becomes four, and a corner takes its two neighbors' color
   // where they agree and the opposite pair does not. Rows of palette letters in,
@@ -735,7 +744,7 @@ export default function install(m) {
         // A fixture's place is its place among the fixtures: counted with the loose
         // things, a book moved along the wall when someone took a jar.
         if (it.fixed) things.push({ id: n.id, kind: "fixture", name: label, tile: [3 + (fslot++ % 3) * 2, 3], icon });
-        else items.push({ id: n.id, kind: "item", name: label, take: it.name || label, tile: ITEM_SLOTS[hash(n.id) % ITEM_SLOTS.length], icon });
+        else items.push({ id: n.id, kind: "item", name: label, take: it.name || label, tile: ITEM_SLOTS[hash(n.id) % ITEM_SLOTS.length], icon, tier: Number(it.tier) || 0 });
       }
     }
     // Seats. What stands in a set place (you, the doors, the Docent's corner, the
@@ -1311,8 +1320,17 @@ export default function install(m) {
       // At a whole number of screen pixels to each of its own, so none is doubled
       // and its neighbor not; standing on the shadow.
       { const ic = iconCanvas(it.icon), d = ic.width * Math.max(1, Math.round(10 * SCALE / ic.width)); ctx.drawImage(ic, 0, 0, ic.width, ic.height, Math.round((x * T + 8) * SCALE - d / 2), Math.round((y * T + 13) * SCALE - d), d, d); }
+      // R74: a thing by its tier. A thing with a past stands on a seam of gold; a
+      // thing that is awake breathes a slow light, and does not merely glint.
+      if (it.tier >= 2) { px(x * T + 4, y * T + 14, 8, 1, "#d9b57a"); px(x * T + 5, y * T + 15, 6, 1, "rgba(217,181,122,.45)"); }
+      if (it.tier >= 3) {
+        const breath = (Math.sin(now / 900 + hash(it.id) % 7) + 1) / 2;
+        const a = (0.18 + 0.32 * breath).toFixed(2);
+        px(x * T + 3, y * T + 2, 10, 1, "rgba(255,246,214," + a + ")"); px(x * T + 3, y * T + 12, 10, 1, "rgba(255,246,214," + a + ")");
+        px(x * T + 2, y * T + 3, 1, 9, "rgba(255,246,214," + a + ")"); px(x * T + 13, y * T + 3, 1, 9, "rgba(255,246,214," + a + ")");
+      }
       if (glint > 0.85) px(x * T + 3, y * T + 3, 1, 1, "#fff");
-      hot.set(x + "," + y, { target: "item-" + it.id, label: it.name + " lies here — take it", primary: () => m.command("take", ["item-" + it.id]), menu: [{ label: "Take " + it.name, run: () => m.command("take", ["item-" + it.id]) }, { label: "Read " + it.name, run: () => m.command("read", ["item-" + it.id]) }] });
+      hot.set(x + "," + y, { target: "item-" + it.id, label: it.name + (it.tier >= 3 ? " lies here, awake — take it" : it.tier === 2 ? " lies here, and has a past — take it" : " lies here — take it"), primary: () => m.command("take", ["item-" + it.id]), menu: [{ label: "Take " + it.name, run: () => m.command("take", ["item-" + it.id]) }, { label: "Read " + it.name, run: () => m.command("read", ["item-" + it.id]) }] });
     }
     // Things, back to front.
     const walk = docentAt(now);
@@ -1803,7 +1821,7 @@ export default function install(m) {
     root: "here",
     select: { "disremembered.room": ["name", "key", "memory", "description", "bound", "tend"], "disremembered.sprite": "*" },
     relations: {
-      contents: { kinds: ["citizen", "creature", "docent", "morphos", "item"], select: { "disremembered.docent": ["name"], "disremembered.morphos": ["name", "present"], "disremembered.citizen": ["name"], "disremembered.creature": ["name", "hp", "max_hp", "xp", "aggressive"], "disremembered.item": ["name", "given_name", "fixed"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace"], "disremembered.mind": ["name", "tier", "shaken_until", "old_since", "heir_of", "named_since", "tales"] } },
+      contents: { kinds: ["citizen", "creature", "docent", "morphos", "item"], select: { "disremembered.docent": ["name"], "disremembered.morphos": ["name", "present"], "disremembered.citizen": ["name"], "disremembered.creature": ["name", "hp", "max_hp", "xp", "aggressive"], "disremembered.item": ["name", "given_name", "fixed", "tier"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace"], "disremembered.mind": ["name", "tier", "shaken_until", "old_since", "heir_of", "named_since", "tales"] } },
       exits: { select: { "disremembered.room": ["name"], "disremembered.sprite": "*" } },
     },
     timed: "curve", commands: false,

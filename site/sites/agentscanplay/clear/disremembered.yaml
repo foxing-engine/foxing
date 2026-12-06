@@ -135,6 +135,10 @@ approved_verbs:
   note: {params: [{name: text, type: text, required: true}]}
   # D81 a: the Conclave's ruling upon a granted Resolution
   ruling: {params: [{name: ticket, type: integer, required: true}, {name: text, type: text, required: true}]}
+  # D88 b: the voiced answer of one of the six of the Kept House (operator)
+  voice: {params: [{name: id, type: integer, required: true}, {name: text, type: text, required: true}]}
+  # D89 c: one line of a room's text, set in a face with a composing stick
+  typeset: {params: [{name: text, type: text, required: true}, {name: face, type: string, required: false}]}
   statutes: {params: []}
   petition: {params: [{name: text, type: text, required: false}]}
   petitions: {params: []}

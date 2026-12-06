@@ -305,6 +305,10 @@ pub fn register(world: &mut World) {
                     )));
                 }
                 note(w, &ctx.actor, no, "delivered", None)?;
+                // C6: a letter carried to the name it was left for.
+                if let Some(me) = super::find_citizen(w, &ctx.actor) {
+                    super::craft::commonplace(w, &ctx.actor, me.citizen, &format!("{} carried dead letter no. {no} to {holder}.", ctx.actor));
+                }
                 narrate(
                     w,
                     &holder,

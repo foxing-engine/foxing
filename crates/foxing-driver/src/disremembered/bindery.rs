@@ -363,6 +363,14 @@ pub fn register(world: &mut World, curves: Curves) {
                 json!({"target": id.0, "kind": kind, "name": name, "by": ctx.actor, "model": model, "before": before, "after": text, "hands": hands}),
             );
             w.notice(format!("The Bindery bound **{name}** ({kind}): {} characters became {}.", before.chars().count(), text.chars().count()));
+            // C6: a room of yours bound is a thing of note, for the book you carry.
+            if kind == "room" {
+                if let Some(owner) = w.store.entity(id).and_then(|e| e.owner.clone()) {
+                    if let Some(f) = super::find_citizen(w, &owner) {
+                        craft::commonplace(w, &owner, f.citizen, &format!("The Bindery bound {name}, a room {owner} dug, {} hands folded into one.", hands.as_array().map_or(0, Vec::len)));
+                    }
+                }
+            }
             let _ = super::craft::world_writes(
                 w,
                 "bindery",

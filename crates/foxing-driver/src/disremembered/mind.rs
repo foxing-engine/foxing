@@ -921,9 +921,13 @@ pub fn check_tier(world: &mut World, creature: EntityId) -> Result<(), CommandEr
     } else {
         None
     };
+    // D85 b: its last words, said while it still has the name to say them with.
+    let mut last_words: Option<(String, String)> = None;
     if given.is_none() {
         if let Some(had) = name(world, creature) {
             changes.insert("former_name".into(), Field::Plain(json!(had)));
+            let line = super::age::last_words(world, creature, &had);
+            last_words = Some((had, line));
         }
     }
     changes.insert("name".into(), Field::Plain(json!(given)));
@@ -974,9 +978,14 @@ pub fn check_tier(world: &mut World, creature: EntityId) -> Result<(), CommandEr
         super::combat::narrate_room(
             world,
             creature,
-            &format!(
-                "The {kind} looks at nothing in particular. Whatever it was called, it is not now."
-            ),
+            &match &last_words {
+                Some((had, line)) => format!(
+                    "{had} the {kind} stops, and says, carefully, as if reading it off something: \"{line}\" Then the {kind} looks at nothing in particular. Whatever it was called, it is not now."
+                ),
+                None => format!(
+                    "The {kind} looks at nothing in particular. Whatever it was called, it is not now."
+                ),
+            },
         );
     }
     Ok(())

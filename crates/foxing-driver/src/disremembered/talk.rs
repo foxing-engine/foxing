@@ -265,8 +265,10 @@ pub fn register(world: &mut World) {
                 } else {
                     String::new()
                 };
+                // D88 b: one of the six goes on thinking about it.
+                let voiced = super::voiced::heard(w, creature, &ctx.actor, &text, &answer)?.unwrap_or_default();
                 return Ok(Outcome::new(
-                    format!("You say to {name}, \"{text}\" {name} says, \"{answer}\"{nudge}"),
+                    format!("You say to {name}, \"{text}\" {name} says, \"{answer}\"{nudge}{voiced}"),
                     json!({"to": name, "text": text, "answered": true, "reply": answer}),
                 ));
             }

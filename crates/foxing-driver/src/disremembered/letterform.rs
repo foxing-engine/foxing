@@ -479,4 +479,634 @@ fn solve(
 }
 
 /// For the tool: what the Docent may say of the wing (never an answer).
-pub const FOR_DOCENT: &str = "The LetterForm Archive is a wing off the Namery (`specimens` from it): a hall and eight cabinets, a specimen sheet in each. A sheet's puzzle is in how it is SET, not in what it says: letters in italic, a line read down its capitals, a wrong fount in a blackletter page, a long s that dates an entry, a marked column in a typewriter face, words in small capitals, sorts set upside down, words letterspaced. `read sheet` in a cabinet shows it and `solve \"<a word>\"` answers it: a memory worth 12 for each, once ever, and one worth 60 for all eight; a wrong answer turns the sheet face down five minutes. Nothing hunts there. You never say what a sheet hides: say how sheets hide things, and that the card in the hall (`read card`) lists them.";
+pub const FOR_DOCENT: &str = "The LetterForm Archive is a wing off the Namery (`specimens` from it): a hall and eight cabinets, a specimen sheet in each. A sheet's puzzle is in how it is SET, not in what it says: letters in italic, a line read down its capitals, a wrong fount in a blackletter page, a long s that dates an entry, a marked column in a typewriter face, words in small capitals, sorts set upside down, words letterspaced. `read sheet` in a cabinet shows it and `solve \"<a word>\"` answers it: a memory worth 12 for each, once ever, and one worth 60 for all eight; a wrong answer turns the sheet face down five minutes. Nothing hunts there. You never say what a sheet hides: say how sheets hide things, and that the card in the hall (`read card`) lists them. A name that has read all eight may go down the low door under the hall table (`hellbox`) to the Hellbox, where a ninth sheet is set every night from yesterday's news (its hidden word is a name out of yesterday's news, or a printer's word) and pays 18 once a day; and may `take stick` in the hall: a composing stick, with which `typeset \"<a line>\" italic` (or small, black, wide) sets one line of a room they dug, standing a week.";
+
+// ---------------------------------------------------------------------------------
+// D89 b, c (David, 12-06): the Hellbox, a ninth room off the hall for a name that
+// has read all eight, with a ninth sheet set fresh each day from yesterday's news;
+// and the composing stick on the hall table, which such a name may take up and set
+// one line of a room's text with.
+
+/// The ninth room, by key.
+pub const HELLBOX: &str = "hellbox";
+/// The day's sheet was read right: `{by, day}`. Public.
+pub const HELL_SOLVED: &str = "disremembered.hellbox";
+/// What the day's sheet pays, once a day to a name.
+pub const HELL_XP: f64 = 18.0;
+/// A line was set in a room: `{by, room, text, face}`. Public.
+pub const SET: &str = "disremembered.typeset";
+/// The stick, as a thing's origin.
+pub const STICK: &str = "composing-stick";
+pub const SET_MIN: usize = 4;
+pub const SET_MAX: usize = 90;
+/// A set line stands this long, and then the type is distributed.
+pub const SET_LASTS_MS: i64 = 7 * 86_400_000;
+
+/// Printing words, for a day with no news fit to set.
+const HELL_WORDS: &[&str] = &[
+    "quoin",
+    "galley",
+    "platen",
+    "tympan",
+    "frisket",
+    "brayer",
+    "ligature",
+    "colophon",
+    "kerning",
+    "imprint",
+    "signature",
+    "matrix",
+];
+/// What fills a short sheet: every letter is in it somewhere.
+const HELL_FILLER: &[&str] = &[
+    "The hellbox takes worn sorts, bent rules and quads; a job of size keeps few back, and what goes in is melted by Friday.",
+    "Whatever is thrown here was set once, and proofed, and judged: a damaged z is still a z, quite, for a week.",
+    "Nothing in this box is spoiled past knowing: pick up any one, and by its jaw, its feet, its nick, you have the fount.",
+];
+
+fn all_read(world: &World, citizen: EntityId) -> bool {
+    mine(world, citizen).done.len() >= SHEETS.len()
+}
+
+fn hell_day(now: i64) -> i64 {
+    now.div_euclid(86_400_000)
+}
+
+/// The day's sheet: `(lines as set, answer, what is asked)`.
+pub struct Daily {
+    pub lines: Vec<String>,
+    pub answer: String,
+    pub asks: &'static str,
+}
+
+thread_local! {
+    static DAILY: std::cell::RefCell<Option<(String, i64, std::rc::Rc<Daily>)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Yesterday's news as the hellbox has it: `(headline, a name in it)`.
+fn news(world: &World, day: i64) -> Vec<(String, Option<String>)> {
+    let from = (day - 1) * 86_400_000;
+    let to = day * 86_400_000;
+    let mut out: Vec<(String, Option<String>)> = Vec::new();
+    for e in world
+        .log
+        .read_all(&world.id, world.cursor_at(from))
+        .unwrap_or_default()
+    {
+        if e.at.0 < from || e.at.0 >= to {
+            continue;
+        }
+        let p = &e.payload;
+        let s = |k: &str| p[k].as_str().unwrap_or("").to_string();
+        let item = match e.kind.as_str() {
+            k if k == super::mind::TIER
+                && p["from"].as_u64() == Some(0)
+                && p["to"].as_u64().is_some_and(|t| t >= 1)
+                && p["name"].is_string() =>
+            {
+                Some((
+                    format!("A {} earned a name, and the Register has it.", s("kind")),
+                    Some(s("name")),
+                ))
+            }
+            k if k == super::building::DUG => Some((
+                format!(
+                    "A room was dug {} of somewhere older, and given a name.",
+                    s("exit")
+                ),
+                p["name"].as_str().and_then(|n| {
+                    n.split_whitespace()
+                        .filter(|w| w.chars().all(char::is_alphabetic))
+                        .max_by_key(|w| w.len())
+                        .map(str::to_string)
+                }),
+            )),
+            k if k == super::age::PASSED => Some((
+                format!("An old {} went to the Ossuary and took a niche.", s("kind")),
+                Some(s("name")),
+            )),
+            k if k == FOUNT => Some((
+                "A fount was made whole in the hall above.".to_string(),
+                None,
+            )),
+            k if k == super::economy::CLOCKTOWER => p["said"]
+                .as_str()
+                .filter(|t| {
+                    !t.is_empty()
+                        && out
+                            .iter()
+                            .filter(|(h, _)| h.starts_with("The Clocktower"))
+                            .count()
+                            < 2
+                })
+                .map(|t| {
+                    (
+                        format!(
+                            "The Clocktower struck, and said: {}.",
+                            t.trim_end_matches('.')
+                        ),
+                        None,
+                    )
+                }),
+            _ => None,
+        };
+        if let Some((h, n)) = item {
+            if !out.iter().any(|(x, _)| *x == h) || n.is_some() {
+                out.push((h.replace(['{', '}', '|', '`'], ""), n));
+            }
+        }
+    }
+    out
+}
+
+/// The sheet for `day`: made once and kept, since yesterday does not change.
+pub fn daily(world: &World, day: i64) -> std::rc::Rc<Daily> {
+    let key = format!("{:?}", world.id);
+    if let Some(d) = DAILY.with(|c| {
+        c.borrow()
+            .as_ref()
+            .filter(|(k, d, _)| *k == key && *d == day)
+            .map(|(_, _, s)| s.clone())
+    }) {
+        return d;
+    }
+    let all = news(world, day);
+    // The answer: a name out of yesterday's news, by the day; else a printing word.
+    let names: Vec<(usize, String)> = all
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (_, n))| n.clone().map(|n| (i, n)))
+        .filter(|(_, n)| {
+            (4..=10).contains(&n.chars().count()) && n.chars().all(|c| c.is_ascii_alphabetic())
+        })
+        .collect();
+    let pick = (day.unsigned_abs() as usize).wrapping_mul(7);
+    let (skip, answer) = match names.len() {
+        0 => (None, HELL_WORDS[pick % HELL_WORDS.len()].to_string()),
+        n => {
+            let (i, name) = &names[pick % n];
+            (Some(*i), name.to_lowercase())
+        }
+    };
+    // The text: yesterday's headlines without the one the answer came from (the
+    // answer is hidden in the setting, never said), six at most, then filler.
+    let mut text: Vec<String> = all
+        .iter()
+        .enumerate()
+        .filter(|(i, (h, _))| Some(*i) != skip && !h.to_lowercase().contains(&answer))
+        .map(|(_, (h, _))| h.clone())
+        .collect();
+    text.dedup();
+    let start = if text.len() > 5 {
+        pick % (text.len() - 4)
+    } else {
+        0
+    };
+    let mut text: Vec<String> = text.into_iter().skip(start).take(5).collect();
+    if text.is_empty() {
+        text.push(
+            "Nothing happened yesterday that the hellbox thought worth the lead.".to_string(),
+        );
+    }
+    // Mark the answer's letters, in order, down the text; filler until they all fit.
+    let want: Vec<char> = answer.chars().collect();
+    let mut marks: Vec<Vec<bool>>;
+    let mut filler = 0;
+    loop {
+        let mut at = 0;
+        marks = text
+            .iter()
+            .map(|l| {
+                let mut gap = 0;
+                l.chars()
+                    .map(|c| {
+                        gap += 1;
+                        // (Never two marked sorts side by side: a pair reads as a word.)
+                        if at < want.len() && gap > 2 && c.to_ascii_lowercase() == want[at] {
+                            at += 1;
+                            gap = 0;
+                            true
+                        } else {
+                            false
+                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        if at >= want.len() || filler >= HELL_FILLER.len() * 3 {
+            break;
+        }
+        text.push(HELL_FILLER[(pick + filler) % HELL_FILLER.len()].to_string());
+        filler += 1;
+    }
+    let (face, asks): (&str, &'static str) = match day.rem_euclid(3) {
+        0 => ("i", "Yesterday's news, set from what was thrown in. Some of its letters are italic. Read those, in order: they are a name out of yesterday, or a word of the trade."),
+        1 => ("turn", "Yesterday's news, set from what was thrown in. Some of its sorts are upside down. Read those, in order: they are a name out of yesterday, or a word of the trade."),
+        _ => ("rm", "Yesterday's news, set in blackletter from what was thrown in, and a few roman sorts got among it. Read those, in order: they are a name out of yesterday, or a word of the trade."),
+    };
+    let lines: Vec<String> = text
+        .iter()
+        .zip(&marks)
+        .map(|(l, m)| {
+            let mut out = String::new();
+            let mut run = String::new();
+            let flush = |out: &mut String, run: &mut String| {
+                if !run.is_empty() {
+                    if face == "rm" {
+                        out.push_str(&format!("{{bl|{run}}}"));
+                    } else {
+                        out.push_str(run);
+                    }
+                    run.clear();
+                }
+            };
+            for (c, marked) in l.chars().zip(m) {
+                if *marked {
+                    flush(&mut out, &mut run);
+                    out.push_str(&format!("{{{face}|{c}}}"));
+                } else {
+                    run.push(c);
+                }
+            }
+            flush(&mut out, &mut run);
+            out
+        })
+        .collect();
+    let d = std::rc::Rc::new(Daily {
+        lines,
+        answer,
+        asks,
+    });
+    DAILY.with(|c| *c.borrow_mut() = Some((key, day, d.clone())));
+    d
+}
+
+fn hell_done(world: &World, citizen: EntityId) -> bool {
+    world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(CITIZEN))
+        .and_then(|c| c.fields.get("hellbox"))
+        .and_then(|f| match f {
+            Field::Plain(v) => v["day"].as_i64(),
+            _ => None,
+        })
+        == Some(hell_day(world.now().0))
+}
+
+/// D89 b: the door from the hall opens to a name that has read all eight.
+pub fn bars(world: &World, actor: &str, to: EntityId) -> Option<String> {
+    if plain_str(world, to, ROOM, "key") != Some(HELLBOX) {
+        return None;
+    }
+    let f = find_citizen(world, actor)?;
+    let n = mine(world, f.citizen).done.len();
+    (n < SHEETS.len()).then(|| {
+        format!(
+            "The low door under the hall table is the hellbox's, and it is stuck the way a drawer is stuck: it opens to a name that has read all eight sheets. You have read {n}. (`read card` in the hall lists them.)"
+        )
+    })
+}
+
+/// For `look` in the Hellbox and, to a name that may take it, the stick in the hall.
+pub fn hell_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
+    let f = find_citizen(world, actor)?;
+    match plain_str(world, room, ROOM, "key")? {
+        HELLBOX => Some(if hell_done(world, f.citizen) {
+            "Today's sheet is on the stone, and you have read it; another is set overnight."
+                .to_string()
+        } else {
+            "Today's sheet is on the stone, still damp (`read sheet`): it is set fresh each day from yesterday's news, and pays once a day.".to_string()
+        }),
+        HALL if all_read(world, f.citizen) => Some(
+            if super::craft::carries(world, f.citizen, STICK).is_some() {
+                "The low door under the table, `hellbox`, opens to you now.".to_string()
+            } else {
+                "The low door under the table, `hellbox`, opens to you now; and the composing stick on the table is yours to take up, having read the fount (`take stick`).".to_string()
+            },
+        ),
+        _ => None,
+    }
+}
+
+/// `read sheet` in the Hellbox.
+pub fn hell_read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Outcome> {
+    if plain_str(world, room, ROOM, "key") != Some(HELLBOX) {
+        return None;
+    }
+    let a = arg.trim().trim_matches('"').to_lowercase();
+    if !matches!(
+        a.split_whitespace().next().unwrap_or(""),
+        "sheet" | "specimen" | "stone" | "page" | "news"
+    ) {
+        return None;
+    }
+    let f = find_citizen(world, actor)?;
+    let m = mine(world, f.citizen);
+    if let Some((at, _)) = m.tried.get(HELLBOX) {
+        if at + RETRY_MS > world.now().0 && !hell_done(world, f.citizen) {
+            return Some(Outcome::new(
+                format!(
+                    "The ninth sheet is face down on the stone for {} more: a wrong answer is paid for in time.",
+                    super::combat::human(at + RETRY_MS - world.now().0)
+                ),
+                json!({"face_down": true}),
+            ));
+        }
+    }
+    let d = daily(world, hell_day(world.now().0));
+    let state = if hell_done(world, f.citizen) {
+        " You have read today's; it pays once a day."
+    } else {
+        " `solve \"<a word>\"` answers it."
+    };
+    Some(Outcome::new(
+        format!(
+            "The ninth sheet, the hellbox's own. {}\n{}\n{state}{}",
+            d.asks,
+            d.lines
+                .iter()
+                .map(|l| format!("  ❧ {l}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            if super::combat::through_the_gate(world, actor) {
+                " (The braces mark the setting, as on the eight; `read card` in the hall has the key.)"
+            } else {
+                ""
+            }
+        ),
+        json!({"specimen": 9, "room": HELLBOX, "asks": d.asks, "lines": d.lines, "read": hell_done(world, f.citizen)}),
+    ))
+}
+
+/// `solve` in the Hellbox.
+pub fn hell_answer(
+    world: &mut World,
+    ctx: &CallContext,
+    text: &str,
+) -> Option<Result<Outcome, CommandError>> {
+    let f = find_citizen(world, &ctx.actor)?;
+    let here = super::rooms::room_of(world, f.citizen)?;
+    if plain_str(world, here, ROOM, "key") != Some(HELLBOX) {
+        return None;
+    }
+    Some(hell_solve(world, ctx, &f, text))
+}
+
+fn hell_solve(
+    world: &mut World,
+    ctx: &CallContext,
+    f: &super::Found,
+    text: &str,
+) -> Result<Outcome, CommandError> {
+    if text.trim().is_empty() {
+        return Err(CommandError::precondition(
+            "Answer what? `read sheet` shows the sheet; `solve \"<a word>\"` answers it.",
+        ));
+    }
+    let now = world.now().0;
+    let day = hell_day(now);
+    if hell_done(world, f.citizen) {
+        return Err(CommandError::precondition(
+            "You have read today's sheet. Another is set overnight, from today's news.",
+        ));
+    }
+    let mut m = mine(world, f.citizen);
+    if let Some((at, _)) = m.tried.get(HELLBOX) {
+        if at + RETRY_MS > now {
+            return Err(CommandError::precondition(format!(
+                "The sheet is face down for {} more: a wrong answer is paid for in time.",
+                super::combat::human(at + RETRY_MS - now)
+            )));
+        }
+    }
+    let d = daily(world, day);
+    if norm(text) != d.answer {
+        if super::lore::free_miss(world, &ctx.actor, &format!("sheet:hellbox:{day}")) {
+            return Ok(Outcome::new(
+                "That is not what the sheet hides, and a first miss at the keyboard costs nothing. Look at how it is set, not at what it says.".to_string(),
+                json!({"specimen": 9, "right": false, "free": true}),
+            ));
+        }
+        let n = m.tried.get(HELLBOX).map_or(0, |t| t.1) + 1;
+        m.tried.insert(HELLBOX.to_string(), (now, n));
+        keep(world, &ctx.actor, f.citizen, &m)?;
+        return Ok(Outcome::new(
+            "That is not what the sheet hides. It is turned face down for five minutes. Look at how it is set, not at what it says.".to_string(),
+            json!({"specimen": 9, "right": false}),
+        ));
+    }
+    m.tried.remove(HELLBOX);
+    keep(world, &ctx.actor, f.citizen, &m)?;
+    let mut changes = BTreeMap::new();
+    changes.insert("hellbox".into(), Field::Plain(json!({"day": day})));
+    super::set_citizen_fields(world, &ctx.actor, f.citizen, changes)?;
+    let curves = super::Curves::from_env();
+    let chunk = super::memory::earn_chunk(
+        world,
+        &ctx.actor,
+        f.window,
+        "reading the hellbox's sheet",
+        HELL_XP,
+        SHEET_VIVIDITY,
+        &curves,
+    )?;
+    let _ = world.note(
+        foxing_log::Actor::Citizen(ctx.actor.clone()),
+        HELL_SOLVED,
+        json!({"by": ctx.actor, "day": day}),
+    );
+    Ok(Outcome::new(
+        format!(
+            "That is it: {}. You remember the reading: a memory, {}, worth {HELL_XP:.0} XP. The sheet goes back in the box tonight, and another is set from today's news.",
+            d.answer.to_uppercase(),
+            super::called::chunk_word(world, chunk)
+        ),
+        json!({"specimen": 9, "right": true, "chunk": chunk.0}),
+    ))
+}
+
+/// D89 c: `take stick` in the hall, for a name that has read all eight.
+pub fn take_stick(
+    world: &mut World,
+    actor: &str,
+    room: EntityId,
+    arg: &str,
+) -> Option<Result<Outcome, CommandError>> {
+    if plain_str(world, room, ROOM, "key") != Some(HALL) {
+        return None;
+    }
+    let a = arg.trim().trim_matches('"').to_lowercase();
+    if !a.contains("stick") {
+        return None;
+    }
+    let f = find_citizen(world, actor)?;
+    if !all_read(world, f.citizen) {
+        return Some(Err(CommandError::precondition(format!(
+            "The composing stick was set down mid-line, and it stays where it is for anyone who has not read the fount: all eight sheets. You have read {}.",
+            mine(world, f.citizen).done.len()
+        ))));
+    }
+    if super::craft::carries(world, f.citizen, STICK).is_some() {
+        return Some(Err(CommandError::precondition(
+            "You carry a composing stick already; the table keeps its own.",
+        )));
+    }
+    let made = (|| {
+        let satchel = super::craft::satchel(world, actor, f.citizen)?;
+        super::craft::make(
+            world,
+            &super::Curves::from_env(),
+            foxing_log::Actor::Citizen(actor.to_string()),
+            Some(actor.to_string()),
+            satchel,
+            "a composing stick",
+            "tool",
+            STICK,
+            None,
+            &[],
+            0,
+            false,
+        )
+    })();
+    Some(made.map(|id| {
+        Outcome::new(
+            format!("You take up a composing stick; there is another under it, as there always is. It is in your satchel (item-{}). In a room you dug, `typeset \"<a line>\" italic` sets one line of the room's text in a face (italic, small, black or wide): it stands a week, and a new line takes the old one's place.", id.0),
+            json!({"item": id.0, "name": "a composing stick"}),
+        )
+    }))
+}
+
+fn face_of(word: &str) -> Option<(&'static str, &'static str)> {
+    match word.trim().to_lowercase().as_str() {
+        "" | "italic" | "italics" | "i" => Some(("i", "italic")),
+        "small" | "small capitals" | "small caps" | "sc" | "capitals" => {
+            Some(("sc", "small capitals"))
+        }
+        "black" | "blackletter" | "bl" => Some(("bl", "blackletter")),
+        "wide" | "letterspaced" | "spaced" => Some(("wide", "letterspaced")),
+        _ => None,
+    }
+}
+
+/// D89 c: the line set in this room, while it stands: `(by, text, face key)`.
+fn set_line(world: &World, room: EntityId) -> Option<(String, String, String)> {
+    let v = match world
+        .store
+        .entity(room)?
+        .components
+        .get(ROOM)?
+        .fields
+        .get("typeset")?
+    {
+        Field::Plain(v) => v.clone(),
+        _ => return None,
+    };
+    if world.now().0 - v["at"].as_i64()? >= SET_LASTS_MS {
+        return None;
+    }
+    Some((
+        v["by"].as_str()?.to_string(),
+        v["text"].as_str()?.to_string(),
+        v["face"].as_str()?.to_string(),
+    ))
+}
+
+/// For `look`: the line set in the room's text.
+pub fn set_look(world: &World, room: EntityId) -> Option<String> {
+    let (by, text, face) = set_line(world, room)?;
+    Some(format!(
+        "Set into the wall, in {by}'s hand and a borrowed fount: {{{face}|{text}}}"
+    ))
+}
+
+/// `typeset "<line>" [face]`.
+pub fn typeset(
+    world: &mut World,
+    ctx: &CallContext,
+    text: &str,
+    face: &str,
+) -> Result<Outcome, CommandError> {
+    let f = find_citizen(world, &ctx.actor)
+        .ok_or_else(|| CommandError::precondition("You are nowhere; log in again."))?;
+    if super::craft::carries(world, f.citizen, STICK).is_none() {
+        return Err(CommandError::precondition(
+            "Type is set with a composing stick, and you carry none. One lies on the table of the Specimen Hall, off the Namery, for a name that has read all eight sheets there.",
+        ));
+    }
+    let room = super::rooms::room_of(world, f.citizen)
+        .ok_or_else(|| CommandError::precondition("You are nowhere; log in again."))?;
+    if world
+        .store
+        .entity(room)
+        .and_then(|e| e.owner.clone())
+        .as_deref()
+        != Some(ctx.actor.as_str())
+    {
+        return Err(CommandError::precondition(
+            "A line is set in a room you dug yourself: the world's rooms, and other names' rooms, keep their own text.",
+        ));
+    }
+    let Some((key, said)) = face_of(face) else {
+        return Err(CommandError::precondition(format!(
+            "No fount called '{}' is in the stick's case: italic, small (capitals), black (letter) or wide.",
+            face.trim()
+        )));
+    };
+    let text = text.trim().to_string();
+    let n = text.chars().count();
+    if !(SET_MIN..=SET_MAX).contains(&n) {
+        return Err(CommandError::precondition(format!(
+            "A line of type is {SET_MIN} to {SET_MAX} characters; that was {n}."
+        )));
+    }
+    if let Some(why) = super::bard::why_not_plain(&text) {
+        return Err(CommandError::precondition(format!("A set line {why}.")));
+    }
+    if let Some(word) = super::bard::unsaid(&text) {
+        return Err(CommandError::precondition(format!(
+            "A line set where others read it does not say '{word}'."
+        )));
+    }
+    let replaced = set_line(world, room).is_some();
+    let mut fields = BTreeMap::new();
+    fields.insert(
+        "typeset".into(),
+        Field::Plain(json!({"by": ctx.actor, "text": text, "face": key, "at": world.now().0})),
+    );
+    super::merge_fields(
+        world,
+        foxing_log::Actor::Citizen(ctx.actor.clone()),
+        room,
+        ROOM,
+        fields,
+    )?;
+    let _ = world.note(
+        foxing_log::Actor::Citizen(ctx.actor.clone()),
+        SET,
+        json!({"by": ctx.actor, "room": room.0, "text": text, "face": key}),
+    );
+    Ok(Outcome::new(
+        format!(
+            "You set it in {said}, letter by letter and upside down, and lock it into the wall{}: {{{key}|{text}}} It stands a week, and `look` here shows it to anyone.",
+            if replaced { ", in place of the line that was there" } else { "" }
+        ),
+        json!({"room": room.0, "text": text, "face": key, "lasts_ms": SET_LASTS_MS}),
+    ))
+}
+
+pub fn register(world: &mut World) {
+    use foxing_registry::{ActorKind, Args, CommandSpec, ParamType};
+    world.register(
+        CommandSpec::new(
+            "disremembered.typeset",
+            "Set one line of a room's text in a face, with a composing stick, in a room you dug: typeset \"<a line>\" [italic|small|black|wide]. 4 to 90 characters of plain words. It stands a week and shows in `look`; a new line replaces the old. The stick is on the table of the Specimen Hall, for a name that has read all eight sheets.",
+        )
+        .param("text", ParamType::Text, true, "the line, quoted")
+        .param("face", ParamType::String, false, "italic (the default), small, black or wide")
+        .allowed(&[ActorKind::Citizen]),
+        Box::new(|w: &mut World, ctx, args: &Args| {
+            typeset(w, ctx, args.str("text").unwrap_or(""), args.str("face").unwrap_or(""))
+        }),
+    );
+}

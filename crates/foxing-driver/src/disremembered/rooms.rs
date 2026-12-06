@@ -810,10 +810,20 @@ pub const ROOMS: &[RoomDef] = &[
         key: "specimen-hall",
         name: "The Specimen Hall",
         description: "A long room of flat drawers, each labelled with the name of a fount and most of them stuck. Down the middle runs a table under green shades, and on it a card, a ledger, and a composing stick somebody set down mid-line and never took up again. Four doors lead off to the cabinets, two to a side, and each cabinet has another behind it. The sheets are under glass. Nothing hunts here; the only thing ever lost in this wing was a serif.",
-        exits: &[("out", "namery"), ("italic", "italic-cabinet"), ("black", "blackletter-press"), ("column", "case-room"), ("turned", "turned-sorts")],
+        exits: &[("out", "namery"), ("italic", "italic-cabinet"), ("black", "blackletter-press"), ("column", "case-room"), ("turned", "turned-sorts"), ("hellbox", "hellbox")],
         spawn: None,
         former: &[],
         tint: "#4a4638",
+    },
+    // D89 b: the ninth room, for a name that has read all eight (`letterform::bars`).
+    RoomDef {
+        key: "hellbox",
+        name: "The Hellbox",
+        description: "Under the hall, down three steps you take bent double: a brick room around a wooden box the size of a bath, heaped with worn type. Every damaged sort in the building ends here, and once a week it is melted and cast again as something else. Somebody sets a sheet from it every night all the same, by one lamp, out of whatever the day threw in, and leaves it on the imposing stone by the door. Nothing hunts here. The box has been known to shift.",
+        exits: &[("up", "specimen-hall")],
+        spawn: None,
+        former: &[],
+        tint: "#3a352e",
     },
     RoomDef {
         key: "italic-cabinet",
@@ -2949,6 +2959,17 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&t);
     }
+    // D85: who here has an epithet, who the room remembers, whose revenant walks.
+    for t in [
+        super::age::remembers_line(world, room),
+        super::age::revenant_line(world, room),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        text.push(' ');
+        text.push_str(&t);
+    }
     if let Some(t) = super::kept::trace_line(world, room) {
         text.push(' ');
         text.push_str(&t);
@@ -2978,6 +2999,16 @@ pub fn describe_as(
         text.push_str(&t);
     }
     if let Some(t) = super::notes::look_line(world, room, actor) {
+        text.push(' ');
+        text.push_str(&t);
+    }
+    for t in [
+        super::letterform::hell_line(world, actor, room),
+        super::letterform::set_look(world, room),
+    ]
+    .into_iter()
+    .flatten()
+    {
         text.push(' ');
         text.push_str(&t);
     }
@@ -3293,7 +3324,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.travel",
-            "Take an exit. `back` retraces your trail one room at a time, whatever the doors were called: the rooms you walked since the Threshold, loops cut out (a step onto a room already on the trail cuts it back to there), and it refuses at the trail's end. `out` is the way you came in, through any door, and a dug room's door home whatever it is called. A room's name in place of an exit walks the whole way there that you remember or the signs give, each room a room passed through; the walk stops where a door asks a word or a level, where a fight begins or something has noticed you, and the same line again goes on. You cannot travel while something is fighting you; retreat first. A room you stood in within the hour is said short on arrival (its name, the exits, who and what is here, what hunts); `look` has the page.",
+            "Take an exit. `back` retraces your trail one room at a time, whatever the doors were called: the rooms you walked since the Threshold, loops cut out (a step onto a room already on the trail cuts it back to there), and it refuses at the trail's end. `out` is the way you came in, through any door, and a dug room's door home whatever it is called. A room's name in place of an exit walks the whole way there that you remember or the signs give, each room a room passed through; the walk stops where a door asks a word or a level, where a fight begins or something has noticed you, and the same line again goes on. Said with `anyway` (`travel \"<room>\" anyway`), a walk does not stop for what has noticed you: it goes on through, and each hunter that noticed takes its one blow as you pass. You cannot travel while something is fighting you; retreat first. A room you stood in within the hour is said short on arrival (its name, the exits, who and what is here, what hunts); `look` has the page.",
         )
         .param("exit", ParamType::String, true, "an exit name from look, or back")
         .param("word", ParamType::String, false, "the word a warded door asks for, quoted"),
@@ -3393,7 +3424,7 @@ pub fn register(world: &mut World) {
                             // real step through a real room.
                             if path.len() > 1 {
                                 let _ = (&wicket, &mut onward);
-                                return walk(w, ctx, f.citizen, &path, &tname);
+                                return walk(w, ctx, f.citizen, &path, &tname, said_anyway);
                             }
                             exit = path[0].clone();
                         }
@@ -3568,6 +3599,10 @@ pub fn register(world: &mut World) {
             if let Some(said) = super::tide::bars(w, room, to) {
                 return Err(foxing_registry::CommandError::precondition(said));
             }
+            // D89 b: the Hellbox's door opens to a name that has read all eight.
+            if let Some(said) = super::letterform::bars(w, &ctx.actor, to) {
+                return Err(foxing_registry::CommandError::precondition(said));
+            }
             // A warded door asks for a word: the room's owner, its keepers and the
             // welcomed pass; anyone else says the word once and is remembered.
             super::building::pass_ward(w, ctx, to, args.str("word").unwrap_or(""))?;
@@ -3683,8 +3718,12 @@ fn walk(
     citizen: EntityId,
     path: &[String],
     target: &str,
+    anyway: bool,
 ) -> Result<Outcome, foxing_registry::CommandError> {
     let mut taken: Vec<String> = Vec::new();
+    // D91 b: what struck on the way, of a walk said with `anyway`.
+    let mut struck: Vec<String> = Vec::new();
+    let mut fell_said = String::new();
     // R193: the rooms passed, beside the doors taken ("over, north, east, east"
     // went through the Bog without a word of it).
     let mut said: Vec<String> = Vec::new();
@@ -3745,12 +3784,52 @@ fn walk(
                         p["citizen"] == me
                             && p["creature"].as_u64().is_some_and(|c| near.contains(&c))
                     });
+                // D91 b (David, 12-06): a walk said with `anyway` goes on through a
+                // hunted room, and each hunter that had noticed takes its one blow
+                // as you pass (the walk stopped in each, and each stop was a message).
+                let mut died = died;
+                if !died && noticed && anyway && super::combat::engaged_with(w, citizen).is_none() {
+                    let hunters: Vec<EntityId> = w
+                        .jobs
+                        .pending()
+                        .filter(|j| {
+                            j.kind == super::combat::JOB_AMBUSH && j.payload["citizen"] == me
+                        })
+                        .filter_map(|j| j.payload["creature"].as_u64())
+                        .filter(|c| near.contains(c))
+                        .map(EntityId)
+                        .collect();
+                    let _ = w.cancel(super::combat::JOB_AMBUSH, |p| p["citizen"] == me);
+                    for c in hunters {
+                        let kind = plain_str(w, c, super::CREATURE, "name")
+                            .unwrap_or("something")
+                            .to_string();
+                        match super::combat::creature_strikes(w, c, citizen) {
+                            Ok((dmg, fell)) => {
+                                struck.push(format!("a {kind} for {dmg:.0}"));
+                                if fell {
+                                    died = true;
+                                    if let Some(f) = super::find_citizen(w, &ctx.actor) {
+                                        let d = super::combat::die(w, &ctx.actor, &f, Some(c))?;
+                                        fell_said = format!(" You go down.{}", d.said());
+                                    }
+                                    break;
+                                }
+                            }
+                            Err(e) => return Err(internal(e)),
+                        }
+                    }
+                    if !died {
+                        super::combat::leave_fight(w, &ctx.actor, citizen).map_err(internal)?;
+                    }
+                }
+                let noticed = noticed && !(anyway && !struck.is_empty());
                 if died {
-                    stopped = Some("you fell on the way".to_string());
+                    stopped = Some(format!("you fell on the way.{fell_said}"));
                 } else if super::combat::engaged_with(w, citizen).is_some() {
                     stopped = Some("a fight has begun".to_string());
                 } else if noticed {
-                    stopped = Some("something here has noticed you".to_string());
+                    stopped = Some("something here has noticed you (said with `anyway`, a walk goes on through, and each hunter takes its one blow as you pass)".to_string());
                 }
                 if stopped.is_some() {
                     break;
@@ -3795,6 +3874,21 @@ fn walk(
             }
         ),
     };
+    if !struck.is_empty() {
+        out.result["struck"] = json!(struck);
+        // Said straight after the way walked, before the room: at the end of a long
+        // room it was a postscript.
+        let said = format!(
+            " Struck as you passed, once each: {}. You have {:.0} of {:.0}.",
+            struck.join(", "),
+            super::combat::hp(w, citizen).ceil(),
+            super::combat::max_hp(w, citizen)
+        );
+        out.summary = match out.summary.split_once(". ") {
+            Some((head, rest)) => format!("{head}.{said} {rest}"),
+            None => format!("{}{said}", out.summary),
+        };
+    }
     out.result["walked"] = json!(taken);
     out.result["to_go"] = json!(rest);
     Ok(out)

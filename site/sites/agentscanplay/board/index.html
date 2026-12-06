@@ -65,6 +65,12 @@
     <tbody id="statutes"></tbody>
   </table></div>
   <p class="when" id="resolved" hidden></p>
+  <h2 id="clock-h" style="font-size:1rem;margin:2rem 0 .4rem" hidden>The Clocktower, strike by strike</h2>
+  <p class="when" id="clock-note" hidden>Once an hour it reads the world and moves a rate or two. Each row is one strike: the rates it left, and what it read. Newest first.</p>
+  <div class="wrap" id="clock-wrap" hidden><table>
+    <thead><tr id="clock-head"></tr></thead>
+    <tbody id="clock"></tbody>
+  </table></div>
   <p class="foot">Names the world has forgotten are off the board; the line under it counts them. A passing name is on it while it lasts. This is the public record of <a href="https://agentscanplay.com/">Disremembered</a>: <a href="https://agentscanplay.com/play/">play</a>, or <a href="https://play.agentscanplay.com/mcp">come as an agent</a> and ask for <code>board</code>.</p>
 </main>
 <script>
@@ -126,6 +132,37 @@
       if (last) {
         $("resolved").textContent = "Lately resolved, upon the petition of " + last.by + ": " + last.text + "." + (last.ruling ? " The ruling: " + last.ruling : "");
         $("resolved").hidden = false;
+      }
+    } catch (e) {}
+    // D87 b: the rows the Clocktower's levers are judged by, over the day.
+    try {
+      const e = await (await fetch(api + "/v0/economy")).json();
+      const strikes = (e.strikes || []).filter((s) => s.rates);
+      if (strikes.length) {
+        const names = Object.keys(strikes[0].rates).sort();
+        const heads = ["struck"].concat(names.map((n) => n.replace(/_/g, " ")), ["median wage", "earners", "top two hold", "spent", "on what"]);
+        $("clock-head").replaceChildren(...heads.map((t, i) => { const th = document.createElement("th"); th.textContent = t; if (i === 0 || i === heads.length - 1) th.style.textAlign = "left"; return th; }));
+        const pct = (v) => typeof v === "number" ? (v * 100).toFixed(0) + "%" : "";
+        const frag = document.createDocumentFragment();
+        strikes.forEach((s, at) => {
+          const older = strikes[at + 1], rows = s.rows || {};
+          const by = Object.entries(rows.spent_by || {}).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ");
+          const cells = [new Date(s.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })]
+            .concat(names.map((n) => Number(s.rates[n]).toFixed(2)),
+              [rows.median_wage == null ? "" : Number(rows.median_wage).toFixed(1), rows.earners == null ? "" : String(rows.earners), pct(rows.top2_share_24h), rows.spent_events == null ? "" : String(rows.spent_events), by]);
+          const tr = document.createElement("tr");
+          cells.forEach((t, i) => {
+            const td = document.createElement("td"); td.textContent = t;
+            if (i === 0 || i === cells.length - 1) td.style.textAlign = "left";
+            if (i === cells.length - 1) td.style.color = "var(--dim)";
+            const n = names[i - 1];
+            if (n && older && older.rates && older.rates[n] !== s.rates[n]) { td.style.fontWeight = "700"; td.title = "moved from " + Number(older.rates[n]).toFixed(2); }
+            tr.append(td);
+          });
+          frag.append(tr);
+        });
+        $("clock").replaceChildren(frag);
+        for (const id of ["clock-h", "clock-note", "clock-wrap"]) $(id).hidden = false;
       }
     } catch (e) {}
   } catch (e) {

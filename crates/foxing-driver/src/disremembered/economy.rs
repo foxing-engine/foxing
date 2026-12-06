@@ -238,6 +238,8 @@ pub fn dashboard(world: &World) -> Value {
     let mut earned_by: std::collections::HashMap<String, f64> = Default::default();
     let mut lines_hour: std::collections::HashMap<String, u64> = Default::default();
     let mut spent = 0u64;
+    // D87 b: what the hour's spending was on, by kind, so a lever can be judged.
+    let mut spent_by: BTreeMap<&'static str, u64> = BTreeMap::new();
     let mut actions = 0u64;
     let mut lines_today: std::collections::HashMap<String, u64> = Default::default();
     let mut hours_today: std::collections::HashMap<String, std::collections::BTreeSet<i64>> =
@@ -322,6 +324,16 @@ pub fn dashboard(world: &World) -> Value {
                 || k == super::craft::MADE =>
             {
                 spent += 1;
+                let what = if k == super::building::REMEMBERED {
+                    "kept_in_a_creature"
+                } else if k == super::building::DUG {
+                    "dug"
+                } else if k == super::exchange::GIVEN {
+                    "given"
+                } else {
+                    "made"
+                };
+                *spent_by.entry(what).or_default() += 1;
             }
             "gate.message" => {
                 actions += n;
@@ -423,6 +435,14 @@ pub fn dashboard(world: &World) -> Value {
         .sum::<f64>()
         .min(1.0);
     let top3_share = (top3_share * 1000.0).round() / 1000.0;
+    // D87 b: the two largest holders' share of everything, by the day's average.
+    let top2_share: f64 = holders
+        .iter()
+        .take(2)
+        .filter_map(|h| h["share"].as_f64())
+        .sum::<f64>()
+        .min(1.0);
+    let top2_share = (top2_share * 1000.0).round() / 1000.0;
     json!({
         "as_of": now.0,
         "held": (total * 100.0).round() / 100.0,
@@ -439,9 +459,10 @@ pub fn dashboard(world: &World) -> Value {
         "concentration": (concentration * 1000.0).round() / 1000.0,
         "concentration_24h": holders.first().and_then(|h| h["share"].as_f64()).unwrap_or(0.0),
         "top3_share_24h": top3_share,
+        "top2_share_24h": top2_share,
         "holders": holders,
         "census_samples": census_samples,
-        "last_hour": {"earned": (earned * 100.0).round() / 100.0, "spent_events": spent, "actions": actions,
+        "last_hour": {"earned": (earned * 100.0).round() / 100.0, "spent_events": spent, "spent_by": spent_by, "actions": actions,
                       "wage_per_action": if actions > 0 { (earned / actions as f64 * 100.0).round() / 100.0 } else { 0.0 },
                       "earners": earners.len(),
                       "median_wage": (median_wage * 100.0).round() / 100.0,
@@ -838,7 +859,16 @@ pub fn to_json(world: &World) -> Value {
         .filter(|e| e.kind == CLOCKTOWER)
         .rev()
         .take(24)
-        .map(|e| json!({"at": e.at.0, "said": e.payload["said"], "changes": e.payload["changes"], "inputs": e.payload["inputs"]}))
+        .map(|e| {
+            // D87 b: each strike with the rates it left and the rows the levers are
+            // judged by, so a page can draw them over the day.
+            let d = &e.payload["dashboard"];
+            json!({"at": e.at.0, "said": e.payload["said"], "changes": e.payload["changes"], "inputs": e.payload["inputs"],
+                   "rates": e.payload["rates"],
+                   "rows": {"top2_share_24h": d["top2_share_24h"], "top3_share_24h": d["top3_share_24h"],
+                            "spent_events": d["last_hour"]["spent_events"], "spent_by": d["last_hour"]["spent_by"],
+                            "median_wage": d["last_hour"]["median_wage"], "earners": d["last_hour"]["earners"]}})
+        })
         .collect();
     json!({
         "rates": rates(world),

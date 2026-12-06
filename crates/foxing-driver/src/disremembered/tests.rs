@@ -19965,3 +19965,382 @@ fn no_schema_field_is_dropped() {
             .join("\n")
     );
 }
+
+/// D85 (David, 12-06): a creature's last words when its name goes, a room that
+/// remembers who left it for a day, an epithet by age, and a revenant of a kept
+/// name the world forgot.
+#[test]
+fn last_words_a_room_that_remembers_and_a_revenant_of_a_forgotten_name() {
+    use super::age;
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let dave = find_citizen(&w, "dave").unwrap();
+    let room = rooms::room_of(&w, dave.citizen).unwrap();
+    // A named creature here, fed to its name by dave.
+    let wisp = combat::spawn_one(&mut w, room, combat::def_by_name("wisp").unwrap()).unwrap();
+    let c = admin(&mut w, "dave", "earn", json!(["wisp", 80, 0.9])).result["chunk"]
+        .as_u64()
+        .unwrap();
+    ok(
+        &mut w,
+        "dave",
+        "remember",
+        json!([format!("chunk-{c}"), format!("creature-{}", wisp.0)]),
+    );
+    let name = mind::name(&w, wisp).expect("it has a name");
+    // New-named in its first day; the room's line says so.
+    assert_eq!(age::epithet(&w, wisp), Some("new-named"));
+    let line = age::remembers_line(&w, room).unwrap();
+    assert!(line.contains("new-named") && line.contains(&name), "{line}");
+    // Its last words name who named it, or do without; the room keeps them a day.
+    let said = age::last_words(&mut w, wisp, &name);
+    assert!(!said.is_empty() && !said.contains("{namer}"), "{said}");
+    let line = age::remembers_line(&w, room).unwrap();
+    assert!(
+        line.contains("The room remembers") && line.contains("forgot its name here"),
+        "{line}"
+    );
+    w.fixed_now = Some(Timestamp(t0.0 + age::REMEMBERS_MS + 1000));
+    assert!(!age::remembers_line(&w, room).is_some_and(|l| l.contains("The room remembers")));
+    // A kept name the world forgets leaves a revenant in the Ossuary, once.
+    let before = w
+        .store
+        .of_kind("creature")
+        .filter(|e| age::revenant_of(&w, e.id).is_some())
+        .count();
+    assert_eq!(before, 0);
+    age::raise_revenant(&mut w, "Marguerite").unwrap();
+    age::raise_revenant(&mut w, "Marguerite").unwrap();
+    let revs: Vec<EntityId> = w
+        .store
+        .of_kind("creature")
+        .filter(|e| age::revenant_of(&w, e.id).is_some())
+        .map(|e| e.id)
+        .collect();
+    assert_eq!(revs.len(), 1);
+    let oss = rooms::room_by_key(&w, "ossuary").unwrap();
+    assert_eq!(w.store.entity(revs[0]).unwrap().parent, Some(oss));
+    let line = age::revenant_line(&w, oss).unwrap();
+    assert!(line.contains("Marguerite"), "{line}");
+}
+
+/// D88 b (David, 12-06): the six of the Kept House are voiced and familiar: a word
+/// said to one is counted, waits for the desk, and is answered once.
+#[test]
+fn the_six_of_the_kept_house_are_voiced_and_come_to_know_a_name() {
+    use super::{kept, voiced};
+    let day = 86_400_000i64;
+    let mut w = open(
+        tempfile::tempdir().unwrap().path(),
+        Timestamp(7 * 100 * day + 6 * day + 1000),
+    );
+    login(&mut w, "dave", "test", PASS).unwrap();
+    kept::tick(&mut w).unwrap();
+    let wimble = w
+        .store
+        .of_kind("creature")
+        .find(|e| mind::name(&w, e.id).as_deref() == Some("Wimble"))
+        .map(|e| e.id)
+        .unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", kept::HALL]));
+    let out = ok(
+        &mut w,
+        "dave",
+        "tell",
+        json!(["Wimble", "how many spoons today?"]),
+    );
+    assert!(out.summary.contains("goes on thinking"), "{}", out.summary);
+    assert_eq!(voiced::familiarity(&w, wimble, "dave"), 1);
+    let waiting = voiced::pending(&w);
+    assert_eq!(waiting.len(), 1);
+    let p = &waiting[0];
+    assert_eq!(p["resident"], "Wimble");
+    assert_eq!(p["by"], "dave");
+    assert_eq!(p["standing"], "someone it has met");
+    // Nothing of a creature's word, meaning or want goes to the tool.
+    let s = p.to_string();
+    assert!(
+        !s.contains("word\"") && !s.contains("meaning") && !s.contains("wants"),
+        "{s}"
+    );
+    let id = p["id"].as_u64().unwrap();
+    // Form is checked here: no marks, and of a length.
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Admin,
+        "voice",
+        json!([id, "Eleven [DO]"])
+    )
+    .is_err());
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Admin,
+        "voice",
+        json!([id, "No."])
+    )
+    .is_err());
+    let said = admin(
+        &mut w,
+        "dave",
+        "voice",
+        json!([
+            id,
+            "Eleven. There were eleven yesterday, and I shall count again at four."
+        ]),
+    );
+    assert!(said.summary.contains("said to dave"), "{}", said.summary);
+    assert!(voiced::pending(&w).is_empty());
+    assert!(w.recent_events(50).iter().any(|e| e.kind == voiced::VOICED));
+    // Once to a word.
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Admin,
+        "voice",
+        json!([id, "Eleven, as I said before now."])
+    )
+    .is_err());
+    // The fourth word: it has started to know the step, and the tool is told what
+    // was said before.
+    ok(&mut w, "dave", "tell", json!(["Wimble", "and the hooks?"]));
+    ok(&mut w, "dave", "tell", json!(["Wimble", "and the coats?"]));
+    let fourth = ok(&mut w, "dave", "tell", json!(["Wimble", "and the bags?"]));
+    assert!(
+        fourth.summary.contains("started to know your step"),
+        "{}",
+        fourth.summary
+    );
+    let p = &voiced::pending(&w)[0];
+    assert_eq!(p["standing"], "a familiar face");
+    assert_eq!(p["earlier"][0]["said"], "how many spoons today?");
+    // A creature that is none of the six is not voiced.
+    assert!(
+        voiced::heard(&mut w, EntityId(999_999), "dave", "hello", "hm")
+            .unwrap()
+            .is_none()
+    );
+}
+
+/// D89 b, c (David, 12-06): the Hellbox opens to a name that has read all eight,
+/// its sheet is set from yesterday's news and pays once a day; the composing stick
+/// sets one line of a room you dug.
+#[test]
+fn the_hellbox_sets_a_sheet_a_day_and_the_stick_sets_a_line() {
+    use super::letterform::{self, SHEETS};
+    let day = 86_400_000i64;
+    let t0 = Timestamp(400 * day + 1000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", letterform::HALL]));
+    // Not yet: the door is stuck, and the stick stays on the table.
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["hellbox"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("all eight sheets"), "{e}");
+    let e = call(&mut w, "dave", ActorKind::Citizen, "take", json!(["stick"]))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("all eight sheets"), "{e}");
+    // The day's sheet hides its answer in the setting, for each of three days.
+    for d in 0..3 {
+        let s = letterform::daily(&w, 400 + d);
+        let tag = match (400 + d) % 3 {
+            0 => "i",
+            1 => "turn",
+            _ => "rm",
+        };
+        let open_tag = format!("{{{tag}|");
+        let mut read = String::new();
+        for l in &s.lines {
+            let mut rest = l.as_str();
+            while let Some(a) = rest.find(&open_tag) {
+                let b = rest[a..].find('}').unwrap() + a;
+                read.push_str(&rest[a + open_tag.len()..b].to_lowercase());
+                rest = &rest[b + 1..];
+            }
+        }
+        assert_eq!(read, s.answer, "day {d}: {:?}", s.lines);
+        assert!(!s
+            .lines
+            .join(" ")
+            .to_lowercase()
+            .replace(['{', '}', '|'], "")
+            .contains(&format!(" {} ", s.answer)));
+    }
+    // Read all eight (each from its own cabinet), and the door opens.
+    for s in SHEETS {
+        admin(&mut w, "dave", "bring", json!(["dave", s.room]));
+        let o = ok(&mut w, "dave", "solve", json!([s.answers[0]]));
+        assert_eq!(o.result["right"], true, "{}", o.summary);
+    }
+    admin(&mut w, "dave", "bring", json!(["dave", letterform::HALL]));
+    let hall = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        hall.contains("`take stick`") && hall.contains("hellbox"),
+        "{hall}"
+    );
+    ok(&mut w, "dave", "travel", json!(["hellbox"]));
+    let sheet = ok(&mut w, "dave", "read", json!(["sheet"]));
+    assert_eq!(sheet.result["specimen"], 9, "{}", sheet.summary);
+    let answer = letterform::daily(&w, 400).answer.clone();
+    let no = ok(&mut w, "dave", "solve", json!(["zzzz"]));
+    assert_eq!(no.result["right"], false);
+    w.fixed_now = Some(Timestamp(t0.0 + 6 * 60 * 1000));
+    let before = level(&mut w, "dave");
+    let yes = ok(&mut w, "dave", "solve", json!([answer]));
+    assert_eq!(yes.result["right"], true, "{}", yes.summary);
+    assert!(level(&mut w, "dave") > before + 15.0);
+    let e = call(&mut w, "dave", ActorKind::Citizen, "solve", json!([answer]))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("today's sheet"), "{e}");
+    // Tomorrow it pays again.
+    w.fixed_now = Some(Timestamp(t0.0 + day));
+    let tomorrow = letterform::daily(&w, 401).answer.clone();
+    assert_eq!(
+        ok(&mut w, "dave", "solve", json!([tomorrow])).result["right"],
+        true
+    );
+    // The stick: taken once, and it sets a line only in a room of your own.
+    ok(&mut w, "dave", "travel", json!(["up"]));
+    let took = ok(&mut w, "dave", "take", json!(["stick"]));
+    assert!(took.summary.contains("composing stick"), "{}", took.summary);
+    assert!(call(&mut w, "dave", ActorKind::Citizen, "take", json!(["stick"])).is_err());
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "typeset",
+        json!(["Mind the step.", "italic"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("a room you dug"), "{e}");
+    admin(&mut w, "dave", "bring", json!(["dave", "threshold"]));
+    ok(&mut w, "dave", "travel", json!(["west"]));
+    let c = admin(&mut w, "dave", "earn", json!(["wisp", 30, 0.5])).result["chunk"]
+        .as_u64()
+        .unwrap();
+    ok(
+        &mut w,
+        "dave",
+        "dig",
+        json!(["cellar", format!("chunk-{c}"), "Dave's Cellar"]),
+    );
+    ok(&mut w, "dave", "travel", json!(["cellar"]));
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "typeset",
+        json!(["Mind the step.", "gothic"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("No fount"), "{e}");
+    let set = ok(
+        &mut w,
+        "dave",
+        "typeset",
+        json!(["Mind the step.", "small"]),
+    );
+    assert!(
+        set.summary.contains("{sc|Mind the step.}"),
+        "{}",
+        set.summary
+    );
+    let look = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(look.contains("{sc|Mind the step.}"), "{look}");
+    w.fixed_now = Some(Timestamp(t0.0 + day + letterform::SET_LASTS_MS + 1000));
+    let look = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(!look.contains("{sc|"), "{look}");
+}
+
+/// D87 b: the dashboard carries the rows the unwired levers are judged by; R75: the
+/// Exergue's two things are on the bench; C6: a first kill of a kind is a line.
+#[test]
+fn the_dashboard_has_the_levers_rows_and_the_exergue_has_its_two_things() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let d = super::economy::dashboard(&w);
+    assert!(d["top2_share_24h"].is_number(), "{d}");
+    assert!(d["last_hour"]["spent_by"].is_object(), "{d}");
+    assert!(d["top2_share_24h"].as_f64() <= d["top3_share_24h"].as_f64());
+    for (key, family) in [("sweat-bag", "salve"), ("filings", "dart")] {
+        let r = craft::all_recipes(&w)
+            .into_iter()
+            .find(|r| r.key == key)
+            .unwrap_or_else(|| panic!("{key}"));
+        assert_eq!(r.effect, family);
+        assert_eq!(r.tier, 2);
+    }
+}
+
+/// D91 b (David, 12-06): a walk said with `anyway` goes on through a hunted room,
+/// and each hunter that noticed takes its one blow as you pass.
+#[test]
+fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    // Past the first hour's shelter, and through the Shallows' door once already.
+    w.fixed_now = Some(Timestamp(t0.0 + 3 * 3_600_000));
+    admin(&mut w, "dave", "earn", json!(["wisp", 400, 0.9]));
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["north", "anyway"]),
+    )
+    .unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    // Without it, the walk stops where something notices.
+    let stopped = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["Cistern"]),
+    )
+    .unwrap();
+    assert!(
+        stopped.summary.contains("has noticed you") && stopped.summary.contains("anyway"),
+        "{}",
+        stopped.summary
+    );
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let hp_before = combat::hp(&w, find_citizen(&w, "dave").unwrap().citizen);
+    let through = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["Cistern", "anyway"]),
+    )
+    .unwrap();
+    assert!(
+        through
+            .summary
+            .contains("to The Cistern. Struck as you passed, once each: a hollow"),
+        "{}",
+        through.summary
+    );
+    assert!(through.result["struck"]
+        .as_array()
+        .is_some_and(|a| !a.is_empty()));
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    assert!(combat::hp(&w, dave) < hp_before);
+    assert!(combat::engaged_with(&w, dave).is_none());
+    assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "cistern"));
+}

@@ -230,6 +230,10 @@ pub fn recital(world: &World, item: EntityId) -> String {
             "did" => out.push(format!("{} for {by} in {room}.", s(e, "deed"))),
             "named" => out.push(format!("{by} named it {}.", s(e, "name"))),
             "described" => out.push(format!("{by} wrote on it.")),
+            // R74: a want that was not a room is said as what it was.
+            "settled" if !s(e, "got").is_empty() => {
+                out.push(format!("It wanted {}, and {by} gave it that.", s(e, "got")))
+            }
             "settled" => out.push(format!(
                 "It wanted {}, and {by} carried it there.",
                 s(e, "room")
@@ -440,6 +444,103 @@ fn item_pilot(world: &World, item: EntityId) -> bool {
         .is_some_and(|f| matches!(f, Field::Plain(Value::Bool(true))))
 }
 
+/// R74: what a want that is not a room is called.
+pub const HAND_WANT: &str = "a hand it has not been in";
+pub const STORY_WANT: &str = "a story told near it";
+
+/// R74: a want that is not a room: `("hand" | "story", what it is called)`.
+pub fn other_want(world: &World, item: EntityId) -> Option<(String, String)> {
+    world
+        .store
+        .entity(item)
+        .and_then(|e| e.components.get(ITEM))
+        .and_then(|c| c.fields.get("desire"))
+        .and_then(|f| match f {
+            Field::Plain(v) if v["room"].is_null() => Some((
+                v["kind"].as_str()?.to_string(),
+                v["name"].as_str()?.to_string(),
+            )),
+            _ => None,
+        })
+}
+
+/// R74: a want that was not a room is met: the thing is still, its carrier is
+/// thanked, and it rests. The line to say.
+fn settle_other(
+    world: &mut World,
+    curves: &Curves,
+    actor: &str,
+    item: EntityId,
+    how: &str,
+) -> Result<Option<String>, CommandError> {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return Ok(None);
+    };
+    let called = craft::display(world, item);
+    push(
+        world,
+        actor,
+        item,
+        json!({"what": "settled", "by": actor, "got": how}),
+    )?;
+    let chunk = super::memory::earn_chunk(
+        world,
+        actor,
+        f.window,
+        &format!("{called}'s thanks"),
+        THANKS_XP,
+        0.8,
+        curves,
+    )?;
+    let mut changes = BTreeMap::new();
+    changes.insert("desire".into(), Field::Plain(Value::Null));
+    changes.insert("desire_met_at".into(), Field::Plain(json!(world.now().0)));
+    set(world, actor, item, changes)?;
+    let _ = world.note(
+        Actor::Citizen(actor.to_string()),
+        SETTLED,
+        json!({"item": item.0, "name": called, "by": actor, "how": how}),
+    );
+    Ok(Some(format!(
+        "{called} goes still, and warm: {how} is what it wanted. You remember its thanks: chunk-{} worth {THANKS_XP:.0} XP.",
+        chunk.0
+    )))
+}
+
+/// R74: a thing changed hands. If it wanted a hand it had not been in and `to` is
+/// one, the giver is thanked. Call before the gift is written into its past.
+pub fn handed(
+    world: &mut World,
+    curves: &Curves,
+    giver: &str,
+    item: EntityId,
+    to: &str,
+) -> Result<Option<String>, CommandError> {
+    if tier(world, item) < 3
+        || other_want(world, item).map_or(true, |(k, _)| k != "hand")
+        || hands(world, item).iter().any(|h| h == to)
+    {
+        return Ok(None);
+    }
+    settle_other(world, curves, giver, item, &format!("{to}'s hand"))
+}
+
+/// R74: `actor` told a story that was heard. Each thing they carry that wanted a
+/// story told near it is met; the lines are said to the teller.
+pub fn story_near(world: &mut World, curves: &Curves, actor: &str) -> Result<(), CommandError> {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return Ok(());
+    };
+    for item in carried(world, f.citizen) {
+        if tier(world, item) >= 3 && other_want(world, item).is_some_and(|(k, _)| k == "story") {
+            if let Some(line) = settle_other(world, curves, actor, item, "a story told near it")? {
+                super::combat::narrate(world, actor, line);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// A tier-3 thing's desire: a room of the world's own it has never been in.
 fn new_desire(world: &mut World, actor: &str, item: EntityId) -> Result<(), CommandError> {
     let seen: Vec<String> = past_of(world, item)
@@ -457,22 +558,59 @@ fn new_desire(world: &mut World, actor: &str, item: EntityId) -> Result<(), Comm
         // Drowned Wing, which the tide covers and the starfish bars: its pull led
         // to a door that would not open.
         .filter(|e| {
-            plain_str(world, e.id, ROOM, "key").is_none_or(|k| {
-                k != super::kept::ROAD && k != super::almanac::LEES_ROOM && !k.starts_with("wing-")
+            plain_str(world, e.id, ROOM, "key").map_or(true, |k| {
+                k != super::kept::ROAD
+                    && k != super::almanac::LEES_ROOM
+                    && !k.starts_with("wing-")
+                    && k != super::letterform::HELLBOX
             })
         })
         .filter_map(|e| plain_str(world, e.id, ROOM, "name").map(|n| (e.id, n.to_string())))
         .filter(|(_, n)| !seen.contains(n))
         .collect();
-    if rooms.is_empty() {
-        return Ok(());
-    }
-    let (room, name) = rooms[world.roll(rooms.len() as u32) as usize].clone();
+    // R74: not every want is a room. One time in five it is a hand it has not been
+    // in; one in five a story told near it; one in ten the room it was made in, once
+    // it has been carried well away from it.
+    let now = world.now().0;
+    let roll = world.roll(10);
+    let made_in = past_of(world, item)
+        .iter()
+        .find(|e| e["what"] == "made")
+        .and_then(|e| e["room"].as_str().map(str::to_string));
+    let here = world
+        .store
+        .entity(item)
+        .and_then(|e| e.parent)
+        .and_then(|s| world.store.entity(s))
+        .and_then(|s| s.parent)
+        .and_then(|c| super::rooms::room_of(world, c));
+    let back = made_in.and_then(|n| {
+        world
+            .store
+            .of_kind("room")
+            .find(|e| plain_str(world, e.id, ROOM, "name") == Some(n.as_str()))
+            .map(|e| (e.id, n))
+    });
+    // Its first want is always a room: what a thing wants is learned by walking it
+    // somewhere once, and the other wants come after.
+    let first = !past_of(world, item).iter().any(|e| e["what"] == "settled");
+    let roll = if first { 9 } else { roll };
+    let want = match (roll, back) {
+        (0 | 1, _) => json!({"kind": "hand", "name": HAND_WANT, "since": now}),
+        (2 | 3, _) => json!({"kind": "story", "name": STORY_WANT, "since": now}),
+        (4, Some((room, name))) if Some(room) != here && seen.len() >= 4 => {
+            json!({"kind": "back", "room": room.0, "name": name, "since": now})
+        }
+        _ => {
+            if rooms.is_empty() {
+                return Ok(());
+            }
+            let (room, name) = rooms[world.roll(rooms.len() as u32) as usize].clone();
+            json!({"room": room.0, "name": name, "since": now})
+        }
+    };
     let mut changes = BTreeMap::new();
-    changes.insert(
-        "desire".into(),
-        Field::Plain(json!({"room": room.0, "name": name, "since": world.now().0})),
-    );
+    changes.insert("desire".into(), Field::Plain(want));
     changes.insert("desire_met_at".into(), Field::Plain(Value::Null));
     set(world, actor, item, changes)
 }
@@ -504,8 +642,8 @@ pub fn awake_things(world: &World) -> Vec<serde_json::Value> {
                 "room_name": room.and_then(|r| plain_str(world, r, super::ROOM, "name")),
                 "carried_by": carried_by,
                 "wants": want.as_ref().map(|(r, _)| r.0),
-                "wants_name": want.as_ref().map(|(_, n)| n.clone()),
-                "settled": want.is_none() || want.as_ref().is_some_and(|(r, _)| Some(*r) == room),
+                "wants_name": want.as_ref().map(|(_, n)| n.clone()).or_else(|| other_want(world, e.id).map(|(_, n)| n)),
+                "settled": other_want(world, e.id).is_none() && (want.is_none() || want.as_ref().is_some_and(|(r, _)| Some(*r) == room)),
             })
         })
         .collect()
@@ -611,6 +749,7 @@ pub fn after_travel(
                         chunk.0
                     ));
                 }
+                None if other_want(world, item).is_some() => {}
                 None => {
                     let met = plain_num(world, item, ITEM, "desire_met_at").unwrap_or(0.0) as i64;
                     if world.now().0 - met >= DESIRE_REST_MS {
@@ -646,7 +785,15 @@ pub fn stirrings(world: &World, citizen: EntityId) -> Vec<String> {
                     "{called} turns in your hand and settles on nothing you can see from here."
                 )),
             },
-            None => out.push(format!("{called} lies quiet in your hand.")),
+            None => match other_want(world, item) {
+                Some((k, _)) if k == "hand" => out.push(format!(
+                    "{called} is restless in your hand, and turns toward whoever else is near: it wants a hand it has not been in (`give` it to a name that has never held it)."
+                )),
+                Some(_) => out.push(format!(
+                    "{called} leans toward your mouth when you speak: it wants a story told near it (`story` a named creature while you carry it)."
+                )),
+                None => out.push(format!("{called} lies quiet in your hand.")),
+            },
         }
     }
     out

@@ -75,6 +75,7 @@ pub mod trail;
 pub mod tutorial;
 pub mod under;
 pub mod vellum;
+pub mod voiced;
 pub mod wanted;
 pub mod weather;
 
@@ -267,6 +268,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("came_through", FieldKind::Plain, Visibility::Public)
             // C13: on the carriage, the train's last stirring that anyone saw.
             .field("train", FieldKind::Plain, Visibility::Public)
+            // D89 c: a line set in the room's text with a composing stick ({by, text, face, at}).
+            .field("typeset", FieldKind::Plain, Visibility::Public)
+            // D85 a: who left this room in the last day, and how ([{who, how, at}]).
+            .field("remembers", FieldKind::Plain, Visibility::Public)
             // D84 b: notes left on a dug room's floor ([{by, text, at}]).
             .field("notes", FieldKind::Plain, Visibility::Public)
             .field("name", FieldKind::Plain, Visibility::Public)
@@ -461,6 +466,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // The fourth level: the calling in hand, when the desk was asked to
             // choose one, when the last ended and how, how many it has done, and
             // the den it dug.
+            // D88 b: a resident's waiting words and whom it knows ({pending, familiar, seq}).
+            .field("voiced", FieldKind::Plain, Visibility::Public)
             // C11: which resident of the Kept House it is.
             .field("resident", FieldKind::Plain, Visibility::Public)
             .field("calling", FieldKind::Plain, Visibility::Public)
@@ -635,6 +642,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("specimens", FieldKind::Plain, Visibility::Owner)
             // C13: the Branch Line: {ticket: day, clipped: day, warned}.
             .field("branch", FieldKind::Plain, Visibility::Owner)
+            // D89 b: the day this name last read the Hellbox's sheet ({day}).
+            .field("hellbox", FieldKind::Plain, Visibility::Owner)
+            // C6: the kinds this name has felled, for the book's "first of a kind".
+            .field("felled_kinds", FieldKind::Plain, Visibility::Owner)
             // D79: the names this one has cotton in its ear for.
             .field("ignoring", FieldKind::Plain, Visibility::Owner)
             .field("shelve_said", FieldKind::Plain, Visibility::Owner)
@@ -672,6 +683,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("held", FieldKind::Plain, Visibility::Public),
         ComponentSchema::new(CREATURE, 1)
             .field("name", FieldKind::Plain, Visibility::Public)
+            // D85 c: the forgotten name whose revenant this is, and since when.
+            .field("of", FieldKind::Plain, Visibility::Public)
+            .field("of_at", FieldKind::Plain, Visibility::Public)
             .field("hp", FieldKind::Plain, Visibility::Public)
             .field("max_hp", FieldKind::Plain, Visibility::Public)
             // X5: the figure it was spawned with; max_hp and attack grow from it with
@@ -1532,6 +1546,35 @@ fn internal(e: impl std::fmt::Display) -> CommandError {
 
 /// Set some fields of a citizen's `disremembered.citizen` component, keeping the rest:
 /// a ComponentSet replaces the whole component, so the change is merged first.
+/// Set some fields of a component and keep the rest: a `ComponentSet` replaces the
+/// whole component, so a bare one with one field in it drops every other.
+pub(crate) fn merge_fields(
+    world: &mut World,
+    actor: Actor,
+    id: EntityId,
+    component: &str,
+    changes: BTreeMap<String, Field>,
+) -> Result<(), CommandError> {
+    let mut fields = world
+        .store
+        .entity(id)
+        .and_then(|e| e.components.get(component))
+        .map(|c| c.fields.clone())
+        .unwrap_or_default();
+    fields.extend(changes);
+    world
+        .record(
+            actor,
+            StoreEvent::ComponentSet {
+                id,
+                component: component.into(),
+                fields,
+            },
+        )
+        .map(|_| ())
+        .map_err(internal)
+}
+
 pub(crate) fn set_citizen_fields(
     world: &mut World,
     actor: &str,
@@ -1643,6 +1686,8 @@ pub fn register(world: &mut World, curves: Curves) {
     moderation::register(world);
     branch::register(world);
     notes::register(world);
+    voiced::register(world);
+    letterform::register(world);
     figure::register(world);
     places::register(world);
     errand::register(world);

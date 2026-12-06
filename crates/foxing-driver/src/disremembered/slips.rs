@@ -1007,6 +1007,9 @@ pub fn register(world: &mut World) {
         Box::new(|w: &mut World, ctx, args: &Args| {
             let text = args.str("text").unwrap_or("").trim().to_string();
             // C20: in a cabinet of the LetterForm Archive, the sheet is what is solved.
+            if let Some(out) = super::letterform::hell_answer(w, ctx, &text) {
+                return out;
+            }
             if let Some(out) = super::letterform::answer(w, ctx, &text) {
                 return out;
             }

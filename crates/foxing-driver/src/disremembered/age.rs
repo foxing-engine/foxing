@@ -436,6 +436,15 @@ fn pass(world: &mut World, c: EntityId) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
     }
 
+    // D85 a: the room it lived in remembers it a day.
+    if let Some(home) = home {
+        remember(
+            world,
+            home,
+            &display,
+            &format!("went to the Ossuary, {} named,", days(lived)),
+        );
+    }
     all.push(
         json!({"n": n, "name": name, "kind": kind, "namer": namer, "keepers": keepers,
                     "lived_ms": lived, "at": now, "read_at": now, "lines": lines,
@@ -630,4 +639,201 @@ pub fn read(world: &mut World, room: EntityId, arg: &str) -> Option<Result<Outco
         ),
         json!({"niche": n}),
     )))
+}
+
+// ---------------------------------------------------------------------------------
+// D85 (David, 12-06: a, b, c): epithets by age, a room that remembers who left it,
+// last words, and revenants of forgotten names.
+
+/// D85 a: how long a room remembers one that left it.
+pub const REMEMBERS_MS: i64 = 86_400_000;
+/// The most a room remembers at once.
+const REMEMBERS_MOST: usize = 4;
+
+/// D85 a: what a named creature is called for its age, if anything: new-named in its
+/// first day, long-kept past a week, an elder past two. (Old is its own word, and
+/// the creature says it itself.)
+pub fn epithet(world: &World, creature: EntityId) -> Option<&'static str> {
+    if !ages(world, creature) || old_since(world, creature).is_some() {
+        return None;
+    }
+    let age = age_ms(world, creature)?;
+    if age < 86_400_000 {
+        Some("new-named")
+    } else if age >= 14 * 86_400_000 {
+        Some("an elder")
+    } else if age >= 7 * 86_400_000 {
+        Some("long-kept")
+    } else {
+        None
+    }
+}
+
+fn remembered(world: &World, room: EntityId) -> Vec<Value> {
+    let now = world.now().0;
+    world
+        .store
+        .entity(room)
+        .and_then(|e| e.components.get(ROOM))
+        .and_then(|c| c.fields.get("remembers"))
+        .and_then(|f| match f {
+            Field::Plain(v) => v.as_array().cloned(),
+            _ => None,
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|r| now - r["at"].as_i64().unwrap_or(0) < REMEMBERS_MS)
+        .collect()
+}
+
+/// D85 a: a room keeps, for a day, who left it and how ("went to the Ossuary",
+/// "was felled here by dave", "forgot its name here").
+pub fn remember(world: &mut World, room: EntityId, who: &str, how: &str) {
+    let mut all = remembered(world, room);
+    all.retain(|r| r["who"] != who);
+    all.push(json!({"who": who, "how": how, "at": world.now().0}));
+    while all.len() > REMEMBERS_MOST {
+        all.remove(0);
+    }
+    let mut fields = BTreeMap::new();
+    fields.insert("remembers".into(), Field::Plain(Value::Array(all)));
+    let _ = super::merge_fields(world, Actor::Driver, room, ROOM, fields);
+}
+
+/// D85 a: `look`'s line for who the room remembers, and who here has an epithet.
+pub fn remembers_line(world: &World, room: EntityId) -> Option<String> {
+    let now = world.now().0;
+    let mut out = Vec::new();
+    let called: Vec<String> = world
+        .store
+        .children(room)
+        .filter(|e| e.kind == "creature")
+        .filter_map(|e| epithet(world, e.id).map(|ep| (e.id, ep)))
+        .map(|(id, ep)| {
+            format!(
+                "{} is {ep} ({} with a name)",
+                super::mind::display(world, id),
+                days(age_ms(world, id).unwrap_or(0))
+            )
+        })
+        .collect();
+    if !called.is_empty() {
+        out.push(format!("{}.", called.join("; ")));
+    }
+    let gone: Vec<String> = remembered(world, room)
+        .iter()
+        .map(|r| {
+            format!(
+                "{}, who {} {} ago",
+                r["who"].as_str().unwrap_or("someone"),
+                r["how"].as_str().unwrap_or("left"),
+                super::combat::human((now - r["at"].as_i64().unwrap_or(now)).max(60_000))
+            )
+        })
+        .collect();
+    if !gone.is_empty() {
+        out.push(format!(
+            "The room remembers {} (a room keeps that a day).",
+            gone.join("; ")
+        ));
+    }
+    (!out.is_empty()).then(|| out.join(" "))
+}
+
+/// D85 b: what a creature says as its name goes. `{namer}` is who named it, when
+/// anyone did.
+const LAST_WORDS: &[&str] = &[
+    "Tell {namer} I kept it as long as I could.",
+    "It was a good name. Somebody should have it after.",
+    "I had a thing to say and it was on the end of the name.",
+    "{namer} gave me that. Give it back to them, if you see them.",
+    "Say it once more, so I hear how it went.",
+    "I was going somewhere. It was the name that knew where.",
+    "Do not write it down. It will only be somebody else's.",
+    "If one of my kind stands up here, be kind to it. It will not know why.",
+];
+
+/// D85 b: the last words of a creature that is forgetting its name, said to the room
+/// and kept by it for a day.
+pub fn last_words(world: &mut World, creature: EntityId, had: &str) -> String {
+    let kind = plain_str(world, creature, CREATURE, "name")
+        .unwrap_or("creature")
+        .to_string();
+    let namer = mind_val(world, creature, "namer")
+        .and_then(|v| v.as_str().map(str::to_string))
+        .or_else(|| super::mind::keepers(world, creature).into_iter().next());
+    let pool: Vec<&&str> = LAST_WORDS
+        .iter()
+        .filter(|l| namer.is_some() || !l.contains("{namer}"))
+        .collect();
+    let line = pool[world.roll(pool.len() as u32) as usize]
+        .replace("{namer}", namer.as_deref().unwrap_or("them"));
+    if let Some(room) = world.store.entity(creature).and_then(|e| e.parent) {
+        remember(
+            world,
+            room,
+            &format!("{had} the {kind}"),
+            &format!("forgot its name here, saying \"{line}\""),
+        );
+    }
+    line
+}
+
+/// D85 c: a kept name the world forgot leaves a revenant in the Ossuary that walks
+/// the way the name did. One for a name, and never more than this many at once.
+pub const REVENANTS_OF_MOST: usize = 3;
+
+/// Whose revenant this is, if it is anyone's.
+pub fn revenant_of(world: &World, creature: EntityId) -> Option<String> {
+    plain_str(world, creature, CREATURE, "of").map(str::to_string)
+}
+
+pub fn raise_revenant(world: &mut World, name: &str) -> Result<(), String> {
+    let Some(oss) = super::rooms::room_by_key(world, "ossuary") else {
+        return Ok(());
+    };
+    let of_names: Vec<EntityId> = world
+        .store
+        .of_kind("creature")
+        .filter(|e| revenant_of(world, e.id).is_some())
+        .map(|e| e.id)
+        .collect();
+    if of_names.len() >= REVENANTS_OF_MOST
+        || of_names
+            .iter()
+            .any(|c| revenant_of(world, *c).as_deref() == Some(name))
+    {
+        return Ok(());
+    }
+    let Some(d) = super::combat::def_by_name("revenant") else {
+        return Ok(());
+    };
+    let id = super::combat::spawn_one(world, oss, d).map_err(|e| e.to_string())?;
+    let mut fields = BTreeMap::new();
+    fields.insert("of".into(), Field::Plain(json!(name)));
+    fields.insert("of_at".into(), Field::Plain(json!(world.now().0)));
+    super::merge_fields(world, Actor::Driver, id, CREATURE, fields).map_err(|e| e.to_string())?;
+    narrate_in(
+        world,
+        oss,
+        &format!("Something steps out of an empty niche that had no name on its sill. It walks the way {name} did. The world forgot {name} just now; this is what it did not manage to forget."),
+    );
+    Ok(())
+}
+
+/// D85 c: `look`'s line in a room with a forgotten name's revenant in it.
+pub fn revenant_line(world: &World, room: EntityId) -> Option<String> {
+    let of: Vec<String> = world
+        .store
+        .children(room)
+        .filter(|e| e.kind == "creature")
+        .filter_map(|e| revenant_of(world, e.id))
+        .collect();
+    (!of.is_empty()).then(|| {
+        format!(
+            "{} here walks the way a forgotten name did: {}. Felled, it gives what any revenant gives, and the room remembers whose it was.",
+            if of.len() == 1 { "One revenant".to_string() } else { format!("{} of the revenants", of.len()) },
+            of.join(", ")
+        )
+    })
 }
