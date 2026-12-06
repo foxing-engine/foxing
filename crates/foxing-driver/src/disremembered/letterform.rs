@@ -571,7 +571,7 @@ fn news(world: &World, day: i64) -> Vec<(String, Option<String>)> {
             }
             k if k == super::building::DUG => Some((
                 format!(
-                    "A room was dug {} of somewhere older, and given a name.",
+                    "A room was dug behind a door called {}, and given a name.",
                     s("exit")
                 ),
                 p["name"].as_str().and_then(|n| {
@@ -589,25 +589,6 @@ fn news(world: &World, day: i64) -> Vec<(String, Option<String>)> {
                 "A fount was made whole in the hall above.".to_string(),
                 None,
             )),
-            k if k == super::economy::CLOCKTOWER => p["said"]
-                .as_str()
-                .filter(|t| {
-                    !t.is_empty()
-                        && out
-                            .iter()
-                            .filter(|(h, _)| h.starts_with("The Clocktower"))
-                            .count()
-                            < 2
-                })
-                .map(|t| {
-                    (
-                        format!(
-                            "The Clocktower struck, and said: {}.",
-                            t.trim_end_matches('.')
-                        ),
-                        None,
-                    )
-                }),
             _ => None,
         };
         if let Some((h, n)) = item {
@@ -699,9 +680,10 @@ pub fn daily(world: &World, day: i64) -> std::rc::Rc<Daily> {
         text.push(HELL_FILLER[(pick + filler) % HELL_FILLER.len()].to_string());
         filler += 1;
     }
-    let (face, asks): (&str, &'static str) = match day.rem_euclid(3) {
+    // (No turned sorts here: a turned s is an s, a turned n a u, and the word is
+    // not one the reader can check against a fixed sheet.)
+    let (face, asks): (&str, &'static str) = match day.rem_euclid(2) {
         0 => ("i", "Yesterday's news, set from what was thrown in. Some of its letters are italic. Read those, in order: they are a name out of yesterday, or a word of the trade."),
-        1 => ("turn", "Yesterday's news, set from what was thrown in. Some of its sorts are upside down. Read those, in order: they are a name out of yesterday, or a word of the trade."),
         _ => ("rm", "Yesterday's news, set in blackletter from what was thrown in, and a few roman sorts got among it. Read those, in order: they are a name out of yesterday, or a word of the trade."),
     };
     let lines: Vec<String> = text
@@ -1015,8 +997,13 @@ fn set_line(world: &World, room: EntityId) -> Option<(String, String, String)> {
 /// For `look`: the line set in the room's text.
 pub fn set_look(world: &World, room: EntityId) -> Option<String> {
     let (by, text, face) = set_line(world, room)?;
+    let stop = if text.ends_with(['.', '!', '?']) {
+        ""
+    } else {
+        "."
+    };
     Some(format!(
-        "Set into the wall, in {by}'s hand and a borrowed fount: {{{face}|{text}}}"
+        "Set into the wall, in {by}'s hand and a borrowed fount: {{{face}|{text}}}{stop}"
     ))
 }
 
@@ -1088,7 +1075,7 @@ pub fn typeset(
     );
     Ok(Outcome::new(
         format!(
-            "You set it in {said}, letter by letter and upside down, and lock it into the wall{}: {{{key}|{text}}} It stands a week, and `look` here shows it to anyone.",
+            "You set it in {said}, letter by letter, and lock it into the wall{}: {{{key}|{text}}} It stands a week, and `look` here shows it to anyone.",
             if replaced { ", in place of the line that was there" } else { "" }
         ),
         json!({"room": room.0, "text": text, "face": key, "lasts_ms": SET_LASTS_MS}),

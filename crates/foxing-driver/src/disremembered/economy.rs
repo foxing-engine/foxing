@@ -853,8 +853,12 @@ pub fn strikes_ever(world: &World) -> f64 {
 }
 
 pub fn to_json(world: &World) -> Value {
+    // The day's strikes from the log itself: the last five thousand events held two
+    // of them on a busy evening, and the board's table lost its rows at each strike.
     let strikes: Vec<Value> = world
-        .recent_events(5000)
+        .log
+        .read_all(&world.id, world.cursor_at(world.now().0 - 86_400_000))
+        .unwrap_or_default()
         .into_iter()
         .filter(|e| e.kind == CLOCKTOWER)
         .rev()

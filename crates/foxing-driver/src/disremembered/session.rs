@@ -341,6 +341,10 @@ pub fn messages(world: &World, actor: &str, count: usize) -> Outcome {
                             || t.starts_with("A tipstaff you have never seen")
                             || t.starts_with("The Conclave's ruling upon your petition")
                             || t.contains(" left a note on the floor of ")
+                            // D88 b: a resident's later answer, kept for one who
+                            // was not looking when it landed.
+                            || t.contains(" has been thinking about what you said, and says: ")
+                            || t.starts_with("Word from the Kept House finds you")
                 }) =>
             {
                 json!({"at": e.at.0, "from": "the Conclave", "text": p["text"], "kind": "conclave"})

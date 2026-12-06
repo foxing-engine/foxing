@@ -741,7 +741,12 @@ VOICE_SYSTEM = (
     "never promise anything, never claim to give, do or change anything. No profanity, nothing "
     "about body, sex, race, religion, nationality, illness, disability or politics. Plain speech "
     "only: no quotation marks, brackets, lists, links, stage directions or line breaks. 12 to 300 "
-    "characters. Reply with the line alone."
+    "characters. Speak in the FIRST person, as the resident: never narrate it from outside (not "
+    "'Pettifer looks up'), and never begin with its name and a colon. times_spoken counts words said "
+    "to it, not visits. Claim nothing about the speaker or about what passed between you that the "
+    "exchanges you were given do not show (no gifts given, no deeds done, no visits counted, no "
+    "candles left); do not quote a notice, a book or a sign you were not given the words of; and do "
+    "not contradict what the resident already answered on the spot. Reply with the line alone."
 )
 
 
@@ -752,7 +757,15 @@ def voice_one(creds, token, actor, passphrase, v, dry):
     payload["said"] = str(v.get("said", ""))[:300]
     text = ask_model(creds, VOICE_SYSTEM, json.dumps(payload, ensure_ascii=False), max_tokens=160) or ""
     line = " ".join(text.split()).strip().strip("\"'")
+    # Watch 44: "Hesper: Planets hold still..." (the speaker's label came with the line),
+    # and "Pettifer looks up from the pot" (narrated from outside).
+    who = str(v.get("resident", ""))
+    if who and line.lower().startswith(who.lower() + ":"):
+        line = line[len(who) + 1:].strip().strip("\"'")
     line = re.sub(r"[\[\]`<>{}|\\\"\u201c\u201d]", "", line)
+    if who and re.match(re.escape(who) + r" (looks|wipes|sets|turns|puts|glances|pauses|nods|says|considers|counts)\b", line):
+        log(f"the voice for word {wid} was narrated from outside; left for the next pass")
+        return None
     if not (12 <= len(line) <= 320) or "http" in line.lower():
         log(f"the voice for word {wid} was not in form ({len(line)} characters); left for the next pass")
         return None

@@ -27,7 +27,7 @@ pub const VOICED: &str = "disremembered.voiced";
 /// A word waits this long for its answer and is then dropped.
 pub const WAITS_MS: i64 = 15 * 60 * 1000;
 /// The most words waiting on one resident.
-const PENDING_MOST: usize = 6;
+const PENDING_MOST: usize = 16;
 /// The exchanges a resident keeps with one name.
 const KEEPS: usize = 3;
 /// The names a resident keeps at all; the longest unseen goes first.
@@ -239,9 +239,7 @@ pub fn voice(world: &mut World, id: u64, text: &str) -> Result<String, CommandEr
     let Some(f) = super::find_citizen(world, &by) else {
         return Ok(format!("{by} is forgotten; kept, and said to nobody"));
     };
-    if !super::presence::is_here(world, f.citizen) {
-        return Ok(format!("{by} is away; kept, and said to nobody"));
-    }
+    // (Said to one who has gone, too: `messages` keeps it for their return.)
     let same_room = super::rooms::room_of(world, f.citizen)
         == world.store.entity(creature).and_then(|e| e.parent);
     super::combat::narrate(

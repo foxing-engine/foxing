@@ -193,7 +193,7 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
     (
         "mezzanine",
         &["card", "newel", "post", "notice", "stair"],
-        "The card on the newel post, in a librarian's capitals: READING ROOMS. NOTHING HERE IS STRUCK TO ANY PURPOSE; IT IS TOLD. TELL A CREATURE OF A FIGHT YOU STILL REMEMBER, NAMING WHAT YOU FOUGHT, A DOZEN WORDS OR MORE (`story <creature> \"...\"`). NEW WORDS LAND HARDER. EVERY TELLING DRAWS A BLOW BACK. THE LAMPMOTHS ARE KINDEST; BEGIN THERE. Under it, in pencil: nothing asks your level at this stair. And under that, in another pencil: these rooms are for a new name, about level fifty; a name far past that will find them easy, and is welcome to the lamps all the same.",
+        "The card on the newel post, in a librarian's capitals: READING ROOMS. NOTHING HERE IS STRUCK TO ANY PURPOSE; IT IS TOLD. TELL A CREATURE OF A FIGHT YOU STILL REMEMBER, NAMING WHAT YOU FOUGHT, A DOZEN WORDS OR MORE (`story <creature> \"...\"`). NEW WORDS LAND HARDER. EVERY TELLING DRAWS A BLOW BACK. THE LAMPMOTHS ARE KINDEST; BEGIN THERE. Under it, in pencil: nothing asks your level at this stair. And under that, in another pencil: these rooms are sized for a name of about level fifty. A name far past that earns little here, and is welcome to the lamps all the same.",
     ),
     (
         "proof-room",

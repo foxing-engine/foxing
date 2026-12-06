@@ -3751,7 +3751,14 @@ fn walk(
                 break;
             }
         }
-        match w.call(ctx, "travel", &json!([step])) {
+        // Watch 44: a walk said with `anyway` says it to every door on the way (it
+        // was stopped by the warnings the same word passes when an exit is typed).
+        let stepped = if anyway {
+            json!([step, "anyway"])
+        } else {
+            json!([step])
+        };
+        match w.call(ctx, "travel", &stepped) {
             Ok(out) => {
                 taken.push(step.clone());
                 let died = out.result["died"] == true;
@@ -3806,7 +3813,14 @@ fn walk(
                             .to_string();
                         match super::combat::creature_strikes(w, c, citizen) {
                             Ok((dmg, fell)) => {
-                                struck.push(format!("a {kind} for {dmg:.0}"));
+                                let at = here
+                                    .map(|h| {
+                                        super::door::room_name(w, h)
+                                            .trim_start_matches("The ")
+                                            .to_string()
+                                    })
+                                    .unwrap_or_default();
+                                struck.push(format!("a {kind} for {dmg:.0} ({at})"));
                                 if fell {
                                     died = true;
                                     if let Some(f) = super::find_citizen(w, &ctx.actor) {
@@ -3829,7 +3843,7 @@ fn walk(
                 } else if super::combat::engaged_with(w, citizen).is_some() {
                     stopped = Some("a fight has begun".to_string());
                 } else if noticed {
-                    stopped = Some("something here has noticed you (said with `anyway`, a walk goes on through, and each hunter takes its one blow as you pass)".to_string());
+                    stopped = Some("something here has noticed you. Said with `anyway`, a walk goes on through, and each hunter takes its one blow as you pass".to_string());
                 }
                 if stopped.is_some() {
                     break;

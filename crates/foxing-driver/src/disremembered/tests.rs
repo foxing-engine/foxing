@@ -20153,11 +20153,7 @@ fn the_hellbox_sets_a_sheet_a_day_and_the_stick_sets_a_line() {
     // The day's sheet hides its answer in the setting, for each of three days.
     for d in 0..3 {
         let s = letterform::daily(&w, 400 + d);
-        let tag = match (400 + d) % 3 {
-            0 => "i",
-            1 => "turn",
-            _ => "rm",
-        };
+        let tag = if (400 + d) % 2 == 0 { "i" } else { "rm" };
         let open_tag = format!("{{{tag}|");
         let mut read = String::new();
         for l in &s.lines {

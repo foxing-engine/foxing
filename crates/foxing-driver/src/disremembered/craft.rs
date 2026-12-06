@@ -594,9 +594,9 @@ pub const RECIPES: &[Recipe] = &[
     Recipe {
         key: "sweat-bag",
         name: "a sweater's bag",
-        of: &["a pinch of coin sweat", "a pinch of coin sweat", "rag thread"],
+        of: &["a pinch of coin sweat", "rag thread"],
         chunk_at_least: 30.0,
-        does: "(a pinch of coin sweat is what the Exergue's sweaters leave) takes a little off whatever you strike, as the sweater's bag does off a coin: each blow you land gives you back four hit points, twelve blows in all, as a frill salve does for eight. It has a past",
+        does: "(a pinch of coin sweat is what the Exergue's sweaters leave) takes four hit points off whatever you strike and gives them to you, as the sweater's bag takes gold off a coin: each blow you land gives you back four, twelve blows in all, as a frill salve does for eight. It has a past",
         uses: 12,
         fixed: false,
         takes_lines: false,
@@ -607,7 +607,7 @@ pub const RECIPES: &[Recipe] = &[
     Recipe {
         key: "filings",
         name: "a twist of clippers' filings",
-        of: &["a clipped sliver", "a clipped sliver", "a dab of ink"],
+        of: &["a clipped sliver", "a dab of ink"],
         chunk_at_least: 30.0,
         does: "(a clipped sliver is what the Exergue's clippers leave) goes in the eyes with a blow you land, as a stinging dart goes in the skin: what you fight lands its next three blows at half. Five pinches in the twist, and it has a past",
         uses: 5,
@@ -3524,7 +3524,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     if plain_str(w, here, super::ROOM, "key") == Some("mezzanine") {
                         if let Some(f) = super::find_citizen(w, &ctx.actor) {
                             return Ok(Outcome::new(
-                                format!("{} {}", out.summary, super::reading::landing_said(w, &f)),
+                                // Watch 44: the card was printed twice, once in each wording.
+                                super::reading::landing_said(w, &f),
                                 out.result,
                             ));
                         }

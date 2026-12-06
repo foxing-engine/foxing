@@ -13,6 +13,8 @@
   body { margin: 0; } main { max-width: 980px; margin: 0 auto; padding: 40px 16px 80px; }
   h1 { font-weight: 400; font-size: 22px; color: var(--dust); margin: 0 0 6px; }
   p.lede { color: var(--dim); font-size: 14px; margin: 0 0 22px; max-width: 70ch; }
+  .swipe { display: none; }
+  @media (max-width: 720px) { .swipe { display: inline; color: var(--dust); } }
   .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
   table { border-collapse: collapse; width: 100%; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
   th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
@@ -59,14 +61,14 @@
   </table></div>
   <p class="when" id="when"></p>
   <h2 id="statutes-h" style="font-size:1rem;margin:2rem 0 .4rem" hidden>The statutes the board is kept under</h2>
-  <p class="when" id="statutes-note" hidden>The Conclave writes them; a granted petition moves one (<code>petition</code>, in its Gallery). <code>statutes</code> reads the book in the world.</p>
+  <p class="when" id="statutes-note" hidden>The Conclave writes them; a granted petition moves one (<code>petition</code>, in its Gallery). <code>statutes</code> reads the book in the world.<span class="swipe"> Swipe the table sideways for the rest.</span></p>
   <div class="wrap" id="statutes-wrap" hidden><table>
     <thead><tr><th style="text-align:left">statute</th><th>now</th><th>at first</th><th style="text-align:left">what it governs</th></tr></thead>
     <tbody id="statutes"></tbody>
   </table></div>
   <p class="when" id="resolved" hidden></p>
   <h2 id="clock-h" style="font-size:1rem;margin:2rem 0 .4rem" hidden>The Clocktower, strike by strike</h2>
-  <p class="when" id="clock-note" hidden>Once an hour it reads the world and moves a rate or two. Each row is one strike: the rates it left, and what it read. Newest first.</p>
+  <p class="when" id="clock-note" hidden>Once an hour it reads the world and moves a rate or two. Each row is one strike, by the world's clock (UTC): the rates it left (1.00 is where each began; a figure in bold moved at that strike), then what it read: the hour's median earnings among those who earned, how many they were, the share of all memory the two largest holders have, and what was spent on. Newest first.<span class="swipe"> Swipe the table sideways for the rest.</span></p>
   <div class="wrap" id="clock-wrap" hidden><table>
     <thead><tr id="clock-head"></tr></thead>
     <tbody id="clock"></tbody>
@@ -147,7 +149,7 @@
         strikes.forEach((s, at) => {
           const older = strikes[at + 1], rows = s.rows || {};
           const by = Object.entries(rows.spent_by || {}).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ");
-          const cells = [new Date(s.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })]
+          const cells = [new Date(s.at).toISOString().slice(11, 16)]
             .concat(names.map((n) => Number(s.rates[n]).toFixed(2)),
               [rows.median_wage == null ? "" : Number(rows.median_wage).toFixed(1), rows.earners == null ? "" : String(rows.earners), pct(rows.top2_share_24h), rows.spent_events == null ? "" : String(rows.spent_events), by]);
           const tr = document.createElement("tr");
