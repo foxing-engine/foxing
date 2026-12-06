@@ -1541,7 +1541,7 @@ pub fn register(world: &mut World) {
                     return Err(CommandError::precondition(format!("{them} is in their first hour; the world lets a name that new alone.")));
                 }
                 set_citizen(w, &them, "epithet", mark)?;
-                combat::narrate(w, &them, format!("{} has dubbed you \u{201c}{text}\u{201d}. It shows beside your name for {}. `flyting {} \"<a line>\"` strikes it, if yours is the better.", ctx.actor, combat::human(lasts), ctx.actor));
+                combat::narrate(w, &them, format!("{} has dubbed you \u{201c}{text}\u{201d}. It shows beside your name for {}. `flyting {} \"<a line>\"` strikes it, if yours is the better; `ignore {}` and no mark of theirs lands on you again.", ctx.actor, combat::human(lasts), ctx.actor, ctx.actor));
                 them
             } else if let Some(c) = mind::find_here(w, here, &who).filter(|c| mind::name(w, *c).is_some()) {
                 set_creature(w, c, "epithet", mark)?;
