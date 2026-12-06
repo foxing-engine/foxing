@@ -45,8 +45,123 @@ const MOST_WORDS: usize = 60;
 /// weight at vividity 0, one and three quarters at 1, so a dull memory lands a
 /// seventh of a vivid one and the way to hit hard is a fight nearly lost. (It ran
 /// from three quarters to one and a half, and word count swamped it.)
-const VIVIDITY_FLOOR: f64 = 0.25;
-const VIVIDITY_SPAN: f64 = 1.5;
+/// D73 b (David, 12-05): the floor is a half, not a quarter: a dull memory lands
+/// twice what it did, and the gap to a vivid one is three and a half to one.
+const VIVIDITY_FLOOR: f64 = 0.5;
+const VIVIDITY_SPAN: f64 = 1.25;
+/// D76 b: the commonest words are not marked by a proofreader (plain prose was).
+const COMMON: &[&str] = &[
+    "that",
+    "with",
+    "have",
+    "this",
+    "from",
+    "they",
+    "were",
+    "been",
+    "their",
+    "what",
+    "when",
+    "which",
+    "them",
+    "then",
+    "than",
+    "into",
+    "over",
+    "more",
+    "would",
+    "there",
+    "could",
+    "other",
+    "about",
+    "some",
+    "these",
+    "will",
+    "only",
+    "also",
+    "after",
+    "where",
+    "while",
+    "before",
+    "until",
+    "though",
+    "through",
+    "every",
+    "each",
+    "much",
+    "many",
+    "most",
+    "such",
+    "very",
+    "just",
+    "even",
+    "still",
+    "back",
+    "down",
+    "away",
+    "again",
+    "once",
+    "upon",
+    "under",
+    "between",
+    "because",
+    "against",
+    "among",
+    "around",
+    "without",
+    "within",
+    "across",
+    "behind",
+    "beside",
+    "toward",
+    "towards",
+    "above",
+    "below",
+    "along",
+    "itself",
+    "himself",
+    "herself",
+    "myself",
+    "those",
+    "your",
+    "mine",
+    "ours",
+    "hers",
+    "been",
+    "being",
+    "having",
+    "does",
+    "done",
+    "went",
+    "gone",
+    "came",
+    "come",
+    "made",
+    "make",
+    "took",
+    "take",
+    "said",
+    "says",
+    "like",
+    "long",
+    "last",
+    "first",
+    "next",
+    "never",
+    "always",
+    "here",
+    "both",
+    "another",
+    "nothing",
+    "something",
+    "anything",
+    "everything",
+    "should",
+    "might",
+    "must",
+    "shall",
+    "till",
+];
 /// The most a proofreader adds to its blow for repeats.
 const MOST_BACK: usize = 10;
 /// A fight this vivid or more was nearly lost: what the lampmoth takes.
@@ -225,7 +340,8 @@ pub fn weigh(w: &World, f: &Found, creature: EntityId, text: &str) -> Result<Wei
         exempt.extend(words_of(k));
         exempt.extend(words_of(&super::combat::plural(k)));
     }
-    let counts = |x: &String| x.chars().count() >= 4 && !exempt.contains(x);
+    let counts =
+        |x: &String| x.chars().count() >= 4 && !exempt.contains(x) && !COMMON.contains(&x.as_str());
     // (A word said twice here and also earlier in the fight is marked for each.)
     let twice: Vec<&String> = distinct
         .iter()
@@ -489,16 +605,23 @@ pub fn vigil(
 pub fn landing_said(world: &World, f: &Found) -> String {
     let mine = fights(world, f);
     format!(
-        "A card on the newel post: \"READING ROOMS. Nothing here is struck to any purpose; it is told. `story <creature> \"\u{2026}\"` of a fight you still remember, naming what you fought, a dozen words or more: the more words it has not heard this fight and the more vivid that memory, the harder the telling lands (your most vivid memory of the kind you name is the one told). Every telling draws a blow back; a proofreader's is a point harder for each word of four letters or more that you repeat. A telling is sentences and not a list (small words between the others), and it is of a FIGHT: a memory of a story told, or of a vigil, is not one. The lampmoth takes the memory of a fight you nearly lost, vividity 0.6 or more (`remember <chunk> lampmoth`). Nothing asks your level at the stair; a new name does best to tell the lampmoths first.\" {}",
+        "A card on the newel post: \"READING ROOMS. Nothing here is struck to any purpose; it is told. `story <creature> \"\u{2026}\"` of a fight you still remember, naming what you fought, a dozen words or more: the more words it has not heard this fight and the more vivid that memory, the harder the telling lands (your most vivid memory of the kind you name is the one told). Every telling draws a blow back; a proofreader's is a point harder for each word of four letters or more that you repeat (the commonest words, \"that\", \"with\", \"then\", are let pass). A telling is sentences and not a list (small words between the others), and it is of a FIGHT: a memory of a story told, or of a vigil, is not one. The lampmoth takes the memory of a fight you nearly lost, vividity 0.6 or more (`remember <chunk> lampmoth`). Nothing asks your level at the stair; a new name does best to tell the lampmoths first.\" {}",
         if mine.is_empty() {
             "You remember no fight just now; win one below first.".to_string()
         } else {
+            // D73 (David, 12-05): vividity is the whole of it up here, and nothing
+            // said so before the first telling: what the best of yours would land.
+            let best = mine.iter().map(|(_, v)| *v).fold(0.0_f64, f64::max);
+            let lands = |v: f64| ((40.0 / WORDS_A_POINT) * (VIVIDITY_FLOOR + VIVIDITY_SPAN * v)).round();
             format!(
-                "You remember: {}.",
+                "You remember: {}. Forty new words of your most vivid would land about {:.0}; of a fight nearly lost (vividity 0.9), about {:.0}. The things up here hold 28 to 36.{}",
                 mine.iter()
                     .map(|(k, v)| format!("{k} ({v:.2})"))
                     .collect::<Vec<_>>()
-                    .join(", ")
+                    .join(", "),
+                lands(best),
+                lands(0.9),
+                if best < NEARLY_LOST { " A fight that nearly felled you is the one to bring: win one below that costs you most of your hit points, and come back with it." } else { "" }
             )
         }
     )

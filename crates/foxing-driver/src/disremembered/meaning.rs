@@ -442,6 +442,17 @@ pub fn free_follow_up(world: &World, actor: &str, creature: EntityId) -> bool {
     mine.len() == 1 && mine[0]["free"] == true && mine[0]["score"].as_u64().map_or(true, |s| s < 3)
 }
 
+/// D72 c: the stories that found a meaning of `creature`'s (their first eighty
+/// letters, as told), for `tales` to show by their opening only.
+pub fn found_stories(world: &World, creature: EntityId) -> Vec<String> {
+    weighing(world)
+        .iter()
+        .filter(|j| j["creature"] == creature.0 && j["score"] == 3)
+        .filter_map(|j| j["story"].as_str())
+        .map(|t| t.trim().chars().take(80).collect())
+        .collect()
+}
+
 /// What `wants` says of a creature on a meaning rung: that it keeps one, and when it
 /// will weigh a story of `actor`'s (R269: the hour it pays by was the only one said).
 pub fn wants_note(world: &World, actor: &str, creature: EntityId) -> String {

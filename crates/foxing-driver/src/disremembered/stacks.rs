@@ -333,10 +333,17 @@ fn play(
             ))
         }
         Trick::Usher => {
-            if world.roll(ONE_IN) != 0 {
+            let here = world.store.entity(citizen).and_then(|e| e.parent);
+            // D78 b (David, 12-05): a shusher shows you out one hit in three; the
+            // Stacks' ushers one in two, as before.
+            let one_in = if here.is_some_and(|h| super::reading::is_room(world, h)) {
+                3
+            } else {
+                ONE_IN
+            };
+            if world.roll(one_in) != 0 {
                 return Ok((None, false));
             }
-            let here = world.store.entity(citizen).and_then(|e| e.parent);
             // C2: a shusher shows you to another of the Reading Rooms, never down
             // the Stacks' stair.
             let among: &[&str] = if here.is_some_and(|h| super::reading::is_room(world, h)) {
@@ -765,7 +772,7 @@ fn play(
             // R203: a name in its first hour is not shoved into a room that hunts
             // (two of four newcomers met the Shallows this way, off their first
             // wisp); with no other door, it holds the frame and the fight goes on.
-            let new_name = super::combat::sheltered(world, citizen);
+            let new_name = super::combat::spared(world, citizen);
             if new_name {
                 exits.retain(|(_, to)| {
                     !world

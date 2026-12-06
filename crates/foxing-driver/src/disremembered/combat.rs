@@ -326,7 +326,7 @@ pub const CREATURES: &[CreatureDef] = &[
     // C2: the Reading Rooms, over the Archive: fought by what you tell them
     // (`reading.rs`), sized for a name holding twenty to a hundred. D37 b: they hold 20 to 50, half
     // what they first held (every tester of 11-14 left the band in a kill or two).
-    CreatureDef { key: "lampmoth", name: "lampmoth", hp: 20.0, attack: 3.0, xp: 20.0, aggressive: false, strike_seconds: 12, ambush: "comes down off the shade and opens its wings over the page you were reading.", glyph: "M", tint: "#e8d8a0" },
+    CreatureDef { key: "lampmoth", name: "lampmoth", hp: 30.0, attack: 3.0, xp: 20.0, aggressive: false, strike_seconds: 12, ambush: "comes down off the shade and opens its wings over the page you were reading.", glyph: "M", tint: "#e8d8a0" },
     CreatureDef { key: "erratum", name: "erratum", hp: 28.0, attack: 4.0, xp: 28.0, aggressive: false, strike_seconds: 10, ambush: "slides out of a book on a slip of paper that says what the book should have said.", glyph: "e", tint: "#d0c0a8" },
     CreatureDef { key: "shusher", name: "shusher", hp: 34.0, attack: 5.0, xp: 35.0, aggressive: false, strike_seconds: 10, ambush: "lays a finger where a mouth would be, and the room is quieter than it was.", glyph: "S", tint: "#8a8aa0" },
     CreatureDef { key: "proofreader", name: "proofreader", hp: 36.0, attack: 4.0, xp: 40.0, aggressive: false, strike_seconds: 10, ambush: "looks up over its spectacles with the pencil already moving.", glyph: "P", tint: "#b0a890" },
@@ -1029,6 +1029,11 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
     if through_the_gate(world, actor) {
         return "It strikes once for every statement you write while you stand here, a read (`look`, `chunks`) as much as a blow; retreat ends that.".to_string();
     }
+    if super::find_citizen(world, actor)
+        .is_some_and(|f| in_reading_rooms(world, f.citizen) && !spared(world, f.citizen))
+    {
+        return "In the Reading Rooms it strikes only in answer: to a telling, or to a blade. Take the time the words want; `retreat` ends the fight.".to_string();
+    }
     if unhurried(world, actor) {
         // Said whole once a session; after that the fight's own lines carry it
         // (it stood, forty-seven words, between the two blows of every first round).
@@ -1140,7 +1145,20 @@ pub fn end_leave(world: &mut World, actor: &str, citizen: EntityId) {
 /// back when struck, and that is all, until the hour is out or level 100 is reached.
 pub fn unhurried(world: &World, actor: &str) -> bool {
     !through_the_gate(world, actor)
-        && super::find_citizen(world, actor).is_some_and(|f| sheltered(world, f.citizen))
+        && super::find_citizen(world, actor)
+            .is_some_and(|f| spared(world, f.citizen) || in_reading_rooms(world, f.citizen))
+}
+
+/// D74 b (David, 12-05): in the Reading Rooms nothing strikes on its own. A blow
+/// answers a telling or a blade, as it does through the gate: a telling is a
+/// minute's writing, and the Watch sent up the stair fell ten times with the page
+/// shut or a sentence half written.
+pub fn in_reading_rooms(world: &World, citizen: EntityId) -> bool {
+    world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.parent)
+        .is_some_and(|r| super::reading::is_room(world, r))
 }
 
 /// Whether a name's last door has a keyboard behind it (the play page, the text port).
@@ -2162,7 +2180,11 @@ pub const LEAVE_ENDS_AT: f64 = 100.0;
 pub fn sheltered(world: &World, citizen: EntityId) -> bool {
     let young = plain_num(world, citizen, super::CITIZEN, "named_at")
         .is_some_and(|t| world.now().0 - (t as i64) < super::kindle::GRACE_MS);
-    if !young || plain_num(world, citizen, super::CITIZEN, "grace_ended").is_some() {
+    if !young
+        || plain_num(world, citizen, super::CITIZEN, "grace_ended").is_some()
+        // D75 b: level 100 was reached and written down; only `spared` holds on.
+        || plain_num(world, citizen, super::CITIZEN, "leave_reached_in").is_some()
+    {
         return false;
     }
     let name = plain_str(world, citizen, super::CITIZEN, "name").map(str::to_string);
@@ -2176,6 +2198,34 @@ pub fn sheltered(world: &World, citizen: EntityId) -> bool {
         .and_then(|n| super::find_citizen(world, &n))
         .map_or(0.0, |f| super::memory::level(world, f.window));
     level < LEAVE_ENDS_AT
+}
+
+/// Whether what hunts leaves this name be: it is sheltered, or (D75 b) it reached
+/// level 100 in its first hour in the room where it still stands.
+pub fn spared(world: &World, citizen: EntityId) -> bool {
+    if sheltered(world, citizen) {
+        return true;
+    }
+    let young = plain_num(world, citizen, super::CITIZEN, "named_at")
+        .is_some_and(|t| world.now().0 - (t as i64) < super::kindle::GRACE_MS);
+    young
+        && plain_num(world, citizen, super::CITIZEN, "grace_ended").is_none()
+        && plain_num(world, citizen, super::CITIZEN, "leave_reached_in").is_some()
+        && leave_holds_here(world, citizen)
+}
+
+/// D75 b (David, 12-05): the sparing ends at the next room walked into, not in the
+/// room where level 100 was reached (a 35 XP kill up the stair ended it mid-fight).
+fn leave_holds_here(world: &World, citizen: EntityId) -> bool {
+    let here = world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.parent)
+        .map(|r| r.0 as f64);
+    match plain_num(world, citizen, super::CITIZEN, "leave_reached_in") {
+        Some(r) => here == Some(r),
+        None => true,
+    }
 }
 
 /// Marks the leave ended for a name that has reached level 100 inside its first
@@ -2197,6 +2247,27 @@ pub fn leave_by_level(world: &mut World, actor: &str, citizen: EntityId) {
     {
         return;
     }
+    // D75 b: where it was reached is written down, and the leave ends on the way out.
+    let here = world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.parent)
+        .map(|r| r.0);
+    match plain_num(world, citizen, super::CITIZEN, "leave_reached_in") {
+        None => {
+            let mut changes = BTreeMap::new();
+            changes.insert(
+                "leave_reached_in".into(),
+                Field::Plain(json!(here.unwrap_or(0))),
+            );
+            if super::set_citizen_fields(world, actor, citizen, changes).is_ok() {
+                narrate(world, actor, "You have reached level 100. While you stand in this room nothing changes; when you walk on, creatures that hunt will attack you first, now and for good (until now they only struck back, because your name was new).".to_string());
+            }
+            return;
+        }
+        Some(r) if here.map(|h| h as f64) == Some(r) => return,
+        Some(_) => {}
+    }
     let mut changes = BTreeMap::new();
     changes.insert("grace_ended".into(), Field::Plain(json!(world.now().0)));
     // The hour's own ending is not said a second time.
@@ -2207,7 +2278,7 @@ pub fn leave_by_level(world: &mut World, actor: &str, citizen: EntityId) {
     narrate(
         world,
         actor,
-        "You have reached level 100. One thing changes, now and for good: creatures that hunt will attack you first. Until now they only struck back when you struck them, because your name was new; that protection has ended. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it strikes every few seconds while you stay: `retreat`, then `travel` out. Nothing else has changed.",
+        "You have walked on, and the leave a new name is given is over, now and for good: creatures that hunt will attack you first. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it strikes every few seconds while you stay: `retreat`, then `travel` out. Nothing else has changed.".to_string(),
     );
 }
 
@@ -2749,7 +2820,15 @@ pub(crate) fn die(
     let _ = ensure_regen(world);
     // You wake shaken: your strikes land less often, longer for each fall of the
     // night, steadying on a parabola.
-    let shaken_ms = (SHAKEN_PER_FALL_MS * fall as i64).min(SHAKEN_MAX_MS);
+    // D71 b (David, 12-05): it does not grow in a name's first hour (a third and a
+    // fourth fall followed the second, each with strikes landing less).
+    let first_hour = plain_num(world, f.citizen, super::CITIZEN, "named_at")
+        .is_some_and(|t| world.now().0 - (t as i64) < super::kindle::GRACE_MS);
+    let shaken_ms = if first_hour {
+        SHAKEN_PER_FALL_MS
+    } else {
+        (SHAKEN_PER_FALL_MS * fall as i64).min(SHAKEN_MAX_MS)
+    };
     for (field, value) in [
         ("woke_at", json!(world.now().0)),
         ("shaken_ms", json!(shaken_ms)),
@@ -2915,7 +2994,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // Nor a name in its first hour: a hollow in the Shallows took a newcomer
             // from thirty to nothing between two gate lines, before they could act.
             leave_by_level(w, &actor, citizen);
-            let new_name = sheltered(w, citizen);
+            let new_name = spared(w, citizen);
             if new_name
                 || super::mind::shaken(w, creature)
                 || super::mind::keepers(w, creature)

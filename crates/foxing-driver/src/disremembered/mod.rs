@@ -614,6 +614,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("grace_said", FieldKind::Plain, Visibility::Owner)
             // When the leave ended by level (100) inside the first hour; for good.
             .field("grace_ended", FieldKind::Plain, Visibility::Owner)
+            // D75 b: the room in which a new name reached level 100.
+            .field("leave_reached_in", FieldKind::Plain, Visibility::Owner)
             .field("spent", FieldKind::Plain, Visibility::Owner)
             .field("tattoo", FieldKind::Plain, Visibility::Public)
             // C10: the reference slips a name has answered today, and when it

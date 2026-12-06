@@ -382,7 +382,7 @@ pub const ROOMS: &[RoomDef] = &[
     RoomDef {
         key: "returns-cage",
         name: "The Returns Cage",
-        description: "A wire cage of trolleys, every book on them due back somewhere else. The shushers keep it quiet. One hit in two, a shusher takes your elbow and you are in another of the Reading Rooms, the fight over: the Stacks' ushers do the same across twenty rooms.",
+        description: "A wire cage of trolleys, every book on them due back somewhere else. The shushers keep it quiet. One hit in three, a shusher takes your elbow and you are in another of the Reading Rooms, the fight over: the Stacks' ushers do the same across twenty rooms.",
         exits: &[("east", "mezzanine"), ("north", "errata-desk"), ("west", "blue-pencil")],
         spawn: Some(("shusher", 2, 240)),
         former: &[],
@@ -2616,6 +2616,13 @@ pub fn describe_as(
                     Some(l) => format!("; {l}"),
                     // F25: a kind's own trick, said before it lands.
                     None => match super::stacks::trick_of(world, cid) {
+                        // D78 b: a shusher's is one in three.
+                        Some(super::stacks::Trick::Usher)
+                            if plain_str(world, cid, super::CREATURE, "name")
+                                == Some("shusher") =>
+                        {
+                            "; one hit in three shows you to another room".to_string()
+                        }
                         Some(t) => format!("; {}", super::stacks::trick_said(t)),
                         None => String::new(),
                     },
@@ -2668,7 +2675,7 @@ pub fn describe_as(
             // R123: a name in its first hour is left alone, and told so (a Watch
             // stood seventy seconds in the Shallows and read the line as a lie).
             let new_name = super::find_citizen(world, actor)
-                .is_some_and(|f| super::combat::sheltered(world, f.citizen));
+                .is_some_and(|f| super::combat::spared(world, f.citizen));
             text.push_str(&format!(
                 " The {} hunt{} whoever stays: {} you {} to {} seconds in, unless you have gone{}.",
                 hunters.join(" and "),
@@ -3568,7 +3575,7 @@ fn walk(
                     .unwrap_or_default();
                 // R193: a name in its first hour is left alone (the room says "not
                 // you yet"), so nothing has noticed it and the walk goes on.
-                let new_name = super::combat::sheltered(w, citizen);
+                let new_name = super::combat::spared(w, citizen);
                 let noticed = !new_name
                     && w.jobs.has(super::combat::JOB_AMBUSH, |p| {
                         p["citizen"] == me

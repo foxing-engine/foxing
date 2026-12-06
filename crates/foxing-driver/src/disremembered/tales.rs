@@ -679,13 +679,19 @@ fn list(world: &World, actor: &str) -> Result<Outcome, CommandError> {
         // answer sheet ("two brothers who did not get on", the plainer hint nearly word
         // for word; a reader read it first and then hit). There, another's story is
         // shown by its opening only; your own is whole.
-        let keeps_meaning = super::meaning::kept(world, e.id).is_some();
+        // D72 c (David, 12-05): only a story that FOUND a meaning of its is shown by
+        // its opening; the rest are whole again.
+        let found = super::meaning::found_stories(world, e.id);
+        let was_find = |t: &str| {
+            let head: String = t.trim().chars().take(80).collect();
+            found.contains(&head)
+        };
         let mut cut = 0usize;
         let each: Vec<String> = tales
             .iter()
             .map(|t| {
                 let opening: String;
-                let text: &str = if keeps_meaning && t.by != actor {
+                let text: &str = if t.by != actor && was_find(&t.text) {
                     cut += 1;
                     opening = format!(
                         "{}…",
@@ -713,12 +719,12 @@ fn list(world: &World, actor: &str) -> Result<Outcome, CommandError> {
                 )
             })
             .collect();
-        data.push(json!({"creature": e.id.0, "name": name, "tales": tales.iter().map(|t| json!({"tale": t.id, "hops": t.hops, "whose": t.whose, "credit": if t.whose == 0 { json!(t.credit) } else { Value::Null }, "text": t.text})).collect::<Vec<_>>()}));
+        data.push(json!({"creature": e.id.0, "name": name, "tales": tales.iter().map(|t| json!({"tale": t.id, "hops": t.hops, "whose": t.whose, "credit": if t.whose == 0 { json!(t.credit) } else { Value::Null }, "text": if t.by != actor && was_find(&t.text) { Value::Null } else { json!(t.text) }})).collect::<Vec<_>>()}));
         lines.push(format!(
             "{name} the {kind} holds {}: {}{}",
             each.len(),
             each.join("; "),
-            if cut > 0 { " (It keeps a meaning, so another name's story is shown by its opening only: what it was about is theirs to have found.)" } else { "" }
+            if cut > 0 { " (A story that found what it kept is shown by its opening only: what it was about is its teller's to have found.)" } else { "" }
         ));
     }
     if lines.is_empty() {
