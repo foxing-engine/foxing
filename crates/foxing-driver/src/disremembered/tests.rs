@@ -16903,19 +16903,14 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
     .is_err());
     // The hunter's road.
     let o = ok(&mut w, "dave", "tutorial", json!(["hunt"]));
+    // Watch 43: whoever chooses a road has looked; the first step is ticked.
     assert!(
-        o.summary.contains("Step 1 of 5") && o.summary.contains("`look`"),
+        o.summary.contains("the first of five is ticked") && o.summary.contains("Step 2 of 5"),
         "{}",
         o.summary
     );
-    assert_eq!(o.result["tutorial"]["view"]["line"], json!("look"));
-    // A look the page made by itself ticks nothing.
-    tutorial::UNSENT.with(|u| u.set(true));
-    run(&mut w, "look", json!([]));
-    tutorial::UNSENT.with(|u| u.set(false));
-    assert!(!said(&w, &mut mark).contains("Step 2 of 5"));
-    run(&mut w, "look", json!([]));
-    assert!(said(&w, &mut mark).contains("Step 2 of 5"));
+    assert_eq!(o.result["tutorial"]["view"]["n"], json!(2));
+    let _ = said(&w, &mut mark);
     assert!(ok(&mut w, "dave", "next", json!([]))
         .summary
         .contains("The Fogbank"));

@@ -794,6 +794,11 @@ pub fn register(world: &mut World) {
                 st["at"][p.key].as_u64().unwrap_or(0) as usize
             }
             .min(p.steps.len() - 1);
+            // Watch 43 (and 41): a road's first step is `look`, and a name that had
+            // looked before choosing was asked to look again before anything ticked.
+            // Whoever is choosing a road has looked: the step is ticked at the start.
+            let looked_already = at == 0 && p.steps.len() > 1 && p.steps[0].line == "look";
+            let at = if looked_already { 1 } else { at };
             st["path"] = json!(p.key);
             st["step"] = json!(at);
             st["last"] = json!(p.key);
@@ -801,7 +806,14 @@ pub fn register(world: &mut World) {
             write(w, &name, st)?;
             let _ = w.note(Actor::Citizen(name.clone()), TUTORED, json!({"by": name, "path": p.key, "what": "chosen"}));
             Ok(Outcome::new(
-                if at > 0 {
+                if looked_already {
+                    format!(
+                        "The {} road, then: {}. I tick each step when you do it, however you do it. You have looked already, so the first of five is ticked. {}",
+                        p.key,
+                        p.pitch,
+                        step_said(w, &name, p, at)
+                    )
+                } else if at > 0 {
                     format!(
                         "The {} road again, where you left it. {}",
                         p.key,

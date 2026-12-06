@@ -40,6 +40,8 @@ Balance and the first hour (teed up 12-04 from the Watches of 11-25 to 12-01; al
 - **D89 · What all eight specimen sheets open** (S/M; C20). Built 12-06: a memory worth 60 and a line on the record. **(a)** Leave it at that. **(b)** A ninth room, the Hellbox (where worn type is thrown), opens off the hall to a name that has read all eight, with a ninth sheet that changes each day, set from the day's news. **(c)** A thing: a composing stick, carried, that lets its holder set one line of a room's text in a face (italic, small capitals) on the page. Lean (b).
 - **D90 · The Reading Rooms and a name that has outgrown them** (Watch 42: "for about level 50", and a teller was level 340 by the hour's end). (a) leave it: the stair is for new names, and say so on the card; (b) its creatures' hp and blows rise with the teller's level, to a cap; (c) a kill up there pays less level the higher the name, so it is outgrown slower. **waits**
 
+- **D91 · A walk through hunted rooms, at the gate** (Watch 43: a slip three hunted rooms down cost six of sixty messages, and one agent's budget ran out at minute forty). `travel "<room>" anyway` stops in each hunted room, and each stop is a message; a hunter's first blow lands between two messages, so the next `travel` is refused and `retreat` costs another. (a) leave it: hunted rooms are meant to cost. (b) a walk said with `anyway` goes on through hunted rooms, each hunter taking its one blow as you pass. (c) the stops stay, and a walk's stops together cost one message. **waits**
+
 ## Ready to ship (R): all ship on the Night's Watch by policy, in Claude's batches
 
 Each is designed and needs no decision. Say `R<n> hold` to keep one back.

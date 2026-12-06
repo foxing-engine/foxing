@@ -1185,6 +1185,9 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 _ => (raw, false),
             };
             let anyway = tail;
+            // Watch 41: `remember <memory> here` was refused for the "here"; the room
+            // is what a memory goes into with nothing named.
+            let raw = if matches!(raw.to_lowercase().as_str(), "here" | "room" | "this room" | "the room") { "" } else { raw };
             let target = Some(raw).filter(|s| !s.is_empty());
             if !anyway {
                 if let Ok(c) = super::memory::resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window, f.palace]) {

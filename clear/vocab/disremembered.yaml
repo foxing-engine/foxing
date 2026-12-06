@@ -109,7 +109,7 @@ approved_verbs:
   almanac: {params: [{name: season, type: text, required: false}]}
   # C10: the reference slips, one in each district (`read slip` asks)
   slips: {params: []}
-  tales: {params: []}
+  tales: {params: [{name: here, type: text, required: false}]}
   plead: {params: [{name: kind, type: string, required: true}, {name: against, type: entity, required: true}, {name: what, type: text, required: false}]}
   defend: {params: [{name: case, type: integer, required: true}, {name: text, type: text, required: true}]}
   docket: {params: [{name: case, type: integer, required: false}]}

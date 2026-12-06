@@ -743,6 +743,8 @@ pub fn register(world: &mut World) {
             "disremembered.tales",
             "What the named creatures in this room hold to tell: each story in the words it has now, whose it is said to be, how many hands it has come through, and how long it will be kept. A creature passes one on, a day apart, to another it shares a room with; the copy is shorter and a little wrong.",
         )
+        // (Watch 41: `tales here` was refused for the "here".)
+        .param("here", foxing_registry::ParamType::Text, false, "nothing; `here` is taken as said")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
         Box::new(|w: &mut World, ctx, _args: &Args| list(w, &ctx.actor)),
     );

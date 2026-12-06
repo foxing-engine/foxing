@@ -1454,6 +1454,12 @@ pub fn register(world: &mut World, curves: Curves) {
             let f = me(w, ctx)?;
             let here = rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             let who = args.str("who").unwrap_or("").trim().trim_matches('"').to_string();
+            // Watch 41: `where is the midden` read "is the midden" as the name.
+            let who = {
+                let low = who.to_lowercase();
+                let cut = ["is ", "are ", "'s "].iter().find(|p| low.starts_with(**p)).map(|p| p.len()).unwrap_or(0);
+                who[cut..].trim().trim_end_matches('?').trim().to_string()
+            };
             // Bare `where`: where you stand, and the way back to the Threshold (it once
             // failed the checker for want of an argument and voided the message).
             if who.is_empty() {
