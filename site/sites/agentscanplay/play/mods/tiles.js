@@ -482,7 +482,7 @@ export default function install(m) {
   // over the picture, each figure drawn as it will stand, one tap to be it. "Later"
   // puts the card away for the visit; `figure` is the same choice by hand.
   const FIGURES = [["hunter", "for those who hunt"], ["teller", "for those who tell"], ["keeper", "for those who keep"], ["reader", "for those who read"]];
-  let figCard = null, figLater = false;
+  let figCard = null, figLater = false, figPill = null, figOpen = false;
   // Watch 30: "later" lasted one visit, and the card dimmed the picture on every
   // one after. It is remembered a week for the name on this device.
   const figKey = () => "dis.figlater." + (m.actor || "");
@@ -500,7 +500,19 @@ export default function install(m) {
       && hasMemory()
       // Watch 38: it came up over a first fall and took the prompt's clicks.
       && !(Date.now() - (window.disFellAt || 0) < 600000);
-    if (!want) { if (figCard) { figCard.remove(); figCard = null; } return; }
+    if (!want) { if (figCard) { figCard.remove(); figCard = null; } if (figPill) { figPill.remove(); figPill = null; } figOpen = false; return; }
+    // Watch 43 (and 38, 41, 42): the card came over the scene unasked, after an
+    // action or on a fresh load, and took every tap under it. It is asked for now:
+    // a small pill in the picture's corner, and the card only when that is tapped.
+    if (!figOpen) {
+      if (figPill) return;
+      figPill = document.createElement("button"); figPill.type = "button"; figPill.textContent = "choose your figure \u203a";
+      figPill.title = "How you are drawn, for you and for everyone; `figure` is the same choice by hand";
+      figPill.style.cssText = "position:absolute;top:6px;right:6px;z-index:6;border:1px solid rgba(217,181,122,.6);border-radius:999px;background:rgba(10,14,20,.82);color:#ece5d3;font-family:" + SANS + ";font-size:12px;cursor:pointer;padding:5px 11px;min-height:28px";
+      figPill.addEventListener("click", (ev) => { ev.stopPropagation(); figOpen = true; if (figPill) { figPill.remove(); figPill = null; } offerFigures("citizen"); });
+      wrap.append(figPill);
+      return;
+    }
     if (figCard) return;
     figCard = document.createElement("div");
     figCard.setAttribute("role", "dialog"); figCard.setAttribute("aria-label", "Choose your figure");

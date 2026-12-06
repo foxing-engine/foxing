@@ -1402,7 +1402,16 @@ pub fn item_line(v: &Value) -> String {
         None => v["name"].as_str().unwrap_or("something").to_string(),
     };
     let held = super::up(v["held"].as_f64().unwrap_or(0.0));
-    let held = if held >= 0.5 {
+    // Watch 43: a bandage with a memory in it sat through three blows that left
+    // its bearer under a third, and nothing had said why.
+    let binds = v["name"].as_str().is_some_and(|n| {
+        ["bandage", "poultice", "stitch"]
+            .iter()
+            .any(|w| n.contains(w))
+    });
+    let held = if held >= 1.0 && binds {
+        format!(", holding {held:.0}: a keepsake while it holds a memory, so it will NOT bind a wound by itself (`rest` while bleeding still uses it)")
+    } else if held >= 0.5 {
         format!(", holding {held:.0}")
     } else {
         String::new()

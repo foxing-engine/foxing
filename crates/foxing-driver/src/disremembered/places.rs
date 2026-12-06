@@ -164,7 +164,7 @@ fn satchel_of(world: &World, citizen: EntityId) -> Option<EntityId> {
         .map(|e| e.id)
 }
 
-fn carried(world: &World, citizen: EntityId) -> Vec<EntityId> {
+pub(crate) fn carried(world: &World, citizen: EntityId) -> Vec<EntityId> {
     let Some(s) = satchel_of(world, citizen) else {
         return Vec::new();
     };

@@ -386,8 +386,10 @@ pub fn question(st: &Value) -> String {
         (_, n) => format!("The {} roads you have not walked", if n == 2 { "two" } else { "three" }),
     };
     format!(
-        "{lead}: {}. Each ends on something real and pays a small memory. `tutorial skip` and I will say no more of it; `tutorial` brings it back.",
-        offers.join("; ")
+        "{lead}: {}. Each ends on something real and pays a small memory. `tutorial skip` and I will say no more of it; `tutorial` brings it back.{}",
+        offers.join("; "),
+        // Watch 43: a wanderer found `travel <a room's name>` at minute fifty.
+        if done.is_empty() { " (Worth knowing from the first: a room's name in place of an exit walks the whole way there, `travel \"The Fogbank\"`, and `back` retraces your steps.)" } else { "" }
     )
 }
 

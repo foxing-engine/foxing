@@ -878,6 +878,7 @@ pub fn level_kept(world: &mut World, ctx: &CallContext) {
     let Some(f) = find_citizen(world, &ctx.actor) else {
         return;
     };
+    combat::leave_reached(world, &ctx.actor, f.citizen);
     let has = memory::level(world, f.window);
     let had = plain_num(world, f.citizen, presence::PRESENCE, "level_last");
     // Not written for every small fade: when it has moved by a fiftieth or a point.

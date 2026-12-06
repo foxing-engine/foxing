@@ -334,7 +334,17 @@ pub fn register(world: &mut World) {
                         "The world has forgotten {typed}: a passing name, gone quiet and let go {} ago. There is no one to tell now.",
                         super::combat::human(ago)
                     ),
-                    None => format!("There is no one called {typed}, and no such creature here."),
+                    None => {
+                        // Watch 43: a lantern "that answers to Harrow" was told hello.
+                        let a_thing = super::find_citizen(w, &ctx.actor).is_some_and(|f| {
+                            super::places::carried(w, f.citizen).iter().any(|i| super::craft::display(w, *i).eq_ignore_ascii_case(&typed))
+                        });
+                        if a_thing {
+                            format!("{typed} is a thing you carry, and a thing has no ear: it answers to its name by pulling (`look` says which way), and `read {typed}` reads its past.")
+                        } else {
+                            format!("There is no one called {typed}, and no such creature here.")
+                        }
+                    }
                 }));
             };
             let Some(them) = super::find_citizen(w, &target) else {

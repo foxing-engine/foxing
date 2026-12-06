@@ -441,7 +441,7 @@ pub fn on_arrival(world: &mut World, actor: &str) -> Result<(), String> {
             super::combat::narrate(
                 world,
                 actor,
-                format!("Tucked behind the lamp is a card in the Docent's hand: \"{actor}. This is the back gate; I keep the front one. Sit on the bench and tell it something, or take the wall to the moths. Ask me anything from where you stand, tell docent \"…\", and I come to you with the answer. {NAME}.\""),
+                format!("Tucked behind the lamp is a card in the Docent's hand: \"{actor}. This is the back gate; I keep the front one. The bench takes a first story from anyone (story bench \"a dozen words of yours\"), or take the wall to the moths. Ask me anything from where you stand, tell docent \"…\", and I come to you with the answer. {NAME}.\""),
             );
         }
         return Ok(());
@@ -1569,6 +1569,15 @@ pub fn report(world: &World) -> Value {
                 "remembered": remembered,
                 "homes": super::rooms::homes(),
                 "record": record,
+                // Watch 43: "The record shows no fall of yours", 82 seconds after one.
+                "last_fall": world.recent_events(4000).into_iter().rev().find(|e| e.kind == super::combat::DIED && e.payload["citizen"] == from).map(|e| json!({
+                    "ago_s": (now - e.at.0) / 1000,
+                    "room": e.payload["room_name"],
+                    "felled_by": e.payload["killer_name"].as_str().or(e.payload["killer_kind"].as_str()),
+                    "level_then": e.payload["level"],
+                    "memory_lost": e.payload["worth"],
+                    "fall_of_the_night": e.payload["fall"],
+                })),
                 "conclave": super::conclave::for_docent(world),
                 "almanac": super::almanac::said(world).0,
                 "recipes": super::craft::for_docent(world),

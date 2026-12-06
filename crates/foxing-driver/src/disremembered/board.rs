@@ -471,8 +471,23 @@ pub fn register(world: &mut World) {
             "disremembered.board",
             "The board: who holds the most unfaded memory now, and what each name earned, kept, gave, told and carried, by the record. Holding fades while you are away; the rest does not. Names the world has forgotten are off it.",
         )
+        .param("what", foxing_registry::ParamType::Text, false, "nothing; or `train`, on a platform of the Branch Line")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
-        Box::new(|w: &mut World, ctx, _| -> Result<Outcome, CommandError> {
+        Box::new(|w: &mut World, ctx, args| -> Result<Outcome, CommandError> {
+            // Watch 43: `board` on a platform read the board of names, and `board the
+            // train` was refused; a visitor missed the train between the two.
+            let what = args.str("what").unwrap_or("").to_lowercase();
+            if let Some(f) = super::find_citizen(w, &ctx.actor) {
+                if let Some(room) = super::rooms::room_of(w, f.citizen) {
+                    let on_platform = super::branch::is_platform(w, room);
+                    if on_platform || what.contains("train") || what.contains("carriage") {
+                        return match super::branch::travel(w, &ctx.actor, f.citizen, room, "board") {
+                            Some(out) => out.map(|o| if on_platform && what.is_empty() { Outcome::new(format!("{} (On a platform `board` is the train; the board of names is `board` anywhere else.)", o.summary), o.result) } else { o }),
+                            None => Err(CommandError::precondition("There is no train here to board: the Branch Line's halts are off the Postern, the Namery, the Orchard, the Lookout and the Midden (`travel halt` from any of them).")),
+                        };
+                    }
+                }
+            }
             let v = to_json(w);
             Ok(Outcome::new(text(w, Some(&ctx.actor)), v))
         }),

@@ -627,7 +627,13 @@ pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
         })
         .unwrap_or_else(|| " Everyone is home today.".to_string());
     Some(format!(
-        "The Visitors' Book lies open on the hall table: eight unsigned lines, six by those who board here and two by travelers who passed through (`read book`; you have ascribed {done} of 8).{away}"
+        "The Visitors' Book lies open on the hall table: eight unsigned lines, six by those who board here and two by travelers who passed through (`read book`; you have ascribed {done} of 8).{}{away}",
+        // Watch 43: a passing name walked to all six and was refused at the book.
+        if super::find_citizen(world, actor).is_some_and(|f| super::is_passing(world, f.citizen)) {
+            " (Ascribing a line is a kept name's: a passing name can read the book and meet the house, and `keep`, which is free the first time, opens the book to it.)"
+        } else {
+            ""
+        }
     ))
 }
 

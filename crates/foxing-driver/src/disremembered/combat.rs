@@ -2239,6 +2239,16 @@ fn leave_holds_here(world: &World, citizen: EntityId) -> bool {
     }
 }
 
+/// Watch 42 and 43: a name that reached level 100 by a `solve` (no arrival, no
+/// blow) had it written down only at its next `travel`, as it left: "you have
+/// reached" and "you have walked on" came in one reply, standing still. After
+/// every command, the room where the level was reached is written at once.
+pub fn leave_reached(world: &mut World, actor: &str, citizen: EntityId) {
+    if plain_num(world, citizen, super::CITIZEN, "leave_reached_in").is_none() {
+        leave_by_level(world, actor, citizen);
+    }
+}
+
 /// Marks the leave ended for a name that has reached level 100 inside its first
 /// hour, and says so once. Called wherever a name arrives or acts.
 pub fn leave_by_level(world: &mut World, actor: &str, citizen: EntityId) {

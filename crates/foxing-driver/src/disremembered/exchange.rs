@@ -643,7 +643,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
                 let not_it = super::secret::miss_said(w, &ctx.actor, creature, &text);
                 return Err(CommandError::precondition(format!(
-                    "{name} has heard {STORIES_AN_HOUR} stories in its hour and is turning them over; it takes no more until that hour turns{}{}. `wants` names another.{not_it}",
+                    "{name} has heard {STORIES_AN_HOUR} stories in its hour and is turning them over; it takes no more from anyone until that hour turns{}{} (every teller's stories count toward the {STORIES_AN_HOUR}, not yours alone). Another creature will still listen; `wants` lists them.{not_it}",
                     match room_in(w, creature) {
                         Some(m) => format!(" (in {m} minute{})", if m == 1 { "" } else { "s" }),
                         None => String::new(),
@@ -884,7 +884,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     // R160: the teller's pay and the creature's keep are two figures.
                     paid / 2.0,
                     missed.as_deref().map(|m| format!(" {m}")).unwrap_or_default(),
-                    if known > 1.0 { format!(" ({display} knew you already, and pays a {} {known:.1} times.)", super::bard::title(w, &ctx.actor).unwrap_or("teller")) } else { String::new() }
+                    if known > 1.0 { format!(" ({display} knew you already, and one that knows you pays you {known:.1} times: you are a {} by your telling, as `deeds` says.)", super::bard::title(w, &ctx.actor).unwrap_or("teller")) } else { String::new() }
                 ) + if lute { " (A tenth more, for the lute in your hand: its first story of yours today.)" } else { "" },
                 json!({"creature": creature.0, "name": name, "words": words, "distinct": distinct, "earned": earned.0, "xp": paid, "kept": kept.0, "level": level, "wanted": wanted, "wanted_early": wanted_early, "missed": missed, "repeats": repeats, "struck": struck.as_ref().map(|(b, w, l)| json!({"word": w, "level": l, "bonus": b}))}),
             ))
