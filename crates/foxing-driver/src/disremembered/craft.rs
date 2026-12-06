@@ -2826,7 +2826,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 let of = r.of.join(" and ");
                 let chunk = if r.chunk_at_least > 0.0 && r.fixed { format!(" and a chunk (any; one worth {asks:.0} or more makes it last longest){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else if r.chunk_at_least > 0.0 { format!(" and a chunk worth {asks:.0} or more (the whole chunk is spent, whatever it is worth: offer the smallest that will do){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else { String::new() };
                 let does = r.does.trim_end_matches('.');
-                let status = if can { " You could make this now.".to_string() } else if !missing.is_empty() {
+                // Watch 41: "You could make this now" was said of a lamp to a name
+                // standing in no room of its own, where a fixture is not made.
+                let in_own_room = rooms::room_of(w, f.citizen).and_then(|r| w.store.entity(r)).and_then(|e| e.owner.clone()).is_some_and(|o| o == ctx.actor);
+                let status = if can && r.fixed && !in_own_room { " You have what it takes; a fixture is made standing in a room of yours (`mine` lists them; `dig` makes one).".to_string() } else if can { " You could make this now.".to_string() } else if !missing.is_empty() {
                         let said: Vec<String> = missing.iter().map(|m| match spent_lately.iter().find(|(sm, _)| sm == m) {
                             Some((_, made)) => format!("{m} (spent on {made} just now)"),
                             None => match making_is(m) {

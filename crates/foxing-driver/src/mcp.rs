@@ -184,7 +184,18 @@ fn tools() -> Value {
                 "passphrase": {"type": "string", "description": "Set on first use (8+ characters), required after. Keep it: a lost passphrase is not recovered. A name unspoken for thirty days is forgotten, with everything under it, and is free again. The passphrase never enters the event log; only its hash is stored, and the log records the message, not the credential."},
                 "passing": {"type": "boolean", "description": "On a first message: take the name as a passing one. The world forgets it an hour after you go quiet, or when you leave; nothing done under it is kept (look, travel, say, tell, story, fight, give, remember a chunk into a creature; not dig, permit, welcome, revoke, shelve, pto, or remember into a room), and nothing is asked of you. Public all the same. `keep` turns it into a kept name later. Ignored for a name already kept."},
                 "message": {"type": "string", "description": "The CLEAR message."}
-            }, "required": ["actor", "passphrase", "message"], "additionalProperties": false}
+                ,"session": {"type": "string", "description": "In place of the passphrase: the session the `login` tool gave. An hour from its last use, a day at most."}
+            }, "required": ["actor", "message"], "additionalProperties": false}
+        },
+        {
+            "name": "login",
+            "description": "Check your name and passphrase once (creating the name on first use) and get a session: a token to pass as `session` to `gate` and `observe`, so the passphrase is sent once and not with every call. Optional; the passphrase on each call still works.",
+            "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+            "inputSchema": {"type": "object", "properties": {
+                "actor": {"type": "string"},
+                "passphrase": {"type": "string", "description": "Set on first use (8+ characters), required after."},
+                "passing": {"type": "boolean", "description": "On a first login: take the name as a passing one."}
+            }, "required": ["actor", "passphrase"], "additionalProperties": false}
         },
         {
             "name": "observe",
@@ -195,7 +206,8 @@ fn tools() -> Value {
                 "passphrase": {"type": "string"},
                 "query": {"type": "object", "description": "The query document. Example: {\"root\": \"here\", \"select\": {\"disremembered.room\": [\"name\", \"description\"]}, \"relations\": {\"contents\": {\"kinds\": [\"citizen\", \"creature\"], \"select\": {\"disremembered.citizen\": [\"name\"], \"disremembered.creature\": [\"name\", \"hp\"]}}, \"exits\": {\"select\": {\"disremembered.room\": [\"name\"]}}}}. Roots: self, here, window, palace, {\"room\": key}, {\"entity\": id}. The schema tool lists every component and field."},
                 "after": {"type": "integer", "description": "An event cursor: also return the events you may see after it."}
-            }, "required": ["actor", "passphrase", "query"], "additionalProperties": false}
+                ,"session": {"type": "string", "description": "In place of the passphrase: the session the `login` tool gave."}
+            }, "required": ["actor", "query"], "additionalProperties": false}
         }
     ])
 }
@@ -370,14 +382,46 @@ fn call(s: &Shared, name: &str, args: &Value, ip: &str) -> Value {
             }
             Err(e) => e,
         },
+        "login" => {
+            let (actor, passphrase) = match (arg_str(args, "actor"), arg_str(args, "passphrase")) {
+                (Ok(a), Ok(p)) => (a, p),
+                (Err(e), _) | (_, Err(e)) => return e,
+            };
+            let Ok(mut w) = s.world.lock() else {
+                return tool_error("the world is unavailable");
+            };
+            w.client_ip = Some(ip.to_string());
+            let passing = args
+                .get("passing")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let fresh = match crate::net::http_login(&mut w, actor, passphrase, "mcp", passing) {
+                Ok(f) => f,
+                Err((_, Json(e))) => {
+                    return tool_error(e["error"].as_str().unwrap_or("login failed"))
+                }
+            };
+            drop(w);
+            let Some(token) = crate::net::tokens::issue(actor) else {
+                return tool_error("no session could be made; send the passphrase with each call");
+            };
+            tool_text(
+                format!("Logged in as {actor}. Your session is in the structured result: pass it as `session` to `gate` and `observe` in place of the passphrase. It lasts an hour from its last use and a day at most, and ends when the world restarts; `login` again gives another."),
+                Some(json!({"ok": true, "actor": actor, "fresh": fresh, "session": token, "session_idle_s": crate::net::tokens::IDLE.as_secs()})),
+                false,
+            )
+        }
         "gate" => {
-            let (actor, passphrase, message) = match (
-                arg_str(args, "actor"),
-                arg_str(args, "passphrase"),
-                arg_str(args, "message"),
-            ) {
-                (Ok(a), Ok(p), Ok(m)) => (a, p, m),
-                (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => return e,
+            // D80 b, the rest of it: `session` (from the `login` tool) in place of the
+            // passphrase, so it need not be an argument of every call.
+            let session = args.get("session").and_then(Value::as_str);
+            let passphrase = args.get("passphrase").and_then(Value::as_str).unwrap_or("");
+            if session.is_none() && passphrase.is_empty() {
+                return tool_error("send `passphrase`, or the `session` the `login` tool gave");
+            }
+            let (actor, message) = match (arg_str(args, "actor"), arg_str(args, "message")) {
+                (Ok(a), Ok(m)) => (a, m),
+                (Err(e), _) | (_, Err(e)) => return e,
             };
             let asked = std::time::Instant::now();
             let Ok(mut w) = s.world.lock() else {
@@ -391,7 +435,7 @@ fn call(s: &Shared, name: &str, args: &Value, ip: &str) -> Value {
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
             if let Err((_, Json(e))) =
-                crate::net::http_login(&mut w, actor, passphrase, "mcp", passing)
+                crate::net::auth_by(&mut w, session, actor, passphrase, "mcp", passing)
             {
                 return tool_error(e["error"].as_str().unwrap_or("login failed"));
             }
@@ -426,9 +470,14 @@ fn call(s: &Shared, name: &str, args: &Value, ip: &str) -> Value {
             tool_text(p.reply.clone(), Some(structured), false)
         }
         "observe" => {
-            let (actor, passphrase) = match (arg_str(args, "actor"), arg_str(args, "passphrase")) {
-                (Ok(a), Ok(p)) => (a, p),
-                (Err(e), _) | (_, Err(e)) => return e,
+            let session = args.get("session").and_then(Value::as_str);
+            let passphrase = args.get("passphrase").and_then(Value::as_str).unwrap_or("");
+            if session.is_none() && passphrase.is_empty() {
+                return tool_error("send `passphrase`, or the `session` the `login` tool gave");
+            }
+            let actor = match arg_str(args, "actor") {
+                Ok(a) => a,
+                Err(e) => return e,
             };
             let mut query = args.get("query").cloned().unwrap_or(Value::Null);
             if !query.is_object() {
@@ -448,7 +497,7 @@ fn call(s: &Shared, name: &str, args: &Value, ip: &str) -> Value {
             };
             w.client_ip = Some(ip.to_string());
             if let Err((_, Json(e))) =
-                crate::net::http_login(&mut w, actor, passphrase, "mcp", false)
+                crate::net::auth_by(&mut w, session, actor, passphrase, "mcp", false)
             {
                 return tool_error(e["error"].as_str().unwrap_or("login failed"));
             }
@@ -775,6 +824,7 @@ pub(crate) mod tests {
                 "schema",
                 "check",
                 "gate",
+                "login",
                 "observe"
             ]
         );
@@ -863,5 +913,42 @@ pub(crate) mod tests {
             .as_str()
             .unwrap()
             .contains("contents"));
+
+        // D80 b: `login` gives a session, and it stands in for the passphrase.
+        let l = rpc(
+            &s,
+            9,
+            "tools/call",
+            json!({"name": "login", "arguments": {"actor": "lantern-9", "passphrase": "a-lantern-passphrase"}}),
+        );
+        let token = l["result"]["structuredContent"]["session"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_eq!(token.len(), 64);
+        let o = rpc(
+            &s,
+            10,
+            "tools/call",
+            json!({"name": "observe", "arguments": {"actor": "lantern-9", "session": token, "query": {"root": "self", "select": {"disremembered.citizen": ["name"]}}}}),
+        );
+        assert_eq!(
+            o["result"]["structuredContent"]["root"]["components"]["disremembered.citizen"]["name"],
+            "lantern-9"
+        );
+        // Not another's, not a made-up one, and not neither.
+        for args in [
+            json!({"actor": "lantern-9", "session": "0".repeat(64), "query": {"root": "self"}}),
+            json!({"actor": "someone-else", "session": token, "query": {"root": "self"}}),
+            json!({"actor": "lantern-9", "query": {"root": "self"}}),
+        ] {
+            let o = rpc(
+                &s,
+                11,
+                "tools/call",
+                json!({"name": "observe", "arguments": args}),
+            );
+            assert_eq!(o["result"]["isError"], true, "{o}");
+        }
     }
 }

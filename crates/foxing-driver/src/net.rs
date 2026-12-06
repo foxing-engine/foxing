@@ -265,7 +265,27 @@ pub(crate) fn http_auth(
     origin: &str,
     passing: bool,
 ) -> Result<bool, (StatusCode, Json<Value>)> {
-    let Some(token) = session_header(headers) else {
+    auth_by(
+        w,
+        session_header(headers),
+        actor,
+        passphrase,
+        origin,
+        passing,
+    )
+}
+
+/// As [`http_auth`], with the session token in hand (the MCP tools take it as an
+/// argument, having no headers of their own).
+pub(crate) fn auth_by(
+    w: &mut World,
+    session: Option<&str>,
+    actor: &str,
+    passphrase: &str,
+    origin: &str,
+    passing: bool,
+) -> Result<bool, (StatusCode, Json<Value>)> {
+    let Some(token) = session.map(str::trim).filter(|t| !t.is_empty()) else {
         return http_login(w, actor, passphrase, origin, passing);
     };
     valid_name(actor).map_err(|e| err_json(StatusCode::BAD_REQUEST, e))?;
