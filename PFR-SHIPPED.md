@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+Night batch 10 (12-06, the page). The `choose your figure` pill sits under the scene's numbers (it lay over level and attack), and opens the card when tapped: seen in a browser on a new name. The `more below` pill sits at the transcript's right edge, off the last lines.
 Night batch 9 (12-06, the page). The Compose CLEAR tab opens on `look`, which passes and costs nothing (it opened on an empty DO, an error in red before a visitor had typed a letter). Seen in a browser.
 Night batch 8 (12-06). `appraise` is a read at the gate (asking a price changed nothing and cost a message). A name that carried a word another brought first is paid by how far it was, as the first is. The Docent says a lampmoth has about 30 hit points.
 Night batch 7 (12-06). R292: every field a component's schema has had is in `schema-manifest.txt`, and a test fails when one is gone or a new one is not written down, before a deploy can refuse its own history at boot. R297: a thing of the third tier no longer wants the Road, the Lees or a room of the Drowned Wing.

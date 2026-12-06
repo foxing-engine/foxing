@@ -508,7 +508,7 @@ export default function install(m) {
       if (figPill) return;
       figPill = document.createElement("button"); figPill.type = "button"; figPill.textContent = "choose your figure \u203a";
       figPill.title = "How you are drawn, for you and for everyone; `figure` is the same choice by hand";
-      figPill.style.cssText = "position:absolute;top:6px;right:6px;z-index:6;border:1px solid rgba(217,181,122,.6);border-radius:999px;background:rgba(10,14,20,.82);color:#ece5d3;font-family:" + SANS + ";font-size:12px;cursor:pointer;padding:5px 11px;min-height:28px";
+      figPill.style.cssText = "position:absolute;top:34px;right:8px;z-index:6;border:1px solid rgba(217,181,122,.6);border-radius:999px;background:rgba(10,14,20,.82);color:#ece5d3;font-family:" + SANS + ";font-size:12px;cursor:pointer;padding:5px 11px;min-height:28px";
       figPill.addEventListener("click", (ev) => { ev.stopPropagation(); figOpen = true; if (figPill) { figPill.remove(); figPill = null; } offerFigures("citizen"); });
       wrap.append(figPill);
       return;
