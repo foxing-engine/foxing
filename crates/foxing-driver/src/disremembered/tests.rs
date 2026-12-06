@@ -19928,3 +19928,40 @@ fn an_article_before_a_vowel_is_an() {
     );
     assert_eq!(an_said("nothing here"), "nothing here");
 }
+
+/// R292: a schema never drops a field. Every field a component has had is in
+/// `schema-manifest.txt` (one `component.field` to a line); a field in the manifest
+/// and not in the schema fails here, before a deploy can refuse its own history at
+/// boot. A new field is added to the manifest by the line this test prints.
+#[test]
+fn no_schema_field_is_dropped() {
+    let manifest = include_str!("../../schema-manifest.txt");
+    let now: std::collections::BTreeSet<String> = schemas()
+        .iter()
+        .flat_map(|c| {
+            c.fields
+                .iter()
+                .map(move |f| format!("{}.{}", c.name, f.name))
+        })
+        .collect();
+    let kept: std::collections::BTreeSet<String> = manifest
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(str::to_string)
+        .collect();
+    let dropped: Vec<&String> = kept.difference(&now).collect();
+    assert!(
+        dropped.is_empty(),
+        "fields the log may hold are gone from the schema (put them back, or migrate and then strike the lines): {dropped:?}"
+    );
+    let new: Vec<&String> = now.difference(&kept).collect();
+    assert!(
+        new.is_empty(),
+        "new fields: add these lines to crates/foxing-driver/schema-manifest.txt:\n{}",
+        new.iter()
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}

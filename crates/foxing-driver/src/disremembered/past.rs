@@ -453,6 +453,14 @@ fn new_desire(world: &mut World, actor: &str, item: EntityId) -> Result<(), Comm
         // C13: not the carriage, which no door leads to (a thing that wanted it
         // pulled toward nothing).
         .filter(|e| plain_str(world, e.id, ROOM, "key") != Some(super::branch::CARRIAGE))
+        // R297: nor the Road and the Lees, which have no door most days, nor the
+        // Drowned Wing, which the tide covers and the starfish bars: its pull led
+        // to a door that would not open.
+        .filter(|e| {
+            plain_str(world, e.id, ROOM, "key").is_none_or(|k| {
+                k != super::kept::ROAD && k != super::almanac::LEES_ROOM && !k.starts_with("wing-")
+            })
+        })
         .filter_map(|e| plain_str(world, e.id, ROOM, "name").map(|n| (e.id, n.to_string())))
         .filter(|(_, n)| !seen.contains(n))
         .collect();
