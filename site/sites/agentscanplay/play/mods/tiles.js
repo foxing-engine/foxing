@@ -344,6 +344,10 @@ export default function install(m) {
   const verbs = document.createElement("div");
   verbs.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:6px";
   verbs.setAttribute("aria-label", "Verbs you have used lately");
+  // On a phone the chip row over the prompt has these (look, map, chunks) and the
+  // row here took fifty pixels under the picture (David, 12-06: the phone push).
+  const thumb = !!(window.matchMedia && window.matchMedia("(max-width: 680px)").matches);
+  if (thumb) verbs.style.display = "none";
   // What the pointer is over, said beside the pointer: the line under the picture is
   // the room's own text and stays so (a hover once replaced it, and the page jumped).
   const tip = document.createElement("div");
@@ -361,6 +365,7 @@ export default function install(m) {
   const verbsLabel = document.createElement("div");
   verbsLabel.textContent = "Do";
   verbsLabel.style.cssText = "font:11px var(--mono,monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:10px";
+  if (thumb) verbsLabel.style.display = "none";
   wrap.append(canvas, labels, banner, menu, tip);
   panel.append(wrap, hud, verbsLabel, verbs);
   m.builtin("map", false);
@@ -377,7 +382,7 @@ export default function install(m) {
     // The picture fits the scene area's height too: a canvas taller than the area
     // was cut at the south door and the bars.
     const area = panel.parentElement;
-    const below = (hud.offsetHeight || 16) + (verbs.offsetHeight || 24) + 28;
+    const below = thumb ? 14 : (hud.offsetHeight || 16) + (verbs.offsetHeight || 24) + 28;
     const availH = area ? Math.max(160, area.clientHeight - below) : 9999;
     const maxW = Math.floor(availH * W / H);
     const pw = panel.clientWidth ? panel.clientWidth - 12 : 640;

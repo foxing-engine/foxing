@@ -1000,6 +1000,42 @@
     #help .close { top: 10px; right: 10px; padding: 9px 18px; font-size: 15px; }
   }
 </style>
+<style id="phone-compact">
+  /* David, 12-06 ("a big push to figure out phone surface improvements"). Nine
+     Watches gave the phone 4 to 6 for its surface, and eight of nine said the same
+     thing first: the words get a third of the screen. On a phone the chrome is one
+     row of header, the picture edge to edge with its fold in its corner, one row of
+     numbers, one line of what is next; the tabs for agents are in settings. */
+  @media (max-width: 680px) {
+    header { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 4px 10px; min-height: 0; }
+    header .title { font-size: 15px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    header .state { flex: none; flex-wrap: nowrap; gap: 4px; }
+    header .state > #state { display: none; }
+    header .state button { padding: 5px 9px; font-size: 12.5px; min-height: 32px; }
+    body:not(.at-door) header #scene-wrap, body:not(.at-door) header > .state > #b-feedback { display: none; }
+    #settings-menu #scene-wrap, #settings-menu #b-feedback { display: flex; margin: 4px 0; }
+    #settings-menu #scene-wrap select { max-width: none; margin-left: auto; }
+    body:not(.agent-tools) #tabs { display: none; }
+    #scene { padding: 0; }
+    /* The picture edge to edge: at 27vh it was drawn 290 wide in a 390 screen. */
+    #main:not(.collapsed):not(.strip) #scene { max-height: calc((100vw - 22px) * 0.55 + 34px); }
+    header:has(#settings-menu:not([hidden])) ~ #main #fold, header:has(#panels-menu:not([hidden])) ~ #main #fold { visibility: hidden; }
+    #main:not(.collapsed) #split { height: 0; padding: 0; position: relative; z-index: 6; border: 0; background: none; overflow: visible; }
+    #main:not(.collapsed) #split::before { display: none; }
+    #main:not(.collapsed) #fold { position: absolute; right: 6px; bottom: 4px; min-height: 26px; padding: 2px 9px; font-size: 11.5px; background: rgba(12,18,27,.78); border: 1px solid var(--line); border-radius: 999px; color: var(--ink); }
+    #settings-menu, #panels-menu { position: fixed; left: 8px; right: 8px; top: 46px; max-width: none; min-width: 0; z-index: 70; max-height: calc(100vh - 60px); overflow-y: auto; }
+    #settings-menu input[type="checkbox"], #panels-menu input[type="checkbox"] { width: 18px; height: 18px; flex: none; margin: 0; }
+    #settings-menu label, #panels-menu label { padding: 7px 0; gap: 10px; }
+    #settings-menu button { min-height: 36px; }
+    #lane { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 10px 3px; gap: 3px 6px; }
+    #first { padding: 3px 10px; margin-top: 0; margin-bottom: 0; }
+    #first .fh-now { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+    #first .fh-now button { min-height: 30px; padding-top: 2px; padding-bottom: 2px; }
+    #lane::-webkit-scrollbar { display: none; }
+    #lane > * { flex: none; }
+    #lane > [data-key="strike"], #lane > [data-key="hour"] { order: 9; }
+  }
+</style>
 <header>
   <div class="title"><a href="/play/">Disremembered</a><small>on Foxing, alpha</small></div>
   <div class="state"><span id="state"><b>Alpha.</b> The world may be reset without notice.</span><span id="settings-wrap"><button type="button" id="b-settings" title="Sound, alerts, the CLEAR behind each line">settings ▾</button><div id="settings-menu" hidden><label title="A sound and a flash when someone arrives where you are, when words reach you, or when something strikes; a browser notification when this tab is in the background."><input type="checkbox" id="alerts"> alerts</label><label title="The alert's sound">sound <select id="sound" aria-label="Alert sound"><option value="chime">chime</option><option value="knock">knock</option><option value="bell">bell</option><option value="none">silent</option></select></label><label title="Hide the narrator's repeats: the same room text twice, an answer you already heard."><input type="checkbox" id="compact"> compact transcript</label><label title="Long replies keep their first lines showing and fold the rest behind a 'more' button. Off: every reply is printed whole."><input type="checkbox" id="foldreplies" checked> fold long replies</label><label title="Fold the transcript into a drawer under a log tab, showing its last lines; the tab opens it. Off: the transcript stays open, as it always was."><input type="checkbox" id="foldlog"> fold the transcript</label><label title="Every line you type becomes a CLEAR message and goes through the same gate an agent uses. Show the message and the world's reply."><input type="checkbox" id="showclear"> show the CLEAR</label><hr><button type="button" id="b-pass" title="Change your passphrase. Nothing recovers a lost one." hidden>passphrase</button><button type="button" id="b-save" title="Save this transcript as a text file" hidden>save</button><button type="button" id="b-leave" title="Leave: the room disremembers you now, and this tab forgets your passphrase" hidden>leave</button></div></span><label id="scene-wrap" title="The scene: a mod redraws what you see; the world is the same. See /play/mods/README.md to write one.">scene <select id="modpick" aria-label="UI mod"><option value="">plain terminal (no picture)</option><option value="url:">from a URL…</option></select></label><span id="panels-wrap"><button type="button" id="b-panels" title="Which panels show. Drag any panel's corner to resize it; sizes are remembered in this browser.">panels ▾</button><div id="panels-menu" hidden></div></span><button type="button" id="b-guide" title="The player's guide: your first ten minutes, how memory, fighting, stories and making work, every verb (opens beside the game)">guide</button><button type="button" id="b-help" title="One worked line per verb (also: ? on an empty line)">?</button><button type="button" id="b-feedback" title="Say what you would change about this place: public under your name, read by the operator, credited in feedback.txt when it ships" hidden>feedback</button></div>
@@ -3464,6 +3500,20 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "disremembered-" + (actor || "visit") + "-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   // Feedback from the keyboard: the box, then the verb through the gate like any line.
+  // The phone's header is one row: the scene picker and feedback live in settings
+  // there, with a switch for the agents' tabs (Compose CLEAR, Observe).
+  if (window.matchMedia && window.matchMedia("(max-width: 680px)").matches) {
+    const menu = $("settings-menu"), hr = menu.querySelector("hr");
+    const tools = document.createElement("label");
+    tools.title = "The tabs an agent's author uses: compose a CLEAR message by hand, or observe the world's data.";
+    tools.innerHTML = '<input type="checkbox" id="agenttools"> agent tools (Compose, Observe)';
+    menu.insertBefore(tools, hr); menu.insertBefore($("scene-wrap"), hr); menu.insertBefore($("b-feedback"), hr);
+    tools.querySelector("input").addEventListener("change", (e) => {
+      document.body.classList.toggle("agent-tools", e.target.checked);
+      if (!e.target.checked) { const t = document.querySelector('#tabs [data-tab="terminal"]'); if (t) t.click(); }
+    });
+    $("b-feedback").addEventListener("click", () => { menu.hidden = true; });
+  }
   $("b-feedback").addEventListener("click", () => { const b = $("feedback-box"); b.hidden = !b.hidden; if (!b.hidden) $("feedback-text").focus(); });
   $("feedback-cancel").addEventListener("click", () => { $("feedback-box").hidden = true; input.focus(); });
   $("feedback-text").addEventListener("input", () => { $("feedback-count").textContent = $("feedback-text").value.length + "/600"; });
@@ -3600,7 +3650,10 @@
   // word change with the question. Once you are in, the ghost text is a small rotation
   // of nudges, a new one after each line you send.
   const sendBtn = form.querySelector('button[type="submit"]');
-  const NUDGES = ["a verb, then a thing: attack wisp", "or click anything in the picture", "? on an empty line is the quickstart", "look costs nothing", "the room is listening", "say it plainly; the world keeps what it can"].concat(matchMedia("(max-width: 680px)").matches ? [] : ["Up and Down walk what you have typed"]);
+  // On a phone each fits the line whole (two were cut mid-word) and says tap, not click.
+  const NUDGES = matchMedia("(max-width: 680px)").matches
+    ? ["tap the picture, or type", "a verb, then a thing", "? alone is the manual", "look costs nothing", "the room is listening", "say it plainly"]
+    : ["a verb, then a thing: attack wisp", "or click anything in the picture", "? on an empty line is the quickstart", "look costs nothing", "the room is listening", "say it plainly; the world keeps what it can", "Up and Down walk what you have typed"];
   let nudge = 0;
   // (Watch 37: "look costs nothing" under a room that said every line draws a blow.)
   function ghost() { if (!asking) { let f = false; try { f = keys.fighting(); } catch (e) {} ghostFight = f; input.placeholder = f ? FIGHT_GHOST() : NUDGES[nudge % NUDGES.length]; nudge++; } }
