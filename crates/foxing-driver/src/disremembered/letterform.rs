@@ -344,10 +344,15 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
                 .map(|l| format!("  ❧ {l}"))
                 .collect::<Vec<_>>()
                 .join("\n"),
-            if super::combat::through_the_gate(world, actor) {
+            // Watch 42: the legend's whole paragraph rode on every sheet's reply.
+            // After a first sheet is answered it is a line, and the card keeps the key.
+            if !super::combat::through_the_gate(world, actor) {
+                String::new()
+            } else if m.done.is_empty() {
                 format!(" {LEGEND}")
             } else {
-                String::new()
+                " (The braces mark the setting, as before; `read card` in the hall has the key.)"
+                    .to_string()
             }
         ),
         json!({"specimen": i + 1, "room": s.room, "name": s.name, "asks": s.asks, "lines": s.lines, "read": m.done.iter().any(|d| d == s.room), "legend": LEGEND}),

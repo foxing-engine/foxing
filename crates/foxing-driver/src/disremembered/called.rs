@@ -339,7 +339,42 @@ pub fn find_item(world: &World, arg: &str, within: EntityId) -> Option<EntityId>
 /// A line as a player is shown it: the ids of memories and things said as what
 /// they are called.
 pub fn humanize(world: &World, text: &str) -> String {
-    the_lowered(&ids_said(world, text))
+    an_said(&the_lowered(&ids_said(world, text)))
+}
+
+/// "a hourhand", "a erratum", "a elder wisp": the world's lines are written "a
+/// {kind}" in two hundred places, and a kind or its word may open on a vowel
+/// (Watch 42, 43). Mended on the way out, where every line passes.
+pub fn an_said(text: &str) -> String {
+    if !text.contains(" a ") && !text.starts_with("A ") && !text.contains(" A ") {
+        return text.to_string();
+    }
+    // A space before it, so an opening "A " is found as the rest are.
+    let padded = format!(" {text}");
+    let mut out = String::with_capacity(padded.len() + 8);
+    let mut rest = padded.as_str();
+    while let Some(at) = [" a ", " A "].iter().filter_map(|p| rest.find(p)).min() {
+        let after = &rest[at + 3..];
+        let low: String = after.chars().take(5).collect::<String>().to_lowercase();
+        let vowel = (low.starts_with(['a', 'e', 'i', 'o'])
+            && !low.starts_with("one")
+            && !low.starts_with("once")
+            && !low.starts_with("eu"))
+            || low.starts_with("hour")
+            || low.starts_with("usher")
+            || (low.starts_with("un") && !low.starts_with("uni"))
+            || low.starts_with("umb");
+        // A lone letter or a mark is not a word ("a a", "a {i|e}").
+        let word = after.chars().take_while(|c| c.is_alphabetic()).count() >= 2;
+        out.push_str(&rest[..at + 2]);
+        if vowel && word {
+            out.push('n');
+        }
+        out.push(' ');
+        rest = after;
+    }
+    out.push_str(rest);
+    out[1..].to_string()
 }
 
 /// A room's name inside a sentence: "in the Fogbank", not "in The Fogbank". The

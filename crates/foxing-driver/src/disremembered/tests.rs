@@ -19906,3 +19906,30 @@ fn the_branch_line_runs_to_its_timetable_and_the_ticket_is_where_it_says() {
             .any(|c| c.1 == "pigeon")
     );
 }
+
+/// Watch 42, 43: "a hourhand".
+#[test]
+fn an_article_before_a_vowel_is_an() {
+    use super::called::an_said;
+    assert_eq!(
+        an_said("felled by a hourhand in the Clocktower"),
+        "felled by an hourhand in the Clocktower"
+    );
+    assert_eq!(
+        an_said("A erratum and a usher met a wisp."),
+        "An erratum and an usher met a wisp."
+    );
+    assert_eq!(
+        an_said("a elder wisp, a one-off, a unit, a hollow"),
+        "a elder wisp, a one-off, a unit, a hollow".replace("a elder", "an elder")
+    );
+    assert_eq!(
+        an_said("It is a {i|e} in italic, and a a."),
+        "It is a {i|e} in italic, and a a."
+    );
+    assert_eq!(
+        an_said("Not a word of it. A unripe hour; a umbrella."),
+        "Not a word of it. An unripe hour; an umbrella."
+    );
+    assert_eq!(an_said("nothing here"), "nothing here");
+}
