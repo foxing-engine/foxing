@@ -126,7 +126,7 @@ pub const SHEETS: &[Sheet] = &[
     Sheet {
         room: "turned-sorts",
         name: "the sheet of turned sorts",
-        asks: "A compositor in a hurry sets a sort upside down. Four are turned on this sheet. Read them, in order.",
+        asks: "A compositor in a hurry sets a sort upside down. Four are turned on this sheet. Turn each back, and read them in order.",
         lines: &["{turn|w}hat drifts {turn|i}n the fog i{turn|s} not a lam{turn|p}."],
         answers: &["wisp"],
         nudge: "Four letters stand on their heads.",
