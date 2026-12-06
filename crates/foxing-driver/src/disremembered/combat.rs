@@ -2299,7 +2299,7 @@ pub fn leave_by_level(world: &mut World, actor: &str, citizen: EntityId) {
     narrate(
         world,
         actor,
-        "You have walked on, and the leave a new name is given is over, now and for good: creatures that hunt will attack you first. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it strikes every few seconds while you stay: `retreat`, then `travel` out. Nothing else has changed.".to_string(),
+        "You have walked on, and the grace a new name is given is over, now and for good: creatures that hunt will attack you first. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it strikes every few seconds while you stay: `retreat`, then `travel` out. Nothing else has changed.".to_string(),
     );
 }
 

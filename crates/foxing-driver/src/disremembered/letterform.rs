@@ -951,9 +951,10 @@ pub fn take_stick(
             false,
         )
     })();
+    let passing = super::is_passing(world, f.citizen);
     Some(made.map(|id| {
         Outcome::new(
-            format!("You take up a composing stick; there is another under it, as there always is. It is in your satchel (item-{}). In a room you dug, `typeset \"<a line>\" italic` sets one line of the room's text in a face (italic, small, black or wide): it stands a week, and a new line takes the old one's place.", id.0),
+            format!("You take up a composing stick; there is another under it, as there always is. It is in your satchel (item-{}).{} In a room you dug, `typeset \"<a line>\" italic` sets one line of the room's text in a face (italic, small, black or wide): it stands a week, and a new line takes the old one's place.", id.0, if passing { " (A passing name digs nothing: `keep` first, and the name and what it holds are kept.)" } else { "" }),
             json!({"item": id.0, "name": "a composing stick"}),
         )
     }))

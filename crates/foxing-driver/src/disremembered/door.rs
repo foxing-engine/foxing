@@ -388,24 +388,34 @@ fn wall(world: &World, here: EntityId, arg: &str) -> String {
             .map(|d| d.1.clone())
             .collect();
         return format!(
-            "The Mudroom's wall, {n} door{s} dug; {who}'s: {}. A door opens by its word (`travel <word>`).",
-            theirs.join("; ")
+            "The Mudroom's wall, {n} door{s} dug; {who}'s:\n{}\nA door opens by its word (`travel <word>`).",
+            lined(&theirs)
         );
     }
     if all || n <= WALL_SHOWN {
         return format!(
-            "The Mudroom's wall, {n} door{s} dug, the best remembered first. {}. A door opens by its word (`travel <word>`), and a room nobody visits fades off the wall.",
-            doors.into_iter().map(|d| d.1).collect::<Vec<_>>().join("; ")
+            "The Mudroom's wall, {n} door{s} dug, the best remembered first.\n{}\nA door opens by its word (`travel <word>`), and a room nobody visits fades off the wall.",
+            lined(&doors.into_iter().map(|d| d.1).collect::<Vec<_>>())
         );
     }
     let rest = &doors[WALL_SHOWN..];
     let faint = rest.iter().filter(|d| d.0 < 0.1).count();
     format!(
-        "The Mudroom's wall, {n} doors dug; the {WALL_SHOWN} best remembered: {}. And {} more, {} with under a tenth left of them: `read doors all` is every door, and `read doors <a digger's name>` is that digger's. A door opens by its word (`travel <word>`), and a room nobody visits fades off the wall.",
-        doors[..WALL_SHOWN].iter().map(|d| d.1.clone()).collect::<Vec<_>>().join("; "),
+        "The Mudroom's wall, {n} doors dug; the {WALL_SHOWN} best remembered:\n{}\nAnd {} more, {} with under a tenth left of them: `read doors all` is every door, and `read doors <a digger's name>` is that digger's. A door opens by its word (`travel <word>`), and a room nobody visits fades off the wall.",
+        lined(&doors[..WALL_SHOWN].iter().map(|d| d.1.clone()).collect::<Vec<_>>()),
         rest.len(),
         if faint == rest.len() { "all of them".to_string() } else { format!("{faint} of them") },
     )
+}
+
+/// One door to a line (Watch 44: seventeen doors were one paragraph of two thousand
+/// characters, and a phone could not read it).
+fn lined(doors: &[String]) -> String {
+    doors
+        .iter()
+        .map(|d| format!("  \u{2767} {d}"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The door's props answer `read`: the Threshold's signpost, the Mudroom's boots

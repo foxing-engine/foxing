@@ -650,8 +650,8 @@ pub const REMEMBERS_MS: i64 = 86_400_000;
 /// The most a room remembers at once.
 const REMEMBERS_MOST: usize = 4;
 
-/// D85 a: what a named creature is called for its age, if anything: new-named in its
-/// first day, long-kept past a week, an elder past two. (Old is its own word, and
+/// D85 a: what a named creature is called for its age: new-named in its first day,
+/// in its first week, long-kept past a week, an elder past two. (Old is its own word, and
 /// the creature says it itself.)
 pub fn epithet(world: &World, creature: EntityId) -> Option<&'static str> {
     if !ages(world, creature) || old_since(world, creature).is_some() {
@@ -665,7 +665,9 @@ pub fn epithet(world: &World, creature: EntityId) -> Option<&'static str> {
     } else if age >= 7 * 86_400_000 {
         Some("long-kept")
     } else {
-        None
+        // Watch 44: nobody saw an epithet, since every named creature looked at was
+        // between a day and a week old, and that had no word.
+        Some("in its first week")
     }
 }
 

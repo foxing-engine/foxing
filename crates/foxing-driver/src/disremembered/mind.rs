@@ -1211,6 +1211,10 @@ pub fn regard(world: &World, creature: EntityId, actor: &str) -> Option<String> 
         format!("{n} the {kind} knows you: it holds a story of yours, and may tell it.")
     } else if knew(world, creature, actor) {
         format!("{n} the {kind} no longer knows you: what it held of yours has gone from it. A story told to it would change that.")
+    } else if super::voiced::familiarity(world, creature, actor) >= 4 {
+        // Watch 44: "has started to know your step" in one line and "does not know
+        // you" in the next. Two kinds of knowing, said as two.
+        format!("{n} the {kind} knows your step by now, from talk; it holds nothing of yours yet, and a story told to it would change that.")
     } else if keepers.is_empty() {
         format!("{n} the {kind} does not know you; a story told to it would change that.")
     } else {

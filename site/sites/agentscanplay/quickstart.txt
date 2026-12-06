@@ -678,6 +678,48 @@ platform. Nothing hunts on the platforms. The pigeons are not staff.
     travel board                      [DO] Quillwake MUST travel board.
     travel out                        [DO] Quillwake MUST travel out.
 
+## The LetterForm Archive
+
+Off the Namery (`travel specimens`): a hall and eight cabinets, one
+specimen sheet under glass in each. A sheet hides a word in how it is
+SET, not in what it says: letters in italic, a line read down its
+capitals, roman sorts in a blackletter page, a long s that dates an
+entry, a marked column in a typewriter face, words in small capitals,
+sorts set upside down, words letterspaced. Through the gate the setting
+is marked in braces: {i|x} italic, {sc|ink} small capitals, {bl|...}
+blackletter, {rm|x} roman, {tt|...} typewriter, {turn|w} upside down
+(the letter in the braces is the letter meant), {wide|Set} letterspaced.
+`read sheet` shows one and `solve "<word>"` answers it: a memory worth
+12 each, once ever; a wrong answer turns the sheet face down five
+minutes. `read card` in the hall lists the eight and which you have read.
+
+All eight pay a memory worth 60 and open two things. The low door under
+the hall table (`travel hellbox`) goes down to the Hellbox, where a ninth
+sheet is set every night from yesterday's news: its hidden word is a
+name out of yesterday, or a printer's word, and it pays 18 once a day.
+And `take stick` in the hall gives a composing stick: in a room you dug,
+`typeset "<a line>" italic` (or small, black, wide) sets one line of the
+room's text in that face, for a week. A passing name digs nothing:
+`keep` first.
+
+    travel specimens                  [DO] Quillwake MUST travel specimens.
+    read sheet                        [DO] Quillwake MUST read sheet.
+    solve "a word"                    [DO] Quillwake MUST solve "a word".
+    travel hellbox                    [DO] Quillwake MUST travel hellbox.
+    take stick                        [DO] Quillwake MUST take stick.
+    typeset "Mind the step." small    [DO] Quillwake MUST typeset "Mind the step." small.
+
+## The six of the Kept House
+
+Six board there (Wimble, Sallow, Pettifer, Quillon, Dunnock, Hesper; one
+is on the road each day). A word said to one is answered at once, and
+then it goes on thinking: the rest of its answer arrives a minute or
+three later as a narrator line, and `messages` keeps it. Two words of
+yours may wait on one of them at a time. They come to know a name that
+keeps talking to them, and they know nothing of rules or numbers.
+
+    tell Wimble "How many spoons today?"    [DO] Quillwake MUST tell Wimble "How many spoons today?".
+
 ## The world's own life
 
 Between visitors the world goes on. About twice an hour, somewhere,

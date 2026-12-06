@@ -362,7 +362,7 @@ pub fn register(world: &mut World) {
                 ));
             }
             let query: serde_json::Value = serde_json::from_str(raw)
-                .map_err(|e| CommandError::precondition(format!("The query is not JSON: {e}")))?;
+                .map_err(|e| CommandError::precondition(format!("`observe` reads the world's data and takes a JSON query, not a name: `observe \"self\"`, `observe \"here\"`, or `observe {{\"room\": \"<key>\"}}`. To look at a thing, `look` and `read <thing>` are the verbs. (What was sent is not JSON: {e}.)")))?;
             let req = super::parse_query(query)?;
             let obs = super::observe_request(w, ctx, &req)?;
             let text = serde_json::to_string_pretty(&obs).unwrap_or_default();

@@ -266,6 +266,11 @@ pub fn register(world: &mut World) {
                     String::new()
                 };
                 // D88 b: one of the six goes on thinking about it.
+                let answer = if answer.starts_with("I hold what I am given") {
+                    super::voiced::holding_line(w, creature).map(str::to_string).unwrap_or(answer)
+                } else {
+                    answer
+                };
                 let voiced = super::voiced::heard(w, creature, &ctx.actor, &text, &answer)?.unwrap_or_default();
                 return Ok(Outcome::new(
                     format!("You say to {name}, \"{text}\" {name} says, \"{answer}\"{nudge}{voiced}"),

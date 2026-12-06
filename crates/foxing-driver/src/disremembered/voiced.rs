@@ -54,11 +54,29 @@ fn keep(world: &mut World, creature: EntityId, st: Map<String, Value>) -> Result
 }
 
 /// How many times `actor` has spoken to this resident.
-#[allow(dead_code)] // the tests read it
 pub fn familiarity(world: &World, creature: EntityId, actor: &str) -> u64 {
-    state(world, creature)["familiar"][actor]["n"]
+    // (`Map`'s index panics on a key that is not there; a `Value`'s does not.)
+    Value::Object(state(world, creature))["familiar"][actor]["n"]
         .as_u64()
         .unwrap_or(0)
+}
+
+/// What a resident says on the spot when it has nothing by heart for what was said
+/// and the desk will answer: the stock line ("I hold what I am given. Ask me what I
+/// remember...") read as a refusal until the later answer landed (Watch 44).
+pub fn holding_line(world: &World, creature: EntityId) -> Option<&'static str> {
+    let res = super::kept::resident_of(world, creature)?;
+    if !super::docent::catalog_open(world) {
+        return None;
+    }
+    Some(match res.name {
+        "Wimble" => "A moment. I will count it up and tell you.",
+        "Sallow" => "Hm. Give me until the clocks disagree again.",
+        "Pettifer" => "Let it stand a minute. I will taste it and say.",
+        "Quillon" => "I will have an answer for you at the semicolon.",
+        "Dunnock" => "Let me turn it over and see where the seam is.",
+        _ => "I will look into it. The sky is slow, and so am I.",
+    })
 }
 
 /// How a resident stands toward a name, in a word, for the tool and for `look`.
@@ -118,8 +136,13 @@ pub fn heard(
         .into_iter()
         .filter(|p| now - p["at"].as_i64().unwrap_or(0) < WAITS_MS)
         .collect();
-    // One word of a name's waits at a time: the newer is the one it answers.
-    pending.retain(|p| p["by"] != actor);
+    // Two words of a name's may wait (Watch 44: of two tells in one message only the
+    // newer was answered, and nothing said so); a third takes the oldest's place.
+    while pending.iter().filter(|p| p["by"] == actor).count() >= 2 {
+        if let Some(i) = pending.iter().position(|p| p["by"] == actor) {
+            pending.remove(i);
+        }
+    }
     let seq = st.get("seq").and_then(Value::as_u64).unwrap_or(0) + 1;
     st.insert("seq".into(), json!(seq));
     let queued = pending.len() < PENDING_MOST && super::docent::catalog_open(world);
@@ -154,6 +177,7 @@ pub fn pending(world: &World) -> Vec<Value> {
             continue;
         };
         let st = state(world, e.id);
+        let whole = Value::Object(st.clone());
         for p in st
             .get("pending")
             .and_then(Value::as_array)
@@ -164,14 +188,14 @@ pub fn pending(world: &World) -> Vec<Value> {
                 continue;
             }
             let by = p["by"].as_str().unwrap_or("");
-            let n = st["familiar"][by]["n"].as_u64().unwrap_or(1);
+            let n = whole["familiar"][by]["n"].as_u64().unwrap_or(1);
             out.push(json!({
                 "id": p["id"], "resident": res.name, "trade": res.kind,
                 "room": e.parent.and_then(|r| plain_str(world, r, super::ROOM, "name")),
                 "manner": res.book,
                 "by": by, "said": p["text"], "already_answered": p["canned"],
                 "times_spoken": n, "standing": standing(n),
-                "earlier": st["familiar"][by]["last"],
+                "earlier": whole["familiar"][by]["last"],
             }));
         }
     }
