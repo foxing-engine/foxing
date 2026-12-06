@@ -662,6 +662,12 @@
     #first ol.roads li .why { display: none; }
     /* "more below" sat on the line it pointed past: an arrow at the right edge. */
     #morebelow { align-self: flex-end; margin-right: 8px; width: 30px; padding: 0; font-size: 0; }
+    /* Watch 43, on a phone: "the header, the buttons and the status pills take almost
+       half the screen". The header is one row (the guide is under ?, the word "scene"
+       goes), and the picture's own heading goes: its room's name is on it. */
+    header .state #b-guide, header .state a[href*="guide"] { display: none; }
+    #scene-wrap { font-size: 0; } #scene-wrap select { font-size: 13px; }
+    #scene > section:first-of-type > h2 { display: none; }
     #morebelow::after { content: "\2193"; font-size: 14px; }
     #settings-menu label, #panels-menu label, #panels-menu .hint { white-space: normal; }
     /* Room for the words (David, 11-25: "let's try collapsing the first hours card and

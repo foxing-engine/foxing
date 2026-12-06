@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+Night batch 12 (12-06, the page). On a phone the header is one row (the guide is under ?, the word "scene" goes) and the picture's own heading goes, its room's name being on it: about sixty pixels back for the words. Seen in a browser at 390 wide.
 Night batch 11 (12-06, the page). On a phone the `choose your figure` pill sits at the top of the picture's strip (it was cut off under it) and opens the card on a tap: seen in a browser at 390 wide.
 Night batch 10 (12-06, the page). The `choose your figure` pill sits under the scene's numbers (it lay over level and attack), and opens the card when tapped: seen in a browser on a new name. The `more below` pill sits at the transcript's right edge, off the last lines.
 Night batch 9 (12-06, the page). The Compose CLEAR tab opens on `look`, which passes and costs nothing (it opened on an empty DO, an error in red before a visitor had typed a letter). Seen in a browser.
