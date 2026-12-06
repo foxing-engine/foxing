@@ -101,6 +101,11 @@ fn halt_of(world: &World, room: EntityId) -> Option<usize> {
     HALTS.iter().position(|h| h.key == key)
 }
 
+/// Whether a room is one of the line's platforms.
+pub fn is_platform(world: &World, room: EntityId) -> bool {
+    halt_of(world, room).is_some()
+}
+
 fn is_carriage(world: &World, room: EntityId) -> bool {
     plain_str(world, room, ROOM, "key") == Some(CARRIAGE)
 }
@@ -190,7 +195,7 @@ pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
             _ => {
                 let due = due_in(now, i);
                 format!(
-                    "No train. The board, which is chalk, says the next is due at {} past ({}); it stands a minute. Miss it and wait, or walk.",
+                    "No train. The board, which is chalk, says the next is due at {} past ({}); it stands a minute, and `travel board` (or `board`) gets on while it does. Miss it and wait, or walk.",
                     past_hour(now + due),
                     super::combat::human(due)
                 )

@@ -2800,7 +2800,7 @@
     // is chosen by thumb; and in a fight on a phone these come before the doors,
     // which had pushed them off the right edge.
     const TAGS = "pale lean squat ragged quick slow dim bright grey thin stout crooked quiet restless dusty damp bent small tall sly wary bold drab frayed mottled scarred sleek gaunt hunched limping nervous patient sullen twitchy watchful weary young lopsided narrow broad sharp blunt faint dark ashen sooty rusty mossy chalky smoky glassy shy stiff loud meek proud sour mild".split(" ");
-    const WALKERS = /^(lamplighter|porter|runner|tinker|census taker|mender|crier|bailiff|clerk)$/;
+    const WALKERS = /^(lamplighter|porter|runner|tinker|census taker|mender|crier|bailiff|clerk|glowworm)$/;
     const big = (n) => ((n.components["disremembered.creature"] || {}).max_hp || 0) > 100;
     const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n));
     const tagOf = (n) => {
@@ -3943,6 +3943,10 @@
       // Watch 37: the word `retreat` in a fight's own line only filled the prompt; a
       // thumb at 11 hit points saw nothing happen. In a fight it goes at once.
       if (/^retreat( anyway)?$/.test(line) && keys.fighting()) { input.value = ""; print(line, "you"); chain = after(() => run("retreat", line.split(" ").slice(1))); return; }
+      // Watch 43: a door's warning printed `travel east anyway`, the tap only filled
+      // the prompt, and a thumb found no way through. The warning has been read by
+      // whoever taps its own line: it goes at once.
+      if (/^travel [a-z-]{1,16} anyway$/.test(line)) { input.value = ""; print(line, "you"); const w = line.split(" "); chain = after(() => run("travel", [w[1], "anyway"])); return; }
       if (line) { prefill(line); return; }
     }
     if (!getSelection().toString()) input.focus();
