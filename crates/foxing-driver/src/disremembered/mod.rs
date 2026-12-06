@@ -16,6 +16,7 @@ pub mod atlas;
 pub mod bard;
 pub mod bindery;
 pub mod board;
+pub mod branch;
 pub mod building;
 pub mod called;
 pub mod calling;
@@ -264,6 +265,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("book", FieldKind::Plain, Visibility::Public)
             // The last dozen names through, with when: the chalk tally and the bench.
             .field("came_through", FieldKind::Plain, Visibility::Public)
+            // C13: on the carriage, the train's last stirring that anyone saw.
+            .field("train", FieldKind::Plain, Visibility::Public)
             // D84 b: notes left on a dug room's floor ([{by, text, at}]).
             .field("notes", FieldKind::Plain, Visibility::Public)
             .field("name", FieldKind::Plain, Visibility::Public)
@@ -630,6 +633,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("slips", FieldKind::Plain, Visibility::Owner)
             // C20: the specimen sheets a name has read, and its wrong answers.
             .field("specimens", FieldKind::Plain, Visibility::Owner)
+            // C13: the Branch Line: {ticket: day, clipped: day, warned}.
+            .field("branch", FieldKind::Plain, Visibility::Owner)
             // D79: the names this one has cotton in its ear for.
             .field("ignoring", FieldKind::Plain, Visibility::Owner)
             .field("shelve_said", FieldKind::Plain, Visibility::Owner)
@@ -1635,6 +1640,7 @@ pub fn register(world: &mut World, curves: Curves) {
     meaning::register(world, curves.clone());
     wanted::register(world, curves.clone());
     moderation::register(world);
+    branch::register(world);
     notes::register(world);
     figure::register(world);
     places::register(world);

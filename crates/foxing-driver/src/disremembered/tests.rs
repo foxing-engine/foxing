@@ -1468,6 +1468,8 @@ fn the_map_is_connected_and_new_seed_exits_reach_old_rooms() {
     seen.insert(super::kept::ROAD);
     // C5: nor the Lees, which has a door four days of the year.
     seen.insert(super::almanac::LEES_ROOM);
+    // C13: nor the carriage, whose one door is wherever the train stands.
+    seen.insert(super::branch::CARRIAGE);
     assert_eq!(
         seen.len(),
         rooms::ROOMS.len(),
@@ -19746,4 +19748,161 @@ fn the_stacks_small_kinds_leave_their_own_and_each_makes_something() {
     for key in ["silk-stitch", "dust-veil", "keepsake", "ring-of-blanks"] {
         assert!(craft::RECIPES.iter().any(|r| r.key == key), "{key}");
     }
+}
+
+/// C13 (David, 12-06): the Branch Line. The clock says where the train is; the
+/// timetable is true; the ticket is where the notice's minute says; the inspector
+/// clips a ticket and shows the platform to a passenger without one.
+#[test]
+fn the_branch_line_runs_to_its_timetable_and_the_ticket_is_where_it_says() {
+    use super::branch::{self, At};
+    // The clock and nothing else.
+    assert_eq!(branch::at(0), At::Standing(0, 60_000));
+    assert_eq!(branch::at(59_999), At::Standing(0, 1));
+    assert_eq!(branch::at(60_000), At::Moving(0, 1, 120_000));
+    assert_eq!(branch::at(3 * 60_000), At::Standing(1, 60_000));
+    assert_eq!(branch::at(14 * 60_000), At::Moving(4, 0, 60_000));
+    assert_eq!(branch::at(15 * 60_000), At::Standing(0, 60_000));
+    assert_eq!(branch::due_in(30_000, 0), 0);
+    assert_eq!(branch::due_in(60_000, 0), 14 * 60_000);
+    assert_eq!(branch::due_in(60_000, 1), 2 * 60_000);
+    // The notice's minute is a time the train leaves the ticket's halt.
+    for d in 0..40i64 {
+        let now = d * 86_400_000 + 5;
+        let (halt, minute) = branch::ticket_today(now);
+        assert!(minute < 60);
+        assert_eq!(
+            branch::at((minute - 1) * 60_000),
+            At::Standing(halt, 60_000),
+            "day {d}"
+        );
+        assert!(matches!(branch::at(minute * 60_000), At::Moving(h, _, _) if h == halt));
+    }
+
+    // An hour, on the hour: the train stands at Postern Road.
+    let t0 = Timestamp(3_600_000 * 500);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "postern"]));
+    ok(&mut w, "dave", "travel", json!(["halt"]));
+    let look = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        look.contains("Postern Road") && look.contains("The train stands at the platform"),
+        "{look}"
+    );
+    let tt = ok(&mut w, "dave", "read", json!(["timetable"])).summary;
+    assert!(
+        tt.contains("Lookout End")
+            && tt.contains(":09 :24 :39 :54")
+            && tt.contains("(you are here)"),
+        "{tt}"
+    );
+    let (halt, minute) = branch::ticket_today(t0.0);
+    assert!(
+        tt.contains(&format!("LEAVES at {minute} minutes past")),
+        "{tt}"
+    );
+    // The wrong bench has a pigeon under it; the right one, a tin.
+    let here = 0usize;
+    let taken = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "take",
+        json!(["ticket"]),
+    );
+    if halt == here {
+        assert!(taken.unwrap().summary.contains("a shallow tin of tickets"));
+    } else {
+        assert!(taken.unwrap_err().to_string().contains("is not a ticket"));
+    }
+    // Aboard without one (or with): the door is a wall between halts.
+    let on = ok(&mut w, "dave", "travel", json!(["board"])).summary;
+    assert!(on.contains("You step up into the carriage"), "{on}");
+    w.tick();
+    w.fixed_now = Some(Timestamp(t0.0 + 61_000));
+    w.tick();
+    let wall = call(&mut w, "dave", ActorKind::Citizen, "travel", json!(["out"]))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        wall.contains("between Postern Road and Namery Halt"),
+        "{wall}"
+    );
+    let told = w
+        .recent_events(40)
+        .iter()
+        .filter(|e| e.kind == combat::NARRATIVE && e.payload["to"] == "dave")
+        .filter_map(|e| e.payload["text"].as_str().map(str::to_string))
+        .collect::<Vec<_>>()
+        .join(" | ");
+    let had = branch::has_ticket(&w, "dave");
+    if had {
+        assert!(
+            told.contains("clips it in the shape of a small moon"),
+            "{told}"
+        );
+    } else {
+        assert!(told.contains("The company's good nature"), "{told}");
+    }
+    // Namery Halt: a passenger without a ticket is shown the platform; one with
+    // a ticket steps down when they please.
+    w.fixed_now = Some(Timestamp(t0.0 + 3 * 60_000 + 1_000));
+    w.tick();
+    let room = |w: &World| {
+        plain_str(
+            w,
+            rooms::room_of(w, find_citizen(w, "dave").unwrap().citizen).unwrap(),
+            ROOM,
+            "key",
+        )
+        .unwrap()
+        .to_string()
+    };
+    if had {
+        assert_eq!(room(&w), branch::CARRIAGE);
+        ok(&mut w, "dave", "travel", json!(["out"]));
+    }
+    assert_eq!(room(&w), "halt-namery");
+    // No train: the board says when, and `board` is refused with it.
+    w.fixed_now = Some(Timestamp(t0.0 + 5 * 60_000));
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["board"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        e.contains("no train to board") && e.contains(":18 past"),
+        "{e}"
+    );
+    let out = ok(&mut w, "dave", "travel", json!(["out"])).summary;
+    assert!(out.contains("Namery"), "{out}");
+    // The ticket, by reading the timetable right: go to its halt and take it.
+    let key = branch::HALTS[halt].key;
+    admin(&mut w, "dave", "bring", json!(["dave", key]));
+    if !branch::has_ticket(&w, "dave") {
+        let got = ok(&mut w, "dave", "take", json!(["ticket"])).summary;
+        assert!(got.contains("ALL STATIONS"), "{got}");
+    }
+    assert!(branch::has_ticket(&w, "dave"));
+    assert!(call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "take",
+        json!(["ticket"])
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("already"));
+    // Pigeons keep the platforms.
+    assert!(
+        combat::creatures_in(&w, rooms::room_by_key(&w, key).unwrap())
+            .iter()
+            .any(|c| c.1 == "pigeon")
+    );
 }

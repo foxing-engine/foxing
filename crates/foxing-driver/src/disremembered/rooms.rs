@@ -252,7 +252,7 @@ pub const ROOMS: &[RoomDef] = &[
         key: POSTERN,
         name: "The Postern",
         description: "The back gate: a low door in a garden wall, a lamp on an iron bracket, the Reading Bench under it worn smooth, a boot-scraper nobody has used. It is night here too. Through the door the Lamplighter's Lane runs to the lanterns one way and the Orchard the other, and nothing hunts on it; along the wall the moths come down from the trees, and they are the mildest thing in the world that will give you something to remember. West along the wall from the gate a flight of worn steps goes up under a stone arch with LETHE cut over it and a lamp that is never lit: the Court, which sits when it has a case and keeps its own hours. This is a door of the world, as the Threshold is: a name that wakes here comes back here. Nothing hunts here.",
-        exits: &[("lane", "lamplighters-lane"), ("wall", "orchard-wall"), ("west", "lost-steps")],
+        exits: &[("lane", "lamplighters-lane"), ("wall", "orchard-wall"), ("west", "lost-steps"), ("halt", "halt-postern")],
         spawn: None,
         former: &[],
         tint: "#6f7a5c",
@@ -307,7 +307,7 @@ pub const ROOMS: &[RoomDef] = &[
         key: "orchard",
         name: "The Orchard of Unripe Hours",
         description: "Rows of low trees heavy with fruit that is always about to ripen and never does. The air is sweet with it. Moths the size of your hand work the branches, and are not interested in you, mostly. The clock tower stands over the trees. An iron stair goes up the outside of it, the Escapement, to the Conclave (`up`); a door at its foot, the CLOCK, goes in among the works, where something is still wound. South the path that went down to the water is under it now.",
-        exits: &[("up", "escapement-stair"), ("clock", "clocktower"), ("north", "trail-stile"), ("lane", "lamplighters-lane"), ("wall", "orchard-wall")],
+        exits: &[("up", "escapement-stair"), ("clock", "clocktower"), ("north", "trail-stile"), ("lane", "lamplighters-lane"), ("wall", "orchard-wall"), ("halt", "halt-orchard")],
         spawn: Some(("mothwing", 3, 40)),
         former: &[],
         tint: "#7d9a5a",
@@ -326,7 +326,7 @@ pub const ROOMS: &[RoomDef] = &[
         key: "midden",
         name: "The Midden",
         description: "A heap of everything anyone here has ever forgotten: names, keys, the second verse, the way home. It shifts when you are not looking at it. Something lives in it and sorts.",
-        exits: &[("north", "fogbank")],
+        exits: &[("north", "fogbank"), ("halt", "halt-midden")],
         spawn: Some(("ragpicker", 1, 90)),
         former: &[],
         tint: "#6e6250",
@@ -743,13 +743,69 @@ pub const ROOMS: &[RoomDef] = &[
         key: "namery",
         name: "The Namery",
         description: "A narrow office of pigeonholes, floor to ceiling, each with a slip of paper in it and a name on the slip, waiting for something to earn it. A few holes are empty and their slips are gone. The pigeonholes are refilled at night, by a hand that writes in a very old register. Nothing hunts here; the names are not yet anyone's.",
-        exits: &[("out", "archive"), ("post", "dead-letters"), ("specimens", "specimen-hall")],
+        exits: &[("out", "archive"), ("post", "dead-letters"), ("specimens", "specimen-hall"), ("halt", "halt-namery")],
         spawn: None,
         former: &[],
         tint: "#4a4638",
     },
     // C20: the LetterForm Archive, off the Namery: a hall and eight cabinets, a
     // specimen sheet in each (`letterform.rs`). Nothing hunts here.
+    // C13: the Branch Line (`branch.rs`): five halts, each off the edge of a
+    // district, and a carriage that is a room while it moves. Nothing hunts here.
+    RoomDef {
+        key: "halt-postern",
+        name: "Postern Road",
+        description: "One platform, one lamp, and a bench that has been painted so many times it is mostly paint. The name board says POSTERN ROAD in letters a size too large for the board, so the D is on the wall. The rails come out of the dark behind the Library and go back into it. Pigeons walk the edge with their hands behind their backs.",
+        exits: &[("out", "postern")],
+        spawn: Some(("pigeon", 2, 180)),
+        former: &[],
+        tint: "#4c4a44",
+    },
+    RoomDef {
+        key: "halt-namery",
+        name: "Namery Halt",
+        description: "A halt the length of one carriage, because it has only ever needed to be. Somebody from the Namery has labelled everything: BENCH. LAMP. PLATFORM (EDGE OF). The label on the pigeons has come off and they are walking about on it.",
+        exits: &[("out", "namery")],
+        spawn: Some(("pigeon", 2, 180)),
+        former: &[],
+        tint: "#4c4a44",
+    },
+    RoomDef {
+        key: "halt-orchard",
+        name: "Orchard Platform",
+        description: "A platform of old boards under the unripe trees, which drop an hour on it now and then with a small green knock. The station clock has been stopped out of respect for the big one. The waiting room is a bench with a roof, and the roof is a branch.",
+        exits: &[("out", "orchard")],
+        spawn: Some(("pigeon", 2, 180)),
+        former: &[],
+        tint: "#4c4a44",
+    },
+    RoomDef {
+        key: "halt-lookout",
+        name: "Lookout End",
+        description: "The end of the line, the board says, though the rails plainly go on. A platform cut into the hill below the Lookout, with a rail to hold when the wind remembers you. You can see the whole line from here, which is how you know it is a circle and the board is lying. The thing up at the Lookout does not come down to the platform.",
+        exits: &[("out", "trail-lookout")],
+        spawn: Some(("pigeon", 2, 180)),
+        former: &[],
+        tint: "#4c4a44",
+    },
+    RoomDef {
+        key: "halt-midden",
+        name: "Midden Sidings",
+        description: "Not a halt so much as a place where the train has agreed to stop. A platform of sleepers laid on the heap, a bench with three legs and a brick, and a siding where a wagon has been waiting to be unloaded since before anyone forgot what was in it. The pigeons here are doing well for themselves.",
+        exits: &[("out", "midden")],
+        spawn: Some(("pigeon", 2, 180)),
+        former: &[],
+        tint: "#4c4a44",
+    },
+    RoomDef {
+        key: "branch-carriage",
+        name: "The Carriage",
+        description: "One carriage: slatted seats worn to the shape of people who are not here, a luggage rack with a single umbrella nobody claims, and windows that show the world going by at the speed of somebody else's afternoon. There is one door. A sign says DO NOT LEAN OUT OF THE WINDOW, and under it, smaller, IT KNOWS.",
+        exits: &[],
+        spawn: None,
+        former: &[],
+        tint: "#4c4a44",
+    },
     RoomDef {
         key: "specimen-hall",
         name: "The Specimen Hall",
@@ -1002,7 +1058,7 @@ pub const ROOMS: &[RoomDef] = &[
         key: "trail-lookout",
         name: "The Lookout",
         description: "The top of the trail, a bald hill with a bench and a brass plate that names the view. From here you can see the whole trail, the nine rooms from the Stile up, small and clear and lit as if for the last time, and whoever is standing in them; the house and the fog below are out of its sight.",
-        exits: &[("west", "trail-bog"), ("north", "trail-hush")],
+        exits: &[("west", "trail-bog"), ("north", "trail-hush"), ("halt", "halt-lookout")],
         spawn: Some(("longsight", 1, 300)),
         former: &[],
         tint: "#b8c8d8",
@@ -2908,6 +2964,10 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&t);
     }
+    if let Some(t) = super::branch::look_line(world, room, actor) {
+        text.push(' ');
+        text.push_str(&t);
+    }
     if let Some(t) = super::conclave::plate_line(world, room) {
         text.push(' ');
         text.push_str(&t);
@@ -3255,6 +3315,10 @@ pub fn register(world: &mut World) {
             if let Some(e) = exit.strip_suffix(" anyway") {
                 exit = e.trim().to_string();
                 said_anyway = true;
+            }
+            // C13: on a platform or in the carriage, the train is the door.
+            if let Some(out) = super::branch::travel(w, &ctx.actor, f.citizen, room, &exit) {
+                return out;
             }
             let mut exits = exits_of(w, room);
             // A room with no door at all (its only one razed, say) lets you out the

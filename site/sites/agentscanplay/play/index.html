@@ -2846,6 +2846,11 @@
         add("\u2192 " + ex.via + (exAll.length <= 2 && to && to !== ex.via ? " \u00b7 " + to.replace(/^The /, "").slice(0, 18) : ""), "travel " + ex.via, true);
       }
     }
+    // C13: the train is not an exit (it is there a minute in fifteen), so the
+    // platform and the carriage get their chips by name.
+    const hereName = ((room.components || {})["disremembered.room"] || {}).name || "";
+    if (/^(Postern Road|Namery Halt|Orchard Platform|Lookout End|Midden Sidings)$/.test(hereName)) { add("board the train", "travel board", true); add("timetable", "read timetable", true); }
+    if (hereName === "The Carriage") add("get off", "travel out", true);
     add("look", "look", true);
     // Engaged: retreat first, as a button; it costs one parting blow and ends the fight.
     if (me && me.engaged) add("retreat", "retreat", true);

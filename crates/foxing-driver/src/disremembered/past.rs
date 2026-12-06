@@ -450,6 +450,9 @@ fn new_desire(world: &mut World, actor: &str, item: EntityId) -> Result<(), Comm
         .store
         .of_kind("room")
         .filter(|e| e.owner.is_none())
+        // C13: not the carriage, which no door leads to (a thing that wanted it
+        // pulled toward nothing).
+        .filter(|e| plain_str(world, e.id, ROOM, "key") != Some(super::branch::CARRIAGE))
         .filter_map(|e| plain_str(world, e.id, ROOM, "name").map(|n| (e.id, n.to_string())))
         .filter(|(_, n)| !seen.contains(n))
         .collect();

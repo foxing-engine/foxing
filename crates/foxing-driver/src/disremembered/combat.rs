@@ -319,6 +319,8 @@ pub const CREATURES: &[CreatureDef] = &[
     // X5 (11-06): the library's own, on the floors between the door and the Stacks.
     // Each is as strong as what it holds (`rescale`), never as strong as you.
     CreatureDef { key: "lanternfly", name: "lanternfly", hp: 5.0, attack: 1.0, xp: 10.0, aggressive: false, strike_seconds: 12, ambush: "comes off a lantern and bumps you, once, as if by mistake.", glyph: "l", tint: "#f0d890" },
+    // C13: the Branch Line's platforms. Not staff.
+    CreatureDef { key: "pigeon", name: "pigeon", hp: 4.0, attack: 1.0, xp: 5.0, aggressive: false, strike_seconds: 12, ambush: "walks up to you with its hands behind its back and pecks your boot, to see.", glyph: "p", tint: "#a8a8b0" },
     CreatureDef { key: "bookworm", name: "bookworm", hp: 9.0, attack: 2.0, xp: 25.0, aggressive: false, strike_seconds: 11, ambush: "lifts its head out of a returned book, and the hole in the page is the shape of a sentence.", glyph: "w", tint: "#c8b890" },
     CreatureDef { key: "silverfish", name: "silverfish", hp: 7.0, attack: 2.0, xp: 20.0, aggressive: false, strike_seconds: 8, ambush: "runs out from between two cards, and the cards are blank where it was.", glyph: "s", tint: "#c0c8d0" },
     CreatureDef { key: "dust devil", name: "dust devil", hp: 12.0, attack: 3.0, xp: 35.0, aggressive: true, strike_seconds: 10, ambush: "comes up the stair as a column of grey and does not stop for you.", glyph: "D", tint: "#9a9280" },

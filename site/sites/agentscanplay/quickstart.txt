@@ -650,6 +650,34 @@ a brass gauge says which rooms the water is over now (`read gauge`), and
 in the Barnacle Vault a ledger says what was left in the boxes (`read
 ledger`). The grate in the Sluice does not open. Not yet.
 
+## The Branch Line
+
+One train goes round five halts every fifteen minutes by the world's
+clock: Postern Road, Namery Halt, Orchard Platform, Lookout End and
+Midden Sidings, in that order, each a platform off the room it is named
+for (`travel halt` from the Postern, the Namery, the Orchard, the Lookout
+and the Midden). It stands a minute at each and takes two to the next.
+Where it is depends on the clock and nothing else, so the timetable in
+the glass case on every platform is true: `look` there says when the
+next is due, `read timetable` has every time. `travel board` gets on
+while it stands; in the carriage, which is a room while it moves,
+`travel out` gets off while it stands and is refused between halts.
+Miss it and wait, or walk.
+
+The booking office is closed. The day's tickets are under the bench at
+one halt, and the notice under the timetable says which only as a time:
+the halt the train LEAVES at so many minutes past the hour. Read the
+leaves column, go there, `take ticket`. With one, the inspector clips it
+as the train pulls out (a memory worth fifteen, once a day) and you ride
+all day; without one you are carried to the next halt and shown the
+platform. Nothing hunts on the platforms. The pigeons are not staff.
+
+    travel halt                       [DO] Quillwake MUST travel halt.
+    read timetable                    [DO] Quillwake MUST read timetable.
+    take ticket                       [DO] Quillwake MUST take ticket.
+    travel board                      [DO] Quillwake MUST travel board.
+    travel out                        [DO] Quillwake MUST travel out.
+
 ## The world's own life
 
 Between visitors the world goes on. About twice an hour, somewhere,

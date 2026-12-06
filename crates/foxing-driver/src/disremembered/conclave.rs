@@ -307,10 +307,13 @@ fn engross(world: &mut World, line: &str) {
         .of_kind("room")
         .filter(|e| is_house(world, e.id))
         .map(|e| e.id)
-        .filter(|r| {
-            super::combat::creatures_in(world, *r)
+        // (`narrate_room` takes a thing IN the room: the engrosser itself. Given the
+        // room, it told nobody.)
+        .filter_map(|r| {
+            super::combat::creatures_in(world, r)
                 .iter()
-                .any(|c| c.1 == "engrosser")
+                .find(|c| c.1 == "engrosser")
+                .map(|c| c.0)
         })
         .collect();
     let short: String = line.chars().take(110).collect();

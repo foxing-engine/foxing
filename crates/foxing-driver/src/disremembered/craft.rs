@@ -144,6 +144,8 @@ pub const MATERIALS: &[(&str, &str)] = &[
     ("warden", "a warden's key"),
     // D83 b (David, 12-06): the Stacks' small kinds leave things of their own (a
     // silverfish left moth dust by its first letters, a custodian a small key).
+    // C13: the platforms' pigeons.
+    ("pigeon", "a pigeon feather"),
     ("silverfish", "a silver scale"),
     ("bookworm", "a bookworm's thread"),
     ("shelf mouse", "a nibbled corner"),
@@ -2562,6 +2564,12 @@ pub fn register(world: &mut World, curves: Curves) {
             let f = me(w, ctx)?;
             let room =
                 rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
+            // C13: the day's ticket, under the bench at the right halt.
+            if resolve_item(w, args.str("item").unwrap_or(""), room).is_err() {
+                if let Some(out) = super::branch::take(w, &ctx.actor, room, args.str("item").unwrap_or("")) {
+                    return out;
+                }
+            }
             // H8: a spade off the Mudroom's rack is taken like a thing on the floor.
             if rooms::is_mudroom(w, room)
                 && args.str("item").unwrap_or("").to_lowercase().contains("spade")
@@ -3338,6 +3346,10 @@ pub fn register(world: &mut World, curves: Curves) {
             // C9: the Drowned Wing's own (the Tide Table, the grate, the burning
             // book, a page that stayed dry). First, since the book pays.
             if let Some(out) = super::tide::read(w, &ctx.actor, here, &arg)? {
+                return Ok(out);
+            }
+            // C13: the timetable and the notice, on a platform or aboard.
+            if let Some(out) = super::branch::read(w, here, &ctx.actor, &arg) {
                 return Ok(out);
             }
             // D84 b: the notes on a dug room's floor.

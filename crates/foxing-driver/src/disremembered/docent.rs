@@ -1574,6 +1574,7 @@ pub fn report(world: &World) -> Value {
                 "recipes": super::craft::for_docent(world),
                 "makings_found": super::craft::FOUND,
                 "letterform": super::letterform::FOR_DOCENT,
+                "branch": super::branch::FOR_DOCENT,
             })
         })
         .collect();
