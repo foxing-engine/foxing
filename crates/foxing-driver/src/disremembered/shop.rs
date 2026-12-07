@@ -13,7 +13,7 @@
 //! half, plain, half as much again, or double, with its reason said); each further
 //! one of a kind it buys from anyone in a day is worth half the one before ("I have
 //! one of those now"), down to half a point, the count starting again at midnight UTC;
-//! it remembers what each name has sold it and says so; it gives no change (a thing
+//! it remembers what each name has sold it and says so; it gives change, less a tenth (a thing
 //! is bought back with one chunk worth at least the ticket, spent whole); and it
 //! does not trade on a government holiday, the Clerks' Sabbath among them.
 //!
@@ -547,7 +547,7 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
             })
             .collect();
         format!(
-            "On the shelves, each with its ticket: {}{}. `appraise <thing>` says what one on a shelf is and where it came from; `buy <thing> <chunk>` takes one down for a memory worth its ticket or more, spent whole (the shopkeep gives no change).",
+            "On the shelves, each with its ticket: {}{}. `appraise <thing>` says what one on a shelf is and where it came from; `buy <thing> <chunk>` takes one down for a memory worth its ticket or more, or two or three that add to it; the shopkeep gives change, a new memory worth what is left over less a tenth.",
             shown.join(", "),
             if groups.len() > 12 { format!(", and {} more kinds behind", groups.len() - 12) } else { String::new() }
         )
@@ -677,7 +677,7 @@ fn not_carried(what: &str, e: CommandError) -> CommandError {
     }
 }
 
-pub fn register(world: &mut World) {
+pub fn register(world: &mut World, curves: super::Curves) {
     world.register(
         CommandSpec::new(
             "disremembered.appraise",
@@ -809,21 +809,48 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.buy",
-            "At the Souvenir Shop: take a thing down from the shelves for one chunk of yours worth its ticket or more. The chunk is spent whole; the shopkeep gives no change.",
+            "At the Souvenir Shop: take a thing down from the shelves for one chunk of yours worth its ticket or more, or up to three that add to it. What is paid over the ticket comes back as a new memory, less a tenth.",
         )
-        .param("what", ParamType::Text, true, "a thing on the shelves, then a chunk of yours worth its ticket or more (it is spent): buy rag thread marigold (through the gate the whole of it is one quoted text: buy \"rag thread marigold\"); `anyway`, last, pays with a memory worth more than twice the ticket")
+        .param("what", ParamType::Text, true, "a thing on the shelves, then a chunk of yours worth its ticket or more (it is spent): buy rag thread marigold (through the gate the whole of it is one quoted text: buy \"rag thread marigold\"); two or three memories, each after the last, pay together")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
-        Box::new(|w: &mut World, ctx, args: &Args| {
+        Box::new(move |w: &mut World, ctx, args: &Args| {
             let f = here_in_shop(w, ctx)?;
             let k = keeper(w).ok_or_else(|| CommandError::precondition("The shopkeep is not at its counter."))?;
             // The whole line: the last word is the chunk, what comes before it the thing.
             let line = args.str("what").unwrap_or("").trim().to_string();
             // David, 12-01: `anyway`, last, pays with a memory worth far more than
             // the ticket (two testers of Watch 33 paid 16 and 18.8 for a 2.0 one).
-            let (line, anyway) = match line.to_lowercase().strip_suffix(" anyway") {
+            // (D95, David 12-06: the shopkeep gives change, so the word guards nothing
+            // now; it is still taken, for the pages and players that say it.)
+            let (line, _anyway) = match line.to_lowercase().strip_suffix(" anyway") {
                 Some(head) => (line[..head.len()].trim().to_string(), true),
                 None => (line, false),
             };
+            // D95 b: two or three memories, each after the last, pay one ticket
+            // together. Words are taken from the end while they name memories of
+            // yours and a thing is still left to name.
+            let mut also: Vec<EntityId> = Vec::new();
+            let mut line = line;
+            while also.len() < 2 {
+                let Some((head, last)) = line.rsplit_once(char::is_whitespace) else { break };
+                let Some((head2, prev)) = head.rsplit_once(char::is_whitespace) else { break };
+                let _ = head2;
+                let (Ok(a), Ok(b)) = (
+                    super::memory::resolve_chunk(w, ctx, &unquote(last), &[f.window, f.palace]),
+                    super::memory::resolve_chunk(w, ctx, &unquote(prev), &[f.window, f.palace]),
+                ) else { break };
+                if a == b || also.contains(&a) { break }
+                also.push(a);
+                line = head.to_string();
+            }
+            // A thing whose last word is also a memory's word (`moth dust`, and a
+            // memory called dust) keeps its word: the memory after it is the pay.
+            if let (Some(last), Ok(whole)) = (also.last().copied(), super::craft::resolve_item(w, &unquote(&line), k)) {
+                if meant(w, &unquote(&line), whole).is_ok() {
+                    also.pop();
+                    line = format!("{line} {}", super::called::chunk_word(w, last));
+                }
+            }
             let Some((thing, chunk_word)) = line.rsplit_once(char::is_whitespace) else {
                 return Err(CommandError::precondition(format!(
                     "`buy <thing> <chunk>`: a thing on the shelves, then one memory of yours worth its ticket or more (`chunks` lists yours). On the shelves: {}.",
@@ -868,40 +895,47 @@ pub fn register(world: &mut World) {
                 .unwrap_or(item);
             let asked = ticket(w, item);
             let chunk = super::memory::resolve_chunk(w, ctx, &unquote(chunk_word), &[f.window, f.palace])?;
-            let value = w.store.read_field(chunk, CHUNK, "value", w.now()).ok().and_then(|v| v.as_f64()).or_else(|| plain_num(w, chunk, CHUNK, "value")).unwrap_or(0.0);
+            let worth = |w: &World, c: EntityId| w.store.read_field(c, CHUNK, "value", w.now()).ok().and_then(|v| v.as_f64()).or_else(|| plain_num(w, c, CHUNK, "value")).unwrap_or(0.0);
+            let mut paying = vec![chunk];
+            paying.extend(also.iter().copied().filter(|c| *c != chunk));
+            let value: f64 = paying.iter().map(|c| worth(w, *c)).sum();
             if value + 0.05 < asked {
                 return Err(CommandError::precondition(format!(
-                    "The shopkeep taps the ticket: {asked:.1}. \"That memory is worth {value:.1}. I do not take two small ones for one large one; they are not the same thing.\""
+                    "The shopkeep taps the ticket: {asked:.1}. \"{} worth {value:.1}. Two or three small ones will do for one large one, each named after the last: `buy {name} <chunk> <chunk>`.\"", if paying.len() > 1 { "Those are" } else { "That memory is" }
                 )));
             }
-            if !anyway && value > asked * 2.0 && value - asked >= 2.0 {
-                return Err(CommandError::precondition(format!(
-                    "Nothing is bought yet. The ticket on {name} is {asked:.1}{} and that memory is worth {value:.1}: it would be spent whole, and the shopkeep gives no change. `buy {} anyway` pays with it all the same (through the gate the whole of that after `buy` is one quoted text); `chunks` lists yours, and one nearer {asked:.1} loses less.",
-                    if alike > 1 { format!(" (the cheapest of the {alike} of that name)") } else { String::new() },
-                    line
-                )));
-            }
-            let from_palace = w.store.entity(chunk).and_then(|e| e.parent) == Some(f.palace);
+            let from_palace = paying.iter().any(|c| w.store.entity(*c).and_then(|e| e.parent) == Some(f.palace));
+            // D95 a: what is paid over the ticket comes back, less a tenth, as faint
+            // as the faintest of what was spent.
+            let vivid = paying.iter().filter_map(|c| plain_num(w, *c, CHUNK, "vividity")).fold(f64::INFINITY, f64::min);
+            let vivid = if vivid.is_finite() { vivid } else { 0.5 };
+            let change = ((value - asked) * 0.9 * 10.0).round() / 10.0;
             let sat = super::craft::satchel(w, &ctx.actor, f.citizen)?;
-            w.record(Actor::Citizen(ctx.actor.clone()), StoreEvent::EntityRemoved { id: chunk }).map_err(super::internal)?;
+            for c in &paying {
+                w.record(Actor::Citizen(ctx.actor.clone()), StoreEvent::EntityRemoved { id: *c }).map_err(super::internal)?;
+            }
+            let back = if change >= 0.5 {
+                Some(super::memory::earn_chunk(w, &ctx.actor, f.window, "change from the Souvenir Shop", change, vivid, &curves)?)
+            } else {
+                None
+            };
             w.record(Actor::Citizen(ctx.actor.clone()), StoreEvent::EntityMoved { id: item, parent: Some(sat) }).map_err(super::internal)?;
             let _ = w.note(
                 Actor::Citizen(ctx.actor.clone()),
                 BOUGHT,
-                json!({"by": ctx.actor, "item": item.0, "name": name, "ticket": asked, "paid": value}),
+                json!({"by": ctx.actor, "item": item.0, "name": name, "ticket": asked, "paid": value, "change": if back.is_some() { change } else { 0.0 }}),
             );
+            let change_said = match back {
+                Some(c) => format!("; your change is a new memory, {}, worth {change:.1} (what was over, less a tenth)", super::called::chunk_word(w, c)),
+                None => String::new(),
+            } + if from_palace { "; a memory of that came off your palace's shelf, where it was keeping" } else { "" };
             Ok(Outcome::new(
                 format!(
-                    "The shopkeep takes {name} down{}, blows on it, and takes your memory for it ({value:.1} against a ticket of {asked:.1}){}. It is in your satchel. \"It was somebody's. Now it is yours, which is a different thing.\"",
+                    "The shopkeep takes {name} down{}, blows on it, and takes what you remember for it ({value:.1} against a ticket of {asked:.1}){}. It is in your satchel. \"It was somebody's. Now it is yours, which is a different thing.\"",
                     if alike > 1 { format!(" (the cheapest of the {alike} of that name)") } else { String::new() },
-                    match (value > asked + 0.5, from_palace) {
-                        (true, true) => "; it gives no change, and looks as if change had never been invented. That memory came off your palace's shelf, where it was keeping",
-                        (true, false) => "; it gives no change, and looks as if change had never been invented",
-                        (false, true) => "; that memory came off your palace's shelf, where it was keeping",
-                        (false, false) => "",
-                    }
+                    change_said
                 ),
-                json!({"item": item.0, "name": name, "ticket": asked, "paid": value}),
+                json!({"item": item.0, "name": name, "ticket": asked, "paid": value, "change": if back.is_some() { change } else { 0.0 }}),
             ))
         }),
     );

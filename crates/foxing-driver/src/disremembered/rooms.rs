@@ -2835,9 +2835,9 @@ pub fn describe_as(
                     "they find"
                 },
                 super::combat::AMBUSH_SECONDS_LOW
-                    + if super::combat::at_a_keyboard(world, actor) { super::combat::ARRIVAL_GRACE_S } else { 0 },
+                    + super::combat::ARRIVAL_GRACE_S,
                 super::combat::AMBUSH_SECONDS_HIGH
-                    + if super::combat::at_a_keyboard(world, actor) { super::combat::ARRIVAL_GRACE_S } else { 0 },
+                    + super::combat::ARRIVAL_GRACE_S,
                 if new_name {
                     "; not you yet: a new name is left alone until it reaches level 100 or its first hour is out, whichever comes first (level 100 can come in ten minutes), and never again after"
                 } else if super::combat::through_the_gate(world, actor) {

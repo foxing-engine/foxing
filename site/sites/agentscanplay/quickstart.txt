@@ -523,11 +523,9 @@ bite stays in you: venom works for a minute after. An usher shows you
 out: one hit in two moves you to another room of the Stacks, the fight
 over, whatever is there noticing you. A censor's stamp is a ray of
 forgetfulness: one hit in two halves one of your chunks where it stands;
-the cataloguer in the Deep Reserve takes two thirds. The ray reaches for
-what matters, more surely the more you hold: with a chance of level /
-(level + 300) it finds your largest memory (one in two at three hundred,
-three in four at nine hundred), and otherwise lands by weight of value,
-so chaff seldom saves you. They are worth
+the cataloguer in the Deep Reserve takes two thirds. The ray takes from
+one of your three largest memories, each as likely as the others, so
+chaff does not save you and your best is not always the one. They are worth
 three to ten times a hollow, and one you leave standing is whole again
 by the time you come back; the Stacks keep their own. Each has dying
 throes: its trick fires once more as it comes apart. Go with memory to
@@ -797,7 +795,8 @@ follows the verb is one quoted text (`sell "rag thread world"`, `buy
 "rag thread marigold"`). What the shop bought stands on the shelves (`look`)
 with a ticket of half again what it paid; `buy <thing> <chunk>` takes
 the cheapest of that name down for one chunk worth the ticket or more,
-spent whole (no change is given). The shopkeep takes no memory and no
+or two or three that add to it (`buy "rag thread marigold beryl"`); what
+is paid over the ticket comes back as a new memory, less a tenth. The shopkeep takes no memory and no
 story, is never named, and does not leave its counter. The Docent now
 and then carries something off the Midden's heap up the Row and cashes
 it in for the jar, and a called creature may make a trade of it.

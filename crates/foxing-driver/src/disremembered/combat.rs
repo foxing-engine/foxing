@@ -1091,16 +1091,51 @@ pub fn on_arrival(
         .filter(|(id, _, _, _)| is_aggressive(world, *id))
         .map(|c| c.0)
         .collect();
+    // D96 a: and the room's first line says which of them have seen you.
+    if !hunters.is_empty() && !spared(world, citizen) {
+        let mut seen: Vec<String> = hunters
+            .iter()
+            .filter(|c| {
+                !super::mind::shaken(world, **c)
+                    && !super::mind::keepers(world, **c).iter().any(|k| k == actor)
+                    && !super::mind::told_by(world, **c, actor)
+                    && !super::errand::did_for(world, **c, actor)
+            })
+            .map(|c| {
+                super::mind::name(world, *c).unwrap_or_else(|| {
+                    format!(
+                        "the {}",
+                        plain_str(world, *c, CREATURE, "name").unwrap_or("creature")
+                    )
+                })
+            })
+            .collect();
+        seen.sort();
+        seen.dedup();
+        if !seen.is_empty() {
+            let mut line = seen.join(" and ");
+            if let Some(f) = line.get(..1) {
+                line = format!("{}{}", f.to_uppercase(), &line[1..]);
+            }
+            narrate(
+                world,
+                actor,
+                format!(
+                    "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or be gone.",
+                    if seen.len() == 1 { "has" } else { "have" },
+                    ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
+                ).replace(if seen.len() == 1 { "\u{0}" } else { "Its first blow is" }, "Their first blows are"),
+            );
+        }
+    }
     for creature in hunters {
         // Each hunter picks its own moment, two to eight seconds in.
         // D55 (David, 11-21): a person at a keyboard has a few seconds more on coming
         // into a room, to read it before the first blow (one was at 16 of 30 before
         // the first key).
-        let grace = if at_a_keyboard(world, actor) {
-            ARRIVAL_GRACE_S
-        } else {
-            0
-        };
+        // D96 a (David, 12-06): and so has everyone, by whatever door they play: six
+        // testers of three Watches took the first blow before they could act.
+        let grace = ARRIVAL_GRACE_S;
         let secs = grace
             + AMBUSH_SECONDS_LOW
             + world.roll((AMBUSH_SECONDS_HIGH - AMBUSH_SECONDS_LOW + 1) as u32) as i64;
@@ -1886,7 +1921,11 @@ fn settle_body(world: &mut World, citizen: EntityId) -> Result<(), StoreError> {
         Some(Field::Timed(t)) => t.curve.clone(),
         _ => return Ok(()),
     };
-    let now_hp = hp(world, citizen).min(target);
+    // D97 a (David, 12-06): on a rise the health comes with the level, at once: a
+    // reader went from nothing to level 298 on the sheets and met the hunters that
+    // level draws with the 45 hit points of the name it had been.
+    let grown = (target - max_hp(world, citizen)).max(0.0);
+    let now_hp = (hp(world, citizen) + grown).min(target);
     fields.insert(
         "hp".into(),
         Field::Timed(
@@ -2975,6 +3014,23 @@ pub fn register(world: &mut World, curves: Curves) {
                 if engaged_with(w, citizen) == Some(creature) {
                     return schedule_strike(w, &actor, citizen, creature);
                 }
+                return Ok(());
+            }
+            // D98 a (David, 12-06): a fight with no word from its name in ninety
+            // seconds is stepped back from, as `away` does for a page gone dark (a
+            // tester fell at 1 hit point with the tab left open).
+            if engaged_with(w, citizen) == Some(creature)
+                && w.last_active(&actor).is_some_and(|t| w.now().0 - t.0 >= IDLE_STEPS_BACK_MS)
+            {
+                let from = super::mind::display(w, creature);
+                leave_fight(w, &actor, citizen)?;
+                away_set(w, citizen, "away_until", json!(w.now().0 + AWAY_LASTS_MS));
+                narrate(
+                    w,
+                    &actor,
+                    format!("A minute and a half with no word from you, and you stepped back from {from}: no parting blow. What hunts leaves you be until you move or strike again, twenty minutes at most."),
+                );
+                let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": actor, "from": from, "idle": true}));
                 return Ok(());
             }
             let Some((over, _)) = round(w, &c, creature, citizen, &actor)? else {
@@ -4189,6 +4245,8 @@ pub const JOB_AWAY: &str = "disremembered.away";
 /// A name stepped back from a fight because its page had gone: `{by, from}`. Public.
 pub const STEPPED_BACK: &str = "disremembered.stepped_back";
 pub const AWAY_AFTER_MS: i64 = 30_000;
+/// D98 a: a fight left this long with no word from its name is stepped back from.
+pub const IDLE_STEPS_BACK_MS: i64 = 90_000;
 pub const AWAY_LASTS_MS: i64 = 20 * 60_000;
 
 fn away_set(world: &mut World, citizen: EntityId, key: &str, v: Value) {

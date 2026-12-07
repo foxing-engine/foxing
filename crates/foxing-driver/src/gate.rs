@@ -2128,7 +2128,7 @@ mod tests {
         send(&mut w, &checker, &mut budget, "lantern-7", &text);
         disremembered::grown(&mut w, "lantern-7");
         // The ambush is the first round, on the clock.
-        w.fixed_now = Some(w.now().plus(Duration::seconds(9)));
+        w.fixed_now = Some(w.now().plus(Duration::seconds(19)));
         w.tick();
         let f = disremembered::find_citizen(&w, "lantern-7").unwrap();
         let after_ambush = disremembered::combat::hp(&w, f.citizen);
@@ -2181,7 +2181,7 @@ mod tests {
             "nothing has happened yet"
         );
         crate::disremembered::grown(&mut w, "lantern-7");
-        w.fixed_now = Some(w.now().plus(Duration::seconds(9)));
+        w.fixed_now = Some(w.now().plus(Duration::seconds(19)));
         w.tick();
         // The next message's reply says what the hollow did, as the narrator's quote.
         let text = msg("lantern-7", "REQUEST", "[DO] lantern-7 MUST look.");

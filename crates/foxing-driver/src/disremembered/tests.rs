@@ -851,7 +851,7 @@ fn the_world_moves_on_its_own() {
         .jobs
         .has(combat::JOB_AMBUSH, |p| p["citizen"] == f.citizen.0));
     let head = events(&w);
-    w.fixed_now = Some(t0.plus(Duration::seconds(209)));
+    w.fixed_now = Some(t0.plus(Duration::seconds(209 + combat::ARRIVAL_GRACE_S)));
     assert!(w.tick() >= 1);
     assert!(
         combat::engaged_with(&w, f.citizen).is_some(),
@@ -872,6 +872,8 @@ fn the_world_moves_on_its_own() {
     w.fixed_now = Some(t0.plus(Duration::seconds(400)));
     assert_eq!(w.tick(), 0);
     admin(&mut w, "dave", "thaw", json!([]));
+    // (D98 a: a word from him, or the fight is stepped back from as one left.)
+    ok(&mut w, "dave", "look", json!([]));
     assert!(w.tick() >= 1);
 
     // Everything above survives a restart: the pending strike is still pending.
@@ -880,6 +882,48 @@ fn the_world_moves_on_its_own() {
     let w = open(dir.path(), t0.plus(Duration::seconds(401)));
     let pending_after: Vec<String> = w.jobs.pending().map(|j| j.kind.clone()).collect();
     assert_eq!(pending_before, pending_after);
+}
+
+#[test]
+fn a_fight_left_ninety_seconds_is_stepped_back_from_and_a_hunter_says_it_saw_you() {
+    let dir = tempfile::tempdir().unwrap();
+    let t0 = Timestamp(5_000_000);
+    let mut w = open(dir.path(), t0);
+    let f = login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let head = events(&w);
+    ok(&mut w, "dave", "travel", json!(["north"]));
+    // D96 a: the room's first line says what has seen him, and how long he has.
+    let lines = narrative(&w, "dave", head);
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.contains("seen you") && l.contains("12 seconds")),
+        "{lines:?}"
+    );
+    w.fixed_now = Some(t0.plus(Duration::seconds(
+        combat::AMBUSH_SECONDS_HIGH + combat::ARRIVAL_GRACE_S,
+    )));
+    w.tick();
+    assert!(combat::engaged_with(&w, f.citizen).is_some(), "ambushed");
+    // D98 a: no word for a minute and a half, and the next strike is a step back.
+    let head = events(&w);
+    let hp = combat::hp(&w, f.citizen);
+    for s in [60, 100, 140] {
+        w.fixed_now = Some(t0.plus(Duration::seconds(s)));
+        w.tick();
+    }
+    assert!(
+        combat::engaged_with(&w, f.citizen).is_none(),
+        "stepped back"
+    );
+    let lines = narrative(&w, "dave", head);
+    assert!(
+        lines.iter().any(|l| l.contains("no word from you")),
+        "{lines:?}"
+    );
+    assert!(combat::hp(&w, f.citizen) > 0.0 && hp > 0.0);
 }
 
 #[test]
@@ -1665,7 +1709,9 @@ fn a_quiet_citizen_is_disremembered_by_the_room_and_returns_as_an_arrival() {
     );
 
     // Ten minutes of silence: the sweep marks him gone, and the fight that had started ends.
-    w.fixed_now = Some(t0.plus(Duration::seconds(combat::AMBUSH_SECONDS_HIGH)));
+    w.fixed_now = Some(t0.plus(Duration::seconds(
+        combat::AMBUSH_SECONDS_HIGH + combat::ARRIVAL_GRACE_S,
+    )));
     w.tick(); // the ambush lands on both; dave is engaged
     let dave = find_citizen(&w, "dave").unwrap().citizen;
     assert!(
@@ -6143,7 +6189,7 @@ fn a_memory_taken_from_a_creature_is_minted_at_what_it_is_worth_now() {
 }
 
 #[test]
-fn the_ray_finds_what_matters_more_surely_the_more_you_hold() {
+fn the_ray_takes_from_one_of_your_three_largest() {
     // Many rays at a fixed instant (no fading): how often the largest chunk is the
     // one halved, at level ~60 (aim 1 in 6) and at level ~2,700 (aim 9 in 10).
     let t0 = Timestamp(1_000_000);
@@ -6190,17 +6236,12 @@ fn the_ray_finds_what_matters_more_surely_the_more_you_hold() {
         }
         hits as f64 / n as f64
     };
-    // Level ~60: one big chunk of 50 among five of 2. Aim 60/360 = 1 in 6; by weight
-    // the big one is 50/60 of the rest. Between a third and all.
+    // D100 (David, 12-06): one of the three largest, each as likely as the others,
+    // at any level: the big one about one time in three, whatever it is worth.
     let low = rate(&mut w, 50.0, 2.0);
-    // Level ~2,700: 2,500 among five of 40. Aim 0.9; nearly always.
     let high = rate(&mut w, 2500.0, 40.0);
-    assert!(high > 0.9, "high {high}");
-    assert!(low < high, "low {low} high {high}");
-    // And a tenth of an XP among a forty is seldom what the ray takes, at any
-    // level: by weight, the chaff is one part in four hundred.
-    let chaff = rate(&mut w, 40.0, 0.1);
-    assert!(chaff > 0.9, "the big one took {chaff}");
+    assert!((0.2..0.5).contains(&low), "low {low}");
+    assert!((0.2..0.5).contains(&high), "high {high}");
 }
 
 #[test]
@@ -12922,9 +12963,9 @@ fn a_body_grows_with_what_its_name_holds_and_mends_in_ten_minutes() {
     let rest = ok(&mut w, "dave", "rest", json!([]));
     let max = rest.result["max_hp"].as_f64().unwrap();
     assert!((40.0..=45.0).contains(&max), "{}", rest.summary);
-    // What it had stays; the rest mends, the whole of it inside ten minutes.
+    // D97 a: the health comes with the level, at once.
     assert!(
-        rest.result["hp"].as_f64().unwrap() < max,
+        rest.result["hp"].as_f64().unwrap() >= max - 0.5,
         "{}",
         rest.summary
     );
@@ -18134,14 +18175,40 @@ fn the_souvenir_shop_buys_shelves_and_fills_its_jar() {
     assert_eq!(seen.result["shelf"], true, "{}", seen.summary);
     assert!(level(&mut w, "dave") > before + 0.4);
     // Bought back with one chunk worth the ticket, spent whole.
+    // D95: two memories pay together, and what is over comes back less a tenth.
     let c = admin(&mut w, "erin", "earn", json!(["savings", 30, 0.5]));
+    let c2 = admin(&mut w, "erin", "earn", json!(["pennies", 1, 0.5]));
+    let had = level(&mut w, "erin");
     let got = ok(
         &mut w,
         "erin",
         "buy",
-        json!([format!("wisp ember chunk-{}", c.result["chunk"])]),
+        json!([format!(
+            "wisp ember chunk-{} chunk-{}",
+            c.result["chunk"], c2.result["chunk"]
+        )]),
     );
     assert!(got.summary.contains("in your satchel"), "{}", got.summary);
+    assert!(
+        got.summary.contains("your change is a new memory"),
+        "{}",
+        got.summary
+    );
+    let (ticket, paid, change) = (
+        got.result["ticket"].as_f64().unwrap(),
+        got.result["paid"].as_f64().unwrap(),
+        got.result["change"].as_f64().unwrap(),
+    );
+    assert!(
+        paid > 30.0 && ((paid - ticket) * 0.9 - change).abs() < 0.06,
+        "{}",
+        got.result
+    );
+    assert!(
+        (had - level(&mut w, "erin") - (paid - change)).abs() < 0.5,
+        "{}",
+        got.summary
+    );
     assert_eq!(shop::shelf(&w).len(), 1);
     // A called creature can carry something of its own there and come home.
     let fog = rooms::room_by_key(&w, "fogbank").unwrap();
