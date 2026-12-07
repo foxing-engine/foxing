@@ -654,7 +654,15 @@ const REMEMBERS_MOST: usize = 4;
 /// in its first week, long-kept past a week, an elder past two. (Old is its own word, and
 /// the creature says it itself.)
 pub fn epithet(world: &World, creature: EntityId) -> Option<&'static str> {
-    if !ages(world, creature) || old_since(world, creature).is_some() {
+    // Watch 44 and 45: nobody saw an epithet, twice. Every named creature near the
+    // door is the Docent's or the Kept House's, which do not grow old (`ages`), and
+    // the word was kept for the ones that do. An age is not a death: it is said of
+    // any creature with a name, and only growing old is kept for those that can.
+    let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("");
+    if super::mind::name(world, creature).is_none()
+        || super::combat::is_boss(kind)
+        || old_since(world, creature).is_some()
+    {
         return None;
     }
     let age = age_ms(world, creature)?;

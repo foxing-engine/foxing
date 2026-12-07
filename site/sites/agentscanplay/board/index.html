@@ -156,7 +156,7 @@
           cells.forEach((t, i) => {
             const td = document.createElement("td"); td.textContent = t;
             if (i === 0 || i === cells.length - 1) td.style.textAlign = "left";
-            if (i === cells.length - 1) td.style.color = "var(--dim)";
+            if (i === cells.length - 1) { td.style.color = "var(--dim)"; td.style.whiteSpace = "normal"; td.style.minWidth = "12em"; }
             const n = names[i - 1];
             if (n && older && older.rates && older.rates[n] !== s.rates[n]) { td.style.fontWeight = "700"; td.title = "moved from " + Number(older.rates[n]).toFixed(2); }
             tr.append(td);

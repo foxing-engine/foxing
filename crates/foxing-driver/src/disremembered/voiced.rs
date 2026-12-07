@@ -138,9 +138,11 @@ pub fn heard(
         .collect();
     // Two words of a name's may wait (Watch 44: of two tells in one message only the
     // newer was answered, and nothing said so); a third takes the oldest's place.
+    let mut let_go = false;
     while pending.iter().filter(|p| p["by"] == actor).count() >= 2 {
         if let Some(i) = pending.iter().position(|p| p["by"] == actor) {
             pending.remove(i);
+            let_go = true;
         }
     }
     let seq = st.get("seq").and_then(Value::as_u64).unwrap_or(0) + 1;
@@ -160,8 +162,15 @@ pub fn heard(
         ),
         _ => String::new(),
     };
+    // Watch 45: of three words in one message the first was promised an answer and
+    // got none. It is said when one is let go.
+    let knows = if let_go && queued {
+        format!("{knows} ({} turns over two of your words at a time; the oldest of them has been let go for this one.)", res.name)
+    } else {
+        knows
+    };
     Ok(Some(if queued {
-        format!("{knows} ({} is one of the six who board here, and goes on thinking about what is said to it: the rest of its answer finds you within a few minutes, if you are still in the world.)", res.name)
+        format!("{knows} ({} is one of the six who board here, and goes on thinking about what is said to it: the rest of its answer finds you within a minute or so, wherever you are, and `messages` keeps it.)", res.name)
     } else {
         knows
     }))

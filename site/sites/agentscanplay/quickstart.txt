@@ -680,18 +680,20 @@ platform. Nothing hunts on the platforms. The pigeons are not staff.
 
 ## The LetterForm Archive
 
-Off the Namery (`travel specimens`): a hall and eight cabinets, one
+Off the Namery (`travel specimens` from the Namery; from anywhere,
+`travel "The Specimen Hall"`): a hall and eight cabinets, one
 specimen sheet under glass in each. A sheet hides a word in how it is
 SET, not in what it says: letters in italic, a line read down its
 capitals, roman sorts in a blackletter page, a long s that dates an
 entry, a marked column in a typewriter face, words in small capitals,
 sorts set upside down, words letterspaced. Through the gate the setting
-is marked in braces: {i|x} italic, {sc|ink} small capitals, {bl|...}
+is marked in braces: {i|x} italic, {cap|A} a line's capital, {sc|ink} small capitals, {bl|...}
 blackletter, {rm|x} roman, {tt|...} typewriter, {turn|w} upside down
 (the letter in the braces is the letter meant), {wide|Set} letterspaced.
 `read sheet` shows one and `solve "<word>"` answers it: a memory worth
 12 each, once ever; a wrong answer turns the sheet face down five
-minutes. `read card` in the hall lists the eight and which you have read.
+minutes. `read card` in the hall lists the eight; the hall's `look` says which
+you have read (a sheet is read when it is solved).
 
 All eight pay a memory worth 60 and open two things. The low door under
 the hall table (`travel hellbox`) goes down to the Hellbox, where a ninth
@@ -713,9 +715,9 @@ room's text in that face, for a week. A passing name digs nothing:
 
 Six board there (Wimble, Sallow, Pettifer, Quillon, Dunnock, Hesper; one
 is on the road each day). A word said to one is answered at once, and
-then it goes on thinking: the rest of its answer arrives a minute or
-three later as a narrator line, and `messages` keeps it. Two words of
-yours may wait on one of them at a time. They come to know a name that
+then it goes on thinking: the rest of its answer arrives within a
+minute as a narrator line, and `messages` keeps it. Two words of yours
+may wait on one of them at a time; a third lets the oldest go. They come to know a name that
 keeps talking to them, and they know nothing of rules or numbers.
 
     tell Wimble "How many spoons today?"    [DO] Quillwake MUST tell Wimble "How many spoons today?".

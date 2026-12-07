@@ -1013,6 +1013,11 @@
   body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
   #thumb-dock .td-row { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #thumb-dock .td-row::-webkit-scrollbar { display: none; }
+  #thumb-dock.busy { pointer-events: none; opacity: .55; transition: opacity .15s; }
+  #thumb-dock .td-row:not(.fight) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); padding-right: 30px; }
+  body.thumb[data-tab] #scene > section > div, body.thumb[data-tab] #scene > section > ul { max-height: none !important; }
+  body.thumb[data-tab] #scene > section .row { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+  body.thumb .way { white-space: normal; }
   #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
   #thumb-dock .td-row.fight { flex-wrap: wrap; }
   #thumb-dock .td-row.fight .tb { flex: 1 1 30%; }
@@ -2318,12 +2323,17 @@
   }
   const waySpan = (way) => {
     const el = document.createElement("span"); el.className = "way";
-    el.textContent = " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here" : way.length + " step" + (way.length === 1 ? "" : "s") + ": " + way.join(", "));
+    // On a phone the row is a button, and says what the tap does (Watch 45: a tap
+    // meant for a word walked seven rooms).
+    el.textContent = thumb.on()
+      ? " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here: tap to tell it a story" : "tap to walk there, " + way.length + " step" + (way.length === 1 ? "" : "s"))
+      : " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here" : way.length + " step" + (way.length === 1 ? "" : "s") + ": " + way.join(", "));
     return el;
   };
   function drawWants(res) {
     const frag = document.createDocumentFragment();
     const rows = res.wants || [];
+    thumb.wants(rows);
     $("wants-note").textContent = rows.length ? (res.scarcity > 1 ? "pay ×" + Number(res.scarcity).toFixed(1) + " while names are few" : "") : "";
     if (!rows.length) frag.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No named creature wants anything just now. Feed an unnamed one to sixty and it will." }));
     for (const r of rows) {
@@ -2405,6 +2415,7 @@
   // `way` is the world's own way there (remembered or by the signs), for a room the
   // page's map has not walked: a row offered the walk and the click did nothing.
   function walkTo(target, way, called) {
+    thumb.room();
     const steps = routeTo(target);
     if (!steps || !steps.length) {
       // The world walks it by name from wherever you stand now (the way the row
@@ -2887,7 +2898,7 @@
       r.addEventListener("click", () => pickChunk(n.id));
       win.append(r);
     }
-    if (held.length) win.append(el("div", "mem-foot", held.length + " memor" + (held.length === 1 ? "y" : "ies") + " · click one to spend it in the line you are typing"));
+    if (held.length) win.append(el("div", "mem-foot", held.length + " memor" + (held.length === 1 ? "y" : "ies") + (thumb.on() ? " · tap one to give it away, or put it into a room" : " · click one to spend it in the line you are typing")));
     ownerPanel(room);
     renderPicker();
     swap($("you"), you); swap($("window"), win);
@@ -2905,25 +2916,35 @@
     const dock = $("thumb-dock"), tabs = $("thumb-tabs"), sheet = $("thumb-sheet"), veil = $("thumb-veil"), write = $("thumb-write");
     const ta = write.querySelector("textarea"), sendB = write.querySelector(".tw-send"), count = write.querySelector(".tw-count");
     const sync = () => { document.body.classList.toggle("thumb", on()); if (!on()) { closeSheet(); closeWrite(); tab(""); } };
-    const send = (line) => { closeSheet(); closeWrite(); tab(""); input.value = line; if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true })); };
+    // Watch 45: a second tap in the second before the reply hit the old dock
+    // ("Retreat" after the kill). The dock waits for the room to answer.
+    let busyT = 0;
+    const busy = () => { dock.classList.add("busy"); clearTimeout(busyT); busyT = setTimeout(() => dock.classList.remove("busy"), 2500); };
+    const send = (line) => { busy(); closeSheet(); closeWrite(); tab(""); input.value = line; if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true })); };
     const btn = (label, cls, icon, sub) => { const b = document.createElement("button"); b.type = "button"; b.className = "tb" + (cls ? " " + cls : ""); if (icon) { const i = document.createElement("span"); i.className = "ic"; i.textContent = icon; b.append(i); } const t = document.createElement("span"); t.textContent = label; if (sub) { const sm = document.createElement("small"); sm.textContent = sub; t.append(sm); } b.append(t); return b; };
     // What a line that wants words is for, said over the writing sheet.
     const WHY = [
-      [/^story /, (t) => ["A story for " + t, "Tell it something that happened, in your own words: a dozen words or more. A story it wants is paid twice.", 12]],
+      [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t]
+        ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences.", 12]
+        : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy; a story it wants is paid twice). " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
-      [/^tell /, (t) => ["Say something to " + t, "A word to them alone.", 0]],
+      [/^tell /, (t) => ["Say something to " + t, "A word to them alone. One of the Kept House's six answers at once and again a minute later; More > Messages keeps what was said.", 0]],
       [/^say /, () => ["Say to the room", "Everyone here hears it.", 0]],
       [/^describe /, () => ["Describe this room", "What a visitor reads when they look. It is yours to write.", 0]],
       [/^append /, () => ["Write in the book", "A line under the others, signed with your name.", 0]],
       [/^note /, () => ["Leave a note on the floor", "One line; it fades in two hours.", 0]],
       [/^petition /, () => ["Petition the Conclave", "Ask for a rule to change, and say why.", 0]],
+      [/^dig /, () => ["Name your room", "A few words for the room you are digging. The memory in the line pays for it, and is spent.", 0]],
       [/^solve /, () => ["Your answer", "A word or a few. A wrong answer may cost time.", 0]],
       [/^feedback /, () => ["Tell the operator", "What would you change about this place? It goes on the record under your name.", 0]],
       [/^typeset /, () => ["Set a line in the wall", "4 to 90 characters; it stands a week.", 0]],
     ];
+    const wantsBy = {};
     let writing = null;
     function openWrite(fill, target) {
-      const prefix = fill.replace(/"\s*$/, "");
+      // The words go where the line left room for them: an open quote, an empty
+      // pair, or the tutorial's "A Name" (Watch 45: `dig cell pansy ""Forge Cell"`).
+      const prefix = fill.replace(/"A Name"\s*$/, "").replace(/""\s*$/, "").replace(/"\s*$/, "");
       const hit = WHY.find(([re]) => re.test(prefix));
       const [title, why, min] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
       writing = { prefix, min };
@@ -2954,7 +2975,10 @@
     // sheet; a line that wants a memory asks which.
     function act(fill, target) {
       if (/^remember \S+ ?/.test(fill)) return memories(fill.replace(/^remember \S+ ?/, "").trim(), target);
-      if (/"\s*$/.test(fill) && !/"[^"]+"\s*$/.test(fill)) return openWrite(fill, target);
+      // An odd number of quotes is a line left open for words (`story "sullen
+      // lampmoth" "` ends in two of them, and was sent as it stood: Watch 45).
+      if (/"A Name"\s*$/.test(fill) || /""\s*$/.test(fill)) return openWrite(fill, target);
+      if (/"\s*$/.test(fill) && (fill.match(/"/g) || []).length % 2 === 1) return openWrite(fill, target);
       if (/[<]/.test(fill) || /\s$/.test(fill)) return typeIt(fill);
       send(fill);
     }
@@ -2965,10 +2989,21 @@
         for (const c of chunks) { const b = btn(c.src, "", "❖", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => send("remember " + chunkWord(c.id) + (to ? " " + to : ""))); body.append(b); }
       });
     }
+    // A memory tapped in the You tab: what to do with it, said before it is done.
+    let feedable = [];
+    function memory(id) {
+      const n = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).find(c => String(c.id) === String(id));
+      const c = n ? n.components["disremembered.chunk"] : null;
+      openSheet(c ? (c.source || "a memory") : "A memory", c ? "Worth " + timed(c.value).toFixed(1) + ". Given away, it is gone from you and your level falls by that much." : "", (body) => {
+        for (const f of feedable) { const b = btn("Give it to " + f, "", "\u2726"); b.addEventListener("click", () => send("remember " + chunkWord(id) + " " + (/ /.test(f) ? '"' + f + '"' : f))); body.append(b); }
+        const r = btn("Put it into this room", "", "\u2302", "a room of yours lasts longer for it"); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
+        const k = btn("Keep it", "", "\u00D7"); k.addEventListener("click", () => closeSheet()); body.append(k);
+      });
+    }
     function typeIt(fill) { document.body.classList.add("typing"); closeSheet(); tab(""); input.value = fill || ""; input.focus(); staged(true); renderPicker(); }
     // The verbs that are whole by themselves, for the More sheet.
     const MORE = [
-      ["What do they want?", "@wants", "❦"], ["Who is here?", "who", "☺"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
+      ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
       ["Recipes", "recipes", "⚒"], ["What is mine?", "mine", "⌂"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
     ];
@@ -2977,10 +3012,10 @@
       openSheet("More", "", (body) => {
         for (const [label, line, icon] of MORE) { const b = btn(label, "", icon); b.addEventListener("click", () => { if (line.charAt(0) === "@") { closeSheet(); tab(line.slice(1)); } else send(line); }); body.append(b); }
         body.append(Object.assign(document.createElement("h3"), { textContent: "in your own words" }));
-        for (const [label, fill] of MORE_WORDS) { const b = btn(label, "pen", "✎︎"); b.addEventListener("click", () => openWrite(fill)); body.append(b); }
+        for (const [label, fill] of MORE_WORDS) { if (/^note /.test(fill) && !dugRoom) continue; const b = btn(label, "pen", "✎︎"); b.addEventListener("click", () => openWrite(fill)); body.append(b); }
         body.append(Object.assign(document.createElement("h3"), { textContent: "the long way" }));
         const k = btn("Type a command", "", "⌨"); k.addEventListener("click", () => typeIt("")); body.append(k);
-        const h = btn("The manual", "", "?"); h.addEventListener("click", () => { closeSheet(); $("b-help").click(); }); body.append(h);
+        const h = btn("The player's guide", "", "?"); h.addEventListener("click", () => { closeSheet(); $("b-guide").click(); }); body.append(h);
       }, true);
     }
     function tab(which) {
@@ -2992,10 +3027,11 @@
     tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.tab || ""); });
     // A tap inside a tab's panel that sends a line returns to the room to read it.
     form.addEventListener("submit", () => { if (on() && document.body.dataset.tab) tab(""); if (on()) setTimeout(() => { if (!input.value) document.body.classList.remove("typing"); }, 0); });
-    const VERB_SAYS = { attack: ["Attack", "⚔︎"], story: ["Tell it a story", "✎︎"], tell: ["Say something", "❝"], take: ["Take it", "⤓"], read: ["Read it", "▤"], append: ["Write in it", "✎︎"], remember: ["Give it a memory", "✦"] };
-    let key = "";
+    const VERB_SAYS = { tellat: ["Tell it of a fight (it is fought by telling)", "\u2694\uFE0E"], attack: ["Attack", "⚔︎"], story: ["Tell it a story", "✎︎"], tell: ["Say something", "❝"], take: ["Take it", "⤓"], read: ["Read it", "▤"], append: ["Write in it", "✎︎"], remember: ["Give it a memory", "✦"] };
+    let key = "", dugRoom = false;
     // The dock, from what the room offers (the same list the chips are made of).
     function acts(entries, st) {
+      dugRoom = !!st.dug;
       if (!on()) return;
       const k = JSON.stringify([entries.map(e => e.label + "|" + e.fill), st]); if (k === key) return; key = k;
       const go = [], here = new Map(), does = [];
@@ -3003,7 +3039,10 @@
         if (/^→ /.test(e.label)) { go.push(e); continue; }
         const m = /^(?:on you: )?(attack|story|tell|take|read|append|remember →|ask the) (.+?)( \(on you\))?$/.exec(e.label);
         if (m && !/^(look|map|chunks|rest|retreat)$/.test(e.label)) {
-          const name = m[1] === "ask the" ? "the Docent" : m[2], verb = m[1] === "ask the" ? "tell" : m[1].split(" ")[0];
+          // The Reading Rooms' kinds are fought by telling: the chip says "tell", its
+          // line is a story, and it is the room's fight (Watch 45: a diamond, and a
+          // sheet that offered "Say something").
+          const name = m[1] === "ask the" ? "the Docent" : m[2], verb = m[1] === "ask the" ? "tell" : m[1] === "tell" && /^story /.test(e.fill) ? "tellat" : m[1].split(" ")[0];
           if (!here.has(name)) here.set(name, { name, acts: [], onYou: false });
           const t = here.get(name); t.acts.push({ verb, fill: e.fill }); if (m[3] || /^on you: /.test(e.label)) t.onYou = true;
           continue;
@@ -3022,7 +3061,7 @@
       // one a memory is under Do, with the room's own "remember here".
       const feed = [];
       for (const t of here.values()) {
-        if (!t.acts.some(x => x.verb === "attack")) continue;
+        if (!t.acts.some(x => x.verb === "attack" || x.verb === "tellat")) continue;
         for (const x of t.acts.filter(x => x.verb === "remember")) feed.push({ name: t.name, fill: x.fill });
         t.acts = t.acts.filter(x => x.verb !== "remember");
       }
@@ -3034,10 +3073,11 @@
           if (room) { const b = btn("To this room", "", "\u2302"); b.addEventListener("click", () => act(room.fill)); body.append(b); }
         }) });
       }
+      feedable = [...here.values()].filter(t => t.acts.some(x => /^(attack|story|remember)$/.test(x.verb))).map(t => t.name).slice(0, 6);
       const frag = document.createDocumentFragment();
       const row = (label) => { const r = document.createElement("div"); r.className = "td-row"; if (label) { const l = document.createElement("span"); l.className = "td-lab"; l.textContent = label; r.append(l); } frag.append(r); return r; };
       const targetButton = (t, cls) => {
-        const foe = t.acts.some(a => a.verb === "attack"), one = t.acts.length === 1 ? t.acts[0] : null;
+        const foe = t.acts.some(a => a.verb === "attack" || a.verb === "tellat"), one = t.acts.length === 1 ? t.acts[0] : null;
         const icon = foe ? "⚔︎" : one ? (VERB_SAYS[one.verb] || ["", "◆"])[1] : t.acts.some(a => a.verb === "story") ? "❝" : "◆";
         const b = btn(one && !foe && !/^(tell|story)$/.test(one.verb) ? (VERB_SAYS[one.verb] || [one.verb])[0].replace(/ it$/, "") + " " + t.name : t.name, (foe ? "foe " : "") + (one && /"\s*$/.test(one.fill) ? "pen " : "") + (cls || ""), icon);
         b.addEventListener("click", () => {
@@ -3048,8 +3088,8 @@
       };
       if (st.fight) {
         const r = row(""); r.classList.add("fight");
-        const onYou = [...here.values()].find(t => t.onYou) || [...here.values()].find(t => t.acts.some(a => a.verb === "attack" || a.verb === "story"));
-        if (onYou) { const a = onYou.acts.find(x => x.verb === "attack") || onYou.acts[0]; const told = a.verb !== "attack"; const b = btn((told ? "Tell at " : "Attack ") + onYou.name, "hot" + (told ? " pen" : ""), "⚔︎"); b.addEventListener("click", () => act(a.fill, onYou.name)); r.append(b); }
+        const onYou = [...here.values()].find(t => t.onYou) || [...here.values()].find(t => t.acts.some(a => a.verb === "attack" || a.verb === "tellat"));
+        if (onYou) { const a = onYou.acts.find(x => x.verb === "attack" || x.verb === "tellat") || onYou.acts[0]; const told = a.verb !== "attack"; const b = btn((told ? "Tell at " : "Attack ") + onYou.name, "hot" + (told ? " pen" : ""), "⚔︎"); b.addEventListener("click", () => act(a.fill, onYou.name)); r.append(b); }
         const rt = btn("Retreat", "back", "↩︎"); rt.addEventListener("click", () => send("retreat")); r.append(rt);
         const others = [...here.values()].filter(t => t !== onYou);
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
@@ -3068,10 +3108,11 @@
         b.addEventListener("click", () => e.open ? e.open() : act(e.fill)); r.append(b);
       }
       dock.replaceChildren(frag);
+      clearTimeout(busyT); busyT = setTimeout(() => dock.classList.remove("busy"), 350);
     }
     if (mq.addEventListener) mq.addEventListener("change", sync);
     sync();
-    return { on, acts, act, openWrite, typeIt, sync, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
+    return { on, acts, act, openWrite, typeIt, sync, memory, wants: (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const r of rows || []) if (r.story) wantsBy[r.name] = r.story; }, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
   })();
   // ---- what you can do here: the verbs the room offers, as buttons ----
   function verbBar(room, things) {
@@ -3164,6 +3205,8 @@
     if (me && me.engaged) add("retreat", "retreat", true);
     if (chunks.length) add("chunks", "chunks", true);
     if (hp != null && max && hp < max - 0.5) add("rest", "rest", true);
+    const permitted = ((room.components || {})["disremembered.room"] || {}).permits || {};
+    const mayWrite = room.owner === actor || (Array.isArray(permitted) ? permitted.includes(actor) : Object.prototype.hasOwnProperty.call(permitted, actor));
     for (const n of things || []) {
       if (n.kind === "creature") {
         const c = n.components["disremembered.creature"], mind = n.components["disremembered.mind"], named = mind && mind.name;
@@ -3184,6 +3227,10 @@
         // The world's own closed books (the Tally Book, the Register of Names, the
         // Binding Ledger, the Purse) take no hand: read them instead.
         if (it.fixed && !it.open && !it.made_by) add("read " + (it.given_name || it.name), "read item-" + n.id);
+        // Watch 45: a book in another name's room took a visitor's sentence and then
+        // refused it for want of a permit. Where the room is not yours to write in,
+        // the book is read.
+        else if (it.fixed && room.owner && room.owner !== actor && !mayWrite) add("read " + (it.given_name || it.name), "read item-" + n.id);
         else if (it.fixed) add("append " + (it.given_name || it.name), 'append "');
         else add("take " + (it.given_name || it.name), "take item-" + n.id);
       } else if (n.kind === "citizen") {
@@ -3205,7 +3252,7 @@
     if (best && mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
-    thumb.acts(offered, { fight: !!(me && me.engaged) });
+    thumb.acts(offered, { fight: !!(me && me.engaged), dug: !!room.owner });
   }
 
   // ---- the first hours: one path through the loop, ticked off as the world says so ----
@@ -3437,6 +3484,7 @@
     return { verb, i, cur: (t[i] || "").toLowerCase(), t };
   }
   function pickChunk(id) {
+    if (thumb.on() && !document.body.classList.contains("typing")) { thumb.memory(id); return; }
     const s = chunkSlot(input.value); if (!s) { prefill("remember " + chunkWord(id) + " "); return; }
     const t = s.t.slice(), tok = chunkWord(id);
     if (t.length > s.i) t[s.i] = tok; else t.push(tok);

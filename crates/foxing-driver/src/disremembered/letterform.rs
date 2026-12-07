@@ -637,7 +637,10 @@ pub fn daily(world: &World, day: i64) -> std::rc::Rc<Daily> {
         .filter(|(i, (h, _))| Some(*i) != skip && !h.to_lowercase().contains(&answer))
         .map(|(_, (h, _))| h.clone())
         .collect();
-    text.dedup();
+    // (Every line once: two rooms dug behind the same word, or three wisps named,
+    // set the same line three times, and a reader asked what the copies were for.)
+    let mut seen = std::collections::BTreeSet::new();
+    text.retain(|l| seen.insert(l.clone()));
     let start = if text.len() > 5 {
         pick % (text.len() - 4)
     } else {

@@ -748,7 +748,9 @@ VOICE_SYSTEM = (
     "candles left); do not quote a notice, a book or a sign you were not given the words of; invent no "
     "facts about the house, its rooms or the other boarders that a visitor could go and look for (no "
     "locked drawers, no keys, no hidden things); and do "
-    "not contradict what the resident already answered on the spot. Reply with the line alone."
+    "not contradict what the resident already answered on the spot. Call the speaker by name or "
+    "'you', never Mr, Mrs, sir or madam, and the other boarders 'it' or by name, never he or she. "
+    "Reply with the line alone."
 )
 
 

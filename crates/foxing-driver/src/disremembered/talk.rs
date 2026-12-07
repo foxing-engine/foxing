@@ -255,6 +255,13 @@ pub fn register(world: &mut World) {
                         json!({"to": name, "text": text, "answered": false}),
                     ));
                 };
+                // (Before it is spoken: `messages` kept the stock line and the page
+                // printed the holding one, and a bookkeeper caught the two disagreeing.)
+                let answer = if answer.starts_with("I hold what I am given") {
+                    super::voiced::holding_line(w, creature).map(str::to_string).unwrap_or(answer)
+                } else {
+                    answer
+                };
                 // The answer is in the outcome; the room hears it as a narrator line,
                 // the teller not twice (a carried word's reply printed twice on the page).
                 speak_to(w, creature, &ctx.actor, &answer, false)?;
@@ -266,11 +273,6 @@ pub fn register(world: &mut World) {
                     String::new()
                 };
                 // D88 b: one of the six goes on thinking about it.
-                let answer = if answer.starts_with("I hold what I am given") {
-                    super::voiced::holding_line(w, creature).map(str::to_string).unwrap_or(answer)
-                } else {
-                    answer
-                };
                 let voiced = super::voiced::heard(w, creature, &ctx.actor, &text, &answer)?.unwrap_or_default();
                 return Ok(Outcome::new(
                     format!("You say to {name}, \"{text}\" {name} says, \"{answer}\"{nudge}{voiced}"),

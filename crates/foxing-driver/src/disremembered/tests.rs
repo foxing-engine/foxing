@@ -19990,6 +19990,16 @@ fn last_words_a_room_that_remembers_and_a_revenant_of_a_forgotten_name() {
     let name = mind::name(&w, wisp).expect("it has a name");
     // New-named in its first day; the room's line says so.
     assert_eq!(age::epithet(&w, wisp), Some("new-named"));
+    // One of the Docent's own, which does not grow old, has an age all the same.
+    if let Some(pilot) = w
+        .store
+        .of_kind("creature")
+        .find(|e| mind::is_pilot(&w, e.id))
+        .map(|e| e.id)
+    {
+        assert!(!age::ages(&w, pilot));
+        assert!(age::named_since(&w, pilot).is_none() || age::epithet(&w, pilot).is_some());
+    }
     let line = age::remembers_line(&w, room).unwrap();
     assert!(line.contains("new-named") && line.contains(&name), "{line}");
     // Its last words name who named it, or do without; the room keeps them a day.
@@ -20049,7 +20059,11 @@ fn the_six_of_the_kept_house_are_voiced_and_come_to_know_a_name() {
         "tell",
         json!(["Wimble", "how many spoons today?"]),
     );
-    assert!(out.summary.contains("goes on thinking"), "{}", out.summary);
+    assert!(
+        out.summary.contains("goes on thinking") && out.summary.contains("`messages` keeps it"),
+        "{}",
+        out.summary
+    );
     assert_eq!(voiced::familiarity(&w, wimble, "dave"), 1);
     let waiting = voiced::pending(&w);
     assert_eq!(waiting.len(), 1);

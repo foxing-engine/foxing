@@ -687,7 +687,7 @@ fn weigh(
         )
     } else {
         format!(
-            "{name} has turned your story over (\"{gist}\"){after}: \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
+            "{name} has turned your story over (\"{gist}\"){after}, against the meaning it keeps under the others (a second prize, and nothing to do with whether it was the story it wanted): \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
             ["Not about what it keeps.", "Far from what it keeps: a likeness on the surface.", "Near what it keeps, and not about it."][score as usize],
             if free { "That was your first to it, told on its faintest hint, and it is weighed free" } else { "That was the story it weighed this hour" },
             // (Watch 38, three of three: the verdict of a miss gave no time.)

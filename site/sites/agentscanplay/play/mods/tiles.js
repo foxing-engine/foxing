@@ -1910,7 +1910,7 @@ export default function install(m) {
   satMenu.hidden = true;
   // Fixed to the viewport, on the body: inside the panel it was clipped at the
   // panel's foot.
-  satMenu.style.cssText = "position:fixed;z-index:50;min-width:140px;background:rgba(18,26,37,.96);border:1px solid var(--line,#334);border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.45)";
+  satMenu.style.cssText = "position:fixed;z-index:95;min-width:140px;background:rgba(18,26,37,.96);border:1px solid var(--line,#334);border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.45)";
   document.body.append(satMenu);
   // What you could make now: a row of buttons over the grid, one a thing.
   const satMake = document.createElement("div");
@@ -2045,13 +2045,18 @@ export default function install(m) {
       ];
       satMenu.replaceChildren(...rows.map(([label, run]) => {
         const b = document.createElement("button"); b.type = "button"; b.textContent = label;
-        b.style.cssText = "display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;padding:4px 6px;cursor:pointer";
+        b.style.cssText = "display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;" + (thumb ? "font-size:16px;padding:12px 10px;min-height:44px" : "font-size:13px;padding:4px 6px");
         b.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); if (m.echo && !/\u2026$|^make /.test(label)) m.echo(label); run(); });
         return b;
       }));
       const r = tile.getBoundingClientRect();
+      // Watch 45: on a phone the menu opened behind the satchel's own tab, and a tap
+      // on a thing did nothing to see. There it is a sheet along the bottom.
+      if (thumb) { satMenu.style.left = "8px"; satMenu.style.right = "8px"; satMenu.style.top = "auto"; satMenu.style.bottom = "64px"; }
+      else {
       satMenu.style.left = Math.min(r.left, window.innerWidth - 160) + "px";
       satMenu.style.top = Math.min(r.bottom + 2, window.innerHeight - 120) + "px";
+      }
       satMenu.hidden = false;
     });
     return tile;
