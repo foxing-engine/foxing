@@ -3331,9 +3331,27 @@ pub fn register(world: &mut World) {
         Box::new(|w: &mut World, ctx, args| {
             let f = me(w, ctx)?;
             super::combat::back(w, f.citizen);
+            // Watch 45: a walk stopped where a hunter noticed could not go on with
+            // `anyway` once the hunter had struck ("you are fighting"), though the stop
+            // itself had said the word would carry. Said with `anyway` in a fight, a
+            // walk turns its back first: the parting blow a retreat costs, and on.
+            let said_it = ["exit", "word"].iter().any(|k| {
+                args.str(k).is_some_and(|v| {
+                    let v = v.trim().trim_matches('"').to_lowercase();
+                    v == "anyway" || v.ends_with(" anyway")
+                })
+            });
+            if said_it && super::combat::engaged_with(w, f.citizen).is_some() {
+                let was = room_of(w, f.citizen);
+                let out = w.call(ctx, "retreat", &json!(["anyway"]))?;
+                if room_of(w, f.citizen) != was || super::combat::engaged_with(w, f.citizen).is_some() {
+                    return Ok(out);
+                }
+                super::combat::narrate(w, &ctx.actor, format!("You turned your back on the fight to walk on. {}", out.summary));
+            }
             if let Some(foe) = super::combat::engaged_with(w, f.citizen) {
                 return Err(foxing_registry::CommandError::precondition(format!(
-                    "You are fighting {}, and `travel` does not leave a fight: send `retreat` (it gets you out, for one parting blow), or finish it.",
+                    "You are fighting {}, and `travel` does not leave a fight: send `retreat` (it gets you out, for one parting blow), or finish it; `travel <where> anyway` turns your back and walks on, at the same blow.",
                     // ("the Lisbeth the hollow")
                     if super::mind::name(w, foe).is_some() { super::mind::display(w, foe) } else { format!("the {}", super::mind::display(w, foe)) }
                 )));

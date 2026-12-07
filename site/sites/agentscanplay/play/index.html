@@ -1057,6 +1057,7 @@
   #thumb-write .tw-open { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; scrollbar-width: none; }
   #thumb-write .tw-open[hidden] { display: none; }
   #thumb-write .tw-open button { flex: none; font: inherit; font-size: 13px; color: var(--ink); background: #1b2533; border: 1px dashed #47566e; border-radius: 999px; padding: 7px 12px; min-height: 36px; white-space: nowrap; }
+  body.thumb.reading #scene, body.thumb.reading #split, body.thumb.reading #lane, body.thumb.reading #first, body.thumb.reading #morebelow { display: none !important; }
   .tb.said { border-style: dashed; font-family: ui-monospace, monospace; font-size: 13px; }
   #thumb-write .tw-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #thumb-write .tw-count { flex: 1; color: var(--dim); font-size: 12.5px; }
@@ -1073,6 +1074,14 @@
 <style>
   #first.stale { max-height: 20px; overflow: hidden; opacity: .55; cursor: pointer; }
   #first.stale::after { content: " (tap: your next step)"; }
+</style>
+<style>
+  #book .bk { display: grid; grid-template-columns: 4.2em 1fr; gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-family: Georgia, "Iowan Old Style", serif; font-size: 14.5px; line-height: 1.4; color: var(--ink); }
+  #book .bk:last-of-type { border-bottom: 0; }
+  #book .bk-d { color: var(--dust); font-size: 12px; padding-top: 2px; font-variant-numeric: oldstyle-nums; }
+  #book .bk.own .bk-t { font-style: italic; color: var(--vellum, #ece5d3); }
+  #book .bk:not(:has(.bk-d)) { grid-template-columns: 1fr; }
+  body.thumb[data-tab="you"] #scene > section[data-panel="book"]:not(.nobook) { display: block !important; width: auto !important; max-width: none !important; height: auto !important; }
 </style>
 <style id="phone-compact">
   /* David, 12-06 ("a big push to figure out phone surface improvements"). Nine
@@ -1160,6 +1169,16 @@
       <h2 title="The memories you hold; your level is their sum as they fade. Click one to use it in the line you are typing">Your window</h2>
       <div id="window"></div>
       <div id="owner"></div>
+    </section>
+    <!-- C6 (David, 12-06: "build the rest and make it an optional view depending on
+         the mod and surface"): the commonplace book you carry, as a page of its own.
+         It is there only while you carry one. At a desk it shows by the mod (on with
+         the page, the sky and the fader; off beside the picture, which has the
+         satchel) and the panels menu turns it either way; on a phone it is a page of
+         the You tab. -->
+    <section id="book-sec" data-panel="book" class="nobook" hidden>
+      <h2 title="The commonplace book you carry: a line a visit, written of its own accord when something of note happens to you">Your commonplace book <span class="note" id="book-note"></span></h2>
+      <div id="book"></div>
     </section>
     <section id="inbox-sec" data-panel="inbox" hidden>
       <h2>Words for you<span class="badge" id="unread"></span></h2>
@@ -1745,6 +1764,7 @@
             exits: { select: { "disremembered.room": ["name"], "disremembered.sprite": "*" } } }, timed: "curve", commands: false };
           subscribe("room", roomQuery);
           subscribe("me", { root: "self", select: { "disremembered.body": ["hp", "max_hp", "engaged", "bleed_until", "numb_until", "woke_at", "shaken_ms"], "disremembered.sprite": "*", "disremembered.citizen": ["name", "passing", "greeting", "falls", "home", "session_at", "session_level", "named_at", "tutorial"] }, timed: "curve", commands: false });
+          subscribe("book", { root: "self", select: {}, relations: { contents: { kinds: ["satchel"], select: {}, relations: { contents: { kinds: ["item"], select: { "disremembered.item": ["name", "given_name", "origin", "text"] } } } } }, timed: "curve", commands: false });
           subscribe("window", { root: "window", select: {}, relations: { contents: { kinds: ["chunk"], select: { "disremembered.chunk": "*" } } }, timed: "curve", commands: false });
           for (const [id, q] of modSubs) subscribe(id, q);
           return;
@@ -2187,7 +2207,7 @@
     // The shape of the state, counted: 1 was w/hidden/order; 2 added h and the
     // atlas's zoom. A mod that keeps a layout can tell what it is reading.
     const VERSION = 2;
-    const TITLES = { scene: "Scene (the mod's picture)", map: "Where (the exits)", atlas: "What you remember of the map", wants: "What the named want", mine: "What remembers you", here: "Here", you: "You and your window", inbox: "Words for you", lately: "Lately" };
+    const TITLES = { book: "Your commonplace book (while you carry one)", scene: "Scene (the mod's picture)", map: "Where (the exits)", atlas: "What you remember of the map", wants: "What the named want", mine: "What remembers you", here: "Here", you: "You and your window", inbox: "Words for you", lately: "Lately" };
     let state = {};
     function load() { try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; } }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -2277,7 +2297,10 @@
       for (const sec of sections()) {
         const id = sec.dataset.panel;
         const l = document.createElement("label");
-        const c = document.createElement("input"); c.type = "checkbox"; c.checked = !(state[id] || {}).hidden;
+        const c = document.createElement("input"); c.type = "checkbox"; c.checked = id === "book" ? bookShown() : !(state[id] || {}).hidden;
+        // The book's page is on or off by the mod until it is chosen here; then it is as chosen.
+        if (id === "book") c.addEventListener("change", () => { try { localStorage.setItem("disremembered.book.show", c.checked ? "1" : "0"); } catch (e) {} drawBook(); });
+        else
         c.addEventListener("change", () => set(id, { hidden: c.checked ? null : true }));
         l.append(c, document.createTextNode(TITLES[id] || id)); menu.append(l);
       }
@@ -2917,6 +2940,7 @@
     }
     if (held.length) win.append(el("div", "mem-foot", held.length + " memor" + (held.length === 1 ? "y" : "ies") + (thumb.on() ? " · tap one to give it away, or put it into a room" : " · click one to spend it in the line you are typing")));
     ownerPanel(room);
+    drawBook();
     renderPicker();
     swap($("you"), you); swap($("window"), win);
     tip.refresh();
@@ -2937,7 +2961,7 @@
     // ("Retreat" after the kill). The dock waits for the room to answer.
     let busyT = 0;
     const busy = () => { dock.classList.add("busy"); clearTimeout(busyT); busyT = setTimeout(() => dock.classList.remove("busy"), 2500); };
-    const send = (line) => { busy(); closeSheet(); closeWrite(); tab(""); input.value = line; if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true })); };
+    const send = (line) => { if (document.body.classList.contains("reading")) { document.body.classList.remove("reading"); key = ""; } busy(); closeSheet(); closeWrite(); tab(""); input.value = line; if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true })); };
     const btn = (label, cls, icon, sub) => { const b = document.createElement("button"); b.type = "button"; b.className = "tb" + (cls ? " " + cls : ""); if (icon) { const i = document.createElement("span"); i.className = "ic"; i.textContent = icon; b.append(i); } const t = document.createElement("span"); t.textContent = label; if (sub) { const sm = document.createElement("small"); sm.textContent = sub; t.append(sm); } b.append(t); return b; };
     // What a line that wants words is for, said over the writing sheet.
     const WHY = [
@@ -3126,7 +3150,7 @@
       if (which === "more") { more(); return; }
       if (which) document.body.dataset.tab = which; else delete document.body.dataset.tab;
       for (const b of tabs.querySelectorAll("button")) b.classList.toggle("on", (b.dataset.tab || "") === (which || ""));
-      if (which) { closeSheet(); document.body.classList.remove("typing"); }
+      if (which) { closeSheet(); document.body.classList.remove("typing"); if (document.body.classList.contains("reading")) reading(false); }
     }
     tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.tab || ""); });
     // A tap inside a tab's panel that sends a line returns to the room to read it.
@@ -3148,6 +3172,15 @@
       }
       return out.slice(0, 6);
     }
+    // R303: three phone testers read every long reply through 260 pixels. The
+    // "more below" arrow gives the reply the screen.
+    function reading(yes) {
+      if (!on()) return;
+      document.body.classList.toggle("reading", !!yes); key = ""; acts(lastEntries, lastSt);
+      if (yes) setTimeout(() => { const you = [...document.querySelectorAll("#log .line.you")].pop(); if (you) you.scrollIntoView({ block: "start" }); }, 140);
+      else requestAnimationFrame(() => { const lg = $("log"); lg.scrollTop = lg.scrollHeight; });
+    }
+    $("morebelow").addEventListener("click", () => { if (on() && !document.body.classList.contains("reading")) reading(true); });
     let logT = 0;
     new MutationObserver(() => { if (!on()) return; clearTimeout(logT); logT = setTimeout(() => acts(lastEntries, lastSt), 300); }).observe($("log"), { childList: true });
     // The dock, from what the room offers (the same list the chips are made of).
@@ -3197,6 +3230,14 @@
       }
       feedable = [...here.values()].filter(t => t.acts.some(x => /^(attack|story|remember)$/.test(x.verb))).map(t => t.name).slice(0, 6);
       const frag = document.createDocumentFragment();
+      // Reading: a long reply has the screen (the picture, the numbers and the dock's
+      // rows step aside), with what the reply offers and the way back.
+      if (document.body.classList.contains("reading")) {
+        const r0 = document.createElement("div"); r0.className = "td-row";
+        const back = btn("Back to the room", "back", "\u25C9"); back.addEventListener("click", () => reading(false)); r0.append(back);
+        for (const t of said) { const b = btn(t, "said"); b.addEventListener("click", () => act(t)); r0.append(b); }
+        frag.append(r0); dock.replaceChildren(frag); return;
+      }
       const row = (label) => { const r = document.createElement("div"); r.className = "td-row"; if (label) { const l = document.createElement("span"); l.className = "td-lab"; l.textContent = label; r.append(l); } frag.append(r); return r; };
       const targetButton = (t, cls) => {
         const foe = t.acts.some(a => a.verb === "attack" || a.verb === "tellat"), one = t.acts.length === 1 ? t.acts[0] : null;
@@ -3239,6 +3280,44 @@
     sync();
     return { on, acts, act, openWrite, typeIt, sync, memory, wants: (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const r of rows || []) if (r.story) wantsBy[r.name] = r.story; }, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
   })();
+  // ---- C6: the commonplace book's page ----
+  function bookShown() {
+    let pref = null; try { pref = localStorage.getItem("disremembered.book.show"); } catch (e) {}
+    if (pref === "1" || pref === "0") return pref === "1";
+    // By the mod, where nothing was chosen: beside the picture the satchel has the
+    // book's tile and the strip is full; with the page, the sky, the fader or the
+    // plain terminal it is the one drawn thing a name carries.
+    // (The menu is drawn once before the mod's own variable exists: asked too early, it throws.)
+    let mod = ""; try { mod = String((activeMod && activeMod.spec) || ""); } catch (e) {}
+    return !/tiles/.test(mod);
+  }
+  let bookKey = "";
+  function drawBook() {
+    const sec = $("book-sec"); if (!sec) return;
+    const sat = ((subs.book && subs.book.root && subs.book.root.relations && subs.book.root.relations.contents) || [])[0];
+    const items = (sat && sat.relations && sat.relations.contents) || [];
+    const book = items.find(n => (n.components["disremembered.item"] || {}).origin === "commonplace");
+    sec.classList.toggle("nobook", !book);
+    const phone = window.matchMedia && window.matchMedia("(max-width: 680px)").matches;
+    // On a phone it is a page of the You tab (CSS), never a strip under the picture.
+    sec.hidden = !book || phone || !bookShown();
+    if (!book) { bookKey = ""; return; }
+    const it = book.components["disremembered.item"], text = String(it.text || "");
+    const key = book.id + "|" + text; if (key === bookKey) return; bookKey = key;
+    const lines = text ? text.split(" | ") : [];
+    $("book-note").textContent = lines.length ? lines.length + " line" + (lines.length === 1 ? "" : "s") : "";
+    const frag = document.createDocumentFragment();
+    if (!lines.length) frag.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "Nothing in it yet. It writes a line a visit of its own accord, when something of note happens to you (a fall, a first kill of a kind, a room dug, a name taken by your hand, a petition granted, a letter carried). It keeps the last few, and they fade with the book." }));
+    // Newest first, in the book's own hand.
+    for (const l of lines.slice().reverse()) {
+      const own = /\u2014 the book\s*$/.test(l), m = /^(\d{1,2} [A-Z][a-z]{2}): (.*)$/.exec(l.replace(/\s*\u2014 the book\s*$/, ""));
+      const row = document.createElement("div"); row.className = "bk" + (own ? " own" : "");
+      if (m) { const d = document.createElement("span"); d.className = "bk-d"; d.textContent = m[1]; row.append(d); }
+      const t = document.createElement("span"); t.className = "bk-t"; t.textContent = m ? m[2] : l; row.append(t);
+      frag.append(row);
+    }
+    $("book").replaceChildren(frag);
+  }
   // ---- what you can do here: the verbs the room offers, as buttons ----
   function verbBar(room, things) {
     const labels = new Set();

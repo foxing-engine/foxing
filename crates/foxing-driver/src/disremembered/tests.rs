@@ -20352,6 +20352,44 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
     assert!(combat::hp(&w, dave) < hp_before);
     assert!(combat::engaged_with(&w, dave).is_none());
     assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "cistern"));
+    // Watch 45: stopped by a hunter that has since struck, the same word still
+    // carries: the walk turns its back (the parting blow) and goes on.
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    admin(&mut w, "dave", "earn", json!(["wisp", 400, 0.9]));
+    if call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "attack",
+        json!(["hollow"]),
+    )
+    .is_ok()
+        && combat::engaged_with(&w, dave).is_some()
+    {
+        let e = call(
+            &mut w,
+            "dave",
+            ActorKind::Citizen,
+            "travel",
+            json!(["south"]),
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(
+            e.contains("does not leave a fight") && e.contains("anyway"),
+            "{e}"
+        );
+        call(
+            &mut w,
+            "dave",
+            ActorKind::Citizen,
+            "travel",
+            json!(["south", "anyway"]),
+        )
+        .unwrap();
+        assert!(combat::engaged_with(&w, dave).is_none());
+        assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "fogbank"));
+    }
 }
 
 /// D93 b (David, 12-06): a page that goes dark says `away`; a name that says nothing

@@ -121,7 +121,7 @@ pub const RESIDENTS: &[Resident] = &[
             "Nothing here is past saving.",
             "Saw to the rug. Nobody asked. Nobody trips now.",
         ],
-        trace: "A needle stands in the arm of the chair with a thread still through it, and one glove has four fingers done.",
+        trace: "A needle stands in the arm of the chair with a thread still through it, and the glove has one finger done, as it has had all week.",
     },
     Resident {
         kind: "stargazer",
