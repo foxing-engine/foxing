@@ -153,7 +153,7 @@ approved_verbs:
   deeds: {params: []}
   lore: {params: []}
   erase: {params: [{name: words, type: text, required: true}]}
-  next: {params: []}
+  next: {params: [{name: another, type: string, required: false}]}
   tutorial: {params: [{name: road, type: string, required: false}]}
   study: {params: [{name: thing, type: entity, required: false}, {name: answer, type: text, required: false}]}
   repute: {params: []}

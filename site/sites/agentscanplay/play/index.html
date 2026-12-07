@@ -529,6 +529,8 @@
   #first .fh-now .why { color: var(--dim); flex: 1 1 240px; }
   #first .fh-now #first-do { margin-left: auto; font-size: 12px; padding: 3px 12px; }
   #first .fh-now #first-skip { margin-left: 0; font-size: 12px; padding: 3px 10px; color: var(--dim); border-radius: 999px; }
+  #first .fh-now #first-else { margin-left: 0; font-size: 12px; padding: 3px 10px; color: var(--ink); border-radius: 999px; }
+  #first .fh-now #first-else[hidden] { display: none; }
   #first #first-hide { margin-left: 6px; font-size: 16px; line-height: 1; padding: 1px 8px 3px; color: var(--dim); border-radius: 999px; }
   #first #first-hide:hover, #first .fh-now #first-skip:hover { color: var(--ink); }
   #first li.skipped { opacity: .55; }
@@ -721,6 +723,10 @@
     #first .fh-now .why { display: none; }
     #first.open .fh-now .why { display: block; flex: 1 1 100%; order: 3; }
     #first:not(.open) .fh-now #first-skip { display: none; }
+    #first.idea .fh-now .why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1 1 100%; order: 3; font-size: 12px; }
+    #first.idea .fh-now .why.open { display: block; }
+    #first.idea #first-more { display: none; }
+    #first-else span { display: none; }
     #first .fh-now #first-do { margin-left: 0; flex: none; }
     #first #first-more { display: inline-block; flex: none; margin-left: 0; min-width: 32px; min-height: 32px; }
     #first .fh-head button, #split button, #b-help { min-height: 32px; min-width: 32px; padding: 4px 10px; }
@@ -1292,7 +1298,7 @@
     </section>
     <section id="first" hidden aria-label="Your first hours">
       <div class="fh-head"><span class="fh-title">Your first hours</span><span class="fh-count" id="first-count"></span><button type="button" id="first-all" title="Every step of the first hours" aria-expanded="false">all steps</button><button type="button" id="first-hide" title="Close the first hours. They come back with ? on an empty line." aria-label="Close the first hours">×</button></div>
-      <div class="fh-now" id="first-now"><span class="fh-next">Next</span><code id="first-code"></code><span class="why" id="first-why"></span><button type="button" id="first-do" class="way">do it</button><button type="button" id="first-skip" title="Skip this step; the next one comes up. All steps lists the ones you skipped.">skip</button><button type="button" id="first-more" title="Why this step, every step, and close" aria-expanded="false">▾</button></div>
+      <div class="fh-now" id="first-now"><span class="fh-next">Next</span><code id="first-code"></code><span class="why" id="first-why"></span><button type="button" id="first-do" class="way">do it</button><button type="button" id="first-else" hidden title="Something else to do">↻ <span>something else</span></button><button type="button" id="first-skip" title="Skip this step; the next one comes up. All steps lists the ones you skipped.">skip</button><button type="button" id="first-more" title="Why this step, every step, and close" aria-expanded="false">▾</button></div>
       <ol id="first-steps" hidden></ol>
     </section>
     <button type="button" id="log-tab" hidden aria-expanded="false" title="The transcript, folded: open it, or turn the fold off in settings">log ▴</button>
@@ -3556,14 +3562,36 @@
       return t && typeof t === "object" ? t : null;
     }
     function tutLeft(t) { const done = Array.isArray(t.done) ? t.done : []; return (Array.isArray(t.paths) ? t.paths : []).filter(p => !done.includes(p.key)); }
-    function tutShowing(t) { return !!(t.view || (!t.skipped && tutLeft(t).length)); }
+    // David, 12-06: after a road the card does not go quiet: the world's `next`
+    // gives one thing to do from here, and "something else" turns to another.
+    let idea = null, ideaKey = "", ideaTimer = 0;
+    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped);
+    function askIdea(turn) {
+      clearTimeout(ideaTimer);
+      ideaTimer = setTimeout(() => {
+        wsCommand("next", [turn ? "another" : "card"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { idea = i; render(); } }).catch(() => {});
+      }, turn ? 0 : 1200);
+    }
+    function tutShowing(t) { return !!(t.view || (!t.skipped && tutLeft(t).length) || (afterRoad(t) && idea)); }
     function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); return !!actor && !state.hidden && !allDone(); }
     function renderTut(t) {
       // A step written before memories had words still names one by its number.
       if (t.view && /chunk-\d+/.test(t.view.line || "")) t = Object.assign({}, t, { view: Object.assign({}, t.view, { line: t.view.line.replace(/chunk-(\d+)/g, (_, id) => chunkWord(id)) }) });
       const ol = document.createDocumentFragment();
       const list = $("first-steps");
-      if (t.view) {
+      const asIdea = afterRoad(t) && !!idea;
+      $("first").classList.toggle("idea", asIdea); $("first-else").hidden = !asIdea; $("first-skip").hidden = asIdea;
+      if (asIdea) {
+        $("first-count").textContent = "what next \u00b7 " + idea.n + " of " + idea.of;
+        $("first-code").textContent = idea.line.replace(/\s*"$/, " \u2026");
+        if ($("first-why").textContent !== idea.why) $("first-why").classList.remove("open");
+        $("first-why").textContent = idea.why;
+        const whole = (idea.line.match(/"/g) || []).length % 2 === 0;
+        $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";
+        list.classList.remove("roads");
+        $("first-now").dataset.line = idea.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
+        $("first-all").hidden = true; list.hidden = true;
+      } else if (t.view) {
         $("first-count").textContent = t.view.n + " of " + t.view.of + (t.path ? " · " + t.path : "");
         $("first-code").textContent = t.view.line;
         if ($("first-why").textContent !== String(t.view.why || "").replace(/`/g, "")) $("first-why").classList.remove("open");
@@ -3633,10 +3661,16 @@
     }
     function render() {
       const sec = $("first"); if (!sec) return;
+      // The idea is asked for again when the room, what is held, or the roads change.
+      { const t0 = tut(); if (actor && t0 && afterRoad(t0) && !state.hidden) {
+          const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length);
+          if (k !== ideaKey) { ideaKey = k; askIdea(false); }
+        } else if (!actor) { idea = null; ideaKey = ""; } }
       sec.hidden = !showing() || $("compose").hidden === false || $("observe").hidden === false;
       if (sec.hidden) return;
       const t = tut();
       if (t) { renderTut(t); return; }
+      $("first").classList.remove("idea"); $("first-else").hidden = true;
       $("first-do").hidden = false; $("first-all").hidden = false;
       const ol = document.createDocumentFragment();
       // The step that is next: the first not done after the last one done, so a
@@ -3672,10 +3706,12 @@
     }
     function doNow() {
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
+      if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }
       if (box.dataset.whole === "1") { if (box.dataset.step === "tutorial") handle(line); else { const [v, ...rest] = line.split(/\s+/); print(line, "you"); run(v, rest); } }
       else prefill(line.replace(/<[^>]*>/g, "").replace(/\?/g, "").replace(/\s+"$/, ' "').replace(/\s{2,}/g, " "));
     }
     $("first-do").addEventListener("click", doNow);
+    $("first-else").addEventListener("click", () => askIdea(true));
     $("first-why").addEventListener("click", () => $("first-why").classList.toggle("open"));
     $("first-more").addEventListener("click", () => { const o = $("first").classList.toggle("open"); $("first-more").textContent = o ? "\u25b4" : "\u25be"; $("first-more").setAttribute("aria-expanded", String(o)); });
     $("first-code").addEventListener("click", doNow);

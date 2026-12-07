@@ -927,6 +927,37 @@ fn a_fight_left_ninety_seconds_is_stepped_back_from_and_a_hunter_says_it_saw_you
 }
 
 #[test]
+fn after_a_road_next_gives_one_thing_to_do_and_another_on_asking() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let first = ok(&mut w, "dave", "next", json!(["card"]));
+    let a = first.result["idea"].clone();
+    assert!(a["line"].is_string() && a["why"].is_string(), "{}", first.result);
+    assert_eq!(a["n"], 1);
+    assert!(a["of"].as_u64().unwrap() >= 5, "{a}");
+    // Every idea is a line the world takes as it stands, or one left open for words.
+    let all = super::tutorial::ideas(&w, "dave");
+    for (line, why) in &all {
+        assert!(!line.contains('<') && !why.contains('`'), "{line}: {why}");
+    }
+    let second = ok(&mut w, "dave", "next", json!(["another"]));
+    let b = second.result["idea"].clone();
+    assert_eq!(b["n"], 2);
+    assert_ne!(a["line"], b["line"]);
+    assert!(second.summary.contains("next another"), "{}", second.summary);
+    // It comes round again.
+    for _ in 0..all.len() - 1 {
+        ok(&mut w, "dave", "next", json!(["another"]));
+    }
+    let again = ok(&mut w, "dave", "next", json!(["card"]));
+    assert_eq!(again.result["idea"]["line"], a["line"]);
+    // And a whole line among them runs.
+    ok(&mut w, "dave", "slips", json!([]));
+}
+
+#[test]
 fn logging_in_where_something_hunts_is_arriving() {
     let dir = tempfile::tempdir().unwrap();
     let t0 = Timestamp(5_000_000);
