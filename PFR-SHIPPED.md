@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+- 12-07 · Loop 4: a fixture takes any memory on the phone as in the world; invite and the Pedlar have buttons; the card names who is here and wanting; the guide and quickstart say the new rules (R315).
 - 12-07 · (A test of the old wording, mended; the driver deploy of loop 3 had failed on it.)
 - 12-07 · Loop 3: the forty-ninth Watch's faults mended: retreat anyway has a button; the teller's road offers only who can be reached; road steps follow the place; next moves on; the Wants tab's buttons; drafts kept (R314).
 - 12-07 · Loop 2: the forty-eighth Watch's faults mended: the card comes from the room and turns when taken; a stepped-back name is told so, not called new; reachable creatures on the teller's road; where and news know the travelers (R313).

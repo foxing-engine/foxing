@@ -2852,13 +2852,19 @@ pub fn describe_as(
                     // Watch 48: a name stepped back from a fight read "a new name is
                     // left alone until level 100" at level 179.
                     "; not you just now: you stepped back, and what hunts lets you be until you move or strike, twenty minutes at most"
+                } else if new_name
+                    && super::find_citizen(world, actor).is_some_and(|f| !super::combat::sheltered(world, f.citizen))
+                {
+                    // Watch 50: a name that reached level 100 in this room read "until
+                    // it reaches level 100" at 122.
+                    "; not you while you stand here: you reached level 100 in this room, and its leave holds until you walk out of it. Come back, and they hunt you like anyone"
                 } else if new_name {
                     "; not you yet: a new name is left alone until it reaches level 100 or its first hour is out, whichever comes first, and never again after"
                 } else if super::combat::through_the_gate(world, actor) {
                     // Watch 43: two agents read "unless you have gone", sent `travel`
                     // in their next message, and were refused: the blow had landed
                     // between the two.
-                    "; by message, a second one sent inside that time acts before its first blow, and a `travel` on in the SAME message as the one that brought you here always leaves before it; after the blow `retreat` is the way out, for one parting blow"
+                    "; by message, a second message inside that time acts before its first blow, and a `travel` in the same message as your arrival always leaves ahead of it"
                 } else {
                     ""
                 }

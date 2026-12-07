@@ -3084,12 +3084,13 @@
       if (/^remember \S+ ?/.test(fill)) return memories(fill.replace(/^remember \S+ ?/, "").trim(), target);
       let m;
       if ((m = /^craft (\S+)\s*$/.exec(fill))) {
-        const key2 = m[1], go = () => pickMemory("Which memory pays for it?", "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(1) + " or more" : "") + "; the more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), recipeAsks[key2] || 0);
+        // (Watch 50: a lamp "asks 30.8", and a keeper with 17 could make nothing to stand in the room. A fixture takes ANY memory; the figure is only what makes it last longest.)
+        const key2 = m[1], fixture = !!recipeFixed[key2], go = () => pickMemory("Which memory pays for it?", fixture ? "It stands in the room, and takes one memory of any worth, spent whole" + (recipeAsks[key2] ? " (one worth " + Number(recipeAsks[key2]).toFixed(1) + " or more makes it last longest)." : ".") : "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(1) + " or more" : "") + "; the more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), fixture ? 0 : recipeAsks[key2] || 0);
         // A recipe that asks no memory is made at the tap (Watch 46: the bandage's
         // sheet said a memory would be spent whole, and none was).
         const start = () => (recipeAsks[key2] === 0 ? send("craft " + key2) : go());
         if (recipeAsks[key2] != null) return start();
-        return quiet("recipes").then((r) => { for (const x of (r && r.result && r.result.recipes) || []) recipeAsks[x.recipe] = Number(x.chunk_at_least) || 0; start(); });
+        return quiet("recipes").then((r) => { for (const x of (r && r.result && r.result.recipes) || []) { recipeAsks[x.recipe] = Number(x.chunk_at_least) || 0; recipeFixed[x.recipe] = !!x.fixed; } start(); });
       }
       if ((m = /^give (.+?)\s+$/.exec(fill))) return giveTo(m[1]);
       if (/^recipes( <key>)?$/.test(fill)) return recipes();
@@ -3127,16 +3128,16 @@
         ta.value = ""; counted(); closeSheet(true); openings(false); veil.classList.add("open"); write.classList.add("open"); requestAnimationFrame(() => ta.focus());
       });
     }
-    const recipeAsks = {};
+    const recipeAsks = {}, recipeFixed = {};
     async function quiet(verb, args) { try { return await wsCommand(verb, args || [], true); } catch (e) { return null; } }
     async function recipes() {
       const r = await quiet("recipes"); const list = (r && r.result && r.result.recipes) || [];
       if (!list.length) return send("recipes");
-      for (const x of list) recipeAsks[x.recipe] = Number(x.chunk_at_least) || 0;
+      for (const x of list) { recipeAsks[x.recipe] = Number(x.chunk_at_least) || 0; recipeFixed[x.recipe] = !!x.fixed; }
       list.sort((a, b) => (b.could_make ? 1 : 0) - (a.could_make ? 1 : 0));
       openSheet("Recipes", "What can be made at any bench, of what creatures leave and one memory. The ones you could make now come first.", (body) => {
         for (const x of list) {
-          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now" : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") : x.chunk_at_least ? "you lack a memory worth " + Number(x.chunk_at_least).toFixed(0) : "tap for what it takes"));
+          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now" : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") : x.fixed ? "a fixture: made standing in a room of your own, with any one memory" : x.chunk_at_least ? "you lack a memory worth " + Number(x.chunk_at_least).toFixed(0) : "tap for what it takes"));
           b.addEventListener("click", () => {
             if (!x.could_make) return send("recipes " + x.recipe);
             openSheet(x.name || x.recipe, "", (b2) => {
@@ -3199,6 +3200,14 @@
         say();
       });
     }
+    // Watch 50: a keeper's room asked for "a named creature living in it (invite)", and nothing on the phone invited.
+    async function invite() {
+      const r = await quiet("wants"); const rows = ((r && r.result && r.result.wants) || []).filter(x => x.knows_you);
+      openSheet("Invite a creature to live here", "A named creature that knows you (you told it a story it wanted, or fed it) comes at once and stays. One that lives here raises the room.", (body) => {
+        if (!rows.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "No named creature knows you yet. Tell one the story it wants (More > What do they want?), and it will." }));
+        for (const x of rows) { const b = btn(x.name + " the " + x.kind, "", "\u2302", "now in " + (x.room_name || "?")); b.addEventListener("click", () => send("invite " + x.name)); body.append(b); }
+      });
+    }
     function giveTo(thing) {
       const people = lastSt.people || [];
       openSheet("Give " + thing.replace(/"/g, ""), people.length ? "To whom? It goes into their satchel with its past." : "Nobody else stands here to be given it.", (body) => {
@@ -3237,6 +3246,8 @@
     function tab(which) {
       if (which === "more") { more(); return; }
       if (which) document.body.dataset.tab = which; else delete document.body.dataset.tab;
+      // (Watch 50: the Wants tab and a signpost named different wants a few minutes apart. The tab asks again as it opens.)
+      if (which === "wants") { try { refreshBoards(true); } catch (e) {} }
       for (const b of tabs.querySelectorAll("button")) b.classList.toggle("on", (b.dataset.tab || "") === (which || ""));
       if (which) { closeSheet(); document.body.classList.remove("typing"); if (document.body.classList.contains("reading")) reading(false); }
     }
@@ -3350,12 +3361,15 @@
         });
         return b;
       };
-      if (said.length) { const r = row("reply"); for (const t of said) { const b = btn(t, "said"); b.addEventListener("click", () => act(t)); r.append(b); } }
+      // (Watch 50: in a fight "retreat anyway" came in above Attack and Retreat and moved them; a second tap on Retreat's old place struck. It comes below.)
+      const saidRow = () => { if (said.length) { const r = row("reply"); for (const t of said) { const b = btn(t, "said"); b.addEventListener("click", () => act(t)); r.append(b); } } };
+      if (!st.fight) saidRow();
       if (st.fight) {
         const r = row(""); r.classList.add("fight");
         const onYou = [...here.values()].find(t => t.onYou) || [...here.values()].find(t => t.acts.some(a => a.verb === "attack" || a.verb === "tellat"));
         if (onYou) { const a = onYou.acts.find(x => x.verb === "attack" || x.verb === "tellat") || onYou.acts[0]; const told = a.verb !== "attack"; const b = btn((told ? "Tell at " : "Attack ") + onYou.name, "hot" + (told ? " pen" : ""), "⚔︎"); b.addEventListener("click", () => act(a.fill, onYou.name)); r.append(b); }
         const rt = btn("Retreat", "back", "↩︎"); rt.addEventListener("click", () => send("retreat")); r.append(rt);
+        saidRow();
         const others = [...here.values()].filter(t => t !== onYou);
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
       } else {
@@ -3367,7 +3381,8 @@
       // in the page's data: one button asks the room, and its reply's own words tap.
       if (!st.fight) { const at = does.findIndex(e => e.label === "read"); if (at >= 0) does.splice(at, 1); does.splice(1, 0, { label: "read", open: reads }); }
       if (!st.fight && st.canDig) does.push({ label: "dig a room", open: dig });
-      if (!st.fight && st.room === "The Souvenir Shop") does.push({ label: "the shelves", open: shop });
+      if (!st.fight && (st.room === "The Souvenir Shop" || st.pedlar)) does.push({ label: "the shelves", open: shop });
+      if (!st.fight && st.mine) does.push({ label: "invite a creature", open: invite });
       // Watch 48: a Rest button that came after a fight pushed the others along, and a
       // tap meant for the shelves rested. The row keeps one order; what comes and
       // goes (rest, give, commend) comes at the end.
@@ -3570,7 +3585,7 @@
     if (best && mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
-    thumb.acts(offered, { fight: !!(me && me.engaged), dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
+    thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!(me && me.engaged), dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
   }
 
   // ---- the first hours: one path through the loop, ticked off as the world says so ----

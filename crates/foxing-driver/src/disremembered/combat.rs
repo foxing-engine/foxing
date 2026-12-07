@@ -4105,7 +4105,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 let in_me_whole = (max_hp(w, f.citizen) / its).floor();
                 if chp > 0.0 {
                     format!(
-                        " A second stand now would take about {rounds_now:.0} round{}{} to fell it, and {}. Once you are whole it would take about {rounds_then:.0} round{} against the {chp_then:.0} hit points it will have by then, and you could stand about {in_me_whole:.0} blows{}{}.",
+                        " Again now: about {rounds_now:.0} round{}{} to fell it, and {}. Once you are whole: about {rounds_then:.0} round{} (it will have {chp_then:.0} hit points by then), and you could stand about {in_me_whole:.0} blows{}{}.",
                         if rounds_now == 1.0 { "" } else { "s" },
                         // The rounds count misses: a shaken hand at one in four lands
                         // reads as "3 rounds for 10 hp with a hit of 7" (the Watch of 11-07).
@@ -4116,10 +4116,10 @@ pub fn register(world: &mut World, curves: Curves) {
                         // R94: the level fades while you rest, and a point of attack with it.
                         if me_whole_in_ms > 3 * 60_000 { " (a round more, maybe, as your level fades while you rest)" } else { "" },
                         if in_me_whole < rounds_then {
-                            "; not a fight for one name at this level. Alone: `rest`, then something milder (`where mothwing`), or come back holding more; with another name here it is two against one"
+                            "; not a fight for one name at this level. `rest`, then something milder (`where mothwing`), or come back holding more, or with company"
                         } else {
                             // D38: said of a thing that is whole before you are.
-                            if c_whole_in_ms < me_whole_in_ms { ". The rounds allow for your misses. It will be whole before you are, so waiting buys nothing against it: a second stand is against all of it" } else { ". The rounds allow for your misses. `rest` where nothing hunts until you are whole, then stand again" }
+                            if c_whole_in_ms < me_whole_in_ms { " (misses counted). It will be whole before you are, so waiting buys nothing" } else { " (misses counted). `rest` where nothing hunts, then stand again" }
                         }
                     )
                 } else {
