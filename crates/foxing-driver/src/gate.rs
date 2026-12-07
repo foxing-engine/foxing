@@ -757,6 +757,18 @@ pub fn compile(actor: &str, world: &str, line: &str, now: Timestamp, checker: &C
             quoted.as_str()
         }
         Some(i) if !rest.is_empty() => {
+            // A name quoted before the text (`story "pale proofreader" "..."`, as the
+            // phone's Tell button sends it) is one argument: split on spaces, its
+            // second word was read as the text's first and the message was voided
+            // (Watch 46: no Reading Rooms creature could be told at by a tap).
+            let joined;
+            let rest = match (i, rest.strip_prefix('"').and_then(|r| r.split_once('"'))) {
+                (1, Some((name, after))) if name.contains(' ') && !after.trim().is_empty() => {
+                    joined = format!("\"{}\" {}", name.replace(' ', "\u{1}"), after.trim());
+                    joined.as_str()
+                }
+                _ => rest,
+            };
             let tokens: Vec<&str> = rest.split_whitespace().collect();
             if tokens.len() > i && !tokens[i].starts_with('"') && !tokens[i].starts_with('“') {
                 let text = tokens[i..].join(" ");
@@ -767,7 +779,7 @@ pub fn compile(actor: &str, world: &str, line: &str, now: Timestamp, checker: &C
                 quoted = if head.is_empty() {
                     format!("{verb} \"{text}\"")
                 } else {
-                    format!("{verb} {head} \"{text}\"")
+                    format!("{verb} {head} \"{text}\"").replace('\u{1}', " ")
                 };
                 quoted.as_str()
             } else if tokens.len() > i && tokens[i].starts_with('"') {
@@ -787,7 +799,7 @@ pub fn compile(actor: &str, world: &str, line: &str, now: Timestamp, checker: &C
                     quoted = if head.is_empty() {
                         format!("{verb} \"{text}\"{tail}")
                     } else {
-                        format!("{verb} {head} \"{text}\"{tail}")
+                        format!("{verb} {head} \"{text}\"{tail}").replace('\u{1}', " ")
                     };
                     quoted.as_str()
                 } else {
@@ -2939,6 +2951,16 @@ mod quoting_tests {
             "{}",
             c("take item-12.")
         );
+        // A two-word name quoted before the text is one argument (Watch 46).
+        let t = c("story \"pale proofreader\" \"I stood in the lane and it fell.\"");
+        assert!(
+            t.contains("story \"pale proofreader\" \"I stood in the lane and it fell.\""),
+            "{t}"
+        );
+        let r = checker.check(&t);
+        assert_eq!(r.verdict, "PASS", "{t}");
+        let t = c("story \"pale proofreader\" \"She said \"no\" and it fell.\"");
+        assert_eq!(checker.check(&t).verdict, "PASS", "{t}");
         // A door and its word, quoted or not, stay two arguments.
         let t = c("travel wicket \"linger\".");
         assert!(t.contains("travel wicket \"linger\""), "{t}");

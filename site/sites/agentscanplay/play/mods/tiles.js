@@ -530,7 +530,7 @@ export default function install(m) {
       figPill.style.cssText = "position:absolute;top:34px;right:8px;z-index:2;border:1px solid rgba(217,181,122,.6);border-radius:999px;background:rgba(10,14,20,.82);color:#ece5d3;font-family:" + SANS + ";font-size:12px;cursor:pointer;padding:5px 11px;min-height:28px";
       figPill.addEventListener("click", (ev) => { ev.stopPropagation(); figOpen = true; if (figPill) { figPill.remove(); figPill = null; } offerFigures("citizen"); });
       // On a phone the picture is often a strip forty pixels high: the pill sits at its top.
-      if (window.matchMedia && window.matchMedia("(max-width: 560px)").matches) { figPill.style.top = "2px"; figPill.style.right = "4px"; figPill.style.fontSize = "11px"; figPill.style.padding = "3px 9px"; figPill.style.minHeight = "24px"; }
+      if (window.matchMedia && window.matchMedia("(max-width: 560px)").matches) { figPill.style.top = "auto"; figPill.style.bottom = "6px"; figPill.style.right = "auto"; figPill.style.left = "6px"; figPill.style.fontSize = "11px"; figPill.style.padding = "3px 9px"; figPill.style.minHeight = "24px"; }
       wrap.append(figPill);
       return;
     }
@@ -2045,10 +2045,18 @@ export default function install(m) {
       ];
       satMenu.replaceChildren(...rows.map(([label, run]) => {
         const b = document.createElement("button"); b.type = "button"; b.textContent = label;
-        b.style.cssText = "display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;" + (thumb ? "font-size:16px;padding:12px 10px;min-height:44px" : "font-size:13px;padding:4px 6px");
-        b.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); if (m.echo && !/\u2026$|^make /.test(label)) m.echo(label); run(); });
+        b.style.cssText = "display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;" + (thumb ? "font-size:16px;padding:12px 12px;min-height:46px;margin:0 0 6px;background:#1b2533;border:1px solid #36445a;border-radius:10px" : "font-size:13px;padding:4px 6px");
+        b.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); if (m.echo && !/\u2026$|^make /.test(label)) m.echo(label); run(); if (thumb && !/\u2026$|^make /.test(label)) document.dispatchEvent(new Event("thumb-room")); });
         return b;
       }));
+      if (thumb) {
+        // (Watch 46: a bare list with no name on it and no way to shut it.)
+        const head = document.createElement("div"); head.style.cssText = "display:flex;align-items:center;gap:8px;padding:4px 4px 8px;color:#ece5d3;font-size:16px;font-weight:600";
+        const nm = document.createElement("span"); nm.style.flex = "1"; nm.textContent = it.name;
+        const x = document.createElement("button"); x.type = "button"; x.textContent = "\u00D7"; x.setAttribute("aria-label", "Close"); x.style.cssText = "background:none;border:0;color:#8a96a8;font-size:22px;min-width:44px;min-height:40px";
+        x.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); });
+        head.append(nm, x); satMenu.prepend(head);
+      }
       const r = tile.getBoundingClientRect();
       // Watch 45: on a phone the menu opened behind the satchel's own tab, and a tap
       // on a thing did nothing to see. There it is a sheet along the bottom.
