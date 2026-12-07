@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+- 12-07 · The NEXT card's suggestion fits a phone (the line and its buttons on one row, why beneath), a whole line is shown whole, and in the Fogbank with no memory it says attack, not travel.
 - 12-07 · The NEXT card does not go quiet after a road (one thing to do, and something else on asking); eight travelers come through, the crier first among them; Morphos every two to four hours for forty minutes; a fight left thirty seconds is stepped back from; and the forty-seventh Watch's faults mended (R308, R309).
 - 12-07 · Batch before Watch 47: the Recipes sheet says what each lacks; a fixture is offered only in a room you dug; specimen letters larger on a phone (R307).
 - 12-07 · Fairness, D95 to D100 as David decided them: change at the shop and up to three memories a ticket; every hunter's first blow waits ten seconds more and the room says who has seen you; health rises with level at once; ninety seconds with no word steps you back from a fight; wants says how long the want before still counts; the ray halves one of your three largest (R306).

@@ -704,7 +704,14 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         ));
     }
     if chunks_held(world, name) == 0 {
-        out.push(("travel \"The Fogbank\"".into(), "You hold no memory, so you have no level. A wisp in the Fogbank is the smallest fight there is, and a win is a memory.".into()));
+        let in_fog = super::rooms::room_of(world, f.citizen)
+            .and_then(|r| plain_str(world, r, ROOM, "key"))
+            == Some("fogbank");
+        if in_fog {
+            out.push(("attack wisp".into(), "You hold no memory, so you have no level. A wisp here is the smallest fight there is, and a win is a memory.".into()));
+        } else {
+            out.push(("travel \"The Fogbank\"".into(), "You hold no memory, so you have no level. A wisp in the Fogbank is the smallest fight there is, and a win is a memory.".into()));
+        }
     }
     // Someone who would hear a story.
     if let Some((word, who, place, here)) = listener(world, name) {

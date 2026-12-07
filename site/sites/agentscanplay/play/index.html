@@ -723,7 +723,9 @@
     #first .fh-now .why { display: none; }
     #first.open .fh-now .why { display: block; flex: 1 1 100%; order: 3; }
     #first:not(.open) .fh-now #first-skip { display: none; }
-    #first.idea .fh-now .why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1 1 100%; order: 3; font-size: 12px; }
+    #first.idea .fh-now { flex-wrap: wrap; row-gap: 4px; }
+    #first.idea .fh-now code { flex: 1 1 40%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #first.idea .fh-now .why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1 1 100%; order: 9; font-size: 12px; white-space: normal; }
     #first.idea .fh-now .why.open { display: block; }
     #first.idea #first-more { display: none; }
     #first-else span { display: none; }
@@ -3585,10 +3587,10 @@
       $("first").classList.toggle("idea", asIdea); $("first-else").hidden = !asIdea; $("first-skip").hidden = asIdea;
       if (asIdea) {
         $("first-count").textContent = "what next \u00b7 " + idea.n + " of " + idea.of;
-        $("first-code").textContent = idea.line.replace(/\s*"$/, " \u2026");
+        const whole = (idea.line.match(/"/g) || []).length % 2 === 0;
+        $("first-code").textContent = whole ? idea.line : idea.line.replace(/\s*"$/, " \u2026");
         if ($("first-why").textContent !== idea.why) $("first-why").classList.remove("open");
         $("first-why").textContent = idea.why;
-        const whole = (idea.line.match(/"/g) || []).length % 2 === 0;
         $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";
         list.classList.remove("roads");
         $("first-now").dataset.line = idea.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
@@ -3665,7 +3667,7 @@
       const sec = $("first"); if (!sec) return;
       // The idea is asked for again when the room, what is held, or the roads change.
       { const t0 = tut(); if (actor && t0 && afterRoad(t0) && !state.hidden) {
-          const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length);
+          const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length) + "|" + (t0.idea || 0);
           if (k !== ideaKey) { ideaKey = k; askIdea(false); }
         } else if (!actor) { idea = null; ideaKey = ""; } }
       sec.hidden = !showing() || $("compose").hidden === false || $("observe").hidden === false;
