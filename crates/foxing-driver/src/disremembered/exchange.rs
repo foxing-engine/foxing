@@ -671,7 +671,8 @@ pub fn register(world: &mut World, curves: Curves) {
             // want stands: told again when the hour turns, it pays double.
             let wanted = super::errand::wants_story(w, creature, &text) && !wanted_early;
             // D51 c: what it wants now, and whether a model will read the story against it.
-            let want_now = super::errand::of(w, creature).and_then(|e| e.story);
+            let want_now = super::errand::want_met(w, creature, &text)
+                .or_else(|| super::errand::of(w, creature).and_then(|e| e.story));
             let reading = super::wanted::reading(w) && !wanted_early && !bonus_only && want_now.is_some();
             // About a third of an XP a word: the creature's mood is a fifth either way,
             // so no length is the right length to the decimal.

@@ -682,6 +682,21 @@ pub fn wants_story(world: &World, creature: EntityId, text: &str) -> bool {
             .any(|(_, k)| touches(k, &told))
 }
 
+/// The want a story's words answer: the one that stands, else one answered within
+/// the grace (Watch 47: a story for the want before was read against the new want,
+/// and "still counts" paid single).
+pub fn want_met(world: &World, creature: EntityId, text: &str) -> Option<String> {
+    if wants_story_now(world, creature, text) {
+        return of(world, creature).and_then(|e| e.story);
+    }
+    let told = keywords_all(text);
+    recent_prevs(world, creature)
+        .into_iter()
+        .find(|(_, k)| touches(k, &told))
+        .map(|(s, _)| s)
+        .filter(|s| !s.is_empty())
+}
+
 /// Why a story missed the want that stands now: the words the creature listens
 /// for, which of them it heard, and how many it needs. None when nothing is wanted
 /// or the story met it.

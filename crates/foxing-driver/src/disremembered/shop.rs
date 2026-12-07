@@ -304,6 +304,13 @@ pub fn price(world: &World, item: EntityId) -> Result<(f64, String), String> {
     let again = had > 0;
     let paid = (base * factor * 0.5f64.powi(had.min(8) as i32)).max(LEAST);
     let paid = ((paid * 2.0).round() / 2.0).max(LEAST);
+    // Watch 47: an ember bought at a ticket of 2.0 sold straight back for 3.5, and
+    // went up again at 5.5. A thing that has had a ticket is bought back for no more
+    // than six tenths of it.
+    let paid = match plain_num(world, item, ITEM, "ticket") {
+        Some(t) if t > 0.0 => paid.min(((t * 0.6) * 2.0).floor() / 2.0).max(LEAST),
+        _ => paid,
+    };
     let said = format!(
         "\"{reminded}.{}\"",
         if again {
@@ -914,19 +921,31 @@ pub fn register(world: &mut World, curves: super::Curves) {
             }
             let chunk = super::memory::resolve_chunk(w, ctx, &unquote(chunk_word), &[f.window, f.palace])?;
             let worth = |w: &World, c: EntityId| w.store.read_field(c, CHUNK, "value", w.now()).ok().and_then(|v| v.as_f64()).or_else(|| plain_num(w, c, CHUNK, "value")).unwrap_or(0.0);
-            let mut paying = vec![chunk];
-            paying.extend(also.iter().copied().filter(|c| *c != chunk));
+            let mut named = vec![chunk];
+            named.extend(also.iter().rev().copied().filter(|c| *c != chunk));
+            // Only as many as the ticket needs, in the order named (Watch 47: all
+            // three were spent on a ticket the first one covered).
+            let mut paying: Vec<EntityId> = Vec::new();
+            let mut sum = 0.0;
+            for c in &named {
+                if sum + 0.05 >= asked {
+                    break;
+                }
+                sum += worth(w, *c);
+                paying.push(*c);
+            }
+            let spared = named.len() - paying.len();
             let value: f64 = paying.iter().map(|c| worth(w, *c)).sum();
             if value + 0.05 < asked {
                 return Err(CommandError::precondition(format!(
-                    "The shopkeep taps the ticket: {asked:.1}. \"{} worth {value:.1}. Two or three small ones will do for one large one, each named after the last: `buy {name} <chunk> <chunk>`.\"", if paying.len() > 1 { "Those are" } else { "That memory is" }
+                    "The shopkeep taps the ticket: {asked:.1}. \"{} worth {value:.1}. Two or three small ones will do for one large one, each named after the last: `buy {name} <chunk> <chunk>` (through the gate, all of it in the one quoted text).\"", if paying.len() > 1 { "Those are" } else { "That memory is" }
                 )));
             }
             let from_palace = paying.iter().any(|c| w.store.entity(*c).and_then(|e| e.parent) == Some(f.palace));
             // D95 a: what is paid over the ticket comes back, less a tenth, as faint
             // as the faintest of what was spent.
             let vivid = paying.iter().filter_map(|c| plain_num(w, *c, CHUNK, "vividity")).fold(f64::INFINITY, f64::min);
-            let vivid = if vivid.is_finite() { vivid } else { 0.5 };
+            let vivid = if vivid.is_finite() { vivid.max(0.5) } else { 0.5 };
             let change = ((value - asked) * 0.9 * 10.0).round() / 10.0;
             let sat = super::craft::satchel(w, &ctx.actor, f.citizen)?;
             for c in &paying {
@@ -946,7 +965,8 @@ pub fn register(world: &mut World, curves: super::Curves) {
             let change_said = match back {
                 Some(c) => format!("; your change is a new memory, {}, worth {change:.1} (what was over, less a tenth)", super::called::chunk_word(w, c)),
                 None => String::new(),
-            } + if from_palace { "; a memory of that came off your palace's shelf, where it was keeping" } else { "" };
+            } + if spared > 0 { "; the ticket was covered before the rest of what you named, which you keep" } else { "" }
+                + if from_palace { "; a memory of that came off your palace's shelf, where it was keeping" } else { "" };
             Ok(Outcome::new(
                 format!(
                     "The shopkeep takes {name} down{}, blows on it, and takes what you remember for it ({value:.1} against a ticket of {asked:.1}){}. It is in your satchel. \"It was somebody's. Now it is yours, which is a different thing.\"",

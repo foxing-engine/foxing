@@ -2844,7 +2844,7 @@ pub fn describe_as(
                     // Watch 43: two agents read "unless you have gone", sent `travel`
                     // in their next message, and were refused: the blow had landed
                     // between the two.
-                    "; by message that is before your next one arrives, so count on its first blow: a `travel` on in the SAME message as the one that brought you here leaves before it, and after it `retreat` is the way out, for one parting blow"
+                    "; by message, a second one sent inside that time acts before its first blow, and a `travel` on in the SAME message as the one that brought you here always leaves before it; after the blow `retreat` is the way out, for one parting blow"
                 } else {
                     ""
                 }
