@@ -3237,6 +3237,8 @@
     function tab(which) {
       if (which === "more") { more(); return; }
       if (which) document.body.dataset.tab = which; else delete document.body.dataset.tab;
+      // (Watch 50: the Wants tab and a signpost named different wants a few minutes apart. The tab asks again as it opens.)
+      if (which === "wants") { try { refreshBoards(true); } catch (e) {} }
       for (const b of tabs.querySelectorAll("button")) b.classList.toggle("on", (b.dataset.tab || "") === (which || ""));
       if (which) { closeSheet(); document.body.classList.remove("typing"); if (document.body.classList.contains("reading")) reading(false); }
     }
@@ -3350,12 +3352,15 @@
         });
         return b;
       };
-      if (said.length) { const r = row("reply"); for (const t of said) { const b = btn(t, "said"); b.addEventListener("click", () => act(t)); r.append(b); } }
+      // (Watch 50: in a fight "retreat anyway" came in above Attack and Retreat and moved them; a second tap on Retreat's old place struck. It comes below.)
+      const saidRow = () => { if (said.length) { const r = row("reply"); for (const t of said) { const b = btn(t, "said"); b.addEventListener("click", () => act(t)); r.append(b); } } };
+      if (!st.fight) saidRow();
       if (st.fight) {
         const r = row(""); r.classList.add("fight");
         const onYou = [...here.values()].find(t => t.onYou) || [...here.values()].find(t => t.acts.some(a => a.verb === "attack" || a.verb === "tellat"));
         if (onYou) { const a = onYou.acts.find(x => x.verb === "attack" || x.verb === "tellat") || onYou.acts[0]; const told = a.verb !== "attack"; const b = btn((told ? "Tell at " : "Attack ") + onYou.name, "hot" + (told ? " pen" : ""), "⚔︎"); b.addEventListener("click", () => act(a.fill, onYou.name)); r.append(b); }
         const rt = btn("Retreat", "back", "↩︎"); rt.addEventListener("click", () => send("retreat")); r.append(rt);
+        saidRow();
         const others = [...here.values()].filter(t => t !== onYou);
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
       } else {
@@ -3367,7 +3372,7 @@
       // in the page's data: one button asks the room, and its reply's own words tap.
       if (!st.fight) { const at = does.findIndex(e => e.label === "read"); if (at >= 0) does.splice(at, 1); does.splice(1, 0, { label: "read", open: reads }); }
       if (!st.fight && st.canDig) does.push({ label: "dig a room", open: dig });
-      if (!st.fight && st.room === "The Souvenir Shop") does.push({ label: "the shelves", open: shop });
+      if (!st.fight && (st.room === "The Souvenir Shop" || st.pedlar)) does.push({ label: "the shelves", open: shop });
       // Watch 48: a Rest button that came after a fight pushed the others along, and a
       // tap meant for the shelves rested. The row keeps one order; what comes and
       // goes (rest, give, commend) comes at the end.
@@ -3570,7 +3575,7 @@
     if (best && mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
-    thumb.acts(offered, { fight: !!(me && me.engaged), dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
+    thumb.acts(offered, { pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!(me && me.engaged), dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
   }
 
   // ---- the first hours: one path through the loop, ticked off as the world says so ----

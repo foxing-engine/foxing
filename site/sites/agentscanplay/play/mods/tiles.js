@@ -2039,11 +2039,13 @@ export default function install(m) {
     else if (spot) { tile.style.borderStyle = "dashed"; ic.style.opacity = String(Math.min(0.5, Number(ic.style.opacity))); tile.title += " Not at work: it does nothing until you hold it."; }
     tile.addEventListener("click", (ev) => {
       ev.stopPropagation();
+      // Watch 50: the Pedlar's room said "buy and sell work here", and the satchel had no sell.
+      const atCounter = scene.key === "souvenir-shop" || (scene.things || []).some(t => t.kind === "traveler" && t.handle === "pedlar");
       const rows = [
         ...(spot ? [worn ? ["put away " + it.name, () => m.command("stow", ["item-" + it.id])] : ["hold " + it.name, () => m.command("hold", ["item-" + it.id])]] : []),
         ...into.map(r => ["make " + r.name, () => m.prefill("craft " + r.recipe + " ")]),
         // C17: over the Souvenir Shop's counter a thing can be priced and sold by thumb.
-        ...(scene.key === "souvenir-shop" && !/^(sword|targe|lute|keys|primer)$/.test(it.origin || "") ? [
+        ...(atCounter && !/^(sword|targe|lute|keys|primer)$/.test(it.origin || "") ? [
           ["appraise " + it.name, () => m.command("appraise", ["item-" + it.id])],
           ["sell " + it.name, () => m.command("sell", ["item-" + it.id])],
           ["sell it for the jar", () => m.command("sell", ["item-" + it.id + " world"])],
@@ -2060,7 +2062,7 @@ export default function install(m) {
       }));
       // Watch 47: "sell" was one tap with no price on it. Over the counter the
       // shopkeep's figure is asked for quietly and written on the two rows.
-      if (scene.key === "souvenir-shop" && m.read) {
+      if (atCounter && m.read) {
         const menuFor = it.id;
         m.read("appraise", ["item-" + it.id]).then((r) => {
           const price = r && r.result && Number(r.result.price);
