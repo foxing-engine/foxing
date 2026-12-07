@@ -1013,6 +1013,10 @@
   body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
   #thumb-dock .td-row { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #thumb-dock .td-row::-webkit-scrollbar { display: none; }
+  #thumb-dock .td-row:not(.fight) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); padding-right: 30px; }
+  body.thumb[data-tab] #scene > section > div, body.thumb[data-tab] #scene > section > ul { max-height: none !important; }
+  body.thumb[data-tab] #scene > section .row { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+  body.thumb .way { white-space: normal; }
   #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
   #thumb-dock .td-row.fight { flex-wrap: wrap; }
   #thumb-dock .td-row.fight .tb { flex: 1 1 30%; }
@@ -2318,7 +2322,11 @@
   }
   const waySpan = (way) => {
     const el = document.createElement("span"); el.className = "way";
-    el.textContent = " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here" : way.length + " step" + (way.length === 1 ? "" : "s") + ": " + way.join(", "));
+    // On a phone the row is a button, and says what the tap does (Watch 45: a tap
+    // meant for a word walked seven rooms).
+    el.textContent = thumb.on()
+      ? " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here: tap to tell it a story" : "tap to walk there, " + way.length + " step" + (way.length === 1 ? "" : "s"))
+      : " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here" : way.length + " step" + (way.length === 1 ? "" : "s") + ": " + way.join(", "));
     return el;
   };
   function drawWants(res) {
@@ -2405,6 +2413,7 @@
   // `way` is the world's own way there (remembered or by the signs), for a room the
   // page's map has not walked: a row offered the walk and the click did nothing.
   function walkTo(target, way, called) {
+    thumb.room();
     const steps = routeTo(target);
     if (!steps || !steps.length) {
       // The world walks it by name from wherever you stand now (the way the row
@@ -2887,7 +2896,7 @@
       r.addEventListener("click", () => pickChunk(n.id));
       win.append(r);
     }
-    if (held.length) win.append(el("div", "mem-foot", held.length + " memor" + (held.length === 1 ? "y" : "ies") + " · click one to spend it in the line you are typing"));
+    if (held.length) win.append(el("div", "mem-foot", held.length + " memor" + (held.length === 1 ? "y" : "ies") + (thumb.on() ? " · tap one to give it away, or put it into a room" : " · click one to spend it in the line you are typing")));
     ownerPanel(room);
     renderPicker();
     swap($("you"), you); swap($("window"), win);
@@ -2954,7 +2963,9 @@
     // sheet; a line that wants a memory asks which.
     function act(fill, target) {
       if (/^remember \S+ ?/.test(fill)) return memories(fill.replace(/^remember \S+ ?/, "").trim(), target);
-      if (/"\s*$/.test(fill) && !/"[^"]+"\s*$/.test(fill)) return openWrite(fill, target);
+      // An odd number of quotes is a line left open for words (`story "sullen
+      // lampmoth" "` ends in two of them, and was sent as it stood: Watch 45).
+      if (/"\s*$/.test(fill) && (fill.match(/"/g) || []).length % 2 === 1) return openWrite(fill, target);
       if (/[<]/.test(fill) || /\s$/.test(fill)) return typeIt(fill);
       send(fill);
     }
@@ -2965,10 +2976,21 @@
         for (const c of chunks) { const b = btn(c.src, "", "❖", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => send("remember " + chunkWord(c.id) + (to ? " " + to : ""))); body.append(b); }
       });
     }
+    // A memory tapped in the You tab: what to do with it, said before it is done.
+    let feedable = [];
+    function memory(id) {
+      const n = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).find(c => String(c.id) === String(id));
+      const c = n ? n.components["disremembered.chunk"] : null;
+      openSheet(c ? (c.source || "a memory") : "A memory", c ? "Worth " + timed(c.value).toFixed(1) + ". Given away, it is gone from you and your level falls by that much." : "", (body) => {
+        for (const f of feedable) { const b = btn("Give it to " + f, "", "\u2726"); b.addEventListener("click", () => send("remember " + chunkWord(id) + " " + (/ /.test(f) ? '"' + f + '"' : f))); body.append(b); }
+        const r = btn("Put it into this room", "", "\u2302", "a room of yours lasts longer for it"); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
+        const k = btn("Keep it", "", "\u00D7"); k.addEventListener("click", () => closeSheet()); body.append(k);
+      });
+    }
     function typeIt(fill) { document.body.classList.add("typing"); closeSheet(); tab(""); input.value = fill || ""; input.focus(); staged(true); renderPicker(); }
     // The verbs that are whole by themselves, for the More sheet.
     const MORE = [
-      ["What do they want?", "@wants", "❦"], ["Who is here?", "who", "☺"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
+      ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
       ["Recipes", "recipes", "⚒"], ["What is mine?", "mine", "⌂"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
     ];
@@ -3034,6 +3056,7 @@
           if (room) { const b = btn("To this room", "", "\u2302"); b.addEventListener("click", () => act(room.fill)); body.append(b); }
         }) });
       }
+      feedable = [...here.values()].filter(t => t.acts.some(x => /^(attack|story|remember)$/.test(x.verb))).map(t => t.name).slice(0, 6);
       const frag = document.createDocumentFragment();
       const row = (label) => { const r = document.createElement("div"); r.className = "td-row"; if (label) { const l = document.createElement("span"); l.className = "td-lab"; l.textContent = label; r.append(l); } frag.append(r); return r; };
       const targetButton = (t, cls) => {
@@ -3071,7 +3094,7 @@
     }
     if (mq.addEventListener) mq.addEventListener("change", sync);
     sync();
-    return { on, acts, act, openWrite, typeIt, sync, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
+    return { on, acts, act, openWrite, typeIt, sync, memory, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
   })();
   // ---- what you can do here: the verbs the room offers, as buttons ----
   function verbBar(room, things) {
@@ -3437,6 +3460,7 @@
     return { verb, i, cur: (t[i] || "").toLowerCase(), t };
   }
   function pickChunk(id) {
+    if (thumb.on() && !document.body.classList.contains("typing")) { thumb.memory(id); return; }
     const s = chunkSlot(input.value); if (!s) { prefill("remember " + chunkWord(id) + " "); return; }
     const t = s.t.slice(), tok = chunkWord(id);
     if (t.length > s.i) t[s.i] = tok; else t.push(tok);
