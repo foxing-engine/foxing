@@ -626,6 +626,19 @@ pub fn run_checked(
                             "asks the Docent; it comes to you with the answer within a few minutes"
                                 .to_string(),
                         ),
+                        // A traveler, or Morphos, where it stands (Watch 50: the card said
+                        // `tell pedlar`, and the dry run said nobody was called that).
+                        ("tell", None) if super::morphos::is_named(&who) || super::travelers::named(&who).is_some() => {
+                            let here = match super::travelers::named(&who) {
+                                Some(k) => room.is_some_and(|r| super::travelers::here(world, k.key, r)),
+                                None => room.is_some() && super::morphos::present(world) == room,
+                            };
+                            if here {
+                                (true, format!("says it to {who}, who is here, and does its one thing"))
+                            } else {
+                                (false, format!("refused: {who} is not in this room (`where {who}` says where, or that it is not in the world now)"))
+                            }
+                        }
                         ("tell", None) => match super::canonical_name(world, &who) {
                             Some(cz) => {
                                 let here = super::find_citizen(world, &cz).is_some_and(|f| {

@@ -520,7 +520,8 @@ fn list(names: &[String]) -> String {
 
 /// The shop's line under `look`: the shelves, the jar, the blind.
 pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
-    if Some(room_id) != room(world) {
+    // (And where the Pedlar stands: it carries the shelves.)
+    if Some(room_id) != room(world) && !super::travelers::here(world, "pedlar", room_id) {
         return None;
     }
     if let Some(shut) = closed(world) {

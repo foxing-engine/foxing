@@ -742,6 +742,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         combat::max_hp(world, f.citizen),
     );
     let hurt = hp < max * 0.7;
+    let passing = super::is_passing(world, f.citizen);
     let room = super::rooms::room_of(world, f.citizen);
     // Watch 48 (the gate): "from where you stand" was a fixed list whatever the room.
     // What is in this room comes first: a fight, a riddle, a traveler, a sheet, a slip.
@@ -779,8 +780,30 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
                     }
                     c
                 };
-                out.push((format!("tell {} \"", k.key), format!("{cap} is here, in from the road, and goes within the half hour. `look` says the one thing it does.")));
+                out.push((
+                    // (The Pedlar's one thing is its shelves: Watch 50 was told to `tell` it.)
+                    if k.key == "pedlar" { "look".to_string() } else { format!("tell {} \"", k.key) }, format!("{cap} is here, in from the road, and goes within the half hour. `look` says the one thing it does.")));
             }
+        }
+        // Watch 50: thirty stories told, and `next` never once said "tell this one".
+        for c in combat::creatures_in(world, r) {
+            let Some(n) = super::mind::name(world, c.0) else {
+                continue;
+            };
+            let Some(want) = super::errand::of(world, c.0).and_then(|e| e.story) else {
+                continue;
+            };
+            if super::exchange::told_this_hour(world, name, c.0)
+                || super::exchange::heard_this_hour(world, c.0) >= super::exchange::STORIES_AN_HOUR
+            {
+                continue;
+            }
+            let word = n.split(' ').next().unwrap_or(&n).to_string();
+            out.push((
+                format!("story {word} \""),
+                format!("{n} is here and wants a story about {want}. One it wants is paid twice."),
+            ));
+            break;
         }
         if super::letterform::look_line(world, name, r)
             .is_some_and(|l| l.starts_with("Under glass") && l.contains("`read sheet`"))
@@ -849,7 +872,9 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
                 .to_string();
             out.push(("mine".into(), format!("{n} can stand higher. This says how it stands; a look inside it names what it wants next.")));
         }
-        None if chunks_held(world, name) > 0 && here_name != "The Mudroom" => out.push((
+        // (Not to a passing name, which is refused the spade: Watch 50.)
+        None if chunks_held(world, name) > 0 && here_name != "The Mudroom" && !passing => out
+            .push((
             "travel \"The Mudroom\"".into(),
             "You keep no room. In the Mudroom one memory digs you one, and it stays after you go."
                 .into(),
@@ -876,12 +901,26 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     }
     out.push(("recipes".into(), "What can be made of what creatures leave behind, plus one memory; and which you could make this minute.".into()));
     // A road not walked.
-    for p in PATHS.iter().filter(|p| !done.contains(&p.key.to_string())) {
+    for p in PATHS
+        .iter()
+        .filter(|p| !done.contains(&p.key.to_string()))
+        .filter(|p| !(passing && p.key == "keep"))
+    {
         out.push((
             format!("tutorial {}", p.key),
             format!("A road you have not walked, five steps: {}", p.pitch),
         ));
     }
+    // One line is offered once (a creature here may be both unmet and wanting).
+    let mut seen: Vec<String> = Vec::new();
+    out.retain(|(l, _)| {
+        if seen.contains(l) {
+            false
+        } else {
+            seen.push(l.clone());
+            true
+        }
+    });
     out
 }
 
