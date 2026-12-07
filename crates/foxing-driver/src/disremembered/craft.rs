@@ -3243,6 +3243,16 @@ pub fn register(world: &mut World, curves: Curves) {
             if r.chunk_at_least > 0.0 || r.tier >= 2 {
                 let arg = args.str("chunk").unwrap_or("").trim().to_string();
                 if arg.is_empty() {
+                    // (Watch 52: a lamp "takes a memory worth 31 or more", and one worth
+                    // 8 made it. A fixture takes any; the figure is what lasts longest.)
+                    if r.fixed {
+                        return Err(CommandError::precondition(format!(
+                            "{} takes one memory of any worth, spent whole (one worth {:.0} or more at today's prices makes it last longest); name one by its word after the recipe (`craft {}` and the word; `chunks` lists yours).",
+                            r.name,
+                            (r.chunk_at_least * super::economy::rate(w, "price")).max(1.0),
+                            r.key
+                        )));
+                    }
                     return Err(CommandError::precondition(format!(
                         "{} takes a memory worth {:.0} or more at today's prices, and spends the whole of the one you give; name one by its word after the recipe (`craft {}` and the word; `chunks` lists yours).",
                         r.name,

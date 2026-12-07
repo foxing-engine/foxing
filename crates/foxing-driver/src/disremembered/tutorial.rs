@@ -320,6 +320,12 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
                 why = format!("Every named creature you can reach has heard you; `wants` lists the rest and what stands between. {why}");
             }
         }
+        // Watch 52: the bench's step was on the card at the Threshold and in the
+        // Fogbank, where no bench is. Away from the Postern, the step is the walk.
+        ("keep", 1) if room_key(world, name) != super::rooms::POSTERN => {
+            line = "travel \"The Postern\"".to_string();
+            why = format!("The Reading Bench is at the Postern, and a story is told where the listener is: go there first (or fell a wisp in the Fogbank instead, which pays a memory too). Then: {why}");
+        }
         ("keep", 3) => {
             let taken = super::rooms::room_by_key(world, "mudroom")
                 .map(|m| super::rooms::exits_of(world, m))
@@ -800,11 +806,56 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             out.push(("read sheet".into(), "A sheet under glass here that you have not read: a word is hidden in how it is set, and finding it is a memory.".into()));
         }
+        // (Watch 52: in the Specimen Hall, eight sheets unread, the first card was `recipes`.)
+        if plain_str(world, r, ROOM, "key") == Some(super::letterform::HALL)
+            && super::letterform::unread(world, name) > 0
+        {
+            out.push(("read card".into(), "The hall's card says how the cabinets work: each door off this hall has a sheet under glass with a word hidden in how it is set, and a sheet solved is a memory.".into()));
+        }
         if super::slips::look_line(world, name, r).is_some_and(|l| l.contains("`read slip`")) {
             out.push((
                 "read slip".into(),
                 "A reference slip is pinned here: a reader's question the library pays for.".into(),
             ));
+        }
+        // Watch 52: the Midden with a ragpicker in it, the Shallows with two hollows,
+        // and the card said `wants` or a walk elsewhere. A fight here that is yours
+        // is a thing to do here (not to the hurt or the shaken, and not where the
+        // room's kinds are told at, not struck).
+        let told_at = ["proofreader", "lampmoth", "erratum", "shusher", "redactor"];
+        let fightable = !combat::creatures_in(world, r).iter().any(|c| {
+            told_at.contains(&c.1.as_str())
+                || (super::mind::name(world, c.0).is_none()
+                    && super::kindle::born_at(world, c.0)
+                        .is_some_and(|b| world.now().0 - b < super::kindle::GRACE_MS))
+        });
+        if fightable
+            && !hurt
+            && combat::shaken(world, f.citizen).is_none()
+            && combat::engaged_with(world, f.citizen).is_none()
+        {
+            if let Some(s) = combat::sized_up(world, f.citizen, f.window, r)
+                .filter(|s| s.contains("(yours, unless"))
+            {
+                out.push((
+                    "attack".into(),
+                    format!(
+                        "{s}. A win is a memory, and the closer the fight the longer it lasts."
+                    ),
+                ));
+            }
+        }
+        // Watch 51 (the gate): four `next` in the Souvenir Shop, things in the
+        // satchel to sell, and never a word of selling.
+        let at_counter = plain_str(world, r, ROOM, "key") == Some(super::shop::KEY)
+            || super::travelers::here(world, "pedlar", r);
+        let carries = world
+            .store
+            .children(f.citizen)
+            .find(|e| e.kind == "satchel")
+            .is_some_and(|s| world.store.children(s.id).next().is_some());
+        if at_counter && carries {
+            out.push(("satchel".into(), "You carry things, and this is the counter: `appraise <thing>` asks what one would fetch (the second of a kind in a day fetches half), and `sell <thing>` cashes it in for a memory. This lists what you carry.".into()));
         }
         // (Watch 51: Morphos was the Mudroom's first suggestion to a newcomer, who
         // lost thirty levels to one guess. It is offered after what else is here,
@@ -871,8 +922,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         .unwrap_or("")
         .to_string();
     match doors.iter().rev().find(|(_, asks)| *asks <= level) {
-        // (Not to a name that is hurt: Watch 48 was sent back to the Shallows at 23 of 40.)
-        _ if hurt => {}
+        // (Not to a name that is hurt: Watch 48 was sent back to the Shallows at 23 of 40.
+        // Nor to one just felled: Watch 52 was sent back while still shaken.)
+        _ if hurt || combat::shaken(world, f.citizen).is_some() => {}
         Some((n, asks)) if *n != here_name => out.push((format!("travel \"{n}\""), format!("You hold {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
         None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => out.push(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}

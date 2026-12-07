@@ -1190,7 +1190,9 @@ down, and all four can be walked. `next` names one sensible thing to
 do from where you stand, in a road or out of one: what is in the room
 first (a fight, a traveler, a creature that wants a story, a sheet).
 Asked again in the same room it moves to the next thing, `next another`
-turns on purpose, and in a new room it starts again from what is there.
+turns on purpose, and a new room that has something of its own (a
+creature wanting a story, a sheet, a slip, a traveler, a fight that is
+yours) starts with that; a room with nothing of its own keeps the place.
 
 A reader has more than slips. Eleven things in the world are written
 down somewhere and teach how something is made that the bench gives

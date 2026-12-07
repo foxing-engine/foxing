@@ -3386,9 +3386,12 @@
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
       } else {
         if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
-        if (here.size) { const r = row("here"); for (const t of here.values()) r.append(targetButton(t)); }
+        // (Watch 51: the "here" row came in a different order at each login. One order: what is fought, who is spoken to, what is taken or read; by name within each.)
+        if (here.size) { const r = row("here"); const kind = (t) => (t.acts.some(a => a.verb === "attack" || a.verb === "tellat") ? 0 : t.acts.some(a => a.verb === "story" || a.verb === "tell") ? 1 : 2); for (const t of [...here.values()].sort((a, b) => kind(a) - kind(b) || a.name.localeCompare(b.name))) r.append(targetButton(t)); }
       }
       const r = row(st.fight ? "" : "do");
+      // (Watch 51: "Invite a creature", the sixth button of a keeper's row, was cut at the right edge. A long row wraps.)
+      if (!st.fight && does.length > 2) r.classList.add("many");
       // What stands in a room to be read (a plaque, a card, a sheet, a slip) is not
       // in the page's data: one button asks the room, and its reply's own words tap.
       if (!st.fight) { const at = does.findIndex(e => e.label === "read"); if (at >= 0) does.splice(at, 1); does.splice(1, 0, { label: "read", open: reads }); }
@@ -4455,8 +4458,11 @@
     let [verb, ...rest] = t.split(/\s+/);
     // "pale wisp" is one thing: the word that tells a creature apart and its kind
     // are sent together, typed without quotes as they are read.
-    if (!/"/.test(t)) {
+    // (Watch 52: `describe A narrow room with a low lamp` was saved as A "narrow room" with a low lamp, and a story's "quiet writer" likewise: "narrow" and "quiet" are such words. In a line of prose nothing is a creature's tag; in a story or a tell only the listener, who comes first, can be.)
+    const PROSE = /^(describe|append|name|say|note|feedback|petition|typeset|solve|ballad|jest|eulogy|plead|ward|dig)$/i, TOLD = /^(story|tell|greet)$/i;
+    if (!/"/.test(t) && !PROSE.test(verb)) {
       for (let i = 0; i + 1 < rest.length; i++) {
+        if (TOLD.test(verb) && i > 0) break;
         if (!TAGS.includes(rest[i].toLowerCase()) || !/^[a-z][a-z'-]*$/i.test(rest[i + 1])) continue;
         // A thing's name runs to the end of the line ("twitchy stone roll") after
         // the verbs that take one thing and nothing else.

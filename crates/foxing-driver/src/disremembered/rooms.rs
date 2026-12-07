@@ -2384,7 +2384,9 @@ pub fn describe_as(
         }
         if more_doors > 0 {
             text.push_str(&format!(
-                " (Shown of the dug doors: yours, the three newest, and the three with the most left of them now, so the line changes as rooms fade and are fed. {more_doors} more dug doors are on the wall, and each still opens by its word: `read doors` is the whole wall.)"
+                // (Watch 51: forty words of how the line is chosen, in a paragraph two
+                // testers called a wall. What a walker needs: there are more, and where.)
+                " ({more_doors} more dug doors are on the wall, each opening by its word: `read doors` lists them. Shown here: yours, the newest, and the least faded.)"
             ));
         }
     }
