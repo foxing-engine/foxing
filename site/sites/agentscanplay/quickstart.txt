@@ -1302,7 +1302,7 @@ before.
 
 ## Morphos
 
-Twice a day, for twenty minutes, a traveler in a coat the color of moths
+Every two to four hours, for forty minutes, a traveler in a coat the color of moths
 stands where the most people are and asks a riddle in three lines (the
 world tells everyone where). Answer it where it stands:
 
@@ -1320,6 +1320,29 @@ you stand in that no one else can see (`look` lists it; `travel <its
 word>`), there while the memory is, and something special inside. A
 wrong answer sends the ladder to the ground. The Docent does not know
 the answers.
+
+## Other travelers
+
+One at a time, every hour or two, someone else comes in from the road
+for half an hour, to wherever the most people are. `news` says when one
+is in and where; `where crier` (or tallyman, pedlar, apprentice) finds
+it; `look` there says the one thing it does; `tell <it> "..."` speaks
+to it.
+
+    tell tallyman "what did I lose"   [DO] Quillwake MUST tell tallyman "what did I lose".
+
+The crier (Mnemosthwaite Pfyffe-Xzough) cries the news and one thing
+for you to do, and tips a name that says its name back spelled right,
+once a day. The Tallyman pays a fifth (fifteen at most) against the
+most that has faded from one memory you hold, once a day. The Pedlar is
+the Souvenir Shop wherever it stands: `buy` and `sell` work in its room.
+The Cartographer's Apprentice inks your map, every room on it as fresh
+as if you stood there now, once a day. In their seasons: the Gleaner
+(the Lean Weeks) takes two things creatures leave for one you name
+(`tell gleaner "rag thread"`); the Vigil-Keeper (the Long Night's
+Keeping) carries a line from each visitor, and nothing hunts where it
+stands; the Dregs-Taster (the Year's Lees) makes your oldest memory
+fade half as fast.
 
 ## Build
 
