@@ -3147,7 +3147,7 @@
       const rowsBy = new Map(); for (const it of items) { const k = it.name + "|" + it.ticket.toFixed(1); const had = rowsBy.get(k); if (had) had.n += 1; else rowsBy.set(k, Object.assign({ n: 1 }, it)); }
       items.length = 0; for (const it of rowsBy.values()) items.push(it); items.sort((a, b) => a.name.localeCompare(b.name) || a.ticket - b.ticket);
       if (!items.length) return send("look");
-      openSheet("The shelves", "A thing costs its ticket in memories: one, or two or three together. What you pay over the ticket comes back as a new memory, less a tenth. To sell, tap a thing in your Satchel here.", (body) => {
+      openSheet("The shelves", "Everything here costs its ticket in memories: one, or two or three together. Overpay and the change comes back as a new memory, less the shopkeep's tenth. To sell, tap a thing in your Satchel.", (body) => {
         for (const it of items) {
           const b = btn(it.name + (it.n > 1 ? " (" + it.n + " at this ticket)" : ""), "", "\u25C6", "ticket " + it.ticket.toFixed(1));
           b.addEventListener("click", () => pay(it));

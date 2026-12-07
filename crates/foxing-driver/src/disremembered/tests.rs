@@ -15560,7 +15560,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     assert!(
         said.contains("The Shallows is for names of about level 50, and you hold 0")
             && said.contains("a hollow, which hunts")
-            && said.contains("Sized up, as you stand now: a hollow would take about")
+            && said.contains("Sized up, as you stand now: a hollow falls in about")
             && said.contains("`travel north anyway`"),
         "{said}"
     );

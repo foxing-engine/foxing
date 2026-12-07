@@ -857,7 +857,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
             }
             let answer = if wanted && reading {
-                format!("I will keep that, and think about whether it is the story I wanted. One of three answers follows within a minute or so: not close, close, or successful (and the other half of a wanted story's pay with the last). \"{gist}\"{own}{under} I hold {level:.0} now.")
+                format!("I will keep that, and turn it over. In a minute or so you will have one of three answers: not close, close, or successful (the last brings the other half of a wanted story's pay). \"{gist}\"{own}{under} I hold {level:.0} now.")
             } else if wanted {
                 format!("That is the one I wanted. I will keep that. \"{gist}\"{own}{under} I hold {level:.0} now.")
             } else {
