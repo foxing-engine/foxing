@@ -1037,6 +1037,8 @@
   .tb small { display: block; color: var(--dim); font-size: 11px; margin-top: 1px; }
   .tb.go { background: #16202c; border-color: #2c3a4e; }
   .tb.foe .ic, .tb.hot .ic { color: var(--ember); }
+  .tb.on { border-color: var(--dust); background: #33301f; }
+  .tb.hot:disabled { opacity: .5; }
   .tb.hot { background: #3a1f1a; border-color: var(--ember); color: #ffe9df; font-weight: 600; flex: 1 1 56%; justify-content: center; min-height: 50px; font-size: 16px; }
   .tb.back { flex: 1 1 30%; justify-content: center; min-height: 50px; }
   .tb.pen::after { content: "\270E\FE0E"; color: var(--dim); font-size: 12px; margin-left: 2px; }
@@ -3069,11 +3071,11 @@
       send(fill);
     }
     // One memory chosen from a list, with what it is worth; `then` has its word.
-    function pickMemory(title, sub, then, atLeast, ticket) {
+    function pickMemory(title, sub, then, atLeast) {
       const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
       openSheet(title, sub, (body) => {
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
-        for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : ticket && c.v - atLeast >= 0.05 ? ": " + (c.v - atLeast).toFixed(1) + " more than the ticket, and no change given" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
+        for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
       });
     }
     function memories(to, target) {
@@ -3132,12 +3134,35 @@
       const cheapest = new Map(); for (const it of items) { const had = cheapest.get(it.name); if (!had || it.ticket < had.ticket) cheapest.set(it.name, Object.assign({ n: 0 }, it)); cheapest.get(it.name).n = (had ? had.n : 0) + 1; }
       items.length = 0; for (const it of cheapest.values()) items.push(it);
       if (!items.length) return send("look");
-      openSheet("The shelves", "A thing costs one memory worth its ticket or more, spent whole: the shopkeep gives no change. To sell, tap a thing in your Satchel here.", (body) => {
+      openSheet("The shelves", "A thing costs its ticket in memories: one, or two or three together. What you pay over the ticket comes back as a new memory, less a tenth. To sell, tap a thing in your Satchel here.", (body) => {
         for (const it of items) {
           const b = btn(it.name + (it.n > 1 ? " (" + it.n + " on the shelf)" : ""), "", "\u25C6", "ticket " + it.ticket.toFixed(1) + (it.n > 1 ? ", the cheapest" : ""));
-          b.addEventListener("click", () => pickMemory("Pay for " + it.name, "Ticket " + it.ticket.toFixed(1) + ". The memory is spent whole; pick the smallest that covers it.", (w, c) => send("buy " + it.name + " " + w + (c && c.v > it.ticket * 2 ? " anyway" : "")), it.ticket, true));
+          b.addEventListener("click", () => pay(it));
           body.append(b);
         }
+      });
+    }
+    // D95 (David, 12-06): up to three memories pay one ticket together, and the
+    // sheet says what comes back before the tap that pays.
+    function pay(it) {
+      const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
+      const picked = new Set();
+      openSheet("Pay for " + it.name, "Ticket " + it.ticket.toFixed(1) + ". Tap one memory, or two or three that add up to it.", (body) => {
+        const go = btn("Pay", "hot", "\u25C6", "tap a memory first"); go.disabled = true;
+        const rows = [];
+        const say = () => {
+          const sum = chunks.filter(c => picked.has(c.id)).reduce((a, c) => a + c.v, 0), over = sum - it.ticket, back = Math.round(over * 9) / 10;
+          go.disabled = !picked.size || sum + 0.05 < it.ticket;
+          const sub = go.querySelector("small");
+          const text = !picked.size ? "tap a memory first" : sum + 0.05 < it.ticket ? sum.toFixed(1) + " so far: " + (it.ticket - sum).toFixed(1) + " short" : "you pay " + sum.toFixed(1) + (back >= 0.5 ? ", and " + back.toFixed(1) + " comes back as a new memory" : over >= 0.05 ? ", and the " + over.toFixed(1) + " over is too little to come back" : ", the ticket exactly");
+          if (sub) sub.textContent = text;
+          for (const [c, b] of rows) { b.classList.toggle("on", picked.has(c.id)); b.disabled = !picked.has(c.id) && picked.size >= 3; }
+        };
+        go.addEventListener("click", () => send("buy " + it.name + " " + chunks.filter(c => picked.has(c.id)).map(c => chunkWord(c.id)).join(" ")));
+        body.append(go);
+        if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
+        for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => { if (picked.has(c.id)) picked.delete(c.id); else picked.add(c.id); say(); }); rows.push([c, b]); body.append(b); }
+        say();
       });
     }
     function giveTo(thing) {

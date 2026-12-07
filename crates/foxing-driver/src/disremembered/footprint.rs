@@ -140,6 +140,15 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
                 )
             })
             .unwrap_or_default();
+        // D99 a (David, 12-06): and what that means for a story already on its way.
+        let turned = match super::errand::still_counts(world, e.id) {
+            Some((was, m)) if story.as_deref() != Some(was.as_str()) => format!(
+                "{}(turned: a story about {was}, the want before, still counts for {m} more minute{})",
+                if turned.is_empty() { " ".to_string() } else { format!("{turned} ") },
+                if m == 1 { "" } else { "s" }
+            ),
+            _ => turned,
+        };
         if let Some(s) = &story {
             want_said.push(if told {
                 let ready = super::exchange::ready_in(world, actor, e.id)

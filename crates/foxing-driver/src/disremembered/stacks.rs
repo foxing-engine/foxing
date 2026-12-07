@@ -2,7 +2,7 @@
 //! with a trick of its own. A lamprey's bite stays in you (venom works for a minute
 //! after); an usher shows you out (one hit in two moves you to another room of the
 //! Stacks, the fight over, whatever is there noticing you); a censor's stamp is a ray
-//! of forgetfulness (one hit in two halves one of your chunks where it stands); the
+//! of forgetfulness (one hit in two halves one of your three largest chunks where it stands); the
 //! cataloguer has your entry open and does the same, harder. The rooms are in
 //! rooms.rs, the creatures in combat.rs; this is the tricks, called after a creature's
 //! strike lands and you are still standing. The Conclave's clerks and Sergeant keep
@@ -99,7 +99,7 @@ pub fn trick_said(t: Trick) -> &'static str {
     match t {
         Trick::Venom => "its bite works for a minute after",
         Trick::Usher => "one hit in two shows you to another room",
-        Trick::Forget => "one hit in two halves one of your chunks",
+        Trick::Forget => "one hit in two halves one of your three largest chunks",
         Trick::Enter => "it enters a chunk of yours into the minutes, five minutes",
         Trick::Below => "it shows you below the bar",
         Trick::Clip => "it shaves a tenth off a chunk",
@@ -198,8 +198,6 @@ pub const VENOM_TICKS: i64 = 4;
 pub const VENOM_EVERY_S: i64 = 15;
 pub const VENOM_DAMAGE: f64 = 2.0;
 pub const JOB_VENOM: &str = "disremembered.venom";
-/// The ray's aim: the chance it finds your largest memory is level/(level+AIM_SCALE).
-pub const AIM_SCALE: f64 = 300.0;
 /// The ushering and the ray each land one hit in this many.
 pub const ONE_IN: u32 = 2;
 /// A trick on the record: `{trick, creature, kind, citizen, ...}`. Public.
@@ -428,12 +426,10 @@ fn play(
                     false,
                 ));
             }
-            // The ray reaches for what matters, more surely the more you hold: with
-            // a chance on the death curve (level/(level+300): one in two at three
-            // hundred, three in four at nine hundred) it finds your largest memory;
-            // otherwise it lands by weight of value, so a tenth of an XP is seldom
-            // what it takes. (A delver at 780 watched two rays halve chaff while a
-            // 358 sat untouched, then found the Stacks a net loss when they did not.)
+            // D100 (David, 12-06): it takes from one of your three largest, each as
+            // likely as the others. (Before: the largest on a chance that grew with
+            // level, else any by weight of value; two testers of Watch 42 lost half
+            // their best to what read as a coin flip.)
             let now = world.now();
             let value_of = |w: &World, id: EntityId| {
                 w.store
@@ -442,36 +438,14 @@ fn play(
                     .and_then(|v| v.as_f64())
                     .unwrap_or(0.0)
             };
-            let level = super::memory::level(world, f.window);
-            let aim = level.max(0.0) / (level.max(0.0) + AIM_SCALE);
-            let aimed = (world.roll(1000) as f64) < aim * 1000.0;
-            let id = if aimed {
-                chunks
-                    .iter()
-                    .copied()
-                    .max_by(|a, b| {
-                        value_of(world, *a)
-                            .partial_cmp(&value_of(world, *b))
-                            .unwrap_or(std::cmp::Ordering::Equal)
-                    })
-                    .unwrap_or(chunks[0])
-            } else {
-                let weights: Vec<f64> = chunks
-                    .iter()
-                    .map(|&c| value_of(world, c).max(0.01))
-                    .collect();
-                let total: f64 = weights.iter().sum();
-                let mut at = (world.roll(1_000_000) as f64 / 1_000_000.0) * total;
-                let mut pick = chunks[chunks.len() - 1];
-                for (c, w) in chunks.iter().zip(&weights) {
-                    if at < *w {
-                        pick = *c;
-                        break;
-                    }
-                    at -= w;
-                }
-                pick
-            };
+            let mut top = chunks.clone();
+            top.sort_by(|a, b| {
+                value_of(world, *b)
+                    .partial_cmp(&value_of(world, *a))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            top.truncate(3);
+            let id = top[world.roll(top.len() as u32) as usize];
             let was = value_of(world, id);
             // The cataloguer takes two thirds; a censor, half.
             let keep = if kind == "cataloguer" { 1.0 / 3.0 } else { 0.5 };
@@ -502,7 +476,7 @@ fn play(
             let _ = world.note(
                 Actor::Driver,
                 TRICK,
-                json!({"trick": "forget", "creature": creature.0, "kind": kind, "citizen": actor, "chunk": id.0, "source": source, "was": was, "now": was * keep, "aimed": aimed, "aim": (aim * 1000.0).round() / 1000.0}),
+                json!({"trick": "forget", "creature": creature.0, "kind": kind, "citizen": actor, "chunk": id.0, "source": source, "was": was, "now": was * keep, "of_top": top.len()}),
             );
             // R71: what the taking did to you, in the same line.
             let now_hit = super::find_citizen(world, actor)
@@ -517,8 +491,8 @@ fn play(
             Ok((
                 Some(format!(
                     "A ray of forgetfulness{}: chunk-{} ({source}) is {} what it was, {:.1} now.{now_hit}",
-                    if aimed && chunks.len() > 1 {
-                        ", and it finds what matters"
+                    if chunks.len() > 3 {
+                        " (it takes from one of your three largest)"
                     } else {
                         ""
                     },

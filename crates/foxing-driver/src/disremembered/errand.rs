@@ -333,6 +333,27 @@ pub fn wanted_once(world: &World, creature: EntityId) -> Option<String> {
         .or_else(|| plain(&f, "story_prev").and_then(|v| v.as_str().map(str::to_string)))
 }
 
+/// D99 a: the want that turned last, while a story for it still counts, and the
+/// minutes it has left.
+pub fn still_counts(world: &World, creature: EntityId) -> Option<(String, i64)> {
+    let f = fields_of(world, creature);
+    let now = world.now().0;
+    let (story, at) = plain(&f, "prevs")
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .rev()
+        .find_map(|p| Some((p["story"].as_str()?.to_string(), p["at"].as_i64()?)))
+        .or_else(|| {
+            Some((
+                plain(&f, "story_prev")?.as_str()?.to_string(),
+                plain(&f, "prev_at")?.as_i64()?,
+            ))
+        })?;
+    let left = GRACE_MS - (now - at);
+    (left > 0 && !story.is_empty()).then(|| (story, (left + 59_999) / 60_000))
+}
+
 fn recent_prevs(world: &World, creature: EntityId) -> Vec<(String, Vec<String>)> {
     let f = fields_of(world, creature);
     let now = world.now().0;

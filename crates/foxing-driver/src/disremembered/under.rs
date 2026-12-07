@@ -65,7 +65,7 @@ pub fn answer(text: &str) -> String {
         "shows you",
     ]) {
         String::from(
-            "\"Four tricks, one to a kind, and each lands only with a blow that lands. The lamprey's bite stays in you: it works for a minute after, so leaving does not end it. The usher shows you out: one blow in two moves you to another room of the Stacks, the fight over and whatever is there noticing you. The censor's stamp halves one of your chunks where it stands, one blow in two. The cataloguer has your entry open and does the same, harder. What is on your shelf they cannot reach: `shelve` what you would keep before you go past me.\""
+            "\"Four tricks, one to a kind, and each lands only with a blow that lands. The lamprey's bite stays in you: it works for a minute after, so leaving does not end it. The usher shows you out: one blow in two moves you to another room of the Stacks, the fight over and whatever is there noticing you. The censor's stamp halves one of your three largest chunks where it stands, one blow in two. The cataloguer has your entry open and does the same, harder. What is on your shelf they cannot reach: `shelve` what you would keep before you go past me.\""
         )
     } else if has(&[
         "hunt",

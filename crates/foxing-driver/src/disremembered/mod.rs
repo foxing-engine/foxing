@@ -1674,7 +1674,7 @@ pub fn register(world: &mut World, curves: Curves) {
     presence::register(world, curves.clone());
     mind::register(world);
     calling::register(world);
-    shop::register(world);
+    shop::register(world, curves.clone());
     kept::register(world);
     vellum::register(world);
     speech::register(world);

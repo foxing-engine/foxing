@@ -288,13 +288,14 @@ pub fn assay(world: &World, window: EntityId) -> (String, serde_json::Value) {
     chunks.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
     let total: f64 = chunks.iter().map(|c| c.2).sum();
     let level = super::memory::level(world, window);
-    let aim = level.max(0.0) / (level.max(0.0) + super::stacks::AIM_SCALE);
+    let _ = level;
+    let aim = 1.0 / (chunks.len().clamp(1, 3) as f64);
     let said = match chunks.first() {
         None => "\"Nothing in the pan. Come back holding something and I will tell you what it is worth, and then, the Office being what it is, what half of it is worth.\"".to_string(),
         Some((id, source, v)) => {
             let fine = v / total.max(0.01);
             format!(
-                "\"Your holding, assayed: {} memor{} weighing {total:.1} in all. The heaviest is chunk-{id} ({source}) at {v:.1}, which is {:.0} parts in a hundred of you{}; half of it is {:.1}. The Office keeps a sample of what it weighs: my ray halves one memory, and at your level it finds the heaviest {:.0} times in a hundred; the rest of the time it falls by weight. Put the heaviest on your shelf before you raise a hand here (`remember chunk-{id}`), or do not raise one.\"",
+                "\"Your holding, assayed: {} memor{} weighing {total:.1} in all. The heaviest is chunk-{id} ({source}) at {v:.1}, which is {:.0} parts in a hundred of you{}; half of it is {:.1}. The Office keeps a sample of what it weighs: my ray halves one memory, one of your three heaviest, each as likely as the others (so the heaviest {:.0} times in a hundred). Put the heaviest on your shelf before you raise a hand here (`remember chunk-{id}`), or do not raise one.\"",
                 chunks.len(),
                 if chunks.len() == 1 { "y" } else { "ies" },
                 fine * 100.0,
