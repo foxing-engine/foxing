@@ -3008,14 +3008,8 @@ pub fn register(world: &mut World, curves: Curves) {
             if through_the_gate(w, &actor) {
                 return Ok(());
             }
-            // R258: nor a name in its leave; the clock keeps running unheard, so
-            // the first strike after the leave ends is a clock's.
-            if unhurried(w, &actor) {
-                if engaged_with(w, citizen) == Some(creature) {
-                    return schedule_strike(w, &actor, citizen, creature);
-                }
-                return Ok(());
-            }
+            // (Before the leave and the Reading Rooms below: Watch 47 sat four minutes
+            // silent in the Proof Room, was never stepped back, and paid a parting blow.)
             // D98 a (David, 12-06): a fight with no word from its name in ninety
             // seconds is stepped back from, as `away` does for a page gone dark (a
             // tester fell at 1 hit point with the tab left open).
@@ -3031,6 +3025,14 @@ pub fn register(world: &mut World, curves: Curves) {
                     format!("A minute and a half with no word from you, and you stepped back from {from}: no parting blow. What hunts leaves you be until you move or strike again, twenty minutes at most."),
                 );
                 let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": actor, "from": from, "idle": true}));
+                return Ok(());
+            }
+            // R258: nor a name in its leave; the clock keeps running unheard, so
+            // the first strike after the leave ends is a clock's.
+            if unhurried(w, &actor) {
+                if engaged_with(w, citizen) == Some(creature) {
+                    return schedule_strike(w, &actor, citizen, creature);
+                }
                 return Ok(());
             }
             let Some((over, _)) = round(w, &c, creature, citizen, &actor)? else {

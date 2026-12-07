@@ -3155,16 +3155,18 @@
     // D95 (David, 12-06): up to three memories pay one ticket together, and the
     // sheet says what comes back before the tap that pays.
     function pay(it) {
-      const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
+      const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", raw: c.value, v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
       const picked = new Set();
       openSheet("Pay for " + it.name, "Ticket " + it.ticket.toFixed(1) + ". Tap one memory, or two or three that add up to it.", (body) => {
         const go = btn("Pay", "hot", "\u25C6", "tap a memory first"); go.disabled = true;
         const rows = [];
         const say = () => {
-          const sum = chunks.filter(c => picked.has(c.id)).reduce((a, c) => a + c.v, 0), over = sum - it.ticket, back = Math.round(over * 9) / 10;
+          for (const c of chunks) c.v = timed(c.raw);
+          const mine = chunks.filter(c => picked.has(c.id)), sum = mine.reduce((a, c) => a + c.v, 0), over = sum - it.ticket, back = Math.round(over * 9) / 10;
+          const spare = mine.length > 1 && sum - Math.min(...mine.map(c => c.v)) + 0.05 >= it.ticket;
           go.disabled = !picked.size || sum + 0.05 < it.ticket;
           const sub = go.querySelector("small");
-          const text = !picked.size ? "tap a memory first" : sum + 0.05 < it.ticket ? sum.toFixed(1) + " so far: " + (it.ticket - sum).toFixed(1) + " short" : "you pay " + sum.toFixed(1) + (back >= 0.5 ? ", and " + back.toFixed(1) + " comes back as a new memory" : over >= 0.05 ? ", and the " + over.toFixed(1) + " over is too little to come back" : ", the ticket exactly");
+          const text = !picked.size ? "tap a memory first" : sum + 0.05 < it.ticket ? sum.toFixed(1) + " so far: " + (it.ticket - sum).toFixed(1) + " short" : "you pay " + sum.toFixed(1) + (back >= 0.5 ? ", and about " + back.toFixed(1) + " comes back as a new memory" + (spare ? " (one fewer would cover it)" : "") : over >= 0.05 ? ", and the " + over.toFixed(1) + " over is too little to come back" : ", the ticket exactly");
           if (sub) sub.textContent = text;
           for (const [c, b] of rows) { b.classList.toggle("on", picked.has(c.id)); b.disabled = !picked.has(c.id) && picked.size >= 3; }
         };
@@ -4319,6 +4321,12 @@
   // D93 b: the page says so as it goes dark in a fight; the world does the rest.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "hidden" || !actor || asking) return;
+    const me = subs.me && subs.me.root && subs.me.root.components["disremembered.body"];
+    if (me && me.engaged && wsReady) { try { wsCommand("away", [], true); } catch (e) {} }
+  });
+  // (Watch 47: a page closed outright, not hidden, was hit while gone and fell.)
+  window.addEventListener("pagehide", () => {
+    if (!actor) return;
     const me = subs.me && subs.me.root && subs.me.root.components["disremembered.body"];
     if (me && me.engaged && wsReady) { try { wsCommand("away", [], true); } catch (e) {} }
   });
