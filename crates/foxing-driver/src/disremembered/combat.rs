@@ -1055,7 +1055,7 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
         }
         return "It strikes back only when you strike, while your first hour lasts (or until you reach level 100): take your time, and read. After that it will strike on its own every few seconds. `retreat` ends the fight.".to_string();
     }
-    format!("It strikes on its own every {secs} seconds or so while you stand here, typing or not; retreat ends that.")
+    format!("It strikes on its own every {secs} seconds or so while you stand here, typing or not, and it answers each blow of yours with one besides; retreat ends that.")
 }
 
 /// A creature's hit points as "left": whole, except under one, where "0 left" and
@@ -1070,6 +1070,20 @@ pub fn left_said(hp: f64) -> String {
         // "20 left" and 12.5 "12 left" in one fight.
         format!("{:.0}", (hp + 0.5).floor())
     }
+}
+
+thread_local! {
+    /// What a hunter's "has seen you" line is, while a walk is holding it to say first.
+    static SEEN: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A walk asks for the "has seen you" line to be held, and takes it after arriving.
+pub fn hold_seen() {
+    SEEN.with(|s| *s.borrow_mut() = Some(String::new()));
+}
+pub fn take_seen() -> Option<String> {
+    SEEN.with(|s| s.borrow_mut().take())
+        .filter(|s| !s.is_empty())
 }
 
 /// A citizen has arrived in a room: anything aggressive there will notice them soon.
@@ -1117,15 +1131,26 @@ pub fn on_arrival(
             if let Some(f) = line.get(..1) {
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
-            narrate(
-                world,
-                actor,
-                format!(
-                    "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or be gone.",
-                    if seen.len() == 1 { "has" } else { "have" },
-                    ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
-                ).replace(if seen.len() == 1 { "\u{0}" } else { "Its first blow is" }, "Their first blows are"),
-            );
+            let said = format!(
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or be gone.",
+                if seen.len() == 1 { "has" } else { "have" },
+                ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
+            )
+            .replace(if seen.len() == 1 { "\u{0}" } else { "Its first blow is" }, "Their first blows are");
+            // (Watch 47: said after the room's text, it was below the fold of a phone
+            // and read after the first blow. A walk takes it and says it first.)
+            let held = SEEN.with(|s| {
+                let mut s = s.borrow_mut();
+                if s.is_some() {
+                    *s = Some(said.clone());
+                    true
+                } else {
+                    false
+                }
+            });
+            if !held {
+                narrate(world, actor, said);
+            }
         }
     }
     for creature in hunters {
@@ -3008,19 +3033,19 @@ pub fn register(world: &mut World, curves: Curves) {
             if through_the_gate(w, &actor) {
                 return Ok(());
             }
-            // R258: nor a name in its leave; the clock keeps running unheard, so
-            // the first strike after the leave ends is a clock's.
-            if unhurried(w, &actor) {
-                if engaged_with(w, citizen) == Some(creature) {
-                    return schedule_strike(w, &actor, citizen, creature);
-                }
-                return Ok(());
-            }
+            // (Before the leave and the Reading Rooms below: Watch 47 sat four minutes
+            // silent in the Proof Room, was never stepped back, and paid a parting blow.)
             // D98 a (David, 12-06): a fight with no word from its name in ninety
             // seconds is stepped back from, as `away` does for a page gone dark (a
             // tester fell at 1 hit point with the tab left open).
             if engaged_with(w, citizen) == Some(creature)
-                && w.last_active(&actor).is_some_and(|t| w.now().0 - t.0 >= IDLE_STEPS_BACK_MS)
+                && w.last_active(&actor).is_some_and(|t| {
+                    // Where nothing strikes on its own (a name in its leave, the
+                    // Reading Rooms, where a telling is a minute's writing) the
+                    // silence may be longer before it is taken for an absence.
+                    let after = if unhurried(w, &actor) { IDLE_UNHURRIED_MS } else { IDLE_STEPS_BACK_MS };
+                    w.now().0 - t.0 >= after
+                })
             {
                 let from = super::mind::display(w, creature);
                 leave_fight(w, &actor, citizen)?;
@@ -3028,9 +3053,17 @@ pub fn register(world: &mut World, curves: Curves) {
                 narrate(
                     w,
                     &actor,
-                    format!("A minute and a half with no word from you, and you stepped back from {from}: no parting blow. What hunts leaves you be until you move or strike again, twenty minutes at most."),
+                    format!("No word from you for a while, and you stepped back from {from}: no parting blow. What hunts leaves you be until you move or strike again, twenty minutes at most."),
                 );
                 let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": actor, "from": from, "idle": true}));
+                return Ok(());
+            }
+            // R258: nor a name in its leave; the clock keeps running unheard, so
+            // the first strike after the leave ends is a clock's.
+            if unhurried(w, &actor) {
+                if engaged_with(w, citizen) == Some(creature) {
+                    return schedule_strike(w, &actor, citizen, creature);
+                }
                 return Ok(());
             }
             let Some((over, _)) = round(w, &c, creature, citizen, &actor)? else {
@@ -3060,6 +3093,14 @@ pub fn register(world: &mut World, curves: Curves) {
                 return Ok(());
             }
             if !is_aggressive(w, creature) {
+                return Ok(());
+            }
+            // The Vigil-Keeper's lantern: nothing hunts where it stands.
+            if w.store
+                .entity(citizen)
+                .and_then(|c| c.parent)
+                .is_some_and(|r| super::travelers::here(w, "vigil", r))
+            {
                 return Ok(());
             }
             let dname = plain_str(w, creature, CREATURE, "name")
@@ -4246,7 +4287,9 @@ pub const JOB_AWAY: &str = "disremembered.away";
 pub const STEPPED_BACK: &str = "disremembered.stepped_back";
 pub const AWAY_AFTER_MS: i64 = 30_000;
 /// D98 a: a fight left this long with no word from its name is stepped back from.
-pub const IDLE_STEPS_BACK_MS: i64 = 90_000;
+/// (David, 12-06: thirty seconds. At ninety a name was nine blows deep.)
+pub const IDLE_STEPS_BACK_MS: i64 = 30_000;
+pub const IDLE_UNHURRIED_MS: i64 = 180_000;
 pub const AWAY_LASTS_MS: i64 = 20 * 60_000;
 
 fn away_set(world: &mut World, citizen: EntityId, key: &str, v: Value) {

@@ -565,6 +565,30 @@ fn codes(world: &World, citizen: EntityId) -> BTreeMap<u64, u64> {
         .unwrap_or_default()
 }
 
+/// The Cartographer's Apprentice: every room on a name's map as fresh as if it
+/// stood there now. How many rooms were inked.
+pub fn ink(world: &mut World, actor: &str) -> Result<usize, CommandError> {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return Ok(0);
+    };
+    let now = world.now().0;
+    let m = seen(world, f.citizen);
+    if m.is_empty() {
+        return Ok(0);
+    }
+    let obj: Map<String, Value> = m.keys().map(|k| (k.to_string(), json!(now))).collect();
+    let mut changes = BTreeMap::new();
+    changes.insert("seen".to_string(), Field::Plain(Value::Object(obj)));
+    super::merge_fields(
+        world,
+        Actor::Citizen(actor.to_string()),
+        f.citizen,
+        ATLAS,
+        changes,
+    )?;
+    Ok(m.len())
+}
+
 pub fn mark_seen(world: &mut World, actor: &str, room: EntityId) -> Result<(), CommandError> {
     let Some(f) = super::find_citizen(world, actor) else {
         return Ok(());

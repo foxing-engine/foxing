@@ -529,6 +529,8 @@
   #first .fh-now .why { color: var(--dim); flex: 1 1 240px; }
   #first .fh-now #first-do { margin-left: auto; font-size: 12px; padding: 3px 12px; }
   #first .fh-now #first-skip { margin-left: 0; font-size: 12px; padding: 3px 10px; color: var(--dim); border-radius: 999px; }
+  #first .fh-now #first-else { margin-left: 0; font-size: 12px; padding: 3px 10px; color: var(--ink); border-radius: 999px; }
+  #first .fh-now #first-else[hidden] { display: none; }
   #first #first-hide { margin-left: 6px; font-size: 16px; line-height: 1; padding: 1px 8px 3px; color: var(--dim); border-radius: 999px; }
   #first #first-hide:hover, #first .fh-now #first-skip:hover { color: var(--ink); }
   #first li.skipped { opacity: .55; }
@@ -721,6 +723,10 @@
     #first .fh-now .why { display: none; }
     #first.open .fh-now .why { display: block; flex: 1 1 100%; order: 3; }
     #first:not(.open) .fh-now #first-skip { display: none; }
+    #first.idea .fh-now .why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1 1 100%; order: 3; font-size: 12px; }
+    #first.idea .fh-now .why.open { display: block; }
+    #first.idea #first-more { display: none; }
+    #first-else span { display: none; }
     #first .fh-now #first-do { margin-left: 0; flex: none; }
     #first #first-more { display: inline-block; flex: none; margin-left: 0; min-width: 32px; min-height: 32px; }
     #first .fh-head button, #split button, #b-help { min-height: 32px; min-width: 32px; padding: 4px 10px; }
@@ -1292,7 +1298,7 @@
     </section>
     <section id="first" hidden aria-label="Your first hours">
       <div class="fh-head"><span class="fh-title">Your first hours</span><span class="fh-count" id="first-count"></span><button type="button" id="first-all" title="Every step of the first hours" aria-expanded="false">all steps</button><button type="button" id="first-hide" title="Close the first hours. They come back with ? on an empty line." aria-label="Close the first hours">×</button></div>
-      <div class="fh-now" id="first-now"><span class="fh-next">Next</span><code id="first-code"></code><span class="why" id="first-why"></span><button type="button" id="first-do" class="way">do it</button><button type="button" id="first-skip" title="Skip this step; the next one comes up. All steps lists the ones you skipped.">skip</button><button type="button" id="first-more" title="Why this step, every step, and close" aria-expanded="false">▾</button></div>
+      <div class="fh-now" id="first-now"><span class="fh-next">Next</span><code id="first-code"></code><span class="why" id="first-why"></span><button type="button" id="first-do" class="way">do it</button><button type="button" id="first-else" hidden title="Something else to do">↻ <span>something else</span></button><button type="button" id="first-skip" title="Skip this step; the next one comes up. All steps lists the ones you skipped.">skip</button><button type="button" id="first-more" title="Why this step, every step, and close" aria-expanded="false">▾</button></div>
       <ol id="first-steps" hidden></ol>
     </section>
     <button type="button" id="log-tab" hidden aria-expanded="false" title="The transcript, folded: open it, or turn the fold off in settings">log ▴</button>
@@ -2395,7 +2401,7 @@
       n.textContent = r.name + " the " + r.kind + " · " + (r.room_name || "?");
       n.append(waySpan(r.way));
       const wants = [];
-      if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : " (pays double)"));
+      if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : " (pays double)") + (r.before ? " (turned: a story about " + r.before.story + " still counts for " + r.before.minutes + " more min)" : ""));
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
       const sub = document.createElement("span"); sub.className = "sub want"; sub.textContent = wants.join("; ") + (r.knows_you ? " · knows you" : "");
       n.append(sub); row.append(n);
@@ -2982,7 +2988,7 @@
     // What a line that wants words is for, said over the writing sheet.
     const WHY = [
       [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t]
-        ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences.", 12]
+        ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy; a story it wants is paid twice). " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
       [/^tell /, (t) => ["Say something to " + t, "A word to them alone. One of the Kept House's six answers at once and again a minute later; More > Messages keeps what was said.", 0]],
@@ -3149,20 +3155,22 @@
     // D95 (David, 12-06): up to three memories pay one ticket together, and the
     // sheet says what comes back before the tap that pays.
     function pay(it) {
-      const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
+      const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", raw: c.value, v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
       const picked = new Set();
       openSheet("Pay for " + it.name, "Ticket " + it.ticket.toFixed(1) + ". Tap one memory, or two or three that add up to it.", (body) => {
         const go = btn("Pay", "hot", "\u25C6", "tap a memory first"); go.disabled = true;
         const rows = [];
         const say = () => {
-          const sum = chunks.filter(c => picked.has(c.id)).reduce((a, c) => a + c.v, 0), over = sum - it.ticket, back = Math.round(over * 9) / 10;
+          for (const c of chunks) c.v = timed(c.raw);
+          const mine = chunks.filter(c => picked.has(c.id)), sum = mine.reduce((a, c) => a + c.v, 0), over = sum - it.ticket, back = Math.round(over * 9) / 10;
+          const spare = mine.length > 1 && sum - Math.min(...mine.map(c => c.v)) + 0.05 >= it.ticket;
           go.disabled = !picked.size || sum + 0.05 < it.ticket;
           const sub = go.querySelector("small");
-          const text = !picked.size ? "tap a memory first" : sum + 0.05 < it.ticket ? sum.toFixed(1) + " so far: " + (it.ticket - sum).toFixed(1) + " short" : "you pay " + sum.toFixed(1) + (back >= 0.5 ? ", and " + back.toFixed(1) + " comes back as a new memory" : over >= 0.05 ? ", and the " + over.toFixed(1) + " over is too little to come back" : ", the ticket exactly");
+          const text = !picked.size ? "tap a memory first" : sum + 0.05 < it.ticket ? sum.toFixed(1) + " so far: " + (it.ticket - sum).toFixed(1) + " short" : "you pay " + sum.toFixed(1) + (back >= 0.5 ? ", and about " + back.toFixed(1) + " comes back as a new memory" + (spare ? " (one fewer would cover it)" : "") : over >= 0.05 ? ", and the " + over.toFixed(1) + " over is too little to come back" : ", the ticket exactly");
           if (sub) sub.textContent = text;
           for (const [c, b] of rows) { b.classList.toggle("on", picked.has(c.id)); b.disabled = !picked.has(c.id) && picked.size >= 3; }
         };
-        go.addEventListener("click", () => send("buy " + it.name + " " + chunks.filter(c => picked.has(c.id)).map(c => chunkWord(c.id)).join(" ")));
+        go.addEventListener("click", () => send("buy " + it.name + " " + chunks.filter(c => picked.has(c.id)).map(c => chunkWord(c.id)).join(" ") + " at " + it.ticket.toFixed(1)));
         body.append(go);
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
         for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => { if (picked.has(c.id)) picked.delete(c.id); else picked.add(c.id); say(); }); rows.push([c, b]); body.append(b); }
@@ -3556,14 +3564,36 @@
       return t && typeof t === "object" ? t : null;
     }
     function tutLeft(t) { const done = Array.isArray(t.done) ? t.done : []; return (Array.isArray(t.paths) ? t.paths : []).filter(p => !done.includes(p.key)); }
-    function tutShowing(t) { return !!(t.view || (!t.skipped && tutLeft(t).length)); }
+    // David, 12-06: after a road the card does not go quiet: the world's `next`
+    // gives one thing to do from here, and "something else" turns to another.
+    let idea = null, ideaKey = "", ideaTimer = 0;
+    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped);
+    function askIdea(turn) {
+      clearTimeout(ideaTimer);
+      ideaTimer = setTimeout(() => {
+        wsCommand("next", [turn ? "another" : "card"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { idea = i; render(); } }).catch(() => {});
+      }, turn ? 0 : 1200);
+    }
+    function tutShowing(t) { return !!(t.view || (!t.skipped && tutLeft(t).length) || (afterRoad(t) && idea)); }
     function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); return !!actor && !state.hidden && !allDone(); }
     function renderTut(t) {
       // A step written before memories had words still names one by its number.
       if (t.view && /chunk-\d+/.test(t.view.line || "")) t = Object.assign({}, t, { view: Object.assign({}, t.view, { line: t.view.line.replace(/chunk-(\d+)/g, (_, id) => chunkWord(id)) }) });
       const ol = document.createDocumentFragment();
       const list = $("first-steps");
-      if (t.view) {
+      const asIdea = afterRoad(t) && !!idea;
+      $("first").classList.toggle("idea", asIdea); $("first-else").hidden = !asIdea; $("first-skip").hidden = asIdea;
+      if (asIdea) {
+        $("first-count").textContent = "what next \u00b7 " + idea.n + " of " + idea.of;
+        $("first-code").textContent = idea.line.replace(/\s*"$/, " \u2026");
+        if ($("first-why").textContent !== idea.why) $("first-why").classList.remove("open");
+        $("first-why").textContent = idea.why;
+        const whole = (idea.line.match(/"/g) || []).length % 2 === 0;
+        $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";
+        list.classList.remove("roads");
+        $("first-now").dataset.line = idea.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
+        $("first-all").hidden = true; list.hidden = true;
+      } else if (t.view) {
         $("first-count").textContent = t.view.n + " of " + t.view.of + (t.path ? " · " + t.path : "");
         $("first-code").textContent = t.view.line;
         if ($("first-why").textContent !== String(t.view.why || "").replace(/`/g, "")) $("first-why").classList.remove("open");
@@ -3633,10 +3663,16 @@
     }
     function render() {
       const sec = $("first"); if (!sec) return;
+      // The idea is asked for again when the room, what is held, or the roads change.
+      { const t0 = tut(); if (actor && t0 && afterRoad(t0) && !state.hidden) {
+          const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length);
+          if (k !== ideaKey) { ideaKey = k; askIdea(false); }
+        } else if (!actor) { idea = null; ideaKey = ""; } }
       sec.hidden = !showing() || $("compose").hidden === false || $("observe").hidden === false;
       if (sec.hidden) return;
       const t = tut();
       if (t) { renderTut(t); return; }
+      $("first").classList.remove("idea"); $("first-else").hidden = true;
       $("first-do").hidden = false; $("first-all").hidden = false;
       const ol = document.createDocumentFragment();
       // The step that is next: the first not done after the last one done, so a
@@ -3672,10 +3708,12 @@
     }
     function doNow() {
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
+      if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }
       if (box.dataset.whole === "1") { if (box.dataset.step === "tutorial") handle(line); else { const [v, ...rest] = line.split(/\s+/); print(line, "you"); run(v, rest); } }
       else prefill(line.replace(/<[^>]*>/g, "").replace(/\?/g, "").replace(/\s+"$/, ' "').replace(/\s{2,}/g, " "));
     }
     $("first-do").addEventListener("click", doNow);
+    $("first-else").addEventListener("click", () => askIdea(true));
     $("first-why").addEventListener("click", () => $("first-why").classList.toggle("open"));
     $("first-more").addEventListener("click", () => { const o = $("first").classList.toggle("open"); $("first-more").textContent = o ? "\u25b4" : "\u25be"; $("first-more").setAttribute("aria-expanded", String(o)); });
     $("first-code").addEventListener("click", doNow);
@@ -4283,6 +4321,12 @@
   // D93 b: the page says so as it goes dark in a fight; the world does the rest.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "hidden" || !actor || asking) return;
+    const me = subs.me && subs.me.root && subs.me.root.components["disremembered.body"];
+    if (me && me.engaged && wsReady) { try { wsCommand("away", [], true); } catch (e) {} }
+  });
+  // (Watch 47: a page closed outright, not hidden, was hit while gone and fell.)
+  window.addEventListener("pagehide", () => {
+    if (!actor) return;
     const me = subs.me && subs.me.root && subs.me.root.components["disremembered.body"];
     if (me && me.engaged && wsReady) { try { wsCommand("away", [], true); } catch (e) {} }
   });

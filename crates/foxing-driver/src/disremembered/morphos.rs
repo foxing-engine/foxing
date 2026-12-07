@@ -1,6 +1,6 @@
 //! Morphos, a very problematic traveler.
 //!
-//! Twice a day, for twenty minutes, Morphos stands in whichever room has the most
+//! Every two to four hours, for forty minutes (David, 12-06: more often, and longer), Morphos stands in whichever room has the most
 //! people in it (the Threshold when none has) and asks a riddle, in three lines. You
 //! answer it with `tell morphos "…"`. A wrong answer, or none by the time it goes,
 //! brings a cloud of absentmindedness: some of your chunks are set aside for a while
@@ -39,10 +39,10 @@ pub const JOB_GO: &str = "disremembered.morphos_go";
 pub const JOB_UNCLOUD: &str = "disremembered.uncloud";
 
 /// How long Morphos stays.
-pub const STAY_MS: i64 = 20 * 60 * 1000;
-/// Between visits: eight to sixteen hours, so about twice a day and never on the hour.
-pub const COME_LOW_MS: i64 = 8 * 60 * 60 * 1000;
-pub const COME_HIGH_MS: i64 = 16 * 60 * 60 * 1000;
+pub const STAY_MS: i64 = 40 * 60 * 1000;
+/// Between visits: two to four hours, so about eight times a day and never on the hour.
+pub const COME_LOW_MS: i64 = 2 * 60 * 60 * 1000;
+pub const COME_HIGH_MS: i64 = 4 * 60 * 60 * 1000;
 /// A cloud lasts this long; a Hand's pinch a quarter of it.
 pub const CLOUD_MS: i64 = 20 * 60 * 1000;
 pub const PINCH_MS: i64 = 5 * 60 * 1000;
@@ -196,8 +196,8 @@ pub const RIDDLES: &[Riddle] = &[
     },
     Riddle {
         lines: [
-            "Twice a day I come",
-            "twenty minutes, then I go",
+            "Many times I come",
+            "forty minutes, then I go",
             "I ask, and you say",
         ],
         answer: "morphos",
@@ -518,7 +518,7 @@ pub fn come(world: &mut World) -> Result<(), String> {
         world,
         me,
         &format!(
-            "Someone is standing where no one stood: {NAME}, in a coat the color of moths. It says, {} Answer it: tell morphos \"<answer>\". It stays twenty minutes; a wrong answer, or none, clouds the mind.",
+            "Someone is standing where no one stood: {NAME}, in a coat the color of moths. It says, {} Answer it: tell morphos \"<answer>\". It stays forty minutes; a wrong answer, or none, clouds the mind.",
             haiku(r)
         ),
     );
@@ -533,11 +533,11 @@ pub fn come(world: &mut World) -> Result<(), String> {
         super::combat::narrate(
             world,
             &name,
-            format!("Somewhere in the world a door that was not there has opened: {NAME} is in {room_name}, with a riddle, for twenty minutes."),
+            format!("Somewhere in the world a door that was not there has opened: {NAME} is in {room_name}, with a riddle, for forty minutes."),
         );
     }
     world.notice(format!(
-        "**{NAME}** is in {room_name} for twenty minutes, with a riddle."
+        "**{NAME}** is in {room_name} for forty minutes, with a riddle."
     ));
     let due = world.now().plus(Duration(STAY_MS));
     world.schedule_once(JOB_GO, due, json!({}), |_| true)?;
@@ -656,7 +656,7 @@ pub fn whereabouts(world: &World) -> String {
                 super::combat::human((until - world.now().0).max(0))
             )
         }
-        None => format!("{NAME} is not in the world now. It comes twice a day, for twenty minutes, to wherever the most people are."),
+        None => format!("{NAME} is not in the world now. It comes every two to four hours, for forty minutes, to wherever the most people are."),
     }
 }
 
@@ -1287,7 +1287,7 @@ pub fn register(world: &mut World) {
     );
 }
 
-/// The operator's `summon morphos`: it comes now, for the usual twenty minutes.
+/// The operator's `summon morphos`: it comes now, for the usual forty minutes.
 pub fn summon_now(world: &mut World) -> Result<(), String> {
     if present(world).is_some() {
         return Err("Morphos is already here".into());

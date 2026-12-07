@@ -885,22 +885,24 @@ fn the_world_moves_on_its_own() {
 }
 
 #[test]
-fn a_fight_left_ninety_seconds_is_stepped_back_from_and_a_hunter_says_it_saw_you() {
+fn a_fight_left_thirty_seconds_is_stepped_back_from_and_a_hunter_says_it_saw_you() {
     let dir = tempfile::tempdir().unwrap();
     let t0 = Timestamp(5_000_000);
     let mut w = open(dir.path(), t0);
     let f = login(&mut w, "dave", "test", PASS).unwrap();
     super::grown(&mut w, "dave");
     ok(&mut w, "dave", "travel", json!(["east"]));
-    let head = events(&w);
-    ok(&mut w, "dave", "travel", json!(["north"]));
+    let went = ok(&mut w, "dave", "travel", json!(["north"]));
     // D96 a: the room's first line says what has seen him, and how long he has.
-    let lines = narrative(&w, "dave", head);
+    let at = went
+        .summary
+        .find("seen you")
+        .expect("the hunter says it saw him");
+    assert!(went.summary.contains("12 seconds"), "{}", went.summary);
     assert!(
-        lines
-            .iter()
-            .any(|l| l.contains("seen you") && l.contains("12 seconds")),
-        "{lines:?}"
+        at < went.summary.find("Exits").unwrap_or(usize::MAX),
+        "{}",
+        went.summary
     );
     w.fixed_now = Some(t0.plus(Duration::seconds(
         combat::AMBUSH_SECONDS_HIGH + combat::ARRIVAL_GRACE_S,
@@ -920,10 +922,180 @@ fn a_fight_left_ninety_seconds_is_stepped_back_from_and_a_hunter_says_it_saw_you
     );
     let lines = narrative(&w, "dave", head);
     assert!(
-        lines.iter().any(|l| l.contains("no word from you")),
+        lines.iter().any(|l| l.contains("No word from you")),
         "{lines:?}"
     );
     assert!(combat::hp(&w, f.citizen) > 0.0 && hp > 0.0);
+}
+
+#[test]
+fn after_a_road_next_gives_one_thing_to_do_and_another_on_asking() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let first = ok(&mut w, "dave", "next", json!(["card"]));
+    let a = first.result["idea"].clone();
+    assert!(
+        a["line"].is_string() && a["why"].is_string(),
+        "{}",
+        first.result
+    );
+    assert_eq!(a["n"], 1);
+    assert!(a["of"].as_u64().unwrap() >= 5, "{a}");
+    // Every idea is a line the world takes as it stands, or one left open for words.
+    let all = super::tutorial::ideas(&w, "dave");
+    for (line, why) in &all {
+        assert!(!line.contains('<') && !why.contains('`'), "{line}: {why}");
+    }
+    let second = ok(&mut w, "dave", "next", json!(["another"]));
+    let b = second.result["idea"].clone();
+    assert_eq!(b["n"], 2);
+    assert_ne!(a["line"], b["line"]);
+    assert!(
+        second.summary.contains("next another"),
+        "{}",
+        second.summary
+    );
+    // It comes round again.
+    for _ in 0..all.len() - 1 {
+        ok(&mut w, "dave", "next", json!(["another"]));
+    }
+    let again = ok(&mut w, "dave", "next", json!(["card"]));
+    assert_eq!(again.result["idea"]["line"], a["line"]);
+    // And a whole line among them runs.
+    ok(&mut w, "dave", "slips", json!([]));
+}
+
+#[test]
+fn travelers_come_through_and_each_does_its_one_thing() {
+    use super::travelers;
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    // One is on the calendar from boot, and comes by itself.
+    assert!(w.jobs.has(travelers::JOB_COME, |_| true));
+    // The crier: a cry on coming, a correction, and a tip for the name spelled right.
+    let head = events(&w);
+    admin(&mut w, "dave", "summon", json!(["crier"]));
+    let lines = narrative(&w, "dave", head);
+    assert!(
+        lines.iter().any(|l| l.contains("You there, dave!")),
+        "{lines:?}"
+    );
+    let look = ok(&mut w, "dave", "look", json!([]));
+    assert!(
+        look.summary.contains("The crier is here"),
+        "{}",
+        look.summary
+    );
+    let no = ok(
+        &mut w,
+        "dave",
+        "tell",
+        json!(["crier", "Nemosthwaite Fife"]),
+    );
+    assert!(no.summary.contains("two Fs"), "{}", no.summary);
+    let yes = ok(
+        &mut w,
+        "dave",
+        "tell",
+        json!(["crier", "mnemosthwaite pfyffe xzough"]),
+    );
+    assert!(yes.summary.contains("worth 5.0 XP"), "{}", yes.summary);
+    let again = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "tell",
+        json!(["crier", travelers::CRIER_NAME]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(again.contains("one thing for you today"), "{again}");
+    // One that is not here says who is.
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "tell",
+        json!(["tallyman", "hello"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("the crier is"), "{e}");
+    // The Tallyman pays a fifth against the most that has faded from one memory.
+    admin(&mut w, "dave", "earn", json!(["a long day", 40, 0.5]));
+    w.fixed_now = Some(Timestamp(w.now().0 + 3 * 60 * 60_000));
+    admin(&mut w, "dave", "summon", json!(["tallyman"]));
+    let t = ok(
+        &mut w,
+        "dave",
+        "tell",
+        json!(["tallyman", "what did I lose"]),
+    );
+    assert!(t.result["paid"].as_f64().unwrap() > 0.0, "{}", t.summary);
+    // The Apprentice inks the map.
+    admin(&mut w, "dave", "summon", json!(["apprentice"]));
+    let a = ok(&mut w, "dave", "tell", json!(["apprentice", "ink it"]));
+    assert!(a.result["inked"].as_u64().unwrap() >= 1, "{}", a.summary);
+    // The Pedlar is a counter wherever it stands.
+    admin(&mut w, "dave", "summon", json!(["pedlar"]));
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "buy",
+        json!(["nothing at all"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(!e.contains("over the counter of the Souvenir Shop"), "{e}");
+    // The Vigil-Keeper takes a line, and the Dregs-Taster slows the oldest memory.
+    admin(&mut w, "dave", "summon", json!(["vigil"]));
+    let v = ok(
+        &mut w,
+        "dave",
+        "tell",
+        json!(["vigil", "keep the lamp lit for us"]),
+    );
+    assert_eq!(v.result["lines"], 1, "{}", v.summary);
+    admin(&mut w, "dave", "summon", json!(["taster"]));
+    let d = ok(&mut w, "dave", "tell", json!(["taster", "taste it"]));
+    assert!(d.summary.contains("half as fast"), "{}", d.summary);
+    // The Understudy pays for a retelling of a dozen words.
+    admin(&mut w, "dave", "summon", json!(["understudy"]));
+    let u = ok(
+        &mut w,
+        "dave",
+        "tell",
+        json!([
+            "understudy",
+            "a lantern was lit against the fog and nobody remembered who had lit it first"
+        ]),
+    );
+    assert!(u.summary.contains("worth 6.0 XP"), "{}", u.summary);
+    // The Gleaner names what it would take.
+    admin(&mut w, "dave", "summon", json!(["gleaner"]));
+    let g = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "tell",
+        json!(["gleaner", "rag thread"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(g.contains("Two things creatures leave"), "{g}");
+    // It goes when its half hour is out, and another is put on the calendar.
+    w.fixed_now = Some(Timestamp(w.now().0 + travelers::STAY_MS + 1000));
+    w.tick();
+    assert!(travelers::present(&w).is_none());
+    assert!(w.jobs.has(travelers::JOB_COME, |_| true));
+    // Out of season, the season's own do not come by themselves.
+    assert!(travelers::eligible(&w)
+        .iter()
+        .all(|k| k.season.is_none() || super::almanac::on(&w, k.season.unwrap())));
 }
 
 #[test]
@@ -17003,7 +17175,9 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
     // `next` now follows the road walked, and names an unwalked one only after.
     let n = ok(&mut w, "dave", "next", json!([])).summary;
     assert!(
-        n.starts_with("You hold") && n.ends_with("(A road you have not walked: `tutorial tell`.)"),
+        n.starts_with("You hold")
+            && n.contains("(A road you have not walked: `tutorial tell`.)")
+            && n.ends_with("(`next another`: something else.)"),
         "{n}"
     );
     // The card does not come back asking, until it is asked for.
@@ -18185,7 +18359,7 @@ fn the_souvenir_shop_buys_shelves_and_fills_its_jar() {
         "buy",
         json!([format!(
             "wisp ember chunk-{} chunk-{}",
-            c.result["chunk"], c2.result["chunk"]
+            c2.result["chunk"], c.result["chunk"]
         )]),
     );
     assert!(got.summary.contains("in your satchel"), "{}", got.summary);

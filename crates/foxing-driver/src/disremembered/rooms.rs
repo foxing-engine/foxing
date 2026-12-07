@@ -2844,7 +2844,7 @@ pub fn describe_as(
                     // Watch 43: two agents read "unless you have gone", sent `travel`
                     // in their next message, and were refused: the blow had landed
                     // between the two.
-                    "; by message that is before your next one arrives, so count on its first blow: a `travel` on in the SAME message as the one that brought you here leaves before it, and after it `retreat` is the way out, for one parting blow"
+                    "; by message, a second one sent inside that time acts before its first blow, and a `travel` on in the SAME message as the one that brought you here always leaves before it; after the blow `retreat` is the way out, for one parting blow"
                 } else {
                     ""
                 }
@@ -2932,6 +2932,10 @@ pub fn describe_as(
     if let Some(m) = super::morphos::look_line(world, room) {
         text.push(' ');
         text.push_str(&m);
+    }
+    if let Some(t) = super::travelers::look_line(world, room) {
+        text.push(' ');
+        text.push_str(&t);
     }
     if let Some(t) = super::trail::look_line(world, actor, room) {
         text.push(' ');
@@ -3654,7 +3658,10 @@ pub fn register(world: &mut World) {
             if !w.cut_trail_to(&ctx.actor, to) {
                 w.set_came_from(&ctx.actor, room);
             }
-            super::combat::on_arrival(w, &ctx.actor, f.citizen, to).map_err(internal)?;
+            super::combat::hold_seen();
+            let arrived = super::combat::on_arrival(w, &ctx.actor, f.citizen, to);
+            let seen_you = super::combat::take_seen();
+            arrived.map_err(internal)?;
             super::building::visited(w, to).map_err(internal)?;
             super::building::came_through(w, to, &ctx.actor).map_err(internal)?;
             // C17: the jar by the Souvenir Shop's door is for whoever comes next.
@@ -3674,6 +3681,7 @@ pub fn register(world: &mut World) {
             super::docent::on_arrival(w, &ctx.actor).map_err(internal)?;
             // Morphos, if it stands here, asks whoever comes in.
             super::morphos::on_arrival(w, &ctx.actor, to).map_err(internal)?;
+            super::travelers::on_arrival(w, &ctx.actor, to).map_err(internal)?;
             // X6: a plea on its errand is stamped at the Archive and entered at the Court.
             super::court::on_arrival(w, &ctx.actor, to).map_err(internal)?;
             // The Bog of Second Thoughts starts its clock on whoever steps in.
@@ -3726,7 +3734,13 @@ pub fn register(world: &mut World) {
             out.summary = if doorless {
                 format!("There is no door here, so you go the way every room was first reached. {}", out.summary)
             } else {
-                format!("{}{} {}", went(&exit), onward.as_deref().unwrap_or(""), out.summary)
+                format!(
+                    "{}{} {}{}",
+                    went(&exit),
+                    onward.as_deref().unwrap_or(""),
+                    seen_you.as_deref().map(|s| format!("{s} ")).unwrap_or_default(),
+                    out.summary
+                )
             };
             if let Some(o) = onward {
                 out.result["onward"] = json!(o.trim());

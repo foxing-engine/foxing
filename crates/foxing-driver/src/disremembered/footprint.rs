@@ -249,6 +249,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             "ready_in_ms": if told { super::exchange::ready_in(world, actor, e.id) } else { None },
             "level": level, "failing": level < mind::FAILING_BELOW,
             "asked": asked.map(|(_, row)| row),
+            "before": super::errand::still_counts(world, e.id).filter(|(was, _)| story.as_deref() != Some(was.as_str())).map(|(was, m)| json!({"story": was, "minutes": m})),
         }));
     }
     let mut summary = if lines.is_empty() {

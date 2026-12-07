@@ -1,5 +1,5 @@
-# R292: every field a component's schema has had, one `component.field` to a line.
 # A field here and not in the schema fails `no_schema_field_is_dropped`.
+# R292: every field a component's schema has had, one `component.field` to a line.
 disremembered.account.passphrase_hash
 disremembered.ask.at
 disremembered.ask.by
@@ -37,6 +37,8 @@ disremembered.chunk.taxed
 disremembered.chunk.tier
 disremembered.chunk.value
 disremembered.chunk.vividity
+disremembered.citizen.away_at
+disremembered.citizen.away_until
 disremembered.citizen.bard
 disremembered.citizen.bench
 disremembered.citizen.branch
@@ -59,12 +61,14 @@ disremembered.citizen.faint_said
 disremembered.citizen.falls
 disremembered.citizen.falls_by
 disremembered.citizen.falls_ever
+disremembered.citizen.felled_kinds
 disremembered.citizen.figure
 disremembered.citizen.flyte
 disremembered.citizen.gates
 disremembered.citizen.grace_ended
 disremembered.citizen.grace_said
 disremembered.citizen.greeting
+disremembered.citizen.hellbox
 disremembered.citizen.home
 disremembered.citizen.ignoring
 disremembered.citizen.jest
@@ -135,6 +139,8 @@ disremembered.creature.moved_at
 disremembered.creature.mutation
 disremembered.creature.name
 disremembered.creature.numbed
+disremembered.creature.of
+disremembered.creature.of_at
 disremembered.creature.parents
 disremembered.creature.route_i
 disremembered.creature.said_i
@@ -237,6 +243,7 @@ disremembered.mind.shaken_until
 disremembered.mind.tale_told_at
 disremembered.mind.tales
 disremembered.mind.tier
+disremembered.mind.voiced
 disremembered.morphos.asked
 disremembered.morphos.hidden
 disremembered.morphos.ladder
@@ -283,9 +290,11 @@ disremembered.room.origin
 disremembered.room.paid
 disremembered.room.permits
 disremembered.room.portered
+disremembered.room.remembers
 disremembered.room.tend
 disremembered.room.train
 disremembered.room.turns_said
+disremembered.room.typeset
 disremembered.room.ward
 disremembered.room.was
 disremembered.room.welcomes
@@ -298,12 +307,14 @@ disremembered.sprite.frame
 disremembered.sprite.glyph
 disremembered.sprite.held
 disremembered.sprite.tint
-disremembered.citizen.felled_kinds
-disremembered.citizen.hellbox
-disremembered.creature.of
-disremembered.creature.of_at
-disremembered.mind.voiced
-disremembered.room.remembers
-disremembered.room.typeset
-disremembered.citizen.away_at
-disremembered.citizen.away_until
+disremembered.traveler.cried
+disremembered.traveler.kind
+disremembered.traveler.line
+disremembered.traveler.lines
+disremembered.traveler.name
+disremembered.traveler.present
+disremembered.traveler.room
+disremembered.traveler.since
+disremembered.traveler.told
+disremembered.traveler.until
+disremembered.traveler.visits
