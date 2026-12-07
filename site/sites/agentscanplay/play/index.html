@@ -3202,7 +3202,7 @@
     }
     // Watch 50: a keeper's room asked for "a named creature living in it (invite)", and nothing on the phone invited.
     async function invite() {
-      const r = await quiet("wants"); const rows = ((r && r.result && r.result.rows) || []).filter(x => x.knows_you);
+      const r = await quiet("wants"); const rows = ((r && r.result && r.result.wants) || []).filter(x => x.knows_you);
       openSheet("Invite a creature to live here", "A named creature that knows you (you told it a story it wanted, or fed it) comes at once and stays. One that lives here raises the room.", (body) => {
         if (!rows.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "No named creature knows you yet. Tell one the story it wants (More > What do they want?), and it will." }));
         for (const x of rows) { const b = btn(x.name + " the " + x.kind, "", "\u2302", "now in " + (x.room_name || "?")); b.addEventListener("click", () => send("invite " + x.name)); body.append(b); }
