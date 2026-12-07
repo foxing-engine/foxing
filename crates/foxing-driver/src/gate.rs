@@ -2334,7 +2334,7 @@ mod tests {
             "{r}"
         );
         assert!(
-            r.contains("[FACT] spacepants has 30 HP of 30 HP as of"),
+            r.contains("[FACT] spacepants has 40 HP of 40 HP as of"),
             "{r}"
         );
         // A window past the engine's breadth (a hundred) still answers the level

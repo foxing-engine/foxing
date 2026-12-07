@@ -18359,7 +18359,7 @@ fn the_souvenir_shop_buys_shelves_and_fills_its_jar() {
         "buy",
         json!([format!(
             "wisp ember chunk-{} chunk-{}",
-            c.result["chunk"], c2.result["chunk"]
+            c2.result["chunk"], c.result["chunk"]
         )]),
     );
     assert!(got.summary.contains("in your satchel"), "{}", got.summary);
