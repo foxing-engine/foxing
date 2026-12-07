@@ -1038,6 +1038,7 @@
   #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
   /* Watch 46: with seven doors the strip showed three, and four rooms went unfound. */
   #thumb-dock .td-row.many:not(.fight) { flex-wrap: wrap; overflow-x: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+  #thumb-dock .td-row.many .tb { white-space: normal; text-align: left; max-width: 100%; }
   #thumb-dock .td-row.fight { flex-wrap: wrap; }
   #thumb-dock .td-row.fight .tb { flex: 1 1 30%; }
   #thumb-dock .td-row.fight .tb.hot { flex: 1 1 56%; }
@@ -1639,6 +1640,16 @@
     if (cls === "you" && skipYou) { skipYou = false; return document.createElement("div"); }
     // Compact: the narrator's repeat of what was just printed is dropped.
     text = text == null ? "" : String(text);
+    // Watch 47: a tapped button echoed as "take item-49213". A thing is echoed by its name.
+    if (cls === "you" && /\bitem-\d+/.test(text)) {
+      try {
+        text = text.replace(/\bitem-(\d+)/g, (whole, id) => {
+          const pools = [subs.room && subs.room.root && subs.room.root.relations && subs.room.root.relations.contents, ...(((subs.book && subs.book.root && subs.book.root.relations && subs.book.root.relations.contents) || []).map(sat => sat.relations && sat.relations.contents))];
+          for (const pool of pools) for (const n of pool || []) if (String(n.id) === id) { const it = n.components && n.components["disremembered.item"]; if (it && (it.given_name || it.name)) return it.given_name || it.name; }
+          return whole;
+        });
+      } catch (e) {}
+    }
     if ($("compact") && $("compact").checked && text && cls !== "you" && text === lastPrinted) return document.createElement("div");
     if (cls !== "you") lastPrinted = text;
     const el = document.createElement("div");
@@ -1781,7 +1792,7 @@
         if (f.type === "welcome") {
           wsReady = true; cursor = f.cursor; settled = true; resolve(true);
           roomQuery = { root: "here", select: { "disremembered.room": ["name", "description", "permits", "welcomes", "half_life_ms", "memory"], "disremembered.sprite": "*" }, relations: {
-            contents: { kinds: ["citizen", "creature", "item", "docent"], select: { "disremembered.docent": ["name", "line"], "disremembered.citizen": ["name", "passing", "greeting"], "disremembered.creature": ["name", "hp", "max_hp"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace", "door"], "disremembered.mind": ["name", "tier"], "disremembered.errand": ["story", "word", "word_to"], "disremembered.item": ["name", "given_name", "fixed", "kind", "made_by"] } },
+            contents: { kinds: ["citizen", "creature", "item", "docent", "morphos", "traveler"], select: { "disremembered.docent": ["name", "line"], "disremembered.morphos": ["name", "present"], "disremembered.traveler": ["name", "kind", "present"], "disremembered.citizen": ["name", "passing", "greeting"], "disremembered.creature": ["name", "hp", "max_hp"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace", "door"], "disremembered.mind": ["name", "tier"], "disremembered.errand": ["story", "word", "word_to"], "disremembered.item": ["name", "given_name", "fixed", "kind", "made_by"] } },
             exits: { select: { "disremembered.room": ["name"], "disremembered.sprite": "*" } } }, timed: "curve", commands: false };
           subscribe("room", roomQuery);
           subscribe("me", { root: "self", select: { "disremembered.body": ["hp", "max_hp", "engaged", "bleed_until", "numb_until", "woke_at", "shaken_ms"], "disremembered.sprite": "*", "disremembered.citizen": ["name", "passing", "greeting", "falls", "home", "session_at", "session_level", "named_at", "tutorial"] }, timed: "curve", commands: false });
@@ -2992,6 +3003,8 @@
       [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t]
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy; a story it wants is paid twice). " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
+      [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text. A right answer climbs a ladder of prizes; a wrong one clouds some of what you hold for a while.", 0]],
+      [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
       [/^tell /, (t) => ["Say something to " + t, "A word to them alone. One of the Kept House's six answers at once and again a minute later; More > Messages keeps what was said.", 0]],
       [/^say /, () => ["Say to the room", "Everyone here hears it.", 0]],
@@ -3338,7 +3351,7 @@
         const others = [...here.values()].filter(t => t !== onYou);
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
       } else {
-        if (go.length) { const r = row("go"); if (go.length > 3) r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
+        if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
         if (here.size) { const r = row("here"); for (const t of here.values()) r.append(targetButton(t)); }
       }
       const r = row(st.fight ? "" : "do");
@@ -3523,6 +3536,12 @@
         if (cz.name && cz.name !== actor && !(p && p.here === false)) add("tell " + cz.name, 'tell ' + cz.name + ' "');
       } else if (n.kind === "docent") {
         add("ask the Docent", 'tell docent "');
+      } else if (n.kind === "morphos") {
+        add("tell Morphos", 'tell morphos "');
+      } else if (n.kind === "traveler") {
+        // The travelers (12-07): each is spoken to, and had no button to speak by.
+        const tv = n.components["disremembered.traveler"] || {};
+        if (tv.kind) add("tell " + (tv.name || "the traveler"), 'tell ' + tv.kind + ' "');
       }
     }
     const rc = room.components["disremembered.room"] || {};

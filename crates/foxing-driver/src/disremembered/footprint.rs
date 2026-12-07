@@ -124,7 +124,11 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             !r.contains("does not know you") && !r.contains("no longer knows you")
         });
         let mut want_said: Vec<String> = Vec::new();
-        let told = story.is_some() && super::exchange::told_this_hour(world, actor, e.id);
+        // (Watch 47: "pays double again in 53m" of a creature that then paid double:
+        // after a first story weighed free, the next is heard though the hour stands.)
+        let told = story.is_some()
+            && super::exchange::told_this_hour(world, actor, e.id)
+            && !super::meaning::free_follow_up(world, actor, e.id);
         // A want that turned since this session began is said to have: a visitor
         // drafted to the first prompt and arrived to a moved target.
         let session_at =
