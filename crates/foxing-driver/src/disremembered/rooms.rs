@@ -2953,10 +2953,9 @@ pub fn describe_as(
     // David, 12-07 (the words, second pass): the room's paragraph was a wall on a
     // phone. Who knows whom, what each wants, how old each name is and who the room
     // remembers are kept behind "more of the room"; what can be acted on stays out.
+    // (In a brief look too: it is the look most often read.)
     let cut_d = text.len();
-    if !brief {
-        text.push(super::called::FOLD);
-    }
+    text.push(super::called::FOLD);
     // L2: jests and epithets standing here, who follows whom, a challenge waiting.
     if let Some(b) = super::bard::look_line(world, room, actor) {
         text.push(' ');
@@ -2985,9 +2984,7 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&t);
     }
-    if !brief {
-        super::called::fold_close(&mut text, cut_d);
-    }
+    super::called::fold_close(&mut text, cut_d);
     if let Some(t) = super::kept::look_line(world, room, actor) {
         text.push(' ');
         text.push_str(&t);

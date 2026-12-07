@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+- 12-07 · The fold of a room's social lines holds in a brief look too (R311).
 - 12-07 · The words, second pass: who knows whom and who wants what fold behind more of the room; seven tutorial explanations shortened (R311).
 - 12-07 · A first pass at the words: the most-met rule sentences shortened and given some of the room text's dryness; no figure or rule changed (R311).
 - 12-07 · Batch after Watch 47: buy at a named ticket and every ticket on the phone's shelves; sell rows say the price; the phone's prompt stays open; where and travel know the LetterForm Archive; the Under-Docent says the ray; a commend button at the Flyleaf (R310).
