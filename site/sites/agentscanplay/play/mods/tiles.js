@@ -2049,6 +2049,14 @@ export default function install(m) {
         b.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); if (m.echo && !/\u2026$|^make /.test(label)) m.echo(label); run(); if (thumb && !/\u2026$|^make /.test(label)) document.dispatchEvent(new Event("thumb-room")); });
         return b;
       }));
+      if (thumb) {
+        // (Watch 46: a bare list with no name on it and no way to shut it.)
+        const head = document.createElement("div"); head.style.cssText = "display:flex;align-items:center;gap:8px;padding:4px 4px 8px;color:#ece5d3;font-size:16px;font-weight:600";
+        const nm = document.createElement("span"); nm.style.flex = "1"; nm.textContent = it.name;
+        const x = document.createElement("button"); x.type = "button"; x.textContent = "\u00D7"; x.setAttribute("aria-label", "Close"); x.style.cssText = "background:none;border:0;color:#8a96a8;font-size:22px;min-width:44px;min-height:40px";
+        x.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); });
+        head.append(nm, x); satMenu.prepend(head);
+      }
       const r = tile.getBoundingClientRect();
       // Watch 45: on a phone the menu opened behind the satchel's own tab, and a tap
       // on a thing did nothing to see. There it is a sheet along the bottom.
