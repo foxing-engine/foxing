@@ -225,6 +225,7 @@ pub const PATHS: &[Path] = &[
 /// its room's name, whether it is here)`.
 fn listener(world: &World, name: &str) -> Option<(String, String, String, bool)> {
     let here = find_citizen(world, name).and_then(|f| super::rooms::room_of(world, f.citizen));
+    let level = find_citizen(world, name).map_or(0.0, |f| super::memory::level(world, f.window));
     let mut all: Vec<(bool, i64, String, String, String)> = world
         .store
         .of_kind("creature")
@@ -237,11 +238,28 @@ fn listener(world: &World, name: &str) -> Option<(String, String, String, bool)>
             // A dug room's creature may be shut in; the world's own rooms are open.
             plain_str(world, room, ROOM, "key")?;
             let place = plain_str(world, room, ROOM, "name")?.to_string();
-            let asks = super::rooms::gate_of(world, room).unwrap_or(0.0) as i64;
+            // The dearest door on the way there, the room's own included (Watch 48:
+            // the teller's road sent a name of level 27 to Corran, eight rooms off
+            // behind the Mezzanine's level-50 door, and the step could not be walked).
+            let mut asks = super::rooms::gate_of(world, room).unwrap_or(0.0);
+            if let Some(h) = here.filter(|h| *h != room) {
+                let mut at = h;
+                for step in super::errand::route(world, h, room).unwrap_or_default() {
+                    let Some(next) = super::rooms::exits_of(world, at)
+                        .get(&step.to_lowercase())
+                        .copied()
+                    else {
+                        break;
+                    };
+                    asks = asks.max(super::rooms::gate_of(world, next).unwrap_or(0.0));
+                    at = next;
+                }
+            }
+            let asks = if asks <= level + 0.5 { 0 } else { asks as i64 };
             Some((
                 Some(room) != here,
                 asks,
-                n.split(' ').next().unwrap_or(&n).to_lowercase(),
+                n.split(' ').next().unwrap_or(&n).to_string(),
                 super::mind::display(world, e.id),
                 place,
             ))
@@ -275,12 +293,15 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
     match (p.key, i) {
         ("tell", 2) | ("tell", 4) => {
             if let Some((word, who, place, here)) = listener(world, name) {
-                line = format!("story {word} \"<a dozen words or more, in sentences>\"");
-                why = if here {
-                    format!("{who} is here. {why}")
+                // Watch 48: "fill it in" took a story for a creature eight rooms
+                // away, and the world refused it. Away, the step is the walk.
+                if here {
+                    line = format!("story {word} \"<a dozen words or more, in sentences>\"");
+                    why = format!("{who} is here. {why}");
                 } else {
-                    format!("{who} is in {place}: `travel \"{place}\"` first. {why}")
-                };
+                    line = format!("travel \"{place}\"");
+                    why = format!("{who} is in {place}, and a story is told face to face: go there first. Then: {why}");
+                }
             }
         }
         ("keep", 3) => {
@@ -312,6 +333,17 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
                 why = format!(
                     "Your door is `{via}`, off {from}: `travel {via}` there walks in. {why}"
                 );
+            }
+            // Watch 48: "describe" tapped in the Mudroom was refused ("this room is
+            // the world's"). Outside your room, the step is the walk into it.
+            let mine = own_room(world, name);
+            let here =
+                find_citizen(world, name).and_then(|f| super::rooms::room_of(world, f.citizen));
+            if let Some(n) = mine
+                .filter(|m| Some(*m) != here)
+                .and_then(|m| plain_str(world, m, ROOM, "name"))
+            {
+                line = format!("travel \"{n}\"");
             }
         }
         _ => {}
@@ -682,7 +714,8 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         combat::hp(world, f.citizen),
         combat::max_hp(world, f.citizen),
     );
-    if hp < max / 2.0 {
+    let hurt = hp < max * 0.7;
+    if hurt {
         out.push((
             "rest".into(),
             format!("You are hurt ({hp:.0} of {max:.0}). Rest where nothing hunts, and it mends."),
@@ -737,6 +770,8 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         .unwrap_or("")
         .to_string();
     match doors.iter().rev().find(|(_, asks)| *asks <= level) {
+        // (Not to a name that is hurt: Watch 48 was sent back to the Shallows at 23 of 40.)
+        _ if hurt => {}
         Some((n, asks)) if *n != here_name => out.push((format!("travel \"{n}\""), format!("You hold {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
         None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => out.push(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}

@@ -638,7 +638,7 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     let until = field(world, "until").and_then(|v| v.as_i64()).unwrap_or(0);
     let left = (until - world.now().0).max(0);
     Some(format!(
-        "{NAME} is here, {} Its riddle: {} It goes in {}.",
+        "{NAME} is here, {}. Its riddle: {} It goes in {}.",
         LINE.trim_end_matches('.'),
         haiku(r),
         super::combat::human(left)

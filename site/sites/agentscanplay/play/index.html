@@ -728,6 +728,8 @@
     #first.idea .fh-now .why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1 1 100%; order: 9; font-size: 12px; white-space: normal; }
     #first.idea .fh-now .why.open { display: block; }
     #first.idea #first-more { display: none; }
+    #first.idea.tuck:not(.open) #first-do { display: inline-block; }
+    #first.idea.tuck:not(.open) .fh-now { padding: 6px 8px; }
     #first-else span { display: none; }
     #first .fh-now #first-do { margin-left: 0; flex: none; }
     #first #first-more { display: inline-block; flex: none; margin-left: 0; min-width: 32px; min-height: 32px; }
@@ -3733,6 +3735,8 @@
     }
     function doNow() {
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
+      // (Watch 48: a thing just done was offered again. The card turns once it is taken.)
+      if ($("first").classList.contains("idea")) setTimeout(() => askIdea(true), 2500);
       if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }
       if (box.dataset.whole === "1") { if (box.dataset.step === "tutorial") handle(line); else { const [v, ...rest] = line.split(/\s+/); print(line, "you"); run(v, rest); } }
       else prefill(line.replace(/<[^>]*>/g, "").replace(/\?/g, "").replace(/\s+"$/, ' "').replace(/\s{2,}/g, " "));
