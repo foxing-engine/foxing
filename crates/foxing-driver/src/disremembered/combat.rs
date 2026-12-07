@@ -1055,7 +1055,7 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
         }
         return "It strikes back only when you strike, while your first hour lasts (or until you reach level 100): take your time, and read. After that it will strike on its own every few seconds. `retreat` ends the fight.".to_string();
     }
-    format!("It strikes on its own every {secs} seconds or so while you stand here, typing or not; retreat ends that.")
+    format!("It strikes on its own every {secs} seconds or so while you stand here, typing or not, and it answers each blow of yours with one besides; retreat ends that.")
 }
 
 /// A creature's hit points as "left": whole, except under one, where "0 left" and
@@ -1070,6 +1070,19 @@ pub fn left_said(hp: f64) -> String {
         // "20 left" and 12.5 "12 left" in one fight.
         format!("{:.0}", (hp + 0.5).floor())
     }
+}
+
+thread_local! {
+    /// What a hunter's "has seen you" line is, while a walk is holding it to say first.
+    static SEEN: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A walk asks for the "has seen you" line to be held, and takes it after arriving.
+pub fn hold_seen() {
+    SEEN.with(|s| *s.borrow_mut() = Some(String::new()));
+}
+pub fn take_seen() -> Option<String> {
+    SEEN.with(|s| s.borrow_mut().take()).filter(|s| !s.is_empty())
 }
 
 /// A citizen has arrived in a room: anything aggressive there will notice them soon.
@@ -1117,15 +1130,26 @@ pub fn on_arrival(
             if let Some(f) = line.get(..1) {
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
-            narrate(
-                world,
-                actor,
-                format!(
-                    "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or be gone.",
-                    if seen.len() == 1 { "has" } else { "have" },
-                    ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
-                ).replace(if seen.len() == 1 { "\u{0}" } else { "Its first blow is" }, "Their first blows are"),
-            );
+            let said = format!(
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or be gone.",
+                if seen.len() == 1 { "has" } else { "have" },
+                ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
+            )
+            .replace(if seen.len() == 1 { "\u{0}" } else { "Its first blow is" }, "Their first blows are");
+            // (Watch 47: said after the room's text, it was below the fold of a phone
+            // and read after the first blow. A walk takes it and says it first.)
+            let held = SEEN.with(|s| {
+                let mut s = s.borrow_mut();
+                if s.is_some() {
+                    *s = Some(said.clone());
+                    true
+                } else {
+                    false
+                }
+            });
+            if !held {
+                narrate(world, actor, said);
+            }
         }
     }
     for creature in hunters {

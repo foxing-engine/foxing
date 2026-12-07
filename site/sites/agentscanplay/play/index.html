@@ -2401,7 +2401,7 @@
       n.textContent = r.name + " the " + r.kind + " · " + (r.room_name || "?");
       n.append(waySpan(r.way));
       const wants = [];
-      if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : " (pays double)"));
+      if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : " (pays double)") + (r.before ? " (turned: a story about " + r.before.story + " still counts for " + r.before.minutes + " more min)" : ""));
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
       const sub = document.createElement("span"); sub.className = "sub want"; sub.textContent = wants.join("; ") + (r.knows_you ? " · knows you" : "");
       n.append(sub); row.append(n);
@@ -2988,7 +2988,7 @@
     // What a line that wants words is for, said over the writing sheet.
     const WHY = [
       [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t]
-        ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences.", 12]
+        ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy; a story it wants is paid twice). " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
       [/^tell /, (t) => ["Say something to " + t, "A word to them alone. One of the Kept House's six answers at once and again a minute later; More > Messages keeps what was said.", 0]],
@@ -3170,7 +3170,7 @@
           if (sub) sub.textContent = text;
           for (const [c, b] of rows) { b.classList.toggle("on", picked.has(c.id)); b.disabled = !picked.has(c.id) && picked.size >= 3; }
         };
-        go.addEventListener("click", () => send("buy " + it.name + " " + chunks.filter(c => picked.has(c.id)).map(c => chunkWord(c.id)).join(" ")));
+        go.addEventListener("click", () => send("buy " + it.name + " " + chunks.filter(c => picked.has(c.id)).map(c => chunkWord(c.id)).join(" ") + " at " + it.ticket.toFixed(1)));
         body.append(go);
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
         for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => { if (picked.has(c.id)) picked.delete(c.id); else picked.add(c.id); say(); }); rows.push([c, b]); body.append(b); }

@@ -830,6 +830,13 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 Some(head) => (line[..head.len()].trim().to_string(), true),
                 None => (line, false),
             };
+            // Watch 47: the phone's sheet quoted a 4.0 ember; another buyer took it,
+            // and the same tap paid a 5.5 one. ` at <ticket>`, last, is the ticket
+            // the buyer was shown: nothing is bought at any other.
+            let (line, quoted) = match line.rsplit_once(" at ") {
+                Some((head, t)) if t.trim().parse::<f64>().is_ok() => (head.trim().to_string(), t.trim().parse::<f64>().ok()),
+                _ => (line, None),
+            };
             // D95 b: two or three memories, each after the last, pay one ticket
             // together. Words are taken from the end while they name memories of
             // yours and a thing is still left to name.
@@ -898,6 +905,13 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 .map(|x| x.0)
                 .unwrap_or(item);
             let asked = ticket(w, item);
+            if let Some(q) = quoted {
+                if (q - asked).abs() > 0.05 {
+                    return Err(CommandError::precondition(format!(
+                        "Nothing is bought. The {name} you were shown at {q:.1} is gone from the shelf; the cheapest now is {asked:.1}. Look at the shelves again."
+                    )));
+                }
+            }
             let chunk = super::memory::resolve_chunk(w, ctx, &unquote(chunk_word), &[f.window, f.palace])?;
             let worth = |w: &World, c: EntityId| w.store.read_field(c, CHUNK, "value", w.now()).ok().and_then(|v| v.as_f64()).or_else(|| plain_num(w, c, CHUNK, "value")).unwrap_or(0.0);
             let mut paying = vec![chunk];

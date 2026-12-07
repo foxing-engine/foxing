@@ -892,15 +892,14 @@ fn a_fight_left_ninety_seconds_is_stepped_back_from_and_a_hunter_says_it_saw_you
     let f = login(&mut w, "dave", "test", PASS).unwrap();
     super::grown(&mut w, "dave");
     ok(&mut w, "dave", "travel", json!(["east"]));
-    let head = events(&w);
-    ok(&mut w, "dave", "travel", json!(["north"]));
+    let went = ok(&mut w, "dave", "travel", json!(["north"]));
     // D96 a: the room's first line says what has seen him, and how long he has.
-    let lines = narrative(&w, "dave", head);
+    let at = went.summary.find("seen you").expect("the hunter says it saw him");
+    assert!(went.summary.contains("12 seconds"), "{}", went.summary);
     assert!(
-        lines
-            .iter()
-            .any(|l| l.contains("seen you") && l.contains("12 seconds")),
-        "{lines:?}"
+        at < went.summary.find("Exits").unwrap_or(usize::MAX),
+        "{}",
+        went.summary
     );
     w.fixed_now = Some(t0.plus(Duration::seconds(
         combat::AMBUSH_SECONDS_HIGH + combat::ARRIVAL_GRACE_S,

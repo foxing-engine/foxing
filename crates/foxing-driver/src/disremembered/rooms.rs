@@ -3658,7 +3658,10 @@ pub fn register(world: &mut World) {
             if !w.cut_trail_to(&ctx.actor, to) {
                 w.set_came_from(&ctx.actor, room);
             }
-            super::combat::on_arrival(w, &ctx.actor, f.citizen, to).map_err(internal)?;
+            super::combat::hold_seen();
+            let arrived = super::combat::on_arrival(w, &ctx.actor, f.citizen, to);
+            let seen_you = super::combat::take_seen();
+            arrived.map_err(internal)?;
             super::building::visited(w, to).map_err(internal)?;
             super::building::came_through(w, to, &ctx.actor).map_err(internal)?;
             // C17: the jar by the Souvenir Shop's door is for whoever comes next.
@@ -3731,7 +3734,13 @@ pub fn register(world: &mut World) {
             out.summary = if doorless {
                 format!("There is no door here, so you go the way every room was first reached. {}", out.summary)
             } else {
-                format!("{}{} {}", went(&exit), onward.as_deref().unwrap_or(""), out.summary)
+                format!(
+                    "{}{} {}{}",
+                    went(&exit),
+                    onward.as_deref().unwrap_or(""),
+                    seen_you.as_deref().map(|s| format!("{s} ")).unwrap_or_default(),
+                    out.summary
+                )
             };
             if let Some(o) = onward {
                 out.result["onward"] = json!(o.trim());
