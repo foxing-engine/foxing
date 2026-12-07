@@ -966,6 +966,76 @@ fn after_a_road_next_gives_one_thing_to_do_and_another_on_asking() {
 }
 
 #[test]
+fn travelers_come_through_and_each_does_its_one_thing() {
+    use super::travelers;
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    // One is on the calendar from boot, and comes by itself.
+    assert!(w.jobs.has(travelers::JOB_COME, |_| true));
+    // The crier: a cry on coming, a correction, and a tip for the name spelled right.
+    let head = events(&w);
+    admin(&mut w, "dave", "summon", json!(["crier"]));
+    let lines = narrative(&w, "dave", head);
+    assert!(lines.iter().any(|l| l.contains("You there, dave!")), "{lines:?}");
+    let look = ok(&mut w, "dave", "look", json!([]));
+    assert!(look.summary.contains("The crier is here"), "{}", look.summary);
+    let no = ok(&mut w, "dave", "tell", json!(["crier", "Nemosthwaite Fife"]));
+    assert!(no.summary.contains("two Fs"), "{}", no.summary);
+    let yes = ok(&mut w, "dave", "tell", json!(["crier", "mnemosthwaite pfyffe xzough"]));
+    assert!(yes.summary.contains("worth 5.0 XP"), "{}", yes.summary);
+    let again = call(&mut w, "dave", ActorKind::Citizen, "tell", json!(["crier", travelers::CRIER_NAME]))
+        .unwrap_err()
+        .to_string();
+    assert!(again.contains("one thing for you today"), "{again}");
+    // One that is not here says who is.
+    let e = call(&mut w, "dave", ActorKind::Citizen, "tell", json!(["tallyman", "hello"]))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("the crier is"), "{e}");
+    // The Tallyman pays a fifth against the most that has faded from one memory.
+    admin(&mut w, "dave", "earn", json!(["a long day", 40, 0.5]));
+    w.fixed_now = Some(Timestamp(w.now().0 + 3 * 60 * 60_000));
+    admin(&mut w, "dave", "summon", json!(["tallyman"]));
+    let t = ok(&mut w, "dave", "tell", json!(["tallyman", "what did I lose"]));
+    assert!(t.result["paid"].as_f64().unwrap() > 0.0, "{}", t.summary);
+    // The Apprentice inks the map.
+    admin(&mut w, "dave", "summon", json!(["apprentice"]));
+    let a = ok(&mut w, "dave", "tell", json!(["apprentice", "ink it"]));
+    assert!(a.result["inked"].as_u64().unwrap() >= 1, "{}", a.summary);
+    // The Pedlar is a counter wherever it stands.
+    admin(&mut w, "dave", "summon", json!(["pedlar"]));
+    let e = call(&mut w, "dave", ActorKind::Citizen, "buy", json!(["nothing at all"]))
+        .unwrap_err()
+        .to_string();
+    assert!(!e.contains("over the counter of the Souvenir Shop"), "{e}");
+    // The Vigil-Keeper takes a line, and the Dregs-Taster slows the oldest memory.
+    admin(&mut w, "dave", "summon", json!(["vigil"]));
+    let v = ok(&mut w, "dave", "tell", json!(["vigil", "keep the lamp lit for us"]));
+    assert_eq!(v.result["lines"], 1, "{}", v.summary);
+    admin(&mut w, "dave", "summon", json!(["taster"]));
+    let d = ok(&mut w, "dave", "tell", json!(["taster", "taste it"]));
+    assert!(d.summary.contains("half as fast"), "{}", d.summary);
+    // The Understudy pays for a retelling of a dozen words.
+    admin(&mut w, "dave", "summon", json!(["understudy"]));
+    let u = ok(&mut w, "dave", "tell", json!(["understudy", "a lantern was lit against the fog and nobody remembered who had lit it first"]));
+    assert!(u.summary.contains("worth 6.0 XP"), "{}", u.summary);
+    // The Gleaner names what it would take.
+    admin(&mut w, "dave", "summon", json!(["gleaner"]));
+    let g = call(&mut w, "dave", ActorKind::Citizen, "tell", json!(["gleaner", "rag thread"]))
+        .unwrap_err()
+        .to_string();
+    assert!(g.contains("Two things creatures leave"), "{g}");
+    // It goes when its half hour is out, and another is put on the calendar.
+    w.fixed_now = Some(Timestamp(w.now().0 + travelers::STAY_MS + 1000));
+    w.tick();
+    assert!(travelers::present(&w).is_none());
+    assert!(w.jobs.has(travelers::JOB_COME, |_| true));
+    // Out of season, the season's own do not come by themselves.
+    assert!(travelers::eligible(&w).iter().all(|k| k.season.is_none() || super::almanac::on(&w, k.season.unwrap())));
+}
+
+#[test]
 fn logging_in_where_something_hunts_is_arriving() {
     let dir = tempfile::tempdir().unwrap();
     let t0 = Timestamp(5_000_000);

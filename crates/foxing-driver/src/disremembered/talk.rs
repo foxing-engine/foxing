@@ -40,7 +40,7 @@ pub(crate) fn let_go(w: &World, typed: &str) -> Option<i64> {
         .map(|e| w.now().since(e.at).0)
 }
 
-pub fn register(world: &mut World) {
+pub fn register(world: &mut World, curves: super::Curves) {
     world.register(
         CommandSpec::new(
             "disremembered.greet",
@@ -82,7 +82,7 @@ pub fn register(world: &mut World) {
         )
         .param("who", ParamType::Entity, true, "a citizen, or a creature by kind or by name")
         .param("text", ParamType::Text, true, "what you say, quoted"),
-        Box::new(|w: &mut World, ctx, args: &Args| {
+        Box::new(move |w: &mut World, ctx, args: &Args| {
             let mut who = args.str("who").unwrap_or("").trim().to_string();
             let mut text = args.str("text").unwrap_or("").trim().to_string();
             // Watch 33: `tell census taker "Hello"` from the page came as who "census"
@@ -112,6 +112,11 @@ pub fn register(world: &mut World) {
                     super::combat::narrate_many(w, &others_here(w, room, &ctx.actor), format!("{} says something to Morphos, low.", ctx.actor));
                 }
                 return Ok(Outcome::new(format!("You say to Morphos, \"{text}\" {line}"), result));
+            }
+            // A traveler come in from the road: its one thing.
+            if let Some(k) = super::travelers::named(&who) {
+                let (line, result) = super::travelers::heard(w, &curves, &ctx.actor, &f, room, k, &text)?;
+                return Ok(Outcome::new(format!("You say to {}, \"{text}\" {line}", k.name), result));
             }
             // R76b: the Under-Docent, at the foot of the Stacks' stair: its piece, by heart.
             if super::under::is_named(&who) {

@@ -2933,6 +2933,10 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&m);
     }
+    if let Some(t) = super::travelers::look_line(world, room) {
+        text.push(' ');
+        text.push_str(&t);
+    }
     if let Some(t) = super::trail::look_line(world, actor, room) {
         text.push(' ');
         text.push_str(&t);
@@ -3674,6 +3678,7 @@ pub fn register(world: &mut World) {
             super::docent::on_arrival(w, &ctx.actor).map_err(internal)?;
             // Morphos, if it stands here, asks whoever comes in.
             super::morphos::on_arrival(w, &ctx.actor, to).map_err(internal)?;
+            super::travelers::on_arrival(w, &ctx.actor, to).map_err(internal)?;
             // X6: a plea on its errand is stamped at the Archive and entered at the Court.
             super::court::on_arrival(w, &ctx.actor, to).map_err(internal)?;
             // The Bog of Second Thoughts starts its clock on whoever steps in.

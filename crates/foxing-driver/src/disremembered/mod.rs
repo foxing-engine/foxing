@@ -48,6 +48,7 @@ pub mod memory;
 pub mod mind;
 pub mod moderation;
 pub mod morphos;
+pub mod travelers;
 pub mod namery;
 pub mod news;
 pub mod notes;
@@ -524,6 +525,19 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("asked", FieldKind::Plain, Visibility::Admin)
             .field("ladder", FieldKind::Plain, Visibility::Admin)
             .field("hidden", FieldKind::Plain, Visibility::Public),
+        // The travelers: which one stands, where, and what each has done today.
+        ComponentSchema::new(travelers::TRAVELER, 1)
+            .field("name", FieldKind::Plain, Visibility::Public)
+            .field("line", FieldKind::Plain, Visibility::Public)
+            .field("kind", FieldKind::Plain, Visibility::Public)
+            .field("present", FieldKind::Plain, Visibility::Public)
+            .field("room", FieldKind::Plain, Visibility::Public)
+            .field("since", FieldKind::Plain, Visibility::Public)
+            .field("until", FieldKind::Plain, Visibility::Public)
+            .field("visits", FieldKind::Plain, Visibility::Public)
+            .field("cried", FieldKind::Plain, Visibility::Admin)
+            .field("told", FieldKind::Plain, Visibility::Admin)
+            .field("lines", FieldKind::Plain, Visibility::Public),
         // The Namery: the pool of names not yet dealt, what was drawn, the stockings.
         ComponentSchema::new(namery::NAMERY, 1)
             .field("pool", FieldKind::Plain, Visibility::Admin)
@@ -1066,6 +1080,7 @@ pub fn ensure_world(world: &mut World) -> Result<(), String> {
     board::ensure(world)?;
     combat::ensure_regen(world)?;
     morphos::ensure(world)?;
+    travelers::ensure(world)?;
     trail::ensure(world)?;
     tide::ensure(world)?;
     life::ensure(world)?;
@@ -1663,6 +1678,7 @@ pub fn register(world: &mut World, curves: Curves) {
     stacks::register(world);
     combat::register_mend(world);
     morphos::register(world);
+    travelers::register(world);
     trail::register(world);
     tide::register(world);
     life::register(world);
@@ -1678,7 +1694,7 @@ pub fn register(world: &mut World, curves: Curves) {
     kept::register(world);
     vellum::register(world);
     speech::register(world);
-    talk::register(world);
+    talk::register(world, curves.clone());
     letters::register(world);
     almanac::register(world);
     slips::register(world);

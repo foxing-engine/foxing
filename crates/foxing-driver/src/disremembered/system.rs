@@ -560,10 +560,15 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.summon",
-            "Admin: Morphos comes now, to the busiest room, for its usual twenty minutes.",
+            "Admin: Morphos comes now, to the busiest room, for its usual forty minutes; `summon <traveler>` (crier, tallyman, pedlar, apprentice, gleaner, vigil, taster, understudy) brings that one, whatever the season.",
         )
+        .param("who", ParamType::String, false, "a traveler's key; bare, Morphos")
         .allowed(&[ActorKind::Admin]),
-        Box::new(|w: &mut World, _, _| {
+        Box::new(|w: &mut World, _, args: &Args| {
+            if let Some(who) = args.str("who").map(str::trim).filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("morphos")) {
+                let said = super::travelers::summon_now(w, &who.to_lowercase()).map_err(CommandError::precondition)?;
+                return Ok(Outcome::new(format!("Summoned: {said}."), json!({"summoned": who})));
+            }
             super::morphos::summon_now(w).map_err(CommandError::precondition)?;
             Ok(Outcome::new(
                 format!("Morphos is here: {}", super::morphos::whereabouts(w)),

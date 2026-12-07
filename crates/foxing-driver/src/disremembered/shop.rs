@@ -649,6 +649,10 @@ fn here_in_shop(
 ) -> Result<super::Found, CommandError> {
     let f = me(w, ctx)?;
     let here = super::rooms::room_of(w, f.citizen);
+    // The Pedlar carries the shelves: where it stands, the counter is.
+    if here.is_some_and(|r| super::travelers::here(w, "pedlar", r)) {
+        return Ok(f);
+    }
     if here.is_none() || here != room(w) {
         return Err(CommandError::precondition(
             "That is done over the counter of the Souvenir Shop, off Lantern Row (`where \"Souvenir Shop\"`).",
