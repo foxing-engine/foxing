@@ -3347,7 +3347,16 @@ pub fn register(world: &mut World) {
                 if room_of(w, f.citizen) != was || super::combat::engaged_with(w, f.citizen).is_some() {
                     return Ok(out);
                 }
-                super::combat::narrate(w, &ctx.actor, format!("You turned your back on the fight to walk on. {}", out.summary));
+                // Only the blow and what is left: the retreat's own advice ("it hunts
+                // this room... walk now") was said to a walker already two rooms off.
+                let said = match out.summary.find("You have ") {
+                    Some(i) => match out.summary[i..].find('.') {
+                        Some(j) => out.summary[..i + j + 1].to_string(),
+                        None => out.summary.clone(),
+                    },
+                    None => out.summary.split(". ").next().unwrap_or("").to_string() + ".",
+                };
+                super::combat::narrate(w, &ctx.actor, format!("You turned your back on the fight to walk on. {said}"));
             }
             if let Some(foe) = super::combat::engaged_with(w, f.citizen) {
                 return Err(foxing_registry::CommandError::precondition(format!(
