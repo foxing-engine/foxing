@@ -1661,6 +1661,35 @@ pub fn register(world: &mut World, curves: Curves) {
                     json!({"who": who, "matches": said}),
                 ));
             } else {
+                // A traveler, or Morphos: where it stands now, and the way; or that it
+                // is not in the world (the forty-eighth Watch was told `where crier`).
+                let traveler = super::travelers::named(&who);
+                if traveler.is_some() || super::morphos::is_named(&who) {
+                    let (name, at) = match traveler {
+                        Some(k) => (k.name.to_string(), super::travelers::present(w).filter(|(now, _)| now.key == k.key).map(|x| x.1)),
+                        None => ("Morphos".to_string(), super::morphos::present(w)),
+                    };
+                    let cap = { let mut c = name.clone(); if let Some(f0) = c.get(..1) { c = format!("{}{}", f0.to_uppercase(), &c[1..]); } c };
+                    let Some(at) = at else {
+                        let other = super::travelers::whereabouts(w).map(|s| format!(" ({s} just now.)")).unwrap_or_default();
+                        return Ok(Outcome::new(
+                            format!("{cap} is not in the world now. Travelers come through one at a time, every hour or two, to wherever the most people are, and `news` says when one has.{other}"),
+                            json!({"who": who, "present": false}),
+                        ));
+                    };
+                    let room_name = plain_str(w, at, ROOM, "name").unwrap_or("a room").to_string();
+                    let way = match super::rooms::room_of(w, f.citizen) {
+                        Some(h) if h == at => "it is here".to_string(),
+                        Some(h) => super::errand::route(w, h, at)
+                            .map(|r| format!("from here: {}", r.join(", ")))
+                            .unwrap_or_else(|| format!("`travel \"{room_name}\"` walks there")),
+                        None => String::new(),
+                    };
+                    return Ok(Outcome::new(
+                        format!("{cap} is in {room_name}; {way}. (`travel \"{room_name}\"` walks the whole way.)"),
+                        json!({"who": who, "present": true, "room": at.0, "room_name": room_name}),
+                    ));
+                }
                 if super::exchange::is_bench(&who) || who.to_ascii_lowercase().contains("reading bench") {
                     let here = super::rooms::room_of(w, f.citizen);
                     let postern = super::rooms::room_by_key(w, super::rooms::POSTERN);
