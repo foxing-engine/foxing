@@ -806,6 +806,18 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 "A reference slip is pinned here: a reader's question the library pays for.".into(),
             ));
         }
+        // Watch 51 (the gate): four `next` in the Souvenir Shop, things in the
+        // satchel to sell, and never a word of selling.
+        let at_counter = plain_str(world, r, ROOM, "key") == Some(super::shop::KEY)
+            || super::travelers::here(world, "pedlar", r);
+        let carries = world
+            .store
+            .children(f.citizen)
+            .find(|e| e.kind == "satchel")
+            .is_some_and(|s| world.store.children(s.id).next().is_some());
+        if at_counter && carries {
+            out.push(("satchel".into(), "You carry things, and this is the counter: `appraise <thing>` asks what one would fetch (the second of a kind in a day fetches half), and `sell <thing>` cashes it in for a memory. This lists what you carry.".into()));
+        }
         // (Watch 51: Morphos was the Mudroom's first suggestion to a newcomer, who
         // lost thirty levels to one guess. It is offered after what else is here,
         // and its price is said at its size.)
