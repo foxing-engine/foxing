@@ -1132,7 +1132,7 @@ pub fn on_arrival(
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
             let said = format!(
-                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or be gone.",
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or `travel` on before it lands (after it, `retreat` is the way out).",
                 if seen.len() == 1 { "has" } else { "have" },
                 ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
             )
@@ -4231,7 +4231,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 _ if current < max_hp(w, f.citizen) - 0.5 && super::tide::under(w, f.citizen) => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends under water: get above it (the Wrack Line is always dry), and it starts.", max_hp(w, f.citizen)),
                 _ if current < max_hp(w, f.citizen) - 0.5 && bleeding.is_some() => format!("{bandaged}You have {current:.0}/{:.0}. You are bleeding: nothing mends for {} more.", max_hp(w, f.citizen), human((bleeding.unwrap() as i64) - now.0)),
                 // R56: whole within a half point is whole; the eta rounded up past it.
-                Some(d) if d.0 > 0 && current < max_hp(w, f.citizen) - 0.5 => format!("{bandaged}You have {current:.0}/{:.0}. Full in {}{}.{}", max_hp(w, f.citizen), human(d.0), if keyed(w, f.citizen) { " (half again as fast here, by the keys in your hand: the room is yours)" } else { "" }, match super::rooms::room_of(w, f.citizen).and_then(|r| hunter_in(w, r)) { Some((_, k)) if !sheltered(w, f.citizen) => format!(" Not here, though: the {k} hunts this room and will be on you before that. `travel` out first."), _ => String::new() }),
+                Some(d) if d.0 > 0 && current < max_hp(w, f.citizen) - 0.5 => format!("{bandaged}You have {current:.0}/{:.0}. Full in {}{}.{}", max_hp(w, f.citizen), human(d.0), if keyed(w, f.citizen) { " (half again as fast here, by the keys in your hand: the room is yours)" } else { "" }, match super::rooms::room_of(w, f.citizen).and_then(|r| hunter_in(w, r)) { Some((_, k)) if !spared(w, f.citizen) => format!(" Not here, though: the {k} hunts this room and will be on you before that. `travel` out first."), _ => String::new() }),
                 _ => format!("{bandaged}You have {current:.0}/{:.0}. You are whole.", max_hp(w, f.citizen)),
             };
             // R48: one line with hp, level and what you hit for.

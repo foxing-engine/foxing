@@ -237,6 +237,10 @@ fn listener(world: &World, name: &str) -> Option<(String, String, String, bool)>
             let room = e.parent?;
             // A dug room's creature may be shut in; the world's own rooms are open.
             plain_str(world, room, ROOM, "key")?;
+            // (Nor one in a room on no sign: `next` named the Road, which `wants` will not.)
+            if super::plain_bool(world, room, ROOM, "hidden") {
+                return None;
+            }
             let place = plain_str(world, room, ROOM, "name")?.to_string();
             // The dearest door on the way there, the room's own included (Watch 48:
             // the teller's road sent a name of level 27 to Corran, eight rooms off
@@ -791,7 +795,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         }
     }
     // The deepest door this level opens, on the hunter's road.
-    let doors: Vec<(String, f64)> = ["shallows", "ossuary", "gallery", "oubliette"]
+    let mut doors: Vec<(String, f64)> = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
         .iter()
         .filter_map(|k| {
             let r = super::rooms::room_by_key(world, k)?;
@@ -801,6 +805,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
             ))
         })
         .collect();
+    doors.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
     let here_name = super::rooms::room_of(world, f.citizen)
         .and_then(|r| plain_str(world, r, ROOM, "name"))
         .unwrap_or("")
