@@ -18148,14 +18148,26 @@ fn the_souvenir_shop_buys_shelves_and_fills_its_jar() {
         )]),
     );
     assert!(got.summary.contains("in your satchel"), "{}", got.summary);
-    assert!(got.summary.contains("your change is a new memory"), "{}", got.summary);
+    assert!(
+        got.summary.contains("your change is a new memory"),
+        "{}",
+        got.summary
+    );
     let (ticket, paid, change) = (
         got.result["ticket"].as_f64().unwrap(),
         got.result["paid"].as_f64().unwrap(),
         got.result["change"].as_f64().unwrap(),
     );
-    assert!(paid > 30.0 && ((paid - ticket) * 0.9 - change).abs() < 0.06, "{}", got.result);
-    assert!((had - level(&mut w, "erin") - (paid - change)).abs() < 0.5, "{}", got.summary);
+    assert!(
+        paid > 30.0 && ((paid - ticket) * 0.9 - change).abs() < 0.06,
+        "{}",
+        got.result
+    );
+    assert!(
+        (had - level(&mut w, "erin") - (paid - change)).abs() < 0.5,
+        "{}",
+        got.summary
+    );
     assert_eq!(shop::shelf(&w).len(), 1);
     // A called creature can carry something of its own there and come home.
     let fog = rooms::room_by_key(&w, "fogbank").unwrap();

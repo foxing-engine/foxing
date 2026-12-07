@@ -1101,7 +1101,14 @@ pub fn on_arrival(
                     && !super::mind::told_by(world, **c, actor)
                     && !super::errand::did_for(world, **c, actor)
             })
-            .map(|c| super::mind::name(world, *c).unwrap_or_else(|| format!("the {}", plain_str(world, *c, CREATURE, "name").unwrap_or("creature"))))
+            .map(|c| {
+                super::mind::name(world, *c).unwrap_or_else(|| {
+                    format!(
+                        "the {}",
+                        plain_str(world, *c, CREATURE, "name").unwrap_or("creature")
+                    )
+                })
+            })
             .collect();
         seen.sort();
         seen.dedup();
