@@ -1022,6 +1022,10 @@
   body.thumb[data-tab] #scene > section > div, body.thumb[data-tab] #scene > section > ul { max-height: none !important; }
   body.thumb[data-tab] #scene > section .row { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
   body.thumb .way { white-space: normal; }
+  /* Watch 46: a specimen sheet's set letters could barely be told at a phone's width. */
+  body.thumb .line .lf { font-size: 1.3em; }
+  body.thumb .line .lf-cap { font-size: 1.9em; }
+  body.thumb .line .lf-tt { font-size: 1.05em; }
   body.thumb[data-tab] #scene .row .nm .way { display: block; margin: 2px 0 0; white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
   #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
   /* Watch 46: with seven doors the strip showed three, and four rooms went unfound. */
@@ -3105,7 +3109,7 @@
       list.sort((a, b) => (b.could_make ? 1 : 0) - (a.could_make ? 1 : 0));
       openSheet("Recipes", "What can be made at any bench, of what creatures leave and one memory. The ones you could make now come first.", (body) => {
         for (const x of list) {
-          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now" : "tap for what it takes");
+          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now" : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") : x.chunk_at_least ? "you lack a memory worth " + Number(x.chunk_at_least).toFixed(0) : "tap for what it takes"));
           b.addEventListener("click", () => {
             if (!x.could_make) return send("recipes " + x.recipe);
             openSheet(x.name || x.recipe, "", (b2) => {
@@ -4311,7 +4315,7 @@
       if (lastOk === false && typedAhead.length) {
         const lost = typedAhead.filter(x => !x.dropped);
         for (const x of lost) { x.dropped = true; x.el.classList.add("unsent"); x.el.classList.remove("queued"); remember(x.line.trim()); }
-        if (lost.length) print("Not sent after that refusal: " + lost.map(x => x.line.trim()).join("  \u00b7  ") + ". The up arrow has them.", "sys");
+        if (lost.length) print("Not sent after that refusal: " + lost.map(x => x.line.trim()).join("  \u00b7  ") + (document.body.classList.contains("thumb") ? ". Tap them again." : ". The up arrow has them."), "sys");
       }
     }).catch(err => print("Something broke in this page: " + err, "err")).finally(() => { inFlight--; });
   });

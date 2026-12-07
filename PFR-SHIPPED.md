@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+- 12-07 · Batch before Watch 47: the Recipes sheet says what each lacks; a fixture is offered only in a room you dug; specimen letters larger on a phone (R307).
 - 12-07 · Fairness, D95 to D100 as David decided them: change at the shop and up to three memories a ticket; every hunter's first blow waits ten seconds more and the room says who has seen you; health rises with level at once; ninety seconds with no word steps you back from a fight; wants says how long the want before still counts; the ray halves one of your three largest (R306).
 - 12-07 · A story read against a want, or against what a creature keeps, is answered in one of three lines (not close, close, successful), and the first answer is no verdict (David, 12-06); the shop's pay list says how much over the ticket each memory is; D95 to D100 filed.
 - 12-07 · After the forty-sixth Watch: the gate takes a two-word name quoted before a story's text (the phone's Tell button works in the Reading Rooms); reply row, recipe, dig, shop and satchel sheets mended; a long go row wraps (R305).

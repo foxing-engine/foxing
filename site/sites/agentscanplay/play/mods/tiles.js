@@ -2019,7 +2019,9 @@ export default function install(m) {
     const lo = Math.min(...stack.all.map(x => x.memory)), hi = Math.max(...stack.all.map(x => x.memory));
     tile.title = count > 1 ? it.name + " \u00d7" + count + ", " + Math.round(lo * 100) + (hi - lo > 0.005 ? "\u2013" + Math.round(hi * 100) : "") + "% remembered; a click acts on the most faded." + (it.effect ? " " + it.effect : "") : (it.given ? it.given + ", " : "") + it.name + " (item-" + it.id + "), " + Math.round(it.memory * 100) + "% remembered" + (it.uses ? ", " + it.uses + " use" + (it.uses === 1 ? "" : "s") + " left" : "") + (it.made_by ? ", made by " + it.made_by : "") + ". Click: drop, read, give.";
     // A thing that goes into something you could make now is ringed.
-    const into = makeable.filter(r => (r.of || []).includes(it.name));
+    // (Watch 46: "make lamp" was offered in a room not yours, and then refused: a
+    // fixture is made only in a room you dug.)
+    const into = makeable.filter(r => (r.of || []).includes(it.name) && (!r.fixed || (scene && scene.owner === m.actor)));
     if (into.length) {
       tile.style.borderColor = "var(--dust,#d9b57a)"; tile.style.boxShadow = "0 0 10px rgba(217,181,122,.35)";
       tile.title += " Goes into " + into.map(r => r.name).join(", ") + ", which you could make now.";
