@@ -3011,6 +3011,29 @@
         if (/^(chunks|map)$/.test(e.label)) continue; // these are tabs here
         does.push(e);
       }
+      // "remember → wisp" is the kind's, not one creature's: it belongs on the sheet
+      // of a wisp that is here, not on a button of its own ("Give it a memory wisp").
+      for (const t of [...here.values()]) {
+        if (!t.acts.every(x => x.verb === "remember")) continue;
+        const home = [...here.values()].find(o => o !== t && (o.name === t.name || o.name.endsWith(" " + t.name)));
+        if (home) { home.acts.push(...t.acts); here.delete(t.name); }
+      }
+      // A foe is one tap to strike (a fight is not fought through a menu); feeding
+      // one a memory is under Do, with the room's own "remember here".
+      const feed = [];
+      for (const t of here.values()) {
+        if (!t.acts.some(x => x.verb === "attack")) continue;
+        for (const x of t.acts.filter(x => x.verb === "remember")) feed.push({ name: t.name, fill: x.fill });
+        t.acts = t.acts.filter(x => x.verb !== "remember");
+      }
+      const hereAt = does.findIndex(e => e.label === "remember here");
+      if (feed.length || hereAt >= 0) {
+        const room = hereAt >= 0 ? does.splice(hereAt, 1)[0] : null;
+        does.push({ label: "give a memory", open: () => openSheet("Give a memory", "To a creature, and it may earn a name; to a room of yours, and it lasts longer.", (body) => {
+          for (const f of feed) { const b = btn("To the " + f.name, "", "\u2726"); b.addEventListener("click", () => act(f.fill, "the " + f.name)); body.append(b); }
+          if (room) { const b = btn("To this room", "", "\u2302"); b.addEventListener("click", () => act(room.fill)); body.append(b); }
+        }) });
+      }
       const frag = document.createDocumentFragment();
       const row = (label) => { const r = document.createElement("div"); r.className = "td-row"; if (label) { const l = document.createElement("span"); l.className = "td-lab"; l.textContent = label; r.append(l); } frag.append(r); return r; };
       const targetButton = (t, cls) => {
@@ -3040,9 +3063,9 @@
       if (!st.fight && !does.some(e => e.label === "read")) does.splice(1, 0, { label: "read", fill: "read here" });
       for (const e of does) {
         if (st.fight && e.label === "retreat") continue;
-        const wants = /"\s*$/.test(e.fill);
+        const wants = /"\s*$/.test(e.fill || "");
         const b = btn(e.label.charAt(0).toUpperCase() + e.label.slice(1), wants ? "pen" : "", { look: "◉", rest: "☾", describe: "▤", petition: "❝", read: "▤" }[e.label] || "");
-        b.addEventListener("click", () => act(e.fill)); r.append(b);
+        b.addEventListener("click", () => e.open ? e.open() : act(e.fill)); r.append(b);
       }
       dock.replaceChildren(frag);
     }
