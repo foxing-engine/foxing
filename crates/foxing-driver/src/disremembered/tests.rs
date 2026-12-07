@@ -17042,7 +17042,9 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
     // `next` now follows the road walked, and names an unwalked one only after.
     let n = ok(&mut w, "dave", "next", json!([])).summary;
     assert!(
-        n.starts_with("You hold") && n.ends_with("(A road you have not walked: `tutorial tell`.)"),
+        n.starts_with("You hold")
+            && n.contains("(A road you have not walked: `tutorial tell`.)")
+            && n.ends_with("(`next another`: something else.)"),
         "{n}"
     );
     // The card does not come back asking, until it is asked for.
