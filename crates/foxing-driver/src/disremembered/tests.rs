@@ -17122,7 +17122,11 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
     assert!(!said(&w, &mut mark).contains("What did you come to do?"));
     // `next`, before a road is taken, is one line and not the question again.
     let n = ok(&mut w, "dave", "next", json!([])).summary;
-    assert!(n.contains("pick a road") && n.len() < 300, "{n}");
+    // (Watch 49: and it names one thing to do, with the roads after it.)
+    assert!(
+        n.starts_with('`') && n.contains("`tutorial read`") && n.len() < 420,
+        "{n}"
+    );
     assert!(call(
         &mut w,
         "dave",
