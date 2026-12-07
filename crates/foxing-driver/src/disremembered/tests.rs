@@ -894,7 +894,10 @@ fn a_fight_left_ninety_seconds_is_stepped_back_from_and_a_hunter_says_it_saw_you
     ok(&mut w, "dave", "travel", json!(["east"]));
     let went = ok(&mut w, "dave", "travel", json!(["north"]));
     // D96 a: the room's first line says what has seen him, and how long he has.
-    let at = went.summary.find("seen you").expect("the hunter says it saw him");
+    let at = went
+        .summary
+        .find("seen you")
+        .expect("the hunter says it saw him");
     assert!(went.summary.contains("12 seconds"), "{}", went.summary);
     assert!(
         at < went.summary.find("Exits").unwrap_or(usize::MAX),

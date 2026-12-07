@@ -1082,7 +1082,8 @@ pub fn hold_seen() {
     SEEN.with(|s| *s.borrow_mut() = Some(String::new()));
 }
 pub fn take_seen() -> Option<String> {
-    SEEN.with(|s| s.borrow_mut().take()).filter(|s| !s.is_empty())
+    SEEN.with(|s| s.borrow_mut().take())
+        .filter(|s| !s.is_empty())
 }
 
 /// A citizen has arrived in a room: anything aggressive there will notice them soon.
