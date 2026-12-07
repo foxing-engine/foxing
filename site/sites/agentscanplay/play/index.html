@@ -680,7 +680,8 @@
        of the screen). The card, after three things done, is its step alone until its
        arrow is tapped; the picture folds itself when a reply will not fit under it and
        comes back when you change rooms. The bar says the room and brings it back. */
-    #first.tuck:not(.open) #first-steps, #first.tuck:not(.open) #first-do { display: none; }
+    /* (Watch 51: tucked, the card kept its line and lost its "do it", which is the thing a newcomer tapped through the first road by.) */
+    #first.tuck:not(.open) #first-steps { display: none; }
     #first.tuck:not(.open) .fh-now { padding: 0 8px; min-height: 0; }
     #first.tuck:not(.open) #first-more { min-height: 26px; }
     /* D66 b (David, 12-05): while the keyboard is up or the words are being read, the
@@ -3007,7 +3008,7 @@
       [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t]
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy; a story it wants is paid twice). " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
-      [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text. A right answer climbs a ladder of prizes; a wrong one clouds some of what you hold for a while.", 0]],
+      [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text (Look says it again). A right answer climbs a ladder of prizes. A wrong one can cloud most of what you hold for twenty minutes: your level drops until it lifts. Saying nothing costs nothing.", 0]],
       [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
       [/^tell /, (t) => ["Say something to " + t, "A word to them alone. One of the Kept House's six answers at once and again a minute later; More > Messages keeps what was said.", 0]],
@@ -3032,6 +3033,8 @@
       writing = { prefix, min };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
+      // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
+      if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " A right answer climbs a ladder of prizes. A wrong one can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
       openings(/^story /.test(prefix));
       veil.classList.add("open"); write.classList.add("open"); requestAnimationFrame(() => ta.focus());
     }
@@ -3084,8 +3087,9 @@
       if (/^remember \S+ ?/.test(fill)) return memories(fill.replace(/^remember \S+ ?/, "").trim(), target);
       let m;
       if ((m = /^craft (\S+)\s*$/.exec(fill))) {
+        // (Watch 51: whether it is a fixture was read before the recipes had been fetched, so from the satchel's "make lamp" every memory was still greyed. Read when the sheet opens.)
         // (Watch 50: a lamp "asks 30.8", and a keeper with 17 could make nothing to stand in the room. A fixture takes ANY memory; the figure is only what makes it last longest.)
-        const key2 = m[1], fixture = !!recipeFixed[key2], go = () => pickMemory("Which memory pays for it?", fixture ? "It stands in the room, and takes one memory of any worth, spent whole" + (recipeAsks[key2] ? " (one worth " + Number(recipeAsks[key2]).toFixed(1) + " or more makes it last longest)." : ".") : "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(1) + " or more" : "") + "; the more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), fixture ? 0 : recipeAsks[key2] || 0);
+        const key2 = m[1], go = (fixture = !!recipeFixed[key2]) => pickMemory("Which memory pays for it?", fixture ? "It stands in the room, and takes one memory of any worth, spent whole" + (recipeAsks[key2] ? " (one worth " + Number(recipeAsks[key2]).toFixed(1) + " or more makes it last longest)." : ".") : "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(1) + " or more" : "") + "; the more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), fixture ? 0 : recipeAsks[key2] || 0);
         // A recipe that asks no memory is made at the tap (Watch 46: the bandage's
         // sheet said a memory would be spent whole, and none was).
         const start = () => (recipeAsks[key2] === 0 ? send("craft " + key2) : go());
@@ -3093,6 +3097,14 @@
         return quiet("recipes").then((r) => { for (const x of (r && r.result && r.result.recipes) || []) { recipeAsks[x.recipe] = Number(x.chunk_at_least) || 0; recipeFixed[x.recipe] = !!x.fixed; } start(); });
       }
       if ((m = /^give (.+?)\s+$/.exec(fill))) return giveTo(m[1]);
+      // (Watch 51: "Welcome someone" opened a bare prompt holding `welcome `. Who is here is offered; and it says what a welcome is not.)
+      if ((m = /^(welcome|permit)\s+$/.exec(fill))) {
+        const people = lastSt.people || [], verb = m[1];
+        return openSheet(verb === "welcome" ? "Welcome someone" : "Permit someone", (verb === "welcome" ? "They may add a line to this room (a book, a note) until you revoke it." : "They may describe, add to and name this room until you revoke it.") + " It is a leave to write, not a visit: the room counts a visitor when another name stands in it.", (body) => {
+          for (const n of people) { const b = btn(n, "", "\u263A", "here now"); b.addEventListener("click", () => send(verb + " " + n)); body.append(b); }
+          const k = btn("Type a name", "", "\u2328", people.length ? "someone who is not here" : "nobody else stands here"); k.addEventListener("click", () => typeIt(verb + " ")); body.append(k);
+        });
+      }
       if (/^recipes( <key>)?$/.test(fill)) return recipes();
       if (/^dig\b/.test(fill) && !/"/.test(fill)) return dig();
       // An odd number of quotes is a line left open for words (`story "sullen
@@ -3230,7 +3242,7 @@
     const MORE = [
       ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
-      ["Recipes", "@recipes", "⚒"], ["What is mine?", "mine", "⌂"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
+      ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
     ];
     const MORE_WORDS = [["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
     function more() {
@@ -3474,7 +3486,9 @@
     const TAGS = "pale lean squat ragged quick slow dim bright grey thin stout crooked quiet restless dusty damp bent small tall sly wary bold drab frayed mottled scarred sleek gaunt hunched limping nervous patient sullen twitchy watchful weary young lopsided narrow broad sharp blunt faint dark ashen sooty rusty mossy chalky smoky glassy shy stiff loud meek proud sour mild".split(" ");
     const WALKERS = /^(lamplighter|porter|runner|tinker|census taker|mender|crier|bailiff|clerk|glowworm)$/;
     const big = (n) => ((n.components["disremembered.creature"] || {}).max_hp || 0) > 100;
-    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n));
+    // (Watch 51: an attack button on a newborn, which answers "not to be struck for 48m more". A creature under an hour old is not offered as a fight.)
+    const newborn = (n) => { const b = Number((n.components["disremembered.creature"] || {}).born_at) || 0; return b > 0 && Date.now() - b < 3600000; };
+    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n) && !newborn(n));
     const tagOf = (n) => {
       const kind = n.components["disremembered.creature"].name;
       const twins = foes.filter(o => o.components["disremembered.creature"].name === kind).map(o => Number(o.id)).sort((x, y) => x - y);
@@ -4587,6 +4601,10 @@
     // Watch 38: `buy "ripe hour" plum`, as the shop's own text reads, was "at most 1
     // thing": the thing and the memory are one text to the world.
     if (/^(buy|sell|appraise)$/i.test(verb) && rest.length > 1 && /"/.test(line)) return ['"' + rest.map((x) => String(x).replace(/"/g, "")).join(" ") + '"'];
+    // Watch 51: `describe A narrow nook with a low lamp`, no quotes, went as "A" and
+    // then the rest, and was saved with stray quotes in it. For these three the words
+    // are the text, all of them (what they are about is the room you stand in).
+    if (/^(describe|append|name)$/i.test(verb) && rest.length > 1 && !/"/.test(line)) return ['"' + rest.join(" ") + '"'];
     const sig = signature(verb);
     if (!sig || !sig.length || /"/.test(line) || rest.length <= sig.length) return null;
     if (!isVerb(verb) || ALIASES[verb.toLowerCase()]) return null;

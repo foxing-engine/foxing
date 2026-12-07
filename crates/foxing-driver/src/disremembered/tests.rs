@@ -19170,6 +19170,53 @@ fn the_orchard_answers_to_its_short_name_and_a_kind_picks_one_standing() {
     }
 }
 
+/// Watch 51: `next` is about the room you stand in, turns only when asked twice in
+/// one place, offers a skipper no road, and its blank is not a story.
+#[test]
+fn next_is_where_you_stand_and_its_blank_is_not_a_story() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "look", json!([]));
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let offered = super::tutorial::ideas(&w, "dave");
+    assert!(
+        !offered.iter().any(|(l, _)| l.starts_with("tutorial ")),
+        "{offered:?}"
+    );
+    let a = ok(&mut w, "dave", "next", json!([])).result["idea"]["line"].clone();
+    let b = ok(&mut w, "dave", "next", json!([])).result["idea"]["line"].clone();
+    assert!(
+        a.is_string() && b.is_string() && a != b,
+        "asked twice in one place, it moves on: {a} {b}"
+    );
+    // The card's own asking does not turn it.
+    let c = ok(&mut w, "dave", "next", json!(["card"])).result["idea"]["line"].clone();
+    assert_eq!(b, c);
+    // In a room with a slip pinned, the slip is the first thing said, whatever the place in the list.
+    ok(&mut w, "dave", "next", json!(["another"]));
+    ok(&mut w, "dave", "next", json!(["another"]));
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let here = super::tutorial::ideas(&w, "dave");
+    let first = ok(&mut w, "dave", "next", json!([])).result["idea"]["line"].clone();
+    if here
+        .first()
+        .is_some_and(|(l, _)| l == "read slip" || l == "read sheet")
+    {
+        assert_eq!(first, json!(here[0].0), "{here:?}");
+    }
+    // The blank, sent as it stood.
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "story",
+        json!(["wisp", "<your own words, a dozen or more>"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("That is the blank"), "{e}");
+}
+
 /// David, 12-05 (D58 b, D60 b, D61 b, D62 b).
 #[test]
 fn the_four_decided_on_the_fifth_of_december() {
@@ -19198,6 +19245,55 @@ fn the_four_decided_on_the_fifth_of_december() {
     assert!(
         super::plain_num(&w, f.citizen, presence::PRESENCE, "level_last").is_some_and(|l| l < 1.0)
     );
+    // Watch 51: a smaller fall is said too, to a name back from ten minutes away and more.
+    let set = |w: &mut World, v: f64| {
+        w.record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: f.citizen,
+                component: presence::PRESENCE.into(),
+                field: "level_last".into(),
+                value: json!(v),
+            },
+        )
+        .unwrap();
+    };
+    set(&mut w, 30.0);
+    let head = events(&w);
+    ok(&mut w, "dave", "look", json!([]));
+    assert!(
+        !narrative(&w, "dave", head)
+            .join(" ")
+            .contains("You were away"),
+        "not to a name that never left"
+    );
+    set(&mut w, 30.0);
+    let t = w.now();
+    w.fixed_now = Some(t.plus(Duration::seconds(16 * 60)));
+    w.tick();
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let head = events(&w);
+    ok(&mut w, "dave", "look", json!([]));
+    let said = narrative(&w, "dave", head).join(" ");
+    assert!(
+        said.contains("You were away 16 minutes. Your level was 30 and is 0"),
+        "{said}"
+    );
+    // And with no login between (a page left open): said on the first word back, once.
+    set(&mut w, 30.0);
+    let t = w.now();
+    w.fixed_now = Some(t.plus(Duration::seconds(16 * 60)));
+    w.tick();
+    let head = events(&w);
+    ok(&mut w, "dave", "look", json!([]));
+    assert!(narrative(&w, "dave", head)
+        .join(" ")
+        .contains("You were away 16 minutes"));
+    let head = events(&w);
+    ok(&mut w, "dave", "look", json!([]));
+    assert!(!narrative(&w, "dave", head)
+        .join(" ")
+        .contains("You were away"));
     // D61 b: the hunter's last step is done by reading the door.
     fn run(w: &mut World, verb: &str, args: Value) -> Outcome {
         let o = ok(w, "dave", verb, args);

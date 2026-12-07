@@ -3577,6 +3577,15 @@ pub fn register(world: &mut World, curves: Curves) {
                         names.push(format!("the {word} (`read {word}`)"));
                     }
                 }
+                // Watch 51: a cabinet said "read sheet", and the phone's Read button
+                // (which asks this) had no sheet to offer; nor the hall its card.
+                for word in ["sheet", "card", "ledger"] {
+                    if super::letterform::read(w, &ctx.actor, here, word).is_some()
+                        && !names.iter().any(|n| n.contains(&format!("`read {word}`")))
+                    {
+                        names.push(format!("the {word} (`read {word}`)"));
+                    }
+                }
                 let name = plain_str(w, here, super::ROOM, "name").unwrap_or("this room").to_string();
                 let text = plain_str(w, here, super::ROOM, "description").unwrap_or("").to_string();
                 let hands = match w.store.entity(here).and_then(|e| e.components.get(super::ROOM)).and_then(|c| c.fields.get("hands")) {

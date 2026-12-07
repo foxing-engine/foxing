@@ -550,6 +550,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("trace", FieldKind::Timed, Visibility::Public)
             .field("gone_at", FieldKind::Plain, Visibility::Public)
             .field("last_act_at", FieldKind::Plain, Visibility::Owner)
+            // Watch 51: how long a name was gone, until its first reply back says so.
+            .field("back_after", FieldKind::Plain, Visibility::Owner)
             // D58 b: the level a name had when it last acted.
             .field("level_last", FieldKind::Plain, Visibility::Owner)
             // The door they last came by: session, terminal (a keyboard), http, gate, mcp.
@@ -888,6 +890,65 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
         return;
     };
     let has = memory::level(world, f.window);
+    // Watch 51: a returner came back to "Welcome back" and "+96 since you came", having
+    // left at 112: a loss read as a gain, and nothing said what twelve minutes away had
+    // done. A name the room had let go (ten quiet minutes and more) is told what it
+    // had, what it has, and that its room still stands.
+    // (A page left open and come back to has no login between: the room has let the
+    // name go and not yet taken it back, and the time is counted from its last act.)
+    let still_gone = plain_num(world, f.citizen, presence::PRESENCE, "gone_at")
+        .filter(|g| *g > 0.0)
+        .and(plain_num(
+            world,
+            f.citizen,
+            presence::PRESENCE,
+            "last_act_at",
+        ))
+        .map(|t| world.now().0 - t as i64);
+    let away = plain_num(world, f.citizen, presence::PRESENCE, "back_after")
+        .map(|t| t as i64)
+        .filter(|ms| *ms > 0)
+        .or(still_gone)
+        .filter(|ms| *ms >= 10 * 60_000);
+    if let Some(ms) = away {
+        let _ = world.record(
+            foxing_log::Actor::Driver,
+            foxing_store::StoreEvent::FieldSet {
+                id: f.citizen,
+                component: presence::PRESENCE.into(),
+                field: "back_after".into(),
+                value: serde_json::json!(0),
+            },
+        );
+        if had >= 10.0
+            && had - has >= (had * 0.05).max(3.0)
+            && combat::shaken(world, f.citizen).is_none()
+        {
+            let room = world
+                .store
+                .of_kind("room")
+                .find(|e| e.owner.as_deref() == Some(ctx.actor.as_str()))
+                .map(|e| e.id)
+                .map(|r| {
+                    format!(
+                        " {}, your room, still stands ({}): `mine` says how long it holds.",
+                        plain_str(world, r, ROOM, "name").unwrap_or("Your room"),
+                        tending::STANDINGS[tending::standing(world, r).min(3)]
+                    )
+                })
+                .unwrap_or_default();
+            combat::narrate(
+                world,
+                &ctx.actor,
+                format!(
+                    "You were away {}. Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.{room}",
+                    if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) }
+                ),
+            );
+            level_kept(world, ctx);
+            return;
+        }
+    }
     // A fall takes memories too, and says so itself.
     if had < 40.0 || has > had * 0.75 || combat::shaken(world, f.citizen).is_some() {
         return;
@@ -911,6 +972,18 @@ pub fn level_kept(world: &mut World, ctx: &CallContext) {
         return;
     };
     combat::leave_reached(world, &ctx.actor, f.citizen);
+    // Watch 51: "Pnhaven is Tended now" came five minutes after the look said so,
+    // and the picture's header said "bare" over a Kept room. A keeper's own room is
+    // settled after each thing its keeper does in it, not only on the wander clock.
+    if let Some(r) = rooms::room_of(world, f.citizen) {
+        if world
+            .store
+            .entity(r)
+            .is_some_and(|e| e.owner.as_deref() == Some(ctx.actor.as_str()))
+        {
+            tending::settle(world, r);
+        }
+    }
     let has = memory::level(world, f.window);
     let had = plain_num(world, f.citizen, presence::PRESENCE, "level_last");
     // Not written for every small fade: when it has moved by a fiftieth or a point.

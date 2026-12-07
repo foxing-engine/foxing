@@ -422,6 +422,13 @@ pub fn register(world: &mut World, curves: Curves) {
             let f = me(w, ctx)?;
             let here = rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             let who = args.str("creature").unwrap_or("").trim().to_string();
+            // Watch 51: `next` prints a story line with a blank in it, and the blank,
+            // sent as it stood, was told to Tolland as a story.
+            if args.str("text").is_some_and(|t| t.contains("<your own words")) {
+                return Err(CommandError::precondition(
+                    "That is the blank, sent as it stood. Put a story of your own between the quotes, a dozen words or more, and nothing is spent until you do.",
+                ));
+            }
             // C1: the Reading Bench at the Postern hears one story from each name,
             // and asks no name of its listener.
             if is_bench(&who) && super::plain_str(w, here, super::ROOM, "key") == Some(rooms::POSTERN) {

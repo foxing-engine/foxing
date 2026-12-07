@@ -567,7 +567,7 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
         " The jar by the door is empty.".to_string()
     };
     Some(format!(
-        "{shelves}{jar} `appraise <thing>` asks what a thing of yours would fetch; `sell <thing>` cashes it in for a memory of your own, `sell <thing> world` for the jar, at half as much again."
+        "{shelves}{jar} `appraise <thing>` asks what a thing of yours would fetch; `sell <thing>` cashes it in for a memory of your own, `sell <thing> world` for the jar, at half as much again. (A kind the shop has bought already today, from anyone, fetches half each time: appraise before you sell.)"
     ))
 }
 

@@ -260,6 +260,7 @@ disremembered.namery.pool
 disremembered.namery.stockings
 disremembered.namery.used
 disremembered.offers.offers
+disremembered.presence.back_after
 disremembered.presence.door
 disremembered.presence.gone_at
 disremembered.presence.heard_through

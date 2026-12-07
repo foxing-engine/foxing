@@ -1920,7 +1920,9 @@ fn grant(
         if who == "*" {
             format!("Everyone {lets} {span}: a guest book any hand may sign.")
         } else {
-            format!("{who} {lets} {span}.")
+            // Watch 51: a keeper whose room wanted "another name standing in it"
+            // welcomed one, and waited. A grant is a leave to write, not a visit.
+            format!("{who} {lets} {span}. (A leave to write, not a visit: the room counts a visitor when another name stands in it.)")
         },
         json!({"room": here.0, "citizen": who, "until": until, "grant": field}),
     ))

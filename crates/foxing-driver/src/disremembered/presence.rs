@@ -235,6 +235,19 @@ fn set_with_door(
             "trace".into(),
             Field::Timed(TimedValue::new(0.0, now, Curve::Constant)),
         );
+        // Back from being gone: how long it was, kept until the first reply says so.
+        let was_gone = fields
+            .get("gone_at")
+            .is_some_and(|g| matches!(g, Field::Plain(v) if v.as_f64().is_some_and(|x| x > 0.0)));
+        if was_gone {
+            let last = match fields.get("last_act_at") {
+                Some(Field::Plain(v)) => v.as_i64(),
+                _ => None,
+            };
+            if let Some(last) = last {
+                fields.insert("back_after".into(), Field::Plain(json!(now.0 - last)));
+            }
+        }
         fields.insert("gone_at".into(), Field::Plain(serde_json::Value::Null));
     } else {
         fields.insert(

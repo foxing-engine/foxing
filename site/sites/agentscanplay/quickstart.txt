@@ -786,7 +786,9 @@ reminds it of: half, plain, half again or double, fixed by what the
 thing is (not by a name you gave it) and the same all day. Each further
 one of a kind it buys from anyone in a day is worth half the one
 before, down to half a point, starting again at midnight UTC. `sell
-<thing>` cashes it in for a memory of your own (vividity 0.3); `sell
+<thing>` cashes it in for a memory of your own (vividity 0.3), worth
+what `appraise` said, so appraise first: the second rag thread of the
+day, whoever sold the first, fetches half; `sell
 <thing> world` puts the price and half again in the jar. A name walking
 in is given up to ten from the jar, once a UTC day, unless they helped
 fill it. A thing is named in full or by a whole word of its name. At
@@ -1185,7 +1187,10 @@ first thing learned). Each step is ticked when the world sees it done,
 however it was done; the last pays a memory worth 10, once a road.
 `tutorial` alone says where you are in it, `tutorial skip` sets it
 down, and all four can be walked. `next` names one sensible thing to
-do from where you stand, in a road or out of one.
+do from where you stand, in a road or out of one: what is in the room
+first (a fight, a traveler, a creature that wants a story, a sheet).
+Asked again in the same room it moves to the next thing, `next another`
+turns on purpose, and in a new room it starts again from what is there.
 
 A reader has more than slips. Eleven things in the world are written
 down somewhere and teach how something is made that the bench gives

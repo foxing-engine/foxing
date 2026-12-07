@@ -1517,6 +1517,13 @@ pub fn register(world: &mut World, curves: Curves) {
                     ));
                 }
             }
+            // (Watch 51: `where crier`, with the traveler away, pointed at the Hall of
+            // Lost Steps' own crier and said nothing of the one the guide describes.)
+            let crier_away = if who.eq_ignore_ascii_case("crier") || who.eq_ignore_ascii_case("the crier") {
+                " (The crier with the long name, Mnemosthwaite Pfyffe-Xzough, is a traveler, and not in the world now: one comes through at a time, every hour or two.)"
+            } else {
+                ""
+            };
             // Bare `where`: where you stand, and the way back to the Threshold (it once
             // failed the checker for want of an argument and voided the message).
             if who.is_empty() {
@@ -1631,7 +1638,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     Some((r, p, signed)) => format!("{} live in {}, and come back when felled; {} {}.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?"), if *signed { "you have not walked it, but the signs say" } else { "the way from here, as you remember it, is" }, said_way(w, here, p)),
                     None => format!("{} live in {}, and come back when felled.", super::combat::plural(&kind), homes.join(" and ")),
                 };
-                return Ok(Outcome::new(said, json!({"who": kind, "homes": homes, "room": best.as_ref().map(|b| b.0 .0), "way": best.as_ref().map(|b| b.1.clone()), "signed": best.as_ref().is_some_and(|b| b.2)})));
+                return Ok(Outcome::new(format!("{said}{crier_away}"), json!({"who": kind, "homes": homes, "room": best.as_ref().map(|b| b.0 .0), "way": best.as_ref().map(|b| b.1.clone()), "signed": best.as_ref().is_some_and(|b| b.2)})));
             } else if let Some(r) = {
                 // R126: a kind with no home of its own (a kindled ragg) is found where
                 // one stands tonight.
@@ -1731,6 +1738,11 @@ pub fn register(world: &mut World, curves: Curves) {
                         who.trim(),
                         super::combat::human(ago)
                     )));
+                }
+                // Away, they are still somebody: `where morphos` said "nothing called
+                // morphos" between its visits, as if the world had never heard of it.
+                if super::morphos::is_named(&who) {
+                    return Ok(Outcome::new(super::morphos::whereabouts(w), json!({"who": who, "present": false})));
                 }
                 return Err(CommandError::precondition(format!(
                     "Nothing called {who} that you could go to: a creature's given name, a citizen in the world now, a room's name (or one word of it), a kind of creature (where ragpicker), or one of the world's own books."

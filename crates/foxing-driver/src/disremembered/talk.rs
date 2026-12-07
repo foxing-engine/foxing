@@ -85,6 +85,11 @@ pub fn register(world: &mut World, curves: super::Curves) {
         Box::new(move |w: &mut World, ctx, args: &Args| {
             let mut who = args.str("who").unwrap_or("").trim().to_string();
             let mut text = args.str("text").unwrap_or("").trim().to_string();
+            if text.contains("<your own words") {
+                return Err(CommandError::precondition(
+                    "That is the blank, sent as it stood. Put words of your own between the quotes.",
+                ));
+            }
             // Watch 33: `tell census taker "Hello"` from the page came as who "census"
             // and text `taker "Hello"`: a word or two before the quote is the rest of
             // who is meant.

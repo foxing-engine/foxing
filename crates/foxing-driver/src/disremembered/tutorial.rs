@@ -176,7 +176,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "describe \"<what the room is like>\"",
-                why: "Walk in through your door and say what is there: describing it is a keeper's first job, and is what makes the room Kept, the first rung. After that `look` inside names what it wants next (a memory put into it, a thing standing in it).",
+                why: "Walk in through your door and say what is there: describing it is a keeper's first job, and half of what makes the room Kept, the first rung (the other half is a room that holds two hours, which a memory put into it buys). After that `look` inside names what it wants next.",
                 // Watch 33: a room described was not yet Kept, and the step stood
                 // until a memory was put in: the step is the describing.
                 done: |w, n, _, _| own_room(w, n).is_some_and(|r| {
@@ -730,9 +730,17 @@ fn onward(world: &World, name: &str, key: &str) -> Option<String> {
 /// here, each a line that can be sent and one sentence of why, the likeliest first;
 /// the card shows one, and "something else" turns to the next.
 pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
+    let (out, _) = ideas_here(world, name);
+    out
+}
+
+/// The same, with how many of the first of them are about the room the name stands in
+/// (a fight, a traveler, a creature that wants a story, a sheet, a slip, a riddle).
+fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let mut out: Vec<(String, String)> = Vec::new();
+    let mut here_n = 0usize;
     let Some(f) = find_citizen(world, name) else {
-        return out;
+        return (out, 0);
     };
     let st = state(world, name);
     let done = done_paths(&st);
@@ -752,25 +760,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
             format!("You are in a fight. {s}. `retreat` breaks it off, for one parting blow."),
         ));
     }
-    // A road set down part-way is the nearest thing to hand.
-    if let Some((k, n)) = PATHS.iter().find_map(|p| {
-        st["at"][p.key]
-            .as_u64()
-            .filter(|n| *n > 0)
-            .map(|n| (p.key, n))
-    }) {
-        out.push((
-            format!("tutorial {k}"),
-            format!(
-                "You set the {k} road down at step {} of 5. This takes it up there.",
-                n + 1
-            ),
-        ));
-    }
     if let Some(r) = room {
-        if super::morphos::present(world) == Some(r) {
-            out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid; a wrong one clouds some of what you hold; saying nothing costs nothing.".into()));
-        }
         if let Some((k, at)) = super::travelers::present(world) {
             if at == r {
                 let cap = {
@@ -816,6 +806,29 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
                 "A reference slip is pinned here: a reader's question the library pays for.".into(),
             ));
         }
+        // (Watch 51: Morphos was the Mudroom's first suggestion to a newcomer, who
+        // lost thirty levels to one guess. It is offered after what else is here,
+        // and its price is said at its size.)
+        if super::morphos::present(world) == Some(r) {
+            out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A wrong one clouds much of what you hold for twenty minutes, and your level falls until it lifts; saying nothing costs nothing.".into()));
+        }
+        here_n = out.len();
+    }
+    // A road set down part-way is the nearest thing to hand, after what is in the
+    // room.
+    if let Some((k, n)) = PATHS.iter().find_map(|p| {
+        st["at"][p.key]
+            .as_u64()
+            .filter(|n| *n > 0)
+            .map(|n| (p.key, n))
+    }) {
+        out.push((
+            format!("tutorial {k}"),
+            format!(
+                "You set the {k} road down at step {} of 5. This takes it up there.",
+                n + 1
+            ),
+        ));
     }
     if hurt {
         out.push((
@@ -870,7 +883,25 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
             let n = plain_str(world, room, ROOM, "name")
                 .unwrap_or("Your room")
                 .to_string();
-            out.push(("mine".into(), format!("{n} can stand higher. This says how it stands; a look inside it names what it wants next.")));
+            // Watch 51: a returner's first card was `mine`, "a status read, not an
+            // action". It says what the room wants next, and walks there when away.
+            let t = super::tending::assess(world, room);
+            let rung = t
+                .as_ref()
+                .map_or("Bare", |t| super::tending::STANDINGS[t.standing.min(3)]);
+            let want = t
+                .as_ref()
+                .and_then(|t| t.wants.first().cloned())
+                .map(|x| format!(" Next it wants {x}."))
+                .unwrap_or_default();
+            if n == here_name {
+                out.push(("mine".into(), format!("{n} is {rung} and can stand higher.{want} This says how it stands and how long it holds.")));
+            } else {
+                out.push((
+                    format!("travel \"{n}\""),
+                    format!("{n}, your room, is {rung} and can stand higher.{want}"),
+                ));
+            }
         }
         // (Not to a passing name, which is refused the spade: Watch 50.)
         None if chunks_held(world, name) > 0 && here_name != "The Mudroom" && !passing => out
@@ -901,10 +932,13 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     }
     out.push(("recipes".into(), "What can be made of what creatures leave behind, plus one memory; and which you could make this minute.".into()));
     // A road not walked.
+    // (Not to a name that said `tutorial skip`: Watch 51 skipped, and was offered
+    // tutorials for an hour.)
     for p in PATHS
         .iter()
         .filter(|p| !done.contains(&p.key.to_string()))
         .filter(|p| !(passing && p.key == "keep"))
+        .filter(|_| st["skipped"] != json!(true))
     {
         out.push((
             format!("tutorial {}", p.key),
@@ -921,7 +955,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
             true
         }
     });
-    out
+    (out, here_n)
 }
 
 /// A line left open for words, as it is printed for a reader with no card: the gate
@@ -1144,15 +1178,48 @@ pub fn register(world: &mut World) {
             let name = ctx.actor.clone();
             // "Something else": the card turns to the next idea, and says it.
             let turn = matches!(args.str("another").unwrap_or("").trim().to_lowercase().as_str(), "another" | "else" | "other");
-            if st["path"].as_str().and_then(path).is_none() {
+            // (Watch 50: on a road, `next another` repeated the road's step. Asked for
+            // something else, it is something else; the road keeps its place.)
+            if st["path"].as_str().and_then(path).is_none() || turn {
+                // Watch 51 (the gate): every plain `next` turned the list, and the
+                // place in it carried from room to room, so "from where you stand"
+                // was luck: six rooms with a creature wanting a story gave `slips`.
+                // In a new room the list starts at its top, which is what is here.
+                let here = find_citizen(w, &name).and_then(|f| super::rooms::room_of(w, f.citizen)).map(|r| r.0);
+                let card = args.str("another").is_some_and(|a| a.trim() == "card");
+                let moved = st["idea_at"].as_u64() != here;
+                if moved {
+                    // (Only when something here is worth it: a suggestion about
+                    // elsewhere keeps its place, so the card's own turning after
+                    // three rooms still moves it on.)
+                    if ideas_here(w, &name).1 > 0 {
+                        st["idea"] = json!(0);
+                    }
+                    st["idea_at"] = json!(here);
+                    st["idea_said"] = Value::Null;
+                }
                 if turn {
                     st["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
-                    write(w, &name, st.clone())?;
+                }
+                // Plain `next`, asked again where it was just answered, and the
+                // answer would be the same line: it moves on by one (the gate has no
+                // card to turn itself: `slips`, taken, was `next`'s answer again).
+                if !turn && !card {
+                    let would = idea(w, &name, &st);
+                    if would["line"].is_string() && would["line"] == st["idea_said"] {
+                        st["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
+                    }
                 }
                 let now = idea(w, &name, &st);
+                if !card {
+                    st["idea_said"] = now["line"].clone();
+                }
+                if moved || turn || !card {
+                    write(w, &name, st.clone())?;
+                }
                 if turn || args.str("another").is_some_and(|a| a.trim() == "card") {
                     let said = match now["line"].as_str() {
-                        Some(l) => format!("`{}`: {} ({} of {}; `next another` turns to the next.)", written(l), now["why"].as_str().unwrap_or(""), now["n"], now["of"]),
+                        Some(l) => format!("`{}`: {} (idea {} of {}; `next another` turns to the next.)", written(l), now["why"].as_str().unwrap_or(""), now["n"], now["of"]),
                         None => "`look`.".to_string(),
                     };
                     return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
@@ -1162,7 +1229,7 @@ pub fn register(world: &mut World) {
                 let after = !done_paths(&st).is_empty() || st["skipped"] == json!(true);
                 let said = match now["line"].as_str() {
                     Some(l) => format!(
-                        "`{}`: {} ({} of {}; `next another` turns to the next.){}",
+                        "`{}`: {} (idea {} of {}; `next another` turns to the next.){}",
                         written(l),
                         now["why"].as_str().unwrap_or(""),
                         now["n"],
@@ -1174,11 +1241,6 @@ pub fn register(world: &mut World) {
                     ),
                     None => format!("{} (`next another`: something else.)", suggestion(w, &ctx.actor)),
                 };
-                // Asked again, it has moved on (the gate has no card to turn itself:
-                // `slips`, taken, was `next`'s answer again).
-                let mut st2 = st.clone();
-                st2["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
-                write(w, &name, st2)?;
                 return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
             }
             let said = match st["path"].as_str().and_then(path) {

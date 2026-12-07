@@ -113,14 +113,29 @@ pub fn assess(world: &World, room: EntityId) -> Option<Tend> {
     } else {
         wants.push("a thing standing in it (a visitor book, a basin: `recipes`)".to_string());
     }
-    let lives_here = world.store.children(room).any(|c| {
-        c.kind == "creature"
-            && super::mind::name(world, c.id).is_some()
-            && super::life::home_of(world, c.id) == Some(room)
-    });
-    if lives_here {
+    // Watch 51: an invited creature "comes at once and stays", and the room fell a
+    // rung, unannounced, each time it walked out on an errand. It lives here while
+    // this is its home, in or out.
+    let resident = world
+        .store
+        .of_kind("creature")
+        .find(|c| {
+            super::life::home_of(world, c.id) == Some(room)
+                && super::mind::name(world, c.id).is_some()
+        })
+        .map(|c| {
+            (
+                super::mind::name(world, c.id).unwrap_or_default(),
+                c.parent == Some(room),
+            )
+        });
+    if let Some((who, home_now)) = resident {
         points += 1;
-        has.push("a named creature lives in it".to_string());
+        has.push(if home_now {
+            "a named creature lives in it".to_string()
+        } else {
+            format!("{who} lives in it (out on an errand just now, and comes home)")
+        });
     } else {
         wants.push("a named creature living in it (`invite`)".to_string());
     }
