@@ -355,7 +355,7 @@ pub fn ask(
         _ => String::new(),
     };
     Ok(format!(
-        " Apart from its want, and under it: its {} word is not a word to be guessed but a meaning: it is turning your story over to see whether that is what it was about, and will say what it made of it shortly (within a minute as a rule), wherever you are (`messages` keeps it).{fresh}",
+        " A second prize, apart from its want: under its other words it keeps a meaning (its {} word, and not one to be guessed). It is weighing your story against that too, and will say within a minute or so, wherever you are (`messages` keeps it).{fresh}",
         nth(level)
     ))
 }

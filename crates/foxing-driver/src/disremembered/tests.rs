@@ -17174,10 +17174,13 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
         .store
         .children(find_citizen(&w, "dave").unwrap().window)
         .count();
-    let n = ok(&mut w, "dave", "next", json!([])).summary;
+    // (Plain `next` turns as it is asked; the road set down is among what it offers.)
+    let offered = super::tutorial::ideas(&w, "dave");
     assert!(
-        n.contains("`tutorial hunt`") && n.contains("takes it up there"),
-        "{n}"
+        offered
+            .iter()
+            .any(|(l, why)| l == "tutorial hunt" && why.contains("takes it up there")),
+        "{offered:?}"
     );
     let o = ok(&mut w, "dave", "tutorial", json!(["hunt"]));
     assert!(
