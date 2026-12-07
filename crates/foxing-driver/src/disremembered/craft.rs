@@ -3529,6 +3529,8 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             if !carried && resolve_item(w, &arg, here).is_err() {
                 if let Some(out) = super::nouns::read(w, &ctx.actor, here, &arg) {
+                    let key = plain_str(w, here, super::ROOM, "key").unwrap_or("").to_string();
+                    super::tutorial::noun_read(w, &ctx.actor, &key);
                     // Watch 42: the Mezzanine's card, read, says what a telling of
                     // yours would land (it was on `look` only, and two read the card).
                     if plain_str(w, here, super::ROOM, "key") == Some("mezzanine") {

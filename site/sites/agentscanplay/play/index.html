@@ -1057,6 +1057,8 @@
   .tb.foe .ic, .tb.hot .ic { color: var(--ember); }
   .tb.on { border-color: var(--dust); background: #33301f; }
   .tb.hot:disabled { opacity: .5; }
+  .tb.hot.peril { background: #4a1512; border-color: #ff8a6a; flex-wrap: wrap; }
+  .tb.hot.peril small { flex-basis: 100%; font-weight: 400; font-size: 12px; color: #ffc9b8; }
   .tb.hot { background: #3a1f1a; border-color: var(--ember); color: #ffe9df; font-weight: 600; flex: 1 1 56%; justify-content: center; min-height: 50px; font-size: 16px; }
   .tb.back { flex: 1 1 30%; justify-content: center; min-height: 50px; }
   .tb.pen::after { content: "\270E\FE0E"; color: var(--dim); font-size: 12px; margin-left: 2px; }
@@ -2819,8 +2821,8 @@
         r.querySelector(".nm").append(Object.assign(document.createElement("span"), { className: "sub", textContent: it.fixed ? "stands here" + (it.made_by ? ", made by " + it.made_by : "") : "on the ground" }));
         r.classList.add("click");
         const closed = it.fixed && !it.open && !it.made_by;
-        r.title = closed ? "read " + (it.name || nm) + " (click): the world's own, and closed" : it.fixed ? 'append "…" ' + (it.name || nm) + " (click)" : "take " + (it.name || nm) + " (click)";
-        r.addEventListener("click", () => closed ? (print("read " + (it.given_name || it.name), "you"), chain = after(() => run("read", ["item-" + n.id]))) : prefill(it.fixed ? 'append "' : "take " + (it.given_name || it.name).replace(/^(?:a|an|the) /, "")));
+        r.title = closed ? "read " + (it.name || nm) + " (click): the world's own, and closed" : it.fixed ? (/book|plaque/i.test(it.name || "") ? 'append "…" ' : "read ") + (it.name || nm) + " (click)" : "take " + (it.name || nm) + " (click)";
+        r.addEventListener("click", () => closed ? (print("read " + (it.given_name || it.name), "you"), chain = after(() => run("read", ["item-" + n.id]))) : it.fixed && !/book|plaque/i.test(it.name || "") ? (print("read " + (it.given_name || it.name), "you"), chain = after(() => run("read", ["item-" + n.id]))) : prefill(it.fixed ? 'append "' : "take " + (it.given_name || it.name).replace(/^(?:a|an|the) /, "")));
         here.append(r);
       } else if (n.kind === "docent") {
         // The Docent: ask it anything; it answers within the minute, wherever you are.
@@ -3017,7 +3019,7 @@
       [/^append /, () => ["Write in the book", "A line under the others, signed with your name.", 0]],
       [/^note /, () => ["Leave a note on the floor", "One line; it fades in two hours.", 0]],
       [/^petition /, () => ["Petition the Conclave", "Ask for a rule to change, and say why.", 0]],
-      [/^dig /, () => ["Name your room", "A few words for the room you are digging. The memory in the line pays for it, and is spent.", 0]],
+      [/^dig /, () => ["Name your room", "Two to forty characters: a name, not a description (you describe it once you stand in it). The memory in the line pays for it, and is spent.", 0]],
       [/^solve /, () => ["Your answer", "A word or a few. A wrong answer may cost time.", 0]],
       [/^feedback /, () => ["Tell the operator", "What would you change about this place? It goes on the record under your name.", 0]],
       [/^typeset /, () => ["Set a line in the wall", "4 to 90 characters; it stands a week.", 0]],
@@ -3089,7 +3091,7 @@
       if ((m = /^craft (\S+)\s*$/.exec(fill))) {
         // (Watch 51: whether it is a fixture was read before the recipes had been fetched, so from the satchel's "make lamp" every memory was still greyed. Read when the sheet opens.)
         // (Watch 50: a lamp "asks 30.8", and a keeper with 17 could make nothing to stand in the room. A fixture takes ANY memory; the figure is only what makes it last longest.)
-        const key2 = m[1], go = (fixture = !!recipeFixed[key2]) => pickMemory("Which memory pays for it?", fixture ? "It stands in the room, and takes one memory of any worth, spent whole" + (recipeAsks[key2] ? " (one worth " + Number(recipeAsks[key2]).toFixed(1) + " or more makes it last longest)." : ".") : "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(1) + " or more" : "") + "; the more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), fixture ? 0 : recipeAsks[key2] || 0);
+        const key2 = m[1], go = (fixture = !!recipeFixed[key2]) => pickMemory("Which memory pays for it?", fixture ? "It stands in a room of your own (make it there), and takes one memory of any worth, spent whole: your level falls by what it is worth" + (recipeAsks[key2] ? " (one worth " + Number(recipeAsks[key2]).toFixed(1) + " or more makes it last longest)." : ".") : "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(1) + " or more" : "") + ": your level falls by what it is worth. The more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), fixture ? 0 : recipeAsks[key2] || 0);
         // A recipe that asks no memory is made at the tap (Watch 46: the bandage's
         // sheet said a memory would be spent whole, and none was).
         const start = () => (recipeAsks[key2] === 0 ? send("craft " + key2) : go());
@@ -3379,7 +3381,10 @@
       if (st.fight) {
         const r = row(""); r.classList.add("fight");
         const onYou = [...here.values()].find(t => t.onYou) || [...here.values()].find(t => t.acts.some(a => a.verb === "attack" || a.verb === "tellat"));
-        if (onYou) { const a = onYou.acts.find(x => x.verb === "attack" || x.verb === "tellat") || onYou.acts[0]; const told = a.verb !== "attack"; const b = btn((told ? "Tell at " : "Attack ") + onYou.name, "hot" + (told ? " pen" : ""), "⚔︎"); b.addEventListener("click", () => act(a.fill, onYou.name)); r.append(b); }
+        if (onYou) { const a = onYou.acts.find(x => x.verb === "attack" || x.verb === "tellat") || onYou.acts[0]; const told = a.verb !== "attack"; const b = btn((told ? "Tell at " : "Attack ") + onYou.name, "hot" + (told ? " pen" : "") + (st.peril ? " peril" : ""), "⚔︎", st.peril ? "its next blow could fell you" : "");
+          // (Watch 52: the warning was one line in the words, and the next tap on the same big button went through: two falls at 4 hit points. While its next blow could be the last, the button says so, and asks for a second tap.)
+          let armed = false;
+          b.addEventListener("click", () => { if (st.peril && !told && !armed) { armed = true; b.querySelector("span:not(.ic)").textContent = "Tap again to strike"; const sm = b.querySelector("small"); if (sm) sm.textContent = "its next blow could fell you; a retreat draws one too"; setTimeout(() => { armed = false; if (b.isConnected) { b.querySelector("span:not(.ic)").textContent = "Attack " + onYou.name; if (sm) sm.textContent = "its next blow could fell you"; } }, 5000); return; } act(a.fill, onYou.name); }); r.append(b); }
         const rt = btn("Retreat", "back", "↩︎"); rt.addEventListener("click", () => send("retreat")); r.append(rt);
         saidRow();
         const others = [...here.values()].filter(t => t !== onYou);
@@ -3513,6 +3518,9 @@
     // two had chips. The fight's row is for a fight whose opponent stands here; its chips
     // drop the word "attack" (the cross says it), and the row scrolls for the rest.
     const fightFirst = phone && me && me.engaged && (things || []).some(n => n.kind === "creature" && String(n.id) === String(me.engaged));
+    const foeNow = me && me.engaged && (things || []).find(n => n.kind === "creature" && String(n.id) === String(me.engaged));
+    const foeHits = foeNow ? Number((foeNow.components["disremembered.creature"] || {}).attack) || 0 : 0;
+    const peril = !!(foeHits > 0 && typeof hp === "number" && hp <= foeHits + 2);
     // Watch 36: a named hollow that began the fight had no chip, and so no row: no
     // `retreat`, and the prompt pushed off the screen by the doors' row.
     const fought = fightFirst ? (things || []).find(n => n.kind === "creature" && String(n.id) === String(me.engaged)) : null;
@@ -3573,7 +3581,9 @@
         // refused it for want of a permit. Where the room is not yours to write in,
         // the book is read.
         else if (it.fixed && room.owner && room.owner !== actor && !mayWrite) add("read " + (it.given_name || it.name), "read item-" + n.id);
-        else if (it.fixed) add("append " + (it.given_name || it.name), 'append "');
+        // (Watch 52: "Write in a lamp" opened "Write in the book", and the line went into the room's description. A book or a plaque is written in; any other fixture is read.)
+        else if (it.fixed && /book|plaque/i.test(it.name || "")) add("append " + (it.given_name || it.name), 'append "');
+        else if (it.fixed) add("read " + (it.given_name || it.name), "read item-" + n.id);
         else add("take " + (it.given_name || it.name), "take item-" + n.id);
       } else if (n.kind === "citizen") {
         const cz = n.components["disremembered.citizen"] || {}, p = n.components["disremembered.presence"];
@@ -3602,7 +3612,7 @@
     if (best && mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
-    thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!(me && me.engaged), dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
+    thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!(me && me.engaged), peril, dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
   }
 
   // ---- the first hours: one path through the loop, ticked off as the world says so ----

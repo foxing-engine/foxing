@@ -1913,6 +1913,7 @@ fn grant(
     fields.insert(field.into(), Field::Plain(Value::Object(grants)));
     set_room_fields(w, &ctx.actor, here, fields)?;
     let span = match hours {
+        Some(h) if h.to_string() == "1" => "for an hour".to_string(),
         Some(h) => format!("for {} hours", h),
         None => "until you revoke it".to_string(),
     };

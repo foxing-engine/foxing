@@ -452,10 +452,13 @@ fn solve(
         json!({"by": ctx.actor, "sheet": s.name, "room": s.room, "n": m.done.len()}),
     );
     let mut said = format!(
-        "That is it: {}. You remember the reading: a memory, {}, worth {SHEET_XP:.1} XP. {} of the eight sheets are read.",
+        "That is it: {}. You remember the reading: a memory, {}, worth {SHEET_XP:.1} XP. {}",
         said.to_uppercase(),
         super::called::chunk_word(world, chunk),
-        m.done.len()
+        match m.done.len() {
+            1 => "One of the eight sheets is read.".to_string(),
+            n => format!("{n} of the eight sheets are read."),
+        }
     );
     if m.done.len() == SHEETS.len() {
         let all = super::memory::earn_chunk(

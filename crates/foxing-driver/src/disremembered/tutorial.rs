@@ -388,6 +388,22 @@ fn state(world: &World, name: &str) -> Value {
         .unwrap_or_else(|| json!({}))
 }
 
+/// A room's own thing has been read by this name: `next` does not say it again.
+pub fn noun_read(world: &mut World, name: &str, room_key: &str) {
+    let mut st = state(world, name);
+    let mut list: Vec<Value> = st["nouns"].as_array().cloned().unwrap_or_default();
+    if room_key.is_empty() || list.iter().any(|k| k.as_str() == Some(room_key)) {
+        return;
+    }
+    list.push(json!(room_key));
+    // (A world has some eighty rooms of its own; the list is theirs and no longer.)
+    if list.len() > 120 {
+        list.remove(0);
+    }
+    st["nouns"] = json!(list);
+    let _ = write(world, name, st);
+}
+
 /// Write the state, with the step as the page shows it folded in.
 fn write(world: &mut World, name: &str, mut st: Value) -> Result<(), CommandError> {
     let Some(f) = find_citizen(world, name) else {
@@ -812,6 +828,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             out.push(("read card".into(), "The hall's card says how the cabinets work: each door off this hall has a sheet under glass with a word hidden in how it is set, and a sheet solved is a memory.".into()));
         }
+        // Watch 52 (the gate): the Hellbox with today's sheet on the stone, the Dead
+        // Letter Office with letters in its pigeonholes, and `next` said `wants`.
+        let key = plain_str(world, r, ROOM, "key").unwrap_or("");
+        if super::letterform::hell_line(world, name, r).is_some_and(|l| l.contains("`read sheet`"))
+        {
+            out.push(("read sheet".into(), "Today's sheet lies on the stone here, set new each day: the word hidden in it is a memory for whoever finds it.".into()));
+        }
+        if key == super::letters::OFFICE && super::letters::waiting(world) > 0 {
+            out.push(("letters".into(), "Letters wait in the pigeonholes here, written by names for strangers: this lists them, `reply` answers one, and `carry` takes one to where it is going. Each is paid.".into()));
+        }
         if super::slips::look_line(world, name, r).is_some_and(|l| l.contains("`read slip`")) {
             out.push((
                 "read slip".into(),
@@ -862,6 +888,18 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // and its price is said at its size.)
         if super::morphos::present(world) == Some(r) {
             out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A wrong one clouds much of what you hold for twenty minutes, and your level falls until it lifts; saying nothing costs nothing.".into()));
+        }
+        // And every room of the world's own has one thing in it worth a read (a
+        // card, a board, a heap): said once for each room, after what else is here.
+        // (The Sidings' timetable, the Mezzanine's card, the Proof Room's galleys:
+        // all passed over for a walk elsewhere.)
+        if let Some(noun) = super::nouns::names_for(world, r).first() {
+            let read = st["nouns"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|k| k.as_str() == Some(key)));
+            if !read && !key.is_empty() {
+                out.push((format!("read {noun}"), format!("The {noun} here is this room's own: a few lines on what the place is and what is done in it. (Said once for each room.)")));
+            }
         }
         here_n = out.len();
     }
@@ -921,13 +959,26 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         .and_then(|r| plain_str(world, r, ROOM, "name"))
         .unwrap_or("")
         .to_string();
+    // (Watch 52: the gate's auditor, who told stories and never struck a blow, was
+    // sent to the Shallows, the Undertow, the Gallery and the Oubliette in turn. To a
+    // name that has walked the hunter's road the door is said here, near the top;
+    // to any other it is said late, after the things that are theirs.)
+    let hunter = done.iter().any(|d| d == "hunt")
+        || st["last"] == json!("hunt")
+        || st["path"] == json!("hunt");
+    let mut door: Option<(String, String)> = None;
     match doors.iter().rev().find(|(_, asks)| *asks <= level) {
         // (Not to a name that is hurt: Watch 48 was sent back to the Shallows at 23 of 40.
         // Nor to one just felled: Watch 52 was sent back while still shaken.)
         _ if hurt || combat::shaken(world, f.citizen).is_some() => {}
-        Some((n, asks)) if *n != here_name => out.push((format!("travel \"{n}\""), format!("You hold {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
-        None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => out.push(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
+        Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("You hold {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
+        None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}
+    }
+    if hunter {
+        if let Some(d) = door.take() {
+            out.push(d);
+        }
     }
     // A room of your own.
     match own_room(world, name) {
@@ -984,6 +1035,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     }
     out.push(("recipes".into(), "What can be made of what creatures leave behind, plus one memory; and which you could make this minute.".into()));
     // A road not walked.
+    if let Some(d) = door.take() {
+        out.push(d);
+    }
     // (Not to a name that said `tutorial skip`: Watch 51 skipped, and was offered
     // tutorials for an hour.)
     for p in PATHS

@@ -314,7 +314,12 @@ pub fn price(world: &World, item: EntityId) -> Result<(f64, String), String> {
     let said = format!(
         "\"{reminded}.{}\"",
         if again {
-            " And I have had one of those today already, from one name or another; each one after the first is worth half the one before, whoever brings it, until midnight by the Clocktower's UTC."
+            // (Watch 52: said of a second ember and a third alike, both paid 0.5.)
+            if paid <= LEAST {
+                " And I have had my fill of those today, from one name or another: each one after the first is worth half the one before, and this one is at the least I pay for anything, until midnight by the Clocktower's UTC."
+            } else {
+                " And I have had one of those today already, from one name or another; each one after the first is worth half the one before, whoever brings it, until midnight by the Clocktower's UTC."
+            }
         } else {
             ""
         }
@@ -566,8 +571,45 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
     } else {
         " The jar by the door is empty.".to_string()
     };
+    // Watch 52: "a kind the shop has bought already today fetches half" did not
+    // say WHICH kinds, and two embers both fetched the floor under a line about
+    // halving. The kinds are named, with how many.
+    let b = book(world);
+    let mut had: Vec<(String, u64)> = if b["day"].as_i64() == Some(day_of(world)) {
+        b["today"]
+            .as_object()
+            .map(|o| {
+                o.iter()
+                    .filter_map(|(k, v)| v.as_u64().filter(|n| *n > 0).map(|n| (k.clone(), n)))
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    had.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    let glut = if had.is_empty() {
+        format!(" Nothing has been sold here yet today: the first of a kind fetches its full price, and each one after it half the one before, down to {LEAST:.1}.")
+    } else {
+        let list: Vec<String> = had
+            .iter()
+            .take(8)
+            .map(|(k, n)| {
+                if *n > 1 {
+                    format!("{k} ({n})")
+                } else {
+                    k.clone()
+                }
+            })
+            .collect();
+        format!(
+            " Sold here already today, by anyone: {}{}. Each more of a kind fetches half the one before, down to {LEAST:.1}; `appraise` says what yours would.",
+            list.join(", "),
+            if had.len() > 8 { ", and more" } else { "" }
+        )
+    };
     Some(format!(
-        "{shelves}{jar} `appraise <thing>` asks what a thing of yours would fetch; `sell <thing>` cashes it in for a memory of your own, `sell <thing> world` for the jar, at half as much again. (A kind the shop has bought already today, from anyone, fetches half each time: appraise before you sell.)"
+        "{shelves}{jar} `appraise <thing>` asks what a thing of yours would fetch; `sell <thing>` cashes it in for a memory of your own, `sell <thing> world` for the jar, at half as much again.{glut}"
     ))
 }
 

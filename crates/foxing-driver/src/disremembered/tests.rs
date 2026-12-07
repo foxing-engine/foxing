@@ -19204,6 +19204,15 @@ fn next_is_where_you_stand_and_its_blank_is_not_a_story() {
     {
         assert_eq!(first, json!(here[0].0), "{here:?}");
     }
+    // A room's own thing to read is said, and once read is not said again.
+    admin(&mut w, "dave", "bring", json!(["dave", "midden"]));
+    assert!(super::tutorial::ideas(&w, "dave")
+        .iter()
+        .any(|(l, _)| l == "read heap"));
+    ok(&mut w, "dave", "read", json!(["heap"]));
+    assert!(!super::tutorial::ideas(&w, "dave")
+        .iter()
+        .any(|(l, _)| l == "read heap"));
     // The blank, sent as it stood.
     let e = call(
         &mut w,

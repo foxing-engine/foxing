@@ -1595,7 +1595,8 @@ export default function install(m) {
       ctx.globalAlpha = 1;
     }
     // Banner, top left.
-    const title = scene.name + (scene.memory != null ? "  · remembered " + Math.round(mem * 100) + "%" : "") + (scene.bound ? "  · bound" : "") + (scene.owner ? "  · " + ["bare", "kept", "tended", "cherished"][scene.tend || 0] : "");
+    // (Watch 52: on a phone the strip was cut at "remembered 100…", before the standing a keeper works for. The standing comes first after the name.)
+    const title = scene.name + (scene.owner ? "  · " + ["bare", "kept", "tended", "cherished"][scene.tend || 0] : "") + (scene.memory != null ? "  · remembered " + Math.round(mem * 100) + "%" : "") + (scene.bound ? "  · bound" : "");
     const icon = scene.sprite && scene.sprite.atlas === m.atlasName ? frameCanvas(scene.sprite.frame) : null;
     // Watch 33: the title and the bars sat on the shop's shelf jars. One strip under both.
     ctx.fillStyle = "rgba(18,26,37,.62)"; ctx.fillRect(0, 0, canvas.width, 11 * SCALE);
