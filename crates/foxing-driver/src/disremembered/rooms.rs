@@ -2838,7 +2838,11 @@ pub fn describe_as(
                     + super::combat::ARRIVAL_GRACE_S,
                 super::combat::AMBUSH_SECONDS_HIGH
                     + super::combat::ARRIVAL_GRACE_S,
-                if new_name {
+                if super::find_citizen(world, actor).is_some_and(|f| super::combat::away(world, f.citizen) && !super::combat::sheltered(world, f.citizen)) {
+                    // Watch 48: a name stepped back from a fight read "a new name is
+                    // left alone until level 100" at level 179.
+                    "; not you just now: you stepped back, and what hunts lets you be until you move or strike, twenty minutes at most"
+                } else if new_name {
                     "; not you yet: a new name is left alone until it reaches level 100 or its first hour is out, whichever comes first (level 100 can come in ten minutes), and never again after"
                 } else if super::combat::through_the_gate(world, actor) {
                     // Watch 43: two agents read "unless you have gone", sent `travel`
@@ -3058,7 +3062,9 @@ pub fn describe_as(
                     format!("the {}", super::mind::display(world, foe))
                 },
                 if super::combat::through_the_gate(world, actor) {
-                    "once for every statement you write while you stand here"
+                    "once for every statement you write while you stand here, and never while you are silent (so a silence costs nothing, and is not stepped back from)"
+                } else if super::find_citizen(world, actor).is_some_and(|f| super::combat::in_reading_rooms(world, f.citizen) && !super::combat::sheltered(world, f.citizen)) {
+                    "only in answer, to a telling or a blade, as everything in the Reading Rooms does"
                 } else if super::combat::unhurried(world, actor) {
                     "back only when you strike, while your first hour lasts"
                 } else {

@@ -140,6 +140,26 @@ pub fn lines(world: &World) -> Vec<String> {
             ago(world, e.at.0)
         ));
     }
+    // The travelers (12-07): who is in from the road, and where; or who was, lately.
+    if let Some(now) = super::travelers::whereabouts(world) {
+        out.push(format!(
+            "In from the road: {now} (`look` there says what it does)."
+        ));
+    } else if let Some(e) = latest(super::travelers::CAME).first() {
+        out.push(format!(
+            "{} came through {}, {} ago, and has gone on.",
+            {
+                let n = e.payload["name"].as_str().unwrap_or("A traveler");
+                let mut c = n.to_string();
+                if let Some(f) = c.get(..1) {
+                    c = format!("{}{}", f.to_uppercase(), &c[1..]);
+                }
+                c
+            },
+            e.payload["room_name"].as_str().unwrap_or("?"),
+            ago(world, e.at.0)
+        ));
+    }
     // Happenings.
     let happened: Vec<String> = latest(super::life::HAPPENED)
         .into_iter()

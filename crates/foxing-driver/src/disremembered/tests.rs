@@ -989,6 +989,24 @@ fn travelers_come_through_and_each_does_its_one_thing() {
         "{}",
         look.summary
     );
+    let wh = ok(&mut w, "dave", "where", json!(["crier"]));
+    assert!(
+        wh.summary.contains("The crier is in") && wh.summary.contains("it is here"),
+        "{}",
+        wh.summary
+    );
+    let gone = ok(&mut w, "dave", "where", json!(["tallyman"]));
+    assert!(
+        gone.summary.contains("is not in the world now"),
+        "{}",
+        gone.summary
+    );
+    let news = ok(&mut w, "dave", "news", json!([]));
+    assert!(
+        news.summary.contains("In from the road: the crier"),
+        "{}",
+        news.summary
+    );
     let no = ok(
         &mut w,
         "dave",
@@ -17152,9 +17170,11 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
         .store
         .children(find_citizen(&w, "dave").unwrap().window)
         .count();
-    assert!(ok(&mut w, "dave", "next", json!([]))
-        .summary
-        .contains("`tutorial hunt` takes it up there"));
+    let n = ok(&mut w, "dave", "next", json!([])).summary;
+    assert!(
+        n.contains("`tutorial hunt`") && n.contains("takes it up there"),
+        "{n}"
+    );
     let o = ok(&mut w, "dave", "tutorial", json!(["hunt"]));
     assert!(
         o.summary.contains("where you left it") && o.summary.contains("Step 5 of 5"),
@@ -17172,12 +17192,11 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
             .count()
             > before
     );
-    // `next` now follows the road walked, and names an unwalked one only after.
+    // `next` now gives one thing to do from where the name stands.
     let n = ok(&mut w, "dave", "next", json!([])).summary;
     assert!(
-        n.starts_with("You hold")
-            && n.contains("(A road you have not walked: `tutorial tell`.)")
-            && n.ends_with("(`next another`: something else.)"),
+        // (Watch 48: after a road, plain `next` is the card's own line.)
+        n.starts_with('`') && n.ends_with("`next another` turns to the next.)"),
         "{n}"
     );
     // The card does not come back asking, until it is asked for.

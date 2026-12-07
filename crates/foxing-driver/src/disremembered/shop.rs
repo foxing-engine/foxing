@@ -314,7 +314,7 @@ pub fn price(world: &World, item: EntityId) -> Result<(f64, String), String> {
     let said = format!(
         "\"{reminded}.{}\"",
         if again {
-            " And I have had one of those today already; each one after the first is worth half the one before, until midnight by the Clocktower's UTC."
+            " And I have had one of those today already, from one name or another; each one after the first is worth half the one before, whoever brings it, until midnight by the Clocktower's UTC."
         } else {
             ""
         }
@@ -554,7 +554,7 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
             })
             .collect();
         format!(
-            "On the shelves, each with its ticket: {}{}. `appraise <thing>` says what one on a shelf is and where it came from; `buy <thing> <chunk>` takes the cheapest of a name down for a memory worth its ticket or more, or two or three that add to it (` at <ticket>`, last, takes the one with that ticket); the shopkeep gives change, a new memory worth what is left over less a tenth.",
+            "On the shelves, each with its ticket: {}{}. `appraise <thing>` says what one on a shelf is and where it came from; `buy <thing> <chunk>` takes the cheapest of a name down for a memory worth its ticket or more, or two or three that add to it (`buy <thing> <chunk> at <ticket>` takes the one with that ticket); the shopkeep gives change, a new memory worth what is left over less a tenth.",
             shown.join(", "),
             if groups.len() > 12 { format!(", and {} more kinds behind", groups.len() - 12) } else { String::new() }
         )

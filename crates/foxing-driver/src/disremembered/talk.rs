@@ -114,7 +114,14 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 return Ok(Outcome::new(format!("You say to Morphos, \"{text}\" {line}"), result));
             }
             // A traveler come in from the road: its one thing.
-            if let Some(k) = super::travelers::named(&who) {
+            // (The Hall of Lost Steps has criers of its own: a creature of that kind
+            // standing here is the one meant, unless the traveler stands here too.)
+            let kind_here = super::combat::creatures_in(w, room)
+                .iter()
+                .any(|c| c.1.eq_ignore_ascii_case(who.trim().trim_matches('"')));
+            if let Some(k) = super::travelers::named(&who)
+                .filter(|k| super::travelers::here(w, k.key, room) || !kind_here)
+            {
                 let (line, result) = super::travelers::heard(w, &curves, &ctx.actor, &f, room, k, &text)?;
                 return Ok(Outcome::new(format!("You say to {}, \"{text}\" {line}", k.name), result));
             }

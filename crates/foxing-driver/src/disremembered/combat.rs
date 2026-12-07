@@ -3048,12 +3048,13 @@ pub fn register(world: &mut World, curves: Curves) {
                 })
             {
                 let from = super::mind::display(w, creature);
+                let slow = unhurried(w, &actor);
                 leave_fight(w, &actor, citizen)?;
                 away_set(w, citizen, "away_until", json!(w.now().0 + AWAY_LASTS_MS));
                 narrate(
                     w,
                     &actor,
-                    format!("No word from you for a while, so you stepped back from {from}, free of charge: no parting blow. What hunts lets you be until you move or strike, twenty minutes at most."),
+                    format!("No word from you for {}, so you stepped back from {from}, free of charge: no parting blow. What hunts lets you be until you move or strike, twenty minutes at most.", if slow { "three minutes" } else { "half a minute" }),
                 );
                 let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": actor, "from": from, "idle": true}));
                 return Ok(());
@@ -4001,7 +4002,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         "It has not reached you yet; `travel` leaves before it does, and there is nothing to retreat from until it lands.",
                     ));
                 }
-                return Err(CommandError::precondition("You are not fighting anything."));
+                return Err(CommandError::precondition("You are not fighting anything. If something here hunts, `travel` on is the way out, before its first blow."));
             };
             let cname = plain_str(w, creature, CREATURE, "name").unwrap_or("?").to_string();
             // D27: a jar of fog, opened as you turn: no parting blow, and the jar is

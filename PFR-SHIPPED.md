@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+- 12-07 · Loop 2: the forty-eighth Watch's faults mended: the card comes from the room and turns when taken; a stepped-back name is told so, not called new; reachable creatures on the teller's road; where and news know the travelers (R313).
 - 12-07 · Loop 1: a traveler has a button, a sheet and a place in the picture; a go row always wraps; a tapped thing echoes by name; wants says no cooldown where none holds (R312).
 - 12-07 · In a room's paragraph, who knows you and what each named creature wants fold behind more of the room (R311).
 - 12-07 · The fold of a room's social lines holds in a brief look too (R311).
