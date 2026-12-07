@@ -27,6 +27,15 @@ Stories, errands and the word ladder
 
 
 
+Fairness (teed up 12-07 at David's word, from what eleven Watches' testers gave for a low Fairness score; all **wait**)
+
+- **D95 · The shop gives no change.** Three of four in Watch 46 paid a 5 to 10 memory for a 2.0 ticket. (a) Change: the memory is spent and a new one worth the difference comes back, less a tenth, as faint as the one spent. (b) No sale above twice the ticket without `anyway` (as now), and the shop takes two or three small memories together for one ticket. (c) Leave it; the page now says how much over each memory is before the tap.
+- **D96 · Hunters strike first.** Named in Watches 43, 44 and 45 by six testers: a hunter lands a blow as you arrive, before a slow typist or a gate message can act. (a) A hunter's first blow waits ten seconds after you enter, and the room's first line says it has seen you. (b) The first blow of a hunt always misses (it "lunges, and you are warned"). (c) Leave it.
+- **D97 · A long read lifts the level and the rooms turn on you.** Watch 44: 0 to 298 from the sheets, then hunters at 45 health; "a penalty for finishing". (a) Health follows level at once on a rise. (b) Hunters go by what you have fought, not what you have read: a memory from reading does not count toward what a hunter will dare. (c) Leave it.
+- **D98 · A fight goes on while you are not there.** Watch 45: fell at 1 health while away. The `away` word (D93 b) steps you back after thirty seconds on a phone that locks; a keyboard tab left open has no such thing. (a) Any fight with no word from you in ninety seconds steps you back, once a fight. (b) Leave it to `away`.
+- **D99 · A want turns while you walk to it.** A want answered by another visitor turns; yours still counts for twenty minutes, and nothing says so. (a) Say it: the wants list marks "(turned; yours still counts for N minutes)". (b) A want read by you is held for you for an hour, whoever else answers it. (c) Both.
+- **D100 · The redactor halves your best memory on a coin flip** (Watch 42, twice). (a) It takes from the faintest instead. (b) It says its odds and what it will take before the first swing. (c) Leave it.
+
 Balance and the first hour (teed up 12-04 from the Watches of 11-25 to 12-01; all **wait**)
 
 

@@ -3069,11 +3069,11 @@
       send(fill);
     }
     // One memory chosen from a list, with what it is worth; `then` has its word.
-    function pickMemory(title, sub, then, atLeast) {
+    function pickMemory(title, sub, then, atLeast, ticket) {
       const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
       openSheet(title, sub, (body) => {
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
-        for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
+        for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : ticket && c.v - atLeast >= 0.05 ? ": " + (c.v - atLeast).toFixed(1) + " more than the ticket, and no change given" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
       });
     }
     function memories(to, target) {
@@ -3135,7 +3135,7 @@
       openSheet("The shelves", "A thing costs one memory worth its ticket or more, spent whole: the shopkeep gives no change. To sell, tap a thing in your Satchel here.", (body) => {
         for (const it of items) {
           const b = btn(it.name + (it.n > 1 ? " (" + it.n + " on the shelf)" : ""), "", "\u25C6", "ticket " + it.ticket.toFixed(1) + (it.n > 1 ? ", the cheapest" : ""));
-          b.addEventListener("click", () => pickMemory("Pay for " + it.name, "Ticket " + it.ticket.toFixed(1) + ". The memory is spent whole; pick the smallest that covers it.", (w, c) => send("buy " + it.name + " " + w + (c && c.v > it.ticket * 2 ? " anyway" : "")), it.ticket));
+          b.addEventListener("click", () => pickMemory("Pay for " + it.name, "Ticket " + it.ticket.toFixed(1) + ". The memory is spent whole; pick the smallest that covers it.", (w, c) => send("buy " + it.name + " " + w + (c && c.v > it.ticket * 2 ? " anyway" : "")), it.ticket, true));
           body.append(b);
         }
       });
