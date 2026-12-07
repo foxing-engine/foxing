@@ -249,17 +249,26 @@ fn listener(world: &World, name: &str) -> Option<(String, String, String, bool)>
             if let Some(h) = here.filter(|h| *h != room) {
                 let mut at = h;
                 for step in super::errand::route(world, h, room).unwrap_or_default() {
-                    let Some(next) = super::rooms::exits_of(world, at)
-                        .get(&step.to_lowercase())
+                    let exits = super::rooms::exits_of(world, at);
+                    let Some(next) = exits
+                        .get(&step)
+                        .or_else(|| exits.get(&step.to_lowercase()))
                         .copied()
                     else {
+                        // (A way that cannot be followed is not called open.)
+                        asks = f64::MAX;
                         break;
                     };
                     asks = asks.max(super::rooms::gate_of(world, next).unwrap_or(0.0));
                     at = next;
                 }
             }
-            let asks = if asks <= level + 0.5 { 0 } else { asks as i64 };
+            // Watch 49: with every reachable creature told, the road still named the
+            // one behind the door. One that cannot be reached is not offered at all.
+            if asks > level + 0.5 {
+                return None;
+            }
+            let asks = 0i64;
             Some((
                 Some(room) != here,
                 asks,
@@ -306,6 +315,9 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
                     line = format!("travel \"{place}\"");
                     why = format!("{who} is in {place}, and a story is told face to face: go there first. Then: {why}");
                 }
+            } else {
+                line = "wants".to_string();
+                why = format!("Every named creature you can reach has heard you; `wants` lists the rest and what stands between. {why}");
             }
         }
         ("keep", 3) => {
@@ -514,6 +526,17 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         i += 1;
     }
     if i == before {
+        // Watch 49: standing inside the room the step had sent it to, the card still
+        // said to travel there. A step whose line has changed with the place is
+        // written again.
+        if i < p.steps.len() {
+            let (line, why) = shown(world, name, p, i);
+            if st["view"]["line"].as_str() != Some(line.as_str())
+                || st["view"]["why"].as_str() != Some(why.as_str())
+            {
+                let _ = write(world, name, st);
+            }
+        }
         return;
     }
     // A step the world already saw done is named, not passed over in silence.

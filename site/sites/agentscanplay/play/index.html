@@ -1036,7 +1036,9 @@
   body.thumb .line .lf { font-size: 1.3em; }
   body.thumb .line .lf-cap { font-size: 1.9em; }
   body.thumb .line .lf-tt { font-size: 1.05em; }
-  body.thumb[data-tab] #scene .row .nm .way { display: block; margin: 2px 0 0; white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
+  /* Three Watches: "tall empty ovals with tiny grey text", and a list cut off under the Here panel. */
+  body.thumb[data-tab] #scene .row .nm .way { display: inline-flex; align-items: center; margin: 6px 0 4px; padding: 8px 14px; min-height: 38px; font-size: 14px; line-height: 1.2; color: var(--ink); background: #1b2533; border: 1px solid #36445a; border-radius: 10px; white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; box-sizing: border-box; }
+  body.thumb[data-tab] #wants, body.thumb[data-tab] #mine, body.thumb[data-tab] #scene > section { max-height: none !important; overflow: visible !important; }
   #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
   /* Watch 46: with seven doors the strip showed three, and four rooms went unfound. */
   #thumb-dock .td-row.many:not(.fight) { flex-wrap: wrap; overflow-x: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
@@ -1091,7 +1093,7 @@
   /* A tab's sheet is the page's own panel (the satchel, yourself, the map), shown whole. */
   body.thumb[data-tab] #scene { display: block !important; position: fixed; left: 0; right: 0; top: 44px; bottom: 0; border-bottom: 64px solid var(--night); max-height: none !important; height: auto !important; z-index: 60; overflow-y: auto; background: var(--night); padding: 6px 4px 20px; }
   body.thumb[data-tab] #scene > section { display: none !important; }
-  body.thumb[data-tab="bag"] #scene > section[data-panel="satchel"], body.thumb[data-tab="you"] #scene > section[data-panel="you"], body.thumb[data-tab="you"] #scene > section[data-panel="mine"], body.thumb[data-tab="wants"] #scene > section[data-panel="wants"], body.thumb[data-tab="wants"] #scene > section[data-panel="here"], body.thumb[data-tab="map"] #scene > section[data-panel="map"], body.thumb[data-tab="map"] #scene > section[data-panel="atlas"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; }
+  body.thumb[data-tab="bag"] #scene > section[data-panel="satchel"], body.thumb[data-tab="you"] #scene > section[data-panel="you"], body.thumb[data-tab="you"] #scene > section[data-panel="mine"], body.thumb[data-tab="wants"] #scene > section[data-panel="wants"], body.thumb[data-tab="map"] #scene > section[data-panel="map"], body.thumb[data-tab="map"] #scene > section[data-panel="atlas"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; }
   body.thumb[data-tab] #split, body.thumb[data-tab] #thumb-dock { display: none !important; }
   body.thumb[data-tab] #thumb-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; }
 </style>
@@ -3029,7 +3031,7 @@
       const [title, why, min] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
       writing = { prefix, min };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
-      ta.value = ""; counted(); closeSheet(true);
+      ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
       openings(/^story /.test(prefix));
       veil.classList.add("open"); write.classList.add("open"); requestAnimationFrame(() => ta.focus());
     }
@@ -3061,10 +3063,12 @@
       count.textContent = min ? words + " of " + min + " words" + (words >= min ? ", and more is welcome" : "") : (words ? words + " word" + (words === 1 ? "" : "s") : "");
       count.classList.toggle("ok", !!min && words >= min); sendB.disabled = !ta.value.trim();
     }
-    function closeWrite() { write.classList.remove("open"); if (!sheet.classList.contains("open")) veil.classList.remove("open"); writing = null; ta.blur(); }
+    // Watch 49: a sheet closed by its × lost a long draft. What was written is kept by its line, until it is sent.
+    const drafts = new Map();
+    function closeWrite() { if (writing && ta.value.trim()) drafts.set(writing.prefix, ta.value); write.classList.remove("open"); if (!sheet.classList.contains("open")) veil.classList.remove("open"); writing = null; ta.blur(); }
     ta.addEventListener("input", counted);
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendB.click(); } });
-    sendB.addEventListener("click", () => { if (!writing || !ta.value.trim()) return; const words = ta.value.trim().replace(/\s+/g, " ").replace(/"/g, "'"); const line = writing.build ? writing.build(words) : writing.prefix + '"' + words + '"'; send(line); });
+    sendB.addEventListener("click", () => { if (!writing || !ta.value.trim()) return; const words = ta.value.trim().replace(/\s+/g, " ").replace(/"/g, "'"); const line = writing.build ? writing.build(words) : writing.prefix + '"' + words + '"'; drafts.delete(writing.prefix); ta.value = ""; send(line); });
     write.querySelector(".tw-head button").addEventListener("click", closeWrite);
     function openSheet(title, sub, build, grid) {
       sheet.querySelector(".ts-head b").textContent = title; sheet.querySelector(".ts-sub").textContent = sub || "";
