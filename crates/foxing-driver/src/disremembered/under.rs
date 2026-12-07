@@ -79,7 +79,7 @@ pub fn answer(text: &str) -> String {
         "what is here",
     ]) {
         format!(
-            "\"By the room. East, the Card Catalogue: silverfish ({}), which keep to themselves. North, the Overdue Desk: bookworms ({}), which mend by what they take. Past the Desk, the Carrels and the Pneumatic Room each keep an usher ({}); the Acid Room keeps the lamprey ({}); the Chart Room, the censor ({}); the Deep Reserve, the cataloguer ({}), and it is the worst of them. The Conclave's clerks walk here too. Nothing in this room hunts: it is why I stand in it.\"",
+            "\"By the room. East, the Card Catalogue: silverfish ({}), which keep to themselves. North, the Overdue Desk: bookworms ({}), which mend by what they take. Past the Desk, the Carrels and the Pneumatic Room each keep an usher ({}); the Acid Room keeps the lamprey ({}); the Chart Room, the censor ({}), whose stamp halves one of your three largest memories, one blow in two; the Deep Reserve, the cataloguer ({}), which takes two thirds the same way, and it is the worst of them. The Conclave's clerks walk here too. Nothing in this room hunts: it is why I stand in it.\"",
             figures("silverfish"),
             figures("bookworm"),
             figures("usher"),

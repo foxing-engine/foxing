@@ -2046,11 +2046,24 @@ export default function install(m) {
         ["give to \u2026", () => m.prefill("give " + (/ /.test(it.name) ? '"' + it.name.replace(/^(?:a|an|the) /, "") + '"' : it.name) + " ")],
       ];
       satMenu.replaceChildren(...rows.map(([label, run]) => {
-        const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+        const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.dataset.row = label.split(" ")[0] + (/for the jar/.test(label) ? "-jar" : "");
         b.style.cssText = "display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;" + (thumb ? "font-size:16px;padding:12px 12px;min-height:46px;margin:0 0 6px;background:#1b2533;border:1px solid #36445a;border-radius:10px" : "font-size:13px;padding:4px 6px");
         b.addEventListener("click", (e2) => { e2.stopPropagation(); closeSatMenu(); if (m.echo && !/\u2026$|^make /.test(label)) m.echo(label); run(); if (thumb && !/\u2026$|^make /.test(label)) document.dispatchEvent(new Event("thumb-room")); });
         return b;
       }));
+      // Watch 47: "sell" was one tap with no price on it. Over the counter the
+      // shopkeep's figure is asked for quietly and written on the two rows.
+      if (scene.key === "souvenir-shop" && m.read) {
+        const menuFor = it.id;
+        m.read("appraise", ["item-" + it.id]).then((r) => {
+          const price = r && r.result && Number(r.result.price);
+          if (!price || !satMenu.isConnected || satMenu.dataset.item !== String(menuFor)) return;
+          const sell = satMenu.querySelector('button[data-row="sell"]'), jar = satMenu.querySelector('button[data-row="sell-jar"]');
+          if (sell) sell.textContent += " for a memory worth " + price.toFixed(1);
+          if (jar) jar.textContent += " (" + (Math.round(price * 1.5 * 2) / 2).toFixed(1) + " to whoever comes next)";
+        }).catch(() => {});
+      }
+      satMenu.dataset.item = String(it.id);
       if (thumb) {
         // (Watch 46: a bare list with no name on it and no way to shut it.)
         const head = document.createElement("div"); head.style.cssText = "display:flex;align-items:center;gap:8px;padding:4px 4px 8px;color:#ece5d3;font-size:16px;font-weight:600";

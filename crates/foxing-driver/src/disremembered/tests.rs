@@ -18352,6 +18352,21 @@ fn the_souvenir_shop_buys_shelves_and_fills_its_jar() {
     // D95: two memories pay together, and what is over comes back less a tenth.
     let c = admin(&mut w, "erin", "earn", json!(["savings", 30, 0.5]));
     let c2 = admin(&mut w, "erin", "earn", json!(["pennies", 1, 0.5]));
+    // A ticket named that no such thing bears buys nothing, and says what there is.
+    let e = call(
+        &mut w,
+        "erin",
+        ActorKind::Citizen,
+        "buy",
+        json!([format!("wisp ember chunk-{} at 99.0", c.result["chunk"])]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        e.contains("No wisp ember stands on the shelf at 99.0")
+            || e.contains("stands on the shelf at 99.0"),
+        "{e}"
+    );
     let had = level(&mut w, "erin");
     let got = ok(
         &mut w,

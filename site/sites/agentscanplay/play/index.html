@@ -3143,12 +3143,13 @@
       const at = said.indexOf("On the shelves:"); const items = [];
       if (at >= 0) for (const m of said.slice(at + 15).matchAll(/\s*([^,(]+?) \((\d+(?:\.\d+)?)\)/g)) items.push({ name: m[1].trim(), ticket: Number(m[2]) });
       // (Six embers on the shelf were six rows told apart by price; the world sells the cheapest of a name.)
-      const cheapest = new Map(); for (const it of items) { const had = cheapest.get(it.name); if (!had || it.ticket < had.ticket) cheapest.set(it.name, Object.assign({ n: 0 }, it)); cheapest.get(it.name).n = (had ? had.n : 0) + 1; }
-      items.length = 0; for (const it of cheapest.values()) items.push(it);
+      // (And then only the cheapest could be bought by a tap. Each ticket of a name is a row now: the tap names it.)
+      const rowsBy = new Map(); for (const it of items) { const k = it.name + "|" + it.ticket.toFixed(1); const had = rowsBy.get(k); if (had) had.n += 1; else rowsBy.set(k, Object.assign({ n: 1 }, it)); }
+      items.length = 0; for (const it of rowsBy.values()) items.push(it); items.sort((a, b) => a.name.localeCompare(b.name) || a.ticket - b.ticket);
       if (!items.length) return send("look");
       openSheet("The shelves", "A thing costs its ticket in memories: one, or two or three together. What you pay over the ticket comes back as a new memory, less a tenth. To sell, tap a thing in your Satchel here.", (body) => {
         for (const it of items) {
-          const b = btn(it.name + (it.n > 1 ? " (" + it.n + " on the shelf)" : ""), "", "\u25C6", "ticket " + it.ticket.toFixed(1) + (it.n > 1 ? ", the cheapest" : ""));
+          const b = btn(it.name + (it.n > 1 ? " (" + it.n + " at this ticket)" : ""), "", "\u25C6", "ticket " + it.ticket.toFixed(1));
           b.addEventListener("click", () => pay(it));
           body.append(b);
         }
@@ -3220,9 +3221,10 @@
       for (const b of tabs.querySelectorAll("button")) b.classList.toggle("on", (b.dataset.tab || "") === (which || ""));
       if (which) { closeSheet(); document.body.classList.remove("typing"); if (document.body.classList.contains("reading")) reading(false); }
     }
-    tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.tab || ""); });
+    // (Watch 47: the prompt shut after each line, and every command was More > Type a command again. It stays now; the Room tab shuts it.)
+    tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (!(b.dataset.tab || "")) document.body.classList.remove("typing"); tab(b.dataset.tab || ""); });
     // A tap inside a tab's panel that sends a line returns to the room to read it.
-    form.addEventListener("submit", () => { if (on() && document.body.dataset.tab) tab(""); if (on()) setTimeout(() => { if (!input.value) document.body.classList.remove("typing"); }, 0); });
+    form.addEventListener("submit", () => { if (on() && document.body.dataset.tab) tab(""); });
     const VERB_SAYS = { tellat: ["Tell it of a fight (it is fought by telling)", "\u2694\uFE0E"], attack: ["Attack", "⚔︎"], story: ["Tell it a story", "✎︎"], tell: ["Say something", "❝"], take: ["Take it", "⤓"], read: ["Read it", "▤"], append: ["Write in it", "✎︎"], remember: ["Give it a memory", "✦"] };
     let key = "", dugRoom = false, lastEntries = [], lastSt = {}, saidAt = { yous: -1, room: "" };
     // The one-word commands that are whole by themselves; any other single word in a
@@ -3528,6 +3530,8 @@
     const HOUSE = ["The Petitioners' Gallery", "The Robing Room", "The Tally Room", "The Lectern", "The Roll of Hoards", "The Sitting", "The Division Lobby", "The Minute Room", "The Engrossing Room"];
     if (rc.name === "The Petitioners' Gallery") { add("petition", 'petition "'); add("petitions", "petitions", true); }
     if (HOUSE.includes(rc.name)) add("read", "read", true);
+    // Watch 47: the bearer's room said `commend` and no button did. (It costs nothing: the oldest memory is kept, not spent.)
+    if (/Flyleaf/.test(rc.name || "")) add("commend your oldest memory", "commend", true);
     if (cheapest && rc.memory != null) add("remember here", "remember " + chunkWord(cheapest.id));
     // Permits is a map of name to its expiry; the room's owner needs none.
     const permits = rc.permits || {};
@@ -5272,7 +5276,7 @@
     // comes back as the world gave it. For a mod that keeps something current (what
     // you could make, what is wanted) without filling the transcript.
     read(verb, args = []) {
-      const FREE = ["look", "chunks", "map", "time", "board", "statutes", "palace", "satchel", "recipes", "wants", "mine", "where", "session", "messages", "petitions", "news"];
+      const FREE = ["look", "chunks", "map", "time", "board", "statutes", "palace", "satchel", "recipes", "wants", "mine", "where", "session", "messages", "petitions", "news", "appraise"];
       if (!actor) return Promise.resolve({ ok: false, error: "log in first" });
       if (!FREE.includes(verb)) return Promise.resolve({ ok: false, error: "read() is for the free reads: " + FREE.join(", ") });
       if (wsReady) return wsCommand(verb, args, true);
