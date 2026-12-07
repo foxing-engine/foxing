@@ -237,6 +237,10 @@ fn listener(world: &World, name: &str) -> Option<(String, String, String, bool)>
             let room = e.parent?;
             // A dug room's creature may be shut in; the world's own rooms are open.
             plain_str(world, room, ROOM, "key")?;
+            // (Nor one in a room on no sign: `next` named the Road, which `wants` will not.)
+            if super::plain_bool(world, room, ROOM, "hidden") {
+                return None;
+            }
             let place = plain_str(world, room, ROOM, "name")?.to_string();
             // The dearest door on the way there, the room's own included (Watch 48:
             // the teller's road sent a name of level 27 to Corran, eight rooms off
@@ -245,17 +249,26 @@ fn listener(world: &World, name: &str) -> Option<(String, String, String, bool)>
             if let Some(h) = here.filter(|h| *h != room) {
                 let mut at = h;
                 for step in super::errand::route(world, h, room).unwrap_or_default() {
-                    let Some(next) = super::rooms::exits_of(world, at)
-                        .get(&step.to_lowercase())
+                    let exits = super::rooms::exits_of(world, at);
+                    let Some(next) = exits
+                        .get(&step)
+                        .or_else(|| exits.get(&step.to_lowercase()))
                         .copied()
                     else {
+                        // (A way that cannot be followed is not called open.)
+                        asks = f64::MAX;
                         break;
                     };
                     asks = asks.max(super::rooms::gate_of(world, next).unwrap_or(0.0));
                     at = next;
                 }
             }
-            let asks = if asks <= level + 0.5 { 0 } else { asks as i64 };
+            // Watch 49: with every reachable creature told, the road still named the
+            // one behind the door. One that cannot be reached is not offered at all.
+            if asks > level + 0.5 {
+                return None;
+            }
+            let asks = 0i64;
             Some((
                 Some(room) != here,
                 asks,
@@ -302,6 +315,9 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
                     line = format!("travel \"{place}\"");
                     why = format!("{who} is in {place}, and a story is told face to face: go there first. Then: {why}");
                 }
+            } else {
+                line = "wants".to_string();
+                why = format!("Every named creature you can reach has heard you; `wants` lists the rest and what stands between. {why}");
             }
         }
         ("keep", 3) => {
@@ -510,6 +526,17 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         i += 1;
     }
     if i == before {
+        // Watch 49: standing inside the room the step had sent it to, the card still
+        // said to travel there. A step whose line has changed with the place is
+        // written again.
+        if i < p.steps.len() {
+            let (line, why) = shown(world, name, p, i);
+            if st["view"]["line"].as_str() != Some(line.as_str())
+                || st["view"]["why"].as_str() != Some(why.as_str())
+            {
+                let _ = write(world, name, st);
+            }
+        }
         return;
     }
     // A step the world already saw done is named, not passed over in silence.
@@ -755,7 +782,8 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
                 out.push((format!("tell {} \"", k.key), format!("{cap} is here, in from the road, and goes within the half hour. `look` says the one thing it does.")));
             }
         }
-        if super::letterform::look_line(world, name, r).is_some_and(|l| l.contains("`read sheet`"))
+        if super::letterform::look_line(world, name, r)
+            .is_some_and(|l| l.starts_with("Under glass") && l.contains("`read sheet`"))
         {
             out.push(("read sheet".into(), "A sheet under glass here that you have not read: a word is hidden in how it is set, and finding it is a memory.".into()));
         }
@@ -791,7 +819,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         }
     }
     // The deepest door this level opens, on the hunter's road.
-    let doors: Vec<(String, f64)> = ["shallows", "ossuary", "gallery", "oubliette"]
+    let mut doors: Vec<(String, f64)> = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
         .iter()
         .filter_map(|k| {
             let r = super::rooms::room_by_key(world, k)?;
@@ -801,6 +829,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
             ))
         })
         .collect();
+    doors.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
     let here_name = super::rooms::room_of(world, f.citizen)
         .and_then(|r| plain_str(world, r, ROOM, "name"))
         .unwrap_or("")
@@ -854,6 +883,16 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         ));
     }
     out
+}
+
+/// A line left open for words, as it is printed for a reader with no card: the gate
+/// took `story Ysolde "` as it stood and refused it (Watch 49).
+fn written(line: &str) -> String {
+    if line.matches('"').count() % 2 == 1 {
+        format!("{}<your own words, a dozen or more>\"", line.trim_end())
+    } else {
+        line.to_string()
+    }
 }
 
 /// The idea the card shows now: `{line, why, n, of}`.
@@ -997,7 +1036,14 @@ pub fn register(world: &mut World) {
             // looked before choosing was asked to look again before anything ticked.
             // Whoever is choosing a road has looked: the step is ticked at the start.
             let looked_already = at == 0 && p.steps.len() > 1 && p.steps[0].line == "look";
-            let at = if looked_already { 1 } else { at };
+            let mut at = if looked_already { 1 } else { at };
+            // Watch 49: the hunter's second step, `travel "The Fogbank"`, was given
+            // to a name standing in the Fogbank, and the world refused it ("you are
+            // in the Fogbank already"). A step already true where the name stands is
+            // ticked at the start.
+            while at + 1 < p.steps.len() && (p.steps[at].done)(w, &name, "", &Value::Null) {
+                at += 1;
+            }
             st["path"] = json!(p.key);
             st["step"] = json!(at);
             st["last"] = json!(p.key);
@@ -1067,7 +1113,7 @@ pub fn register(world: &mut World) {
                 let now = idea(w, &name, &st);
                 if turn || args.str("another").is_some_and(|a| a.trim() == "card") {
                     let said = match now["line"].as_str() {
-                        Some(l) => format!("`{l}`: {} ({} of {}; `next another` turns to the next.)", now["why"].as_str().unwrap_or(""), now["n"], now["of"]),
+                        Some(l) => format!("`{}`: {} ({} of {}; `next another` turns to the next.)", written(l), now["why"].as_str().unwrap_or(""), now["n"], now["of"]),
                         None => "`look`.".to_string(),
                     };
                     return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
@@ -1076,9 +1122,24 @@ pub fn register(world: &mut World) {
                 // where you stand; before one, it is the question of which road.
                 let after = !done_paths(&st).is_empty() || st["skipped"] == json!(true);
                 let said = match now["line"].as_str() {
-                    Some(l) if after => format!("`{l}`: {} ({} of {}; `next another` turns to the next.)", now["why"].as_str().unwrap_or(""), now["n"], now["of"]),
-                    _ => format!("{} (`next another`: something else.)", suggestion(w, &ctx.actor)),
+                    Some(l) => format!(
+                        "`{}`: {} ({} of {}; `next another` turns to the next.){}",
+                        written(l),
+                        now["why"].as_str().unwrap_or(""),
+                        now["n"],
+                        now["of"],
+                        // Watch 49: before a road, plain `next` said "nothing here is
+                        // required" five times to a name the Docent had told it would
+                        // "always name one thing worth doing".
+                        if after { "" } else { " Or be walked through a first hour: `tutorial hunt`, `tutorial tell`, `tutorial keep` or `tutorial read`." }
+                    ),
+                    None => format!("{} (`next another`: something else.)", suggestion(w, &ctx.actor)),
                 };
+                // Asked again, it has moved on (the gate has no card to turn itself:
+                // `slips`, taken, was `next`'s answer again).
+                let mut st2 = st.clone();
+                st2["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
+                write(w, &name, st2)?;
                 return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
             }
             let said = match st["path"].as_str().and_then(path) {

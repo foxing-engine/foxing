@@ -17122,7 +17122,11 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
     assert!(!said(&w, &mut mark).contains("What did you come to do?"));
     // `next`, before a road is taken, is one line and not the question again.
     let n = ok(&mut w, "dave", "next", json!([])).summary;
-    assert!(n.contains("pick a road") && n.len() < 300, "{n}");
+    // (Watch 49: and it names one thing to do, with the roads after it.)
+    assert!(
+        n.starts_with('`') && n.contains("`tutorial read`") && n.len() < 420,
+        "{n}"
+    );
     assert!(call(
         &mut w,
         "dave",
@@ -17170,10 +17174,13 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
         .store
         .children(find_citizen(&w, "dave").unwrap().window)
         .count();
-    let n = ok(&mut w, "dave", "next", json!([])).summary;
+    // (Plain `next` turns as it is asked; the road set down is among what it offers.)
+    let offered = super::tutorial::ideas(&w, "dave");
     assert!(
-        n.contains("`tutorial hunt`") && n.contains("takes it up there"),
-        "{n}"
+        offered
+            .iter()
+            .any(|(l, why)| l == "tutorial hunt" && why.contains("takes it up there")),
+        "{offered:?}"
     );
     let o = ok(&mut w, "dave", "tutorial", json!(["hunt"]));
     assert!(
@@ -17411,7 +17418,7 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     let fourth = "The baker lent his neighbor a copper pan the winter the river froze, and asked after it every spring, and never saw it again.";
     let out = ok(&mut w, "tyler", "story", json!([&a_name, fourth]));
     assert!(
-        out.summary.contains("turning your story over"),
+        out.summary.contains("weighing your story against that too"),
         "{}",
         out.summary
     );
@@ -17434,7 +17441,7 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     admin(&mut w, "tyler", "weigh", json!([id, 2, leak]));
     let said = narrative(&w, "tyler", head).join(" ");
     assert!(
-        said.contains("The story is close: near what it keeps, and not about it."),
+        said.contains("the story is close: near what it keeps, and not about it."),
         "{said}"
     );
     assert!(

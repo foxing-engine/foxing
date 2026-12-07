@@ -355,7 +355,7 @@ pub fn ask(
         _ => String::new(),
     };
     Ok(format!(
-        " Apart from its want, and under it: its {} word is not a word to be guessed but a meaning: it is turning your story over to see whether that is what it was about, and will say what it made of it shortly (within a minute as a rule), wherever you are (`messages` keeps it).{fresh}",
+        " A second prize, apart from its want: under its other words it keeps a meaning (its {} word, and not one to be guessed). It is weighing your story against that too, and will say within a minute or so, wherever you are (`messages` keeps it).{fresh}",
         nth(level)
     ))
 }
@@ -688,7 +688,7 @@ fn weigh(
     } else {
         format!(
             "{name} has turned your story over (\"{gist}\"){after}, against the meaning it keeps under the others (a second prize, and nothing to do with whether it was the story it wanted): \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
-            ["The story is not close.", "The story is not close: a likeness on the surface.", "The story is close: near what it keeps, and not about it."][score as usize],
+            ["Against that meaning, the story is not close.", "Against that meaning, the story is not close: a likeness on the surface.", "Against that meaning, the story is close: near what it keeps, and not about it."][score as usize],
             if free { "That was your first to it, told on its faintest hint, and it is weighed free" } else { "That was the story it weighed this hour" },
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
