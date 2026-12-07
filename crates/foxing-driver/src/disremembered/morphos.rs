@@ -25,7 +25,7 @@ use std::collections::BTreeMap;
 
 pub const MORPHOS: &str = "disremembered.morphos";
 pub const NAME: &str = "Morphos";
-pub const LINE: &str = "a traveler in a coat the color of moths, standing where no one stood a moment ago; it asks a riddle in three lines and waits (tell morphos \"<answer>\"). It has a price: a wrong answer clouds some of what you hold for twenty minutes and brings its Hands. Saying nothing costs nothing.";
+pub const LINE: &str = "a traveler in a coat the color of moths, standing where no one stood a moment ago; it asks a riddle in three lines and waits (tell morphos \"<answer>\"). It has a price: a wrong answer clouds some of what you hold for twenty minutes (it does not count toward your level meanwhile, and comes back) and brings its Hands. Saying nothing costs nothing.";
 
 pub const CAME: &str = "disremembered.morphos_came";
 pub const WENT: &str = "disremembered.morphos_went";

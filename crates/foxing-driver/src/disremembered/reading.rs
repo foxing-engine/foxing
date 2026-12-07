@@ -390,6 +390,8 @@ pub fn tell(
     creature: EntityId,
     text: &str,
 ) -> Result<Outcome, CommandError> {
+    // A telling is a blow: a name that had stepped back is back.
+    super::combat::back(w, f.citizen);
     let Weighed {
         kind,
         of,

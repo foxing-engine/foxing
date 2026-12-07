@@ -751,7 +751,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         if here {
             out.push((format!("story {word} \""), format!("{who} is here and has not heard a story from you. A story is paid, and one it wants is paid twice.")));
         } else {
-            out.push(("wants".into(), format!("{who}, in {place}, has not heard a story from you. The list says what each named creature wants, and walks you there.")));
+            out.push(("wants".into(), format!("{who}, in {place}, has not heard a story from you. The list says what each named creature wants, and the way there.")));
         }
     }
     // The deepest door this level opens, on the hunter's road.
@@ -797,8 +797,13 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         super::lore::SOURCES.len(),
     );
     out.push(("slips".into(), "Twelve slips a day, one to a room, each a small riddle of the room it lies in. This says which you have not answered.".into()));
-    if here_name != "The Specimen Hall" {
-        out.push(("travel \"The Specimen Hall\"".into(), "The LetterForm Archive: eight sheets, each a word hidden in how it is set. A sheet solved is a memory.".into()));
+    // (Watch 48: "eight sheets" was still offered to a name that had read all eight.)
+    let unread = super::letterform::unread(world, name);
+    if here_name != "The Specimen Hall" && unread > 0 {
+        out.push((
+            "travel \"The Specimen Hall\"".into(),
+            format!("The LetterForm Archive: {unread} sheet{} you have not read, each a word hidden in how it is set. A sheet solved is a memory.", if unread == 1 { "" } else { "s" }),
+        ));
     }
     if known < all {
         out.push(("lore".into(), format!("You have read {known} of {all} things that teach a making. This says where the rest are said to be.")));

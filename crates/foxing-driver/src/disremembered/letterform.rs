@@ -220,6 +220,15 @@ fn norm(s: &str) -> String {
         .join(" ")
 }
 
+/// How many of the eight sheets this name has still to read.
+pub fn unread(world: &World, actor: &str) -> usize {
+    find_citizen(world, actor).map_or(SHEETS.len(), |f| {
+        SHEETS
+            .len()
+            .saturating_sub(mine(world, f.citizen).done.len())
+    })
+}
+
 /// For `look`: the sheet in this cabinet, or the hall's tally.
 pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
     let f = find_citizen(world, actor)?;
