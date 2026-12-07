@@ -1053,9 +1053,9 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
         if said {
             return "It strikes back only when you strike; `retreat` ends the fight.".to_string();
         }
-        return "It strikes back only when you strike, while your first hour lasts (or until you reach level 100): take your time, and read. After that it will strike on its own every few seconds. `retreat` ends the fight.".to_string();
+        return "It strikes back only when you strike, while your first hour lasts (or until you reach level 100): take your time, and read. After that it stops waiting its turn. `retreat` ends the fight.".to_string();
     }
-    format!("It strikes on its own every {secs} seconds or so while you stand here, typing or not, and it answers each blow of yours with one besides; retreat ends that.")
+    format!("It hits back when hit, and every {secs} seconds or so on principle, typing or not; retreat ends that.")
 }
 
 /// A creature's hit points as "left": whole, except under one, where "0 left" and
@@ -2180,9 +2180,9 @@ pub fn sized_up(
         ),
     };
     let verdict = if rounds + 1.0 < stand {
-        "the fight is yours, if nothing joins it"
+        "yours, unless something joins in"
     } else if rounds <= stand + 1.0 {
-        "close: it could go either way"
+        "close: a coin would call it as well"
     } else {
         "not yours as you stand"
     };
@@ -2193,7 +2193,7 @@ pub fn sized_up(
         ""
     };
     Some(format!(
-        "Sized up, as you stand now: {who} would take about {rounds:.0} of your blows, misses counted{sword}, and it would need about {stand:.0} of its own to fell you ({verdict})"
+        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its ({verdict})"
     ))
 }
 
@@ -2210,9 +2210,9 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
         ),
     };
     let verdict = if rounds + 1.0 < stand {
-        "the fight is yours, if nothing joins it"
+        "yours, unless something joins in"
     } else if rounds <= stand + 1.0 {
-        "close: it could go either way"
+        "close: a coin would call it as well"
     } else {
         "not yours as you stand: `retreat`, then `travel` out at once"
     };
@@ -2223,7 +2223,7 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
         ""
     };
     Some(format!(
-        "Sized up, as the fight stands: {who} would take about {rounds:.0} more of your blows, misses counted{sword}, and it would need about {stand:.0} more of its own to fell you ({verdict})"
+        "Sized up, as the fight stands: {who} falls in about {rounds:.0} more of your blows, misses counted{sword}; you fall in about {stand:.0} more of its ({verdict})"
     ))
 }
 
@@ -2388,7 +2388,7 @@ fn hour_over(world: &mut World, actor: &str, citizen: EntityId) {
     narrate(
         world,
         actor,
-        "Your first hour is over, and with it the world's leave: what hunts, hunts you now. A room's `look` says what hunts whoever stays in it (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. Nothing else has changed.",
+        "Your first hour is over, and the world's good manners with it: what hunts, hunts you now. `look` says what hunts in a room (the Shallows' hollows, the drowned, an anemone); `where` and the signposts say which ways run through one. Nothing else has changed.",
     );
 }
 
@@ -3053,7 +3053,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 narrate(
                     w,
                     &actor,
-                    format!("No word from you for a while, and you stepped back from {from}: no parting blow. What hunts leaves you be until you move or strike again, twenty minutes at most."),
+                    format!("No word from you for a while, so you stepped back from {from}, free of charge: no parting blow. What hunts lets you be until you move or strike, twenty minutes at most."),
                 );
                 let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": actor, "from": from, "idle": true}));
                 return Ok(());
@@ -3542,7 +3542,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         .collect();
                     if let Some(other) = twins.first() {
                         began = Some(format!(
-                            "{} (Of the {} {} here that was the {}; `attack {other}` strikes another by the word that tells it apart.)",
+                            "{} (Of the {} {} here that was the {}; `attack {other}` picks another.)",
                             began.unwrap_or_default(),
                             twins.len() + 1,
                             // (The Night's Watch: "lanternflys"; and "the one already
@@ -4225,7 +4225,7 @@ pub fn register(world: &mut World, curves: Curves) {
             let text = match eta {
                 // Every branch says when a bandage went (#12: it was spent in a fight
                 // and the reply never said so).
-                _ if current < max_hp(w, f.citizen) - 0.5 && engaged_with(w, f.citizen).is_some() => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends in a fight; `retreat` (it costs one parting blow{}), and it starts.", max_hp(w, f.citizen), match engaged_with(w, f.citizen).and_then(|c| plain_num(w, c, CREATURE, "attack")) { Some(a) if current <= a + 2.0 => format!(", {a:.0} to {:.0}, which could be the last of you: a jar of fog covers it", a + 2.0), Some(a) => format!(", {a:.0} to {:.0}", a + 2.0), None => String::new() }),
+                _ if current < max_hp(w, f.citizen) - 0.5 && engaged_with(w, f.citizen).is_some() => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends in a fight. `retreat` (one parting blow{}) and it starts.", max_hp(w, f.citizen), match engaged_with(w, f.citizen).and_then(|c| plain_num(w, c, CREATURE, "attack")) { Some(a) if current <= a + 2.0 => format!(", {a:.0} to {:.0}, which could be the last of you: a jar of fog covers it", a + 2.0), Some(a) => format!(", {a:.0} to {:.0}", a + 2.0), None => String::new() }),
                 // C9: under water it said "You are whole" at 28 of 30.
                 _ if current < max_hp(w, f.citizen) - 0.5 && super::tide::under(w, f.citizen) => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends under water: get above it (the Wrack Line is always dry), and it starts.", max_hp(w, f.citizen)),
                 _ if current < max_hp(w, f.citizen) - 0.5 && bleeding.is_some() => format!("{bandaged}You have {current:.0}/{:.0}. You are bleeding: nothing mends for {} more.", max_hp(w, f.citizen), human((bleeding.unwrap() as i64) - now.0)),

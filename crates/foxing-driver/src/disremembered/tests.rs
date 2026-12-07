@@ -458,7 +458,7 @@ fn you_cannot_travel_mid_fight_and_retreat_costs_a_hit() {
         json!(["west"]),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("send `retreat`"), "{err}");
+    assert!(err.to_string().contains("`retreat` gets you out"), "{err}");
     let before = combat::hp(&w, f.citizen);
     let out = ok(&mut w, "dave", "retreat", json!([]));
     assert!(combat::hp(&w, f.citizen) < before, "{}", out.summary);
@@ -15246,7 +15246,7 @@ fn a_first_hour_ends_aloud_and_a_retreat_says_what_it_costs() {
             break;
         }
     }
-    assert!(rest.contains("it costs one parting blow, 2 to 4"), "{rest}");
+    assert!(rest.contains("one parting blow, 2 to 4"), "{rest}");
 }
 
 #[test]
@@ -15560,7 +15560,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     assert!(
         said.contains("The Shallows is for names of about level 50, and you hold 0")
             && said.contains("a hollow, which hunts")
-            && said.contains("Sized up, as you stand now: a hollow would take about")
+            && said.contains("Sized up, as you stand now: a hollow falls in about")
             && said.contains("`travel north anyway`"),
         "{said}"
     );

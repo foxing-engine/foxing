@@ -195,7 +195,7 @@ fn rest_line(rows: &[Value]) -> Option<String> {
 /// The one line that says how fast the window fades, so nobody has to measure it.
 fn fade_rate(active_hl_ms: i64) -> String {
     format!(
-        "How fast a memory fades: a chunk halves every {} at vividity 0 and every {} at vividity 1; shelved in the palace it halves in about five times that at first, then slower each time (a long tail), which is what \"halves in\" counts from now. These two figures move a little with the Clocktower's memory rate, struck on the hour (`time`).",
+        "How fast a memory fades: it halves every {} at its faintest (vividity 0) and every {} at its most vivid (1). Shelved in the palace it takes about five times as long at first, and longer each time, which is what \"halves in\" counts from now. The Clocktower nudges both figures on the hour (`time`).",
         super::combat::human((active_hl_ms as f64 * super::Curves::stretch(0.0)) as i64),
         super::combat::human((active_hl_ms as f64 * super::Curves::stretch(1.0)) as i64)
     )
@@ -413,7 +413,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         Some(format!("{given} the {}, in {room}, would take one", super::plain_str(w, e.id, super::CREATURE, "name").unwrap_or("?")))
                     })
                     .unwrap_or_else(|| "none has a name just now".to_string());
-                format!("Your window is empty. Level 0, attack {attack:.0}. A chunk is earned by felling a creature (attack; {mild}) or by telling a named creature a story of a dozen words (story; {listener}). {rate}")
+                format!("Your window is empty: you remember nothing, which makes you level 0, attack {attack:.0}. A memory is earned by felling a creature (attack; {mild}) or by telling a named one a story of a dozen words (story; {listener}). {rate}")
             } else {
                 format!(
                     "Level {level:.2}, attack {attack:.0}{}\n{}\n{}",

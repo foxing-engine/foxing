@@ -744,10 +744,16 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     // A room of your own.
     match own_room(world, name) {
         Some(room) if super::tending::standing(world, room) < 3 => {
-            let n = plain_str(world, room, ROOM, "name").unwrap_or("Your room").to_string();
+            let n = plain_str(world, room, ROOM, "name")
+                .unwrap_or("Your room")
+                .to_string();
             out.push(("mine".into(), format!("{n} can stand higher. This says how it stands; a look inside it names what it wants next.")));
         }
-        None if chunks_held(world, name) > 0 && here_name != "The Mudroom" => out.push(("travel \"The Mudroom\"".into(), "You keep no room. In the Mudroom one memory digs a room that is yours, and stays after you go.".into())),
+        None if chunks_held(world, name) > 0 && here_name != "The Mudroom" => out.push((
+            "travel \"The Mudroom\"".into(),
+            "You keep no room. In the Mudroom one memory digs you one, and it stays after you go."
+                .into(),
+        )),
         _ => {}
     }
     // Things to read.
@@ -762,7 +768,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     if known < all {
         out.push(("lore".into(), format!("You have read {known} of {all} things that teach a making. This says where the rest are said to be.")));
     }
-    out.push(("recipes".into(), "What can be made of what creatures leave behind and one memory, and which of them you could make now.".into()));
+    out.push(("recipes".into(), "What can be made of what creatures leave behind, plus one memory; and which you could make this minute.".into()));
     // A road not walked.
     for p in PATHS.iter().filter(|p| !done.contains(&p.key.to_string())) {
         out.push((
@@ -772,7 +778,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     }
     out.push((
         "news".into(),
-        "What has happened in the world since you last looked.".into(),
+        "What the world got up to while you were not looking.".into(),
     ));
     out
 }
