@@ -73,6 +73,9 @@ pub fn earn_chunk(
     if let Some(f) = super::find_citizen(world, actor) {
         if f.window == window {
             super::combat::leave_by_level(world, actor, f.citizen);
+            // D97 a: the body is sized to the level with the memory that raised it
+            // (Watch 47: it was sized on the next step, one gain behind).
+            let _ = super::combat::recurve_mending(world, f.citizen);
         }
     }
     Ok(id)

@@ -156,7 +156,9 @@ fn settle(
     } else if by_words && !about {
         format!("{name} has thought about your story (\"{gist}\"). The story is close: it had the words of what it wanted and was about something else. It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
     } else if score == Some(1) {
-        format!("{name} has thought about your story (\"{gist}\"). The story is close: a thing of what it wanted is in it, and what it wanted does not happen in it. It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
+        // (Watch 47: called "close", beside a line that had heard none of its words:
+        // a likeness on the surface is not close, here as in the other weighing.)
+        format!("{name} has thought about your story (\"{gist}\"). The story is not close: a thing of what it wanted is in it, and what it wanted does not happen in it. It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
     } else if score == Some(0) {
         // (David, 12-06: three lines, and every story read gets one of them.)
         format!("{name} has thought about your story (\"{gist}\"). The story is not close: it was not about {want}. It keeps the story, at a story's pay.")
