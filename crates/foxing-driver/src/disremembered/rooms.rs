@@ -3330,6 +3330,7 @@ pub fn register(world: &mut World) {
         .param("word", ParamType::String, false, "the word a warded door asks for, quoted"),
         Box::new(|w: &mut World, ctx, args| {
             let f = me(w, ctx)?;
+            super::combat::back(w, f.citizen);
             if let Some(foe) = super::combat::engaged_with(w, f.citizen) {
                 return Err(foxing_registry::CommandError::precondition(format!(
                     "You are fighting {}, and `travel` does not leave a fight: send `retreat` (it gets you out, for one parting blow), or finish it.",

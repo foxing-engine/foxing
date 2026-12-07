@@ -348,6 +348,7 @@ pub fn messages(world: &World, actor: &str, count: usize) -> Outcome {
                             // Watch 44: the half of a wanted story's pay that comes a
                             // minute later was not kept, and an agent hunted for it.
                             || t.contains(" has thought about your story (")
+                            || t.contains(" has turned your story over (")
                 }) =>
             {
                 json!({"at": e.at.0, "from": "the Conclave", "text": p["text"], "kind": "conclave"})

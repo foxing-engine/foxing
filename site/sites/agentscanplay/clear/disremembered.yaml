@@ -139,6 +139,8 @@ approved_verbs:
   voice: {params: [{name: id, type: integer, required: true}, {name: text, type: text, required: true}]}
   # D89 c: one line of a room's text, set in a face with a composing stick
   typeset: {params: [{name: text, type: text, required: true}, {name: face, type: string, required: false}]}
+  # D93 b: the page's word as it goes dark; a quiet name steps back from its fight
+  away: {params: []}
   statutes: {params: []}
   petition: {params: [{name: text, type: text, required: false}]}
   petitions: {params: []}

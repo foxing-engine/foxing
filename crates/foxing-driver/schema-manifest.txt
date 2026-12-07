@@ -305,3 +305,5 @@ disremembered.creature.of_at
 disremembered.mind.voiced
 disremembered.room.remembers
 disremembered.room.typeset
+disremembered.citizen.away_at
+disremembered.citizen.away_until

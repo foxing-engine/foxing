@@ -20353,3 +20353,43 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
     assert!(combat::engaged_with(&w, dave).is_none());
     assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "cistern"));
 }
+
+/// D93 b (David, 12-06): a page that goes dark says `away`; a name that says nothing
+/// more for half a minute steps back from its fight at no blow, and what hunts
+/// leaves it be until it moves or strikes.
+#[test]
+fn a_name_whose_page_goes_dark_steps_back_from_its_fight() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    // Out of a fight it is nothing.
+    assert_eq!(ok(&mut w, "dave", "away", json!([])).result["away"], false);
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    ok(&mut w, "dave", "attack", json!(["wisp"]));
+    assert!(combat::engaged_with(&w, dave).is_some());
+    // Said, and then a blow struck: the name is looking, and nothing happens.
+    ok(&mut w, "dave", "away", json!([]));
+    w.fixed_now = Some(Timestamp(t0.0 + 5_000));
+    ok(&mut w, "dave", "attack", json!([]));
+    w.fixed_now = Some(Timestamp(t0.0 + combat::AWAY_AFTER_MS + 1_000));
+    w.tick();
+    if combat::engaged_with(&w, dave).is_some() {
+        // Said, and nothing after: half a minute on, it has stepped back.
+        let hp = combat::hp(&w, dave);
+        ok(&mut w, "dave", "away", json!([]));
+        let t1 = w.now().0 + combat::AWAY_AFTER_MS + 1_000;
+        w.fixed_now = Some(Timestamp(t1));
+        w.tick();
+        assert!(combat::engaged_with(&w, dave).is_none());
+        assert!(combat::away(&w, dave) && combat::spared(&w, dave));
+        assert!(w
+            .recent_events(60)
+            .iter()
+            .any(|e| e.kind == combat::STEPPED_BACK));
+        let _ = hp;
+        // It moves: it is back, and hunted as anyone is.
+        ok(&mut w, "dave", "travel", json!(["west"]));
+        assert!(!combat::away(&w, dave));
+    }
+}

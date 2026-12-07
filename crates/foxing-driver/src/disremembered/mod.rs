@@ -644,6 +644,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("branch", FieldKind::Plain, Visibility::Owner)
             // D89 b: the day this name last read the Hellbox's sheet ({day}).
             .field("hellbox", FieldKind::Plain, Visibility::Owner)
+            // D93 b: when the page said it had gone dark, and until when what hunts
+            // leaves the name be for it.
+            .field("away_at", FieldKind::Plain, Visibility::Owner)
+            .field("away_until", FieldKind::Plain, Visibility::Owner)
             // C6: the kinds this name has felled, for the book's "first of a kind".
             .field("felled_kinds", FieldKind::Plain, Visibility::Owner)
             // D79: the names this one has cotton in its ear for.
@@ -1687,6 +1691,7 @@ pub fn register(world: &mut World, curves: Curves) {
     branch::register(world);
     notes::register(world);
     voiced::register(world);
+    combat::register_away(world);
     letterform::register(world);
     figure::register(world);
     places::register(world);

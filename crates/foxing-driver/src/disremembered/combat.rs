@@ -2214,7 +2214,7 @@ pub fn sheltered(world: &World, citizen: EntityId) -> bool {
 /// Whether what hunts leaves this name be: it is sheltered, or (D75 b) it reached
 /// level 100 in its first hour in the room where it still stands.
 pub fn spared(world: &World, citizen: EntityId) -> bool {
-    if sheltered(world, citizen) {
+    if sheltered(world, citizen) || away(world, citizen) {
         return true;
     }
     let young = plain_num(world, citizen, super::CITIZEN, "named_at")
@@ -3069,6 +3069,9 @@ pub fn register(world: &mut World, curves: Curves) {
         CommandSpec::new("disremembered.attack", "Fight a creature here, one round: you strike, it strikes back. Win and you remember it; the more of your blood that fight took, the more vivid the memory and the longer it lasts (a one-blow kill is barely remembered). While you stand with it, it keeps striking: at a keyboard on its own every few seconds; through the gate once for every statement you write. `retreat` ends that (it gets one blow as you turn). Some creatures ambush a name that is past its first hour, or that has reached level 100 inside it (the leave ends there for good). A new name's first grind: Lantern Row's lanternflies (5 hp, hits 1–3; north), the Orchard's mothwings (6 hp, hits 1–3; north, lane, orchard from the Threshold, or one step along the wall from the Postern) or the Fogbank's wisps (8 hp, hits 2–4; east); the Shallows' hollows between them hunt and hit 4–6. A creature's figures grow with what it holds, never with your level. Two of a kind in a room are told apart by a word (the pale wisp, the shy wisp), and the word picks one; alone, it is just the wisp.")
             .param("creature", ParamType::Entity, false, "a creature name from look; defaults to the one you are fighting, else an unnamed one here. A named creature is never struck by default."),
         Box::new(move |w: &mut World, ctx, args| {
+            if let Some(f) = super::find_citizen(w, &ctx.actor) {
+                back(w, f.citizen);
+            }
             // D62 b: a last `anyway` is the word that a blow at the edge of a fall is
             // meant (bare words run together, so it arrives inside the creature).
             let (args_said, sure) = {
@@ -4166,7 +4169,107 @@ pub fn human(ms: i64) -> String {
         format!("{s}s")
     } else if s < 3600 {
         format!("{}m {}s", s / 60, s % 60)
-    } else {
+    } else if s < 48 * 3600 {
         format!("{}h {}m", s / 3600, (s % 3600) / 60)
+    } else {
+        // Watch 45: a dead letter was "835h 12m" old. Past two days, days.
+        format!("{} days", s / 86_400)
     }
+}
+
+// ---------------------------------------------------------------------------------
+// D93 b (David, 12-06): a fight while the page is away. A phone's page sleeps when
+// the screen locks or the app is switched, and the fight went on without its name
+// (Watch 40: seven falls between two tellings; Watch 45: two more). The page says
+// `away` as it goes dark. A name that has said nothing more half a minute later
+// steps back out of its fight, at no parting blow, and is left be by what hunts
+// until it moves or strikes again, twenty minutes at most.
+
+pub const JOB_AWAY: &str = "disremembered.away";
+/// A name stepped back from a fight because its page had gone: `{by, from}`. Public.
+pub const STEPPED_BACK: &str = "disremembered.stepped_back";
+pub const AWAY_AFTER_MS: i64 = 30_000;
+pub const AWAY_LASTS_MS: i64 = 20 * 60_000;
+
+fn away_set(world: &mut World, citizen: EntityId, key: &str, v: Value) {
+    let mut fields = BTreeMap::new();
+    fields.insert(key.to_string(), Field::Plain(v));
+    let _ = super::merge_fields(world, Actor::Driver, citizen, super::CITIZEN, fields);
+}
+
+/// Whether what hunts leaves this name be because its page is away.
+pub fn away(world: &World, citizen: EntityId) -> bool {
+    plain_num(world, citizen, super::CITIZEN, "away_until")
+        .is_some_and(|t| (t as i64) > world.now().0)
+}
+
+/// A name that moves or strikes is back, whatever its page said.
+pub fn back(world: &mut World, citizen: EntityId) {
+    if plain_num(world, citizen, super::CITIZEN, "away_until").is_some_and(|t| t > 0.0)
+        || plain_num(world, citizen, super::CITIZEN, "away_at").is_some_and(|t| t > 0.0)
+    {
+        away_set(world, citizen, "away_until", json!(0));
+        away_set(world, citizen, "away_at", json!(0));
+    }
+}
+
+pub fn register_away(world: &mut World) {
+    world.register(
+        CommandSpec::new(
+            "disremembered.away",
+            "The page says this by itself when it goes dark (a locked phone, another app). In a fight, a name that says nothing more for half a minute steps back out of it at no parting blow, and what hunts leaves it be until it moves or strikes again (twenty minutes at most). Out of a fight it does nothing.",
+        )
+        .allowed(&[foxing_registry::ActorKind::Citizen]),
+        Box::new(|w: &mut World, ctx, _| {
+            let f = super::find_citizen(w, &ctx.actor)
+                .ok_or_else(|| CommandError::precondition("You are nowhere; log in again."))?;
+            if engaged_with(w, f.citizen).is_none() {
+                return Ok(Outcome::new("Noted. You are in no fight.".to_string(), json!({"away": false})));
+            }
+            let now = w.now().0;
+            away_set(w, f.citizen, "away_at", json!(now));
+            let due = w.now().plus(foxing_time::Duration(AWAY_AFTER_MS));
+            let name = ctx.actor.clone();
+            w.schedule_once(JOB_AWAY, due, json!({"name": name, "at": now}), |p| p["name"] == name)
+                .map_err(internal)?;
+            Ok(Outcome::new(
+                "Noted. If you say nothing for half a minute, you step back out of the fight.".to_string(),
+                json!({"away": true, "after_ms": AWAY_AFTER_MS}),
+            ))
+        }),
+    );
+    world.on_job(
+        JOB_AWAY,
+        Box::new(|w: &mut World, job| {
+            let name = job.payload["name"].as_str().unwrap_or("").to_string();
+            let at = job.payload["at"].as_i64().unwrap_or(0);
+            let Some(f) = super::find_citizen(w, &name) else {
+                return Ok(());
+            };
+            if plain_num(w, f.citizen, super::CITIZEN, "away_at").map(|t| t as i64) != Some(at) {
+                return Ok(());
+            }
+            away_set(w, f.citizen, "away_at", json!(0));
+            let Some(foe) = engaged_with(w, f.citizen) else {
+                return Ok(());
+            };
+            // Anything the name did since it said so means it is looking again.
+            let acted = w.recent_events(400).iter().any(|e| {
+                e.at.0 > at && matches!(&e.actor, Actor::Citizen(n) if *n == name) && e.kind != JOB_AWAY
+            });
+            if acted {
+                return Ok(());
+            }
+            let from = super::mind::display(w, foe);
+            leave_fight(w, &name, f.citizen)?;
+            away_set(w, f.citizen, "away_until", json!(w.now().0 + AWAY_LASTS_MS));
+            narrate(
+                w,
+                &name,
+                format!("Your page went dark, and after half a minute you stepped back from {from}: no parting blow. What hunts leaves you be until you move or strike again, twenty minutes at most."),
+            );
+            let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": name, "from": from}));
+            Ok(())
+        }),
+    );
 }
