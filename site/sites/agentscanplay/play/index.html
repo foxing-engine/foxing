@@ -3282,7 +3282,9 @@
       // is not a button by itself.
       const yous = document.querySelectorAll("#log .line.you").length;
       if (yous !== saidAt.yous) saidAt = { yous, room: st.room };
-      const said = st.fight || saidAt.room !== st.room ? [] : replyCmds().filter(t => !entries.some(e => e.fill === t || e.label.toLowerCase() === t.toLowerCase()) && (/\s/.test(t) || WHOLE.test(t)) && !(/^take /.test(t) && entries.some(e => /^take /.test(e.label) && e.label.toLowerCase().endsWith(t.toLowerCase().split(" ").pop()))));
+      // (In a fight, only the "anyway" a warning asked for: at 1 hit point Retreat
+      // answered "retreat anyway turns all the same", and no button said it.)
+      const said = saidAt.room !== st.room ? [] : replyCmds().filter(t => !st.fight || /^(retreat|attack|travel \S+) anyway$/.test(t)).filter(t => !entries.some(e => e.fill === t || e.label.toLowerCase() === t.toLowerCase()) && (/\s/.test(t) || WHOLE.test(t)) && !(/^take /.test(t) && entries.some(e => /^take /.test(e.label) && e.label.toLowerCase().endsWith(t.toLowerCase().split(" ").pop()))));
       const k = JSON.stringify([entries.map(e => e.label + "|" + e.fill), st, said]); if (k === key) return; key = k;
       const go = [], here = new Map(), does = [];
       for (const e of entries) {
@@ -3597,7 +3599,7 @@
     function tutLeft(t) { const done = Array.isArray(t.done) ? t.done : []; return (Array.isArray(t.paths) ? t.paths : []).filter(p => !done.includes(p.key)); }
     // David, 12-06: after a road the card does not go quiet: the world's `next`
     // gives one thing to do from here, and "something else" turns to another.
-    let idea = null, ideaKey = "", ideaTimer = 0;
+    let idea = null, ideaKey = "", ideaTimer = 0, ideaRoom = "", ideaSeen = "", ideaPassed = 0;
     const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped);
     function askIdea(turn) {
       clearTimeout(ideaTimer);
@@ -3697,7 +3699,10 @@
       // The idea is asked for again when the room, what is held, or the roads change.
       { const t0 = tut(); if (actor && t0 && afterRoad(t0) && !state.hidden) {
           const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length) + "|" + (t0.idea || 0);
-          if (k !== ideaKey) { ideaKey = k; askIdea(false); }
+          // (Watch 49: one suggestion sat on the card for forty minutes of walking. Passed by in three rooms, it turns.)
+          const roomNow = String((subs.room && subs.room.root && subs.room.root.id) || "");
+          if (idea && roomNow !== ideaRoom) { ideaRoom = roomNow; if (idea.line === ideaSeen) ideaPassed += 1; else { ideaSeen = idea.line; ideaPassed = 0; } }
+          if (k !== ideaKey) { ideaKey = k; const turn = ideaPassed >= 3; if (turn) ideaPassed = 0; askIdea(turn); }
         } else if (!actor) { idea = null; ideaKey = ""; } }
       sec.hidden = !showing() || $("compose").hidden === false || $("observe").hidden === false;
       if (sec.hidden) return;

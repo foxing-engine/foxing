@@ -2853,7 +2853,7 @@ pub fn describe_as(
                     // left alone until level 100" at level 179.
                     "; not you just now: you stepped back, and what hunts lets you be until you move or strike, twenty minutes at most"
                 } else if new_name {
-                    "; not you yet: a new name is left alone until it reaches level 100 or its first hour is out, whichever comes first (level 100 can come in ten minutes), and never again after"
+                    "; not you yet: a new name is left alone until it reaches level 100 or its first hour is out, whichever comes first, and never again after"
                 } else if super::combat::through_the_gate(world, actor) {
                     // Watch 43: two agents read "unless you have gone", sent `travel`
                     // in their next message, and were refused: the blow had landed
