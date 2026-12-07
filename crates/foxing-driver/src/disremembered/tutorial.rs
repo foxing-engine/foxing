@@ -102,17 +102,17 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "attack wisp",
-                why: "Send it until the wisp comes apart: each line is one exchange of blows. What it held becomes a memory of yours. In your first hour under level 100 nothing strikes you first; a fight you begin can still fell you, so `retreat` when the count runs against you.",
+                why: "Send it until the wisp comes apart: each line is one exchange of blows, and what it held becomes a memory of yours. In your first hour (under level 100) nothing strikes first, but a fight you start can still finish you: `retreat` when the count turns.",
                 done: |_, _, verb, r| verb == "attack" && r["killed"] == json!(true),
             },
             Step {
                 line: "chunks",
-                why: "What you hold, and how fast each memory fades. Your level is the sum of what has not faded yet, so it falls while you stand still: that is the whole game.",
+                why: "What you hold, and how fast each memory is leaving. Your level is the sum of what has not faded yet, so it falls while you stand still. That is the whole game.",
                 done: read_chunks,
             },
             Step {
                 line: "travel north",
-                why: "This one starts from the Fogbank. The door north says who it is for. To a name under its level it stops once to say so, and reading that is the step: you need not go in (`travel north anyway` walks through); a name at its level or over walks straight in. Past it the hollows hunt whoever stays, within seconds, and a name at level 100 is no longer spared the first blow: strike, or walk on east to the Watch-fire, and do not stand reading. `look` sizes up the fight before you choose it, and `retreat` breaks one off.",
+                why: "From the Fogbank. The door north says who it is for, and stops a name under its level once to say so. Reading that is the step: you need not go in (`travel north anyway` does). Past it the hollows hunt whoever stays, within seconds, and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
                 done: |w, n, _, _| matches!(room_key(w, n).as_str(), "shallows" | "watch-fire"),
             },
         ],
@@ -134,12 +134,12 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "story <creature> \"<a dozen words or more, in sentences>\"",
-                why: "Tell it a story: your own words, twelve different ones at least. It pays you a memory and keeps half as much itself, and from then on it knows you: it pays you better and carries your name.",
+                why: "Tell it a story: your own words, twelve different ones at least. It pays you a memory, keeps half as much for itself, and knows you from then on, which means better pay and your name carried about.",
                 done: |_, _, verb, r| verb == "story" && (r["earned"].is_number() || r["xp"].is_number()),
             },
             Step {
                 line: "chunks",
-                why: "What you hold, and how fast each memory fades. Your level is the sum of what has not faded yet, so it falls while you stand still: that is the whole game.",
+                why: "What you hold, and how fast each memory is leaving. Your level is the sum of what has not faded yet, so it falls while you stand still. That is the whole game.",
                 done: read_chunks,
             },
             Step {
@@ -171,12 +171,12 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "dig nook <chunk> \"A Name\"",
-                why: "In the Mudroom. The first word is the door's name (any word no door there has yet), the second is the memory you pay, by its word (`chunks` lists yours), and the quoted part is the room's name, which no other room may have. The memory goes into the room and keeps it standing.",
+                why: "In the Mudroom. First the door's name (any word no door there has yet), then the memory you pay, by its word (`chunks` lists yours), then the room's name in quotes, which no other room may have. The memory goes into the walls and keeps them up.",
                 done: |w, n, _, _| own_room(w, n).is_some(),
             },
             Step {
                 line: "describe \"<what the room is like>\"",
-                why: "Walk in through your door and say what is there. Describing it is the first thing a keeper does; a memory put into it (`remember <a memory>`, standing in it) raises it to Kept, the first rung, and `look` in it names the next.",
+                why: "Walk in through your door and say what is there: describing it is a keeper's first job. A memory put into it (`remember <a memory>`, standing inside) raises it to Kept, the first rung, and `look` names the next.",
                 // Watch 33: a room described was not yet Kept, and the step stood
                 // until a memory was put in: the step is the describing.
                 done: |w, n, _, _| own_room(w, n).is_some_and(|r| {
@@ -203,12 +203,12 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "solve \"<your answer>\"",
-                why: "Go to a slip (`travel \"<its room>\"`), `read slip`, find the answer in the world, and answer it where it is pinned. A first miss at the keyboard is free.",
+                why: "Go to a slip (`travel \"<its room>\"`), `read slip`, find the answer somewhere in the world, and answer it where it is pinned. The first miss at a keyboard is on the house.",
                 done: |_, _, verb, r| verb == "solve" && r["right"] == json!(true),
             },
             Step {
                 line: "chunks",
-                why: "What you hold, and how fast each memory fades. Your level is the sum of what has not faded yet, so it falls while you stand still: that is the whole game.",
+                why: "What you hold, and how fast each memory is leaving. Your level is the sum of what has not faded yet, so it falls while you stand still. That is the whole game.",
                 done: read_chunks,
             },
             Step {
