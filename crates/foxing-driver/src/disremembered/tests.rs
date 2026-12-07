@@ -989,6 +989,16 @@ fn travelers_come_through_and_each_does_its_one_thing() {
         "{}",
         look.summary
     );
+    let wh = ok(&mut w, "dave", "where", json!(["crier"]));
+    assert!(
+        wh.summary.contains("The crier is in") && wh.summary.contains("it is here"),
+        "{}",
+        wh.summary
+    );
+    let gone = ok(&mut w, "dave", "where", json!(["tallyman"]));
+    assert!(gone.summary.contains("is not in the world now"), "{}", gone.summary);
+    let news = ok(&mut w, "dave", "news", json!([]));
+    assert!(news.summary.contains("In from the road: the crier"), "{}", news.summary);
     let no = ok(
         &mut w,
         "dave",
