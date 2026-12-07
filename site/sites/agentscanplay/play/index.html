@@ -3080,7 +3080,7 @@
       if (/^remember \S+ ?/.test(fill)) return memories(fill.replace(/^remember \S+ ?/, "").trim(), target);
       let m;
       if ((m = /^craft (\S+)\s*$/.exec(fill))) {
-        const key2 = m[1], go = () => pickMemory("Which memory pays for it?", "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(0) + " or more" : "") + "; the more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), recipeAsks[key2] || 0);
+        const key2 = m[1], go = () => pickMemory("Which memory pays for it?", "A thing costs one memory, spent whole" + (recipeAsks[key2] ? ", worth " + Number(recipeAsks[key2]).toFixed(1) + " or more" : "") + "; the more vivid the memory, the better the thing.", (w) => send("craft " + key2 + " " + w), recipeAsks[key2] || 0);
         // A recipe that asks no memory is made at the tap (Watch 46: the bandage's
         // sheet said a memory would be spent whole, and none was).
         const start = () => (recipeAsks[key2] === 0 ? send("craft " + key2) : go());
@@ -3102,7 +3102,7 @@
       const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
       openSheet(title, sub, (body) => {
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
-        for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
+        for (const c of chunks) { const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
       });
     }
     function memories(to, target) {
@@ -3191,7 +3191,7 @@
         go.addEventListener("click", () => send("buy " + it.name + " " + chunks.filter(c => picked.has(c.id)).map(c => chunkWord(c.id)).join(" ") + " at " + it.ticket.toFixed(1)));
         body.append(go);
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
-        for (const c of chunks) { const b = btn(c.src, "", "\u2756", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => { if (picked.has(c.id)) picked.delete(c.id); else picked.add(c.id); say(); }); rows.push([c, b]); body.append(b); }
+        for (const c of chunks) { const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1)); b.addEventListener("click", () => { if (picked.has(c.id)) picked.delete(c.id); else picked.add(c.id); say(); }); rows.push([c, b]); body.append(b); }
         say();
       });
     }
@@ -3362,6 +3362,10 @@
       if (!st.fight) { const at = does.findIndex(e => e.label === "read"); if (at >= 0) does.splice(at, 1); does.splice(1, 0, { label: "read", open: reads }); }
       if (!st.fight && st.canDig) does.push({ label: "dig a room", open: dig });
       if (!st.fight && st.room === "The Souvenir Shop") does.push({ label: "the shelves", open: shop });
+      // Watch 48: a Rest button that came after a fight pushed the others along, and a
+      // tap meant for the shelves rested. The row keeps one order; what comes and
+      // goes (rest, give, commend) comes at the end.
+      if (!st.fight) { const RANK = { look: 0, read: 1, "the shelves": 2, "dig a room": 3, describe: 4 }; const rank = (e) => (e.label in RANK ? RANK[e.label] : /^rest$/.test(e.label) ? 90 : 50); does.sort((a, b) => rank(a) - rank(b)); }
       for (const e of does) {
         if (st.fight && e.label === "retreat") continue;
         const wants = /"\s*$/.test(e.fill || "");

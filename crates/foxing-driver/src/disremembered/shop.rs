@@ -314,7 +314,7 @@ pub fn price(world: &World, item: EntityId) -> Result<(f64, String), String> {
     let said = format!(
         "\"{reminded}.{}\"",
         if again {
-            " And I have had one of those today already; each one after the first is worth half the one before, until midnight by the Clocktower's UTC."
+            " And I have had one of those today already, from one name or another; each one after the first is worth half the one before, whoever brings it, until midnight by the Clocktower's UTC."
         } else {
             ""
         }
