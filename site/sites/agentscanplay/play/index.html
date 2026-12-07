@@ -1024,6 +1024,8 @@
   body.thumb .way { white-space: normal; }
   body.thumb[data-tab] #scene .row .nm .way { display: block; margin: 2px 0 0; white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
   #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
+  /* Watch 46: with seven doors the strip showed three, and four rooms went unfound. */
+  #thumb-dock .td-row.many:not(.fight) { flex-wrap: wrap; overflow-x: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
   #thumb-dock .td-row.fight { flex-wrap: wrap; }
   #thumb-dock .td-row.fight .tb { flex: 1 1 30%; }
   #thumb-dock .td-row.fight .tb.hot { flex: 1 1 56%; }
@@ -3295,7 +3297,7 @@
         const others = [...here.values()].filter(t => t !== onYou);
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
       } else {
-        if (go.length) { const r = row("go"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
+        if (go.length) { const r = row("go"); if (go.length > 3) r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
         if (here.size) { const r = row("here"); for (const t of here.values()) r.append(targetButton(t)); }
       }
       const r = row(st.fight ? "" : "do");
