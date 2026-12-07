@@ -715,6 +715,42 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         combat::max_hp(world, f.citizen),
     );
     let hurt = hp < max * 0.7;
+    let room = super::rooms::room_of(world, f.citizen);
+    // Watch 48 (the gate): "from where you stand" was a fixed list whatever the room.
+    // What is in this room comes first: a fight, a riddle, a traveler, a sheet, a slip.
+    if let Some(s) = combat::sized_up_fight(world, f.citizen, f.window) {
+        out.push((
+            "attack".into(),
+            format!("You are in a fight. {s}. `retreat` breaks it off, for one parting blow."),
+        ));
+    }
+    if let Some(r) = room {
+        if super::morphos::present(world) == Some(r) {
+            out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid; a wrong one clouds some of what you hold; saying nothing costs nothing.".into()));
+        }
+        if let Some((k, at)) = super::travelers::present(world) {
+            if at == r {
+                let cap = {
+                    let mut c = k.name.to_string();
+                    if let Some(f0) = c.get(..1) {
+                        c = format!("{}{}", f0.to_uppercase(), &c[1..]);
+                    }
+                    c
+                };
+                out.push((format!("tell {} \"", k.key), format!("{cap} is here, in from the road, and goes within the half hour. `look` says the one thing it does.")));
+            }
+        }
+        if super::letterform::look_line(world, name, r).is_some_and(|l| l.contains("`read sheet`"))
+        {
+            out.push(("read sheet".into(), "A sheet under glass here that you have not read: a word is hidden in how it is set, and finding it is a memory.".into()));
+        }
+        if super::slips::look_line(world, name, r).is_some_and(|l| l.contains("`read slip`")) {
+            out.push((
+                "read slip".into(),
+                "A reference slip is pinned here: a reader's question the library pays for.".into(),
+            ));
+        }
+    }
     if hurt {
         out.push((
             "rest".into(),
@@ -799,7 +835,8 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     out.push(("slips".into(), "Twelve slips a day, one to a room, each a small riddle of the room it lies in. This says which you have not answered.".into()));
     // (Watch 48: "eight sheets" was still offered to a name that had read all eight.)
     let unread = super::letterform::unread(world, name);
-    if here_name != "The Specimen Hall" && unread > 0 {
+    let in_archive = room.is_some_and(|r| super::letterform::look_line(world, name, r).is_some());
+    if !in_archive && unread > 0 {
         out.push((
             "travel \"The Specimen Hall\"".into(),
             format!("The LetterForm Archive: {unread} sheet{} you have not read, each a word hidden in how it is set. A sheet solved is a memory.", if unread == 1 { "" } else { "s" }),
@@ -816,10 +853,6 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
             format!("A road you have not walked, five steps: {}", p.pitch),
         ));
     }
-    out.push((
-        "news".into(),
-        "What the world got up to while you were not looking.".into(),
-    ));
     out
 }
 
@@ -1039,8 +1072,14 @@ pub fn register(world: &mut World) {
                     };
                     return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
                 }
-                let said = suggestion(w, &ctx.actor);
-                return Ok(Outcome::new(format!("{said} (`next another`: something else.)"), json!({"tutorial": st, "idea": now})));
+                // After a road (or a skip) plain `next` is the card's own line, from
+                // where you stand; before one, it is the question of which road.
+                let after = !done_paths(&st).is_empty() || st["skipped"] == json!(true);
+                let said = match now["line"].as_str() {
+                    Some(l) if after => format!("`{l}`: {} ({} of {}; `next another` turns to the next.)", now["why"].as_str().unwrap_or(""), now["n"], now["of"]),
+                    _ => format!("{} (`next another`: something else.)", suggestion(w, &ctx.actor)),
+                };
+                return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
             }
             let said = match st["path"].as_str().and_then(path) {
                 Some(p) => {

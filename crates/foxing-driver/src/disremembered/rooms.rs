@@ -3062,7 +3062,7 @@ pub fn describe_as(
                     format!("the {}", super::mind::display(world, foe))
                 },
                 if super::combat::through_the_gate(world, actor) {
-                    "once for every statement you write while you stand here"
+                    "once for every statement you write while you stand here, and never while you are silent (so a silence costs nothing, and is not stepped back from)"
                 } else if super::find_citizen(world, actor).is_some_and(|f| super::combat::in_reading_rooms(world, f.citizen) && !super::combat::sheltered(world, f.citizen)) {
                     "only in answer, to a telling or a blade, as everything in the Reading Rooms does"
                 } else if super::combat::unhurried(world, actor) {

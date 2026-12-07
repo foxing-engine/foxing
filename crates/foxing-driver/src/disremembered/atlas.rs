@@ -1296,6 +1296,9 @@ pub fn room_named(world: &World, text: &str) -> Option<EntityId> {
     // `where` or `travel` to it.
     let text = match loose(text).as_str() {
         "courtroom" => "court-of-lethe",
+        // Watch 48: `where` gave both of these, and `travel` knew neither.
+        "reading rooms" => "mezzanine",
+        "stacks" => "lower-stacks",
         "letterform archive" | "letter form archive" | "letterforms" | "letterform" => {
             "specimen-hall"
         }
