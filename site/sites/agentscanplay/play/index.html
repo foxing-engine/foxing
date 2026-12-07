@@ -3035,6 +3035,9 @@
         if (here.size) { const r = row("here"); for (const t of here.values()) r.append(targetButton(t)); }
       }
       const r = row(st.fight ? "" : "do");
+      // What stands in a room to be read (a plaque, a card, a sheet, a slip) is not
+      // in the page's data: one button asks the room, and its reply's own words tap.
+      if (!st.fight && !does.some(e => e.label === "read")) does.splice(1, 0, { label: "read", fill: "read here" });
       for (const e of does) {
         if (st.fight && e.label === "retreat") continue;
         const wants = /"\s*$/.test(e.fill);

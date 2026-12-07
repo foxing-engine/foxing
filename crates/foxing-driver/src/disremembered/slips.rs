@@ -427,7 +427,7 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
         // The Clock Quarter: four wrong faces and one true count, kept elsewhere.
         "orchard" => Asked::figure(
             "A reader asks: the tower over these trees has four faces, and all of them wrong. How many times has the Clocktower struck since the world opened?".to_string(),
-            "the dates on the Mint Stair, under the clock (`read steps`)",
+            "`time` says the count from anywhere; the dates on the Mint Stair, under the clock, have every one (`read steps`)",
             super::economy::strikes_ever(world),
             1.0,
         ),

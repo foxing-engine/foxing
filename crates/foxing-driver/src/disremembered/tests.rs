@@ -15723,8 +15723,7 @@ fn a_wall_of_many_doors_is_read_in_part_and_mapped_as_look_has_it() {
     assert_eq!(all.summary.matches("% left").count(), 30, "{}", all.summary);
     let one = ok(&mut w, "dave", "read", json!(["doors diggerab"]));
     assert!(
-        one.summary.contains("doorab: Room Number 1")
-            && one.summary.matches("% left").count() == 1,
+        one.summary.contains("doorab: Room Number 1") && one.summary.matches("% left").count() == 1,
         "{}",
         one.summary
     );

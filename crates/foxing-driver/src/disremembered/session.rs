@@ -345,6 +345,9 @@ pub fn messages(world: &World, actor: &str, count: usize) -> Outcome {
                             // was not looking when it landed.
                             || t.contains(" has been thinking about what you said, and says: ")
                             || t.starts_with("Word from the Kept House finds you")
+                            // Watch 44: the half of a wanted story's pay that comes a
+                            // minute later was not kept, and an agent hunted for it.
+                            || t.contains(" has thought about your story (")
                 }) =>
             {
                 json!({"at": e.at.0, "from": "the Conclave", "text": p["text"], "kind": "conclave"})

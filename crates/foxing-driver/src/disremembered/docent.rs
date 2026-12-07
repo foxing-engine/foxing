@@ -1774,8 +1774,26 @@ fn by_heart(world: &World, question: &str) -> Option<(String, String)> {
         .filter(|w| w.len() > 3)
         .map(str::to_string)
         .collect();
+    // Watch 44: "What should I do with the rest of the hour?" was answered from
+    // `help read`, by the one word they shared. A question of what to do is `next`.
+    let q = question.to_lowercase();
+    let what_now = [
+        "what should i do",
+        "what do i do",
+        "what to do",
+        "what next",
+        "what now",
+        "where should i go",
+        "where do i start",
+        "what can i do",
+    ]
+    .iter()
+    .any(|p| q.contains(p));
     let mut best: Option<(usize, String, String)> = None;
     for spec in world.commands_for(foxing_registry::ActorKind::Citizen) {
+        if what_now && spec.verb() == "next" {
+            return Some(("next".to_string(), spec.description.to_string()));
+        }
         let verb = spec.verb().to_string();
         let text = spec.description.to_string();
         let lower = text.to_lowercase();

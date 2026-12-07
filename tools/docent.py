@@ -745,7 +745,9 @@ VOICE_SYSTEM = (
     "'Pettifer looks up'), and never begin with its name and a colon. times_spoken counts words said "
     "to it, not visits. Claim nothing about the speaker or about what passed between you that the "
     "exchanges you were given do not show (no gifts given, no deeds done, no visits counted, no "
-    "candles left); do not quote a notice, a book or a sign you were not given the words of; and do "
+    "candles left); do not quote a notice, a book or a sign you were not given the words of; invent no "
+    "facts about the house, its rooms or the other boarders that a visitor could go and look for (no "
+    "locked drawers, no keys, no hidden things); and do "
     "not contradict what the resident already answered on the spot. Reply with the line alone."
 )
 
