@@ -83,7 +83,14 @@ fn entity(world: &World) -> Option<EntityId> {
 
 fn field(world: &World, name: &str) -> Option<Value> {
     let id = entity(world)?;
-    match world.store.entity(id)?.components.get(TRAVELER)?.fields.get(name)? {
+    match world
+        .store
+        .entity(id)?
+        .components
+        .get(TRAVELER)?
+        .fields
+        .get(name)?
+    {
         Field::Plain(v) => Some(v.clone()),
         _ => None,
     }
@@ -101,7 +108,14 @@ fn write(world: &mut World, changes: Vec<(&str, Value)>) -> Result<(), String> {
         fields.insert(k.to_string(), Field::Plain(v));
     }
     world
-        .record(Actor::Driver, StoreEvent::ComponentSet { id, component: TRAVELER.into(), fields })
+        .record(
+            Actor::Driver,
+            StoreEvent::ComponentSet {
+                id,
+                component: TRAVELER.into(),
+                fields,
+            },
+        )
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
@@ -125,23 +139,48 @@ pub fn here(world: &World, key: &str, room: EntityId) -> bool {
 pub fn named(arg: &str) -> Option<&'static Kind> {
     let a = arg.trim().trim_matches('"').to_lowercase();
     let a = a.trim_start_matches("the ");
-    KINDS.iter().find(|k| k.handles.contains(&a) || k.name.trim_start_matches("the ").to_lowercase() == a)
+    KINDS
+        .iter()
+        .find(|k| k.handles.contains(&a) || k.name.trim_start_matches("the ").to_lowercase() == a)
 }
 
 pub fn ensure(world: &mut World) -> Result<(), String> {
     if entity(world).is_none() {
         let id = world.store.allocate_id();
         world
-            .record(Actor::Driver, StoreEvent::EntityCreated { id, kind: "traveler".into(), owner: None, parent: None, scopes: vec![] })
+            .record(
+                Actor::Driver,
+                StoreEvent::EntityCreated {
+                    id,
+                    kind: "traveler".into(),
+                    owner: None,
+                    parent: None,
+                    scopes: vec![],
+                },
+            )
             .map_err(|e| e.to_string())?;
         let mut fields = BTreeMap::new();
         fields.insert("present".to_string(), Field::Plain(json!(false)));
         fields.insert("visits".to_string(), Field::Plain(json!(0)));
         world
-            .record(Actor::Driver, StoreEvent::ComponentSet { id, component: TRAVELER.into(), fields })
+            .record(
+                Actor::Driver,
+                StoreEvent::ComponentSet {
+                    id,
+                    component: TRAVELER.into(),
+                    fields,
+                },
+            )
             .map_err(|e| e.to_string())?;
         world
-            .record(Actor::Driver, StoreEvent::ComponentSet { id, component: super::SPRITE.into(), fields: super::sprite_fields("T", "#d9c7a0", "docent") })
+            .record(
+                Actor::Driver,
+                StoreEvent::ComponentSet {
+                    id,
+                    component: super::SPRITE.into(),
+                    fields: super::sprite_fields("T", "#d9c7a0", "docent"),
+                },
+            )
             .map_err(|e| e.to_string())?;
     }
     schedule_coming(world)
@@ -155,18 +194,25 @@ fn schedule_coming(world: &mut World) -> Result<(), String> {
     let span = COME_HIGH_MS - COME_LOW_MS;
     let wait = COME_LOW_MS + ((world.now().0 / 6151) % 1000) * span / 1000;
     let due = world.now().plus(Duration(wait));
-    world.schedule_once(JOB_COME, due, json!({}), |_| true).map(|_| ())
+    world
+        .schedule_once(JOB_COME, due, json!({}), |_| true)
+        .map(|_| ())
 }
 
 fn busiest_room(world: &World) -> Option<EntityId> {
     let mut best: Option<(EntityId, usize)> = None;
     for e in world.store.of_kind("room") {
-        let n = world.store.children(e.id).filter(|c| c.kind == "citizen" && super::presence::is_here(world, c.id)).count();
+        let n = world
+            .store
+            .children(e.id)
+            .filter(|c| c.kind == "citizen" && super::presence::is_here(world, c.id))
+            .count();
         if n > 0 && best.map_or(true, |(_, b)| n > b) {
             best = Some((e.id, n));
         }
     }
-    best.map(|(r, _)| r).or_else(|| super::rooms::arrival(world))
+    best.map(|(r, _)| r)
+        .or_else(|| super::rooms::arrival(world))
 }
 
 fn names_in(world: &World, room: EntityId) -> Vec<String> {
@@ -199,7 +245,10 @@ fn day(world: &World) -> i64 {
 /// What the crier cries to one name: the thing most worth doing from where it stands.
 fn cry(world: &World, name: &str) -> Option<String> {
     let (line, why) = super::tutorial::ideas(world, name).into_iter().next()?;
-    Some(format!("\"You there, {name}! {why}\" (`{}`)", line.trim_end_matches('"').trim()))
+    Some(format!(
+        "\"You there, {name}! {why}\" (`{}`)",
+        line.trim_end_matches('"').trim()
+    ))
 }
 
 /// A traveler comes: `which` by its key, or the next of those who may.
@@ -229,16 +278,46 @@ pub fn come(world: &mut World, which: Option<&str>) -> Result<(), String> {
             order[(visits as usize) % order.len()]
         }
     };
-    world.record(Actor::Driver, StoreEvent::EntityMoved { id: me, parent: Some(room) }).map_err(|e| e.to_string())?;
+    world
+        .record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: me,
+                parent: Some(room),
+            },
+        )
+        .map_err(|e| e.to_string())?;
     let now = world.now().0;
-    write(world, vec![("present", json!(true)), ("kind", json!(k.key)), ("name", json!(k.name)), ("line", json!(k.line)), ("room", json!(room.0)), ("since", json!(now)), ("until", json!(now + STAY_MS)), ("visits", json!(visits + 1)), ("cried", json!([]))])?;
-    let room_name = plain_str(world, room, ROOM, "name").unwrap_or("a room").to_string();
+    write(
+        world,
+        vec![
+            ("present", json!(true)),
+            ("kind", json!(k.key)),
+            ("name", json!(k.name)),
+            ("line", json!(k.line)),
+            ("room", json!(room.0)),
+            ("since", json!(now)),
+            ("until", json!(now + STAY_MS)),
+            ("visits", json!(visits + 1)),
+            ("cried", json!([])),
+        ],
+    )?;
+    let room_name = plain_str(world, room, ROOM, "name")
+        .unwrap_or("a room")
+        .to_string();
     let _ = world.note(Actor::Driver, CAME, json!({"kind": k.key, "name": k.name, "room": room.0, "room_name": room_name, "until": now + STAY_MS}));
-    let mut said = format!("Someone has come in from the road: {}. It stays half an hour.", k.line);
+    let mut said = format!(
+        "Someone has come in from the road: {}. It stays half an hour.",
+        k.line
+    );
     if k.key == "vigil" {
         let lines = carried(world);
         if let Some(l) = lines.last() {
-            said.push_str(&format!(" It reads out what it was given in the last room it kept: \"{}\" ({}).", l["text"].as_str().unwrap_or(""), l["by"].as_str().unwrap_or("someone")));
+            said.push_str(&format!(
+                " It reads out what it was given in the last room it kept: \"{}\" ({}).",
+                l["text"].as_str().unwrap_or(""),
+                l["by"].as_str().unwrap_or("someone")
+            ));
         }
     }
     super::combat::narrate_room(world, me, &said);
@@ -254,9 +333,19 @@ pub fn come(world: &mut World, which: Option<&str>) -> Result<(), String> {
         .filter(|e| e.parent != Some(room) && super::presence::is_here(world, e.id))
         .filter_map(|e| e.owner.clone())
         .collect();
-    let cap = { let mut c = k.name.to_string(); if let Some(f) = c.get(..1) { c = format!("{}{}", f.to_uppercase(), &c[1..]); } c };
+    let cap = {
+        let mut c = k.name.to_string();
+        if let Some(f) = c.get(..1) {
+            c = format!("{}{}", f.to_uppercase(), &c[1..]);
+        }
+        c
+    };
     for name in elsewhere {
-        super::combat::narrate(world, &name, format!("{cap} has come in from the road and stands in {room_name}, for half an hour."));
+        super::combat::narrate(
+            world,
+            &name,
+            format!("{cap} has come in from the road and stands in {room_name}, for half an hour."),
+        );
     }
     world.notice(format!("**{cap}** is in {room_name} for half an hour."));
     let due = world.now().plus(Duration(STAY_MS));
@@ -265,7 +354,9 @@ pub fn come(world: &mut World, which: Option<&str>) -> Result<(), String> {
 }
 
 fn cry_to(world: &mut World, name: &str, news: Option<&str>) -> Result<(), String> {
-    let mut cried: Vec<Value> = field(world, "cried").and_then(|v| v.as_array().cloned()).unwrap_or_default();
+    let mut cried: Vec<Value> = field(world, "cried")
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
     if cried.iter().any(|c| c == name) {
         return Ok(());
     }
@@ -274,8 +365,14 @@ fn cry_to(world: &mut World, name: &str, news: Option<&str>) -> Result<(), Strin
     let Some(c) = cry(world, name) else {
         return Ok(());
     };
-    let news = news.map(|n| format!(" \"Hear ye, more or less: {}\"", n.trim_end_matches('.'))).unwrap_or_default();
-    super::combat::narrate(world, name, format!("The crier rings its bell.{news} Then, at you: {c}"));
+    let news = news
+        .map(|n| format!(" \"Hear ye, more or less: {}\"", n.trim_end_matches('.')))
+        .unwrap_or_default();
+    super::combat::narrate(
+        world,
+        name,
+        format!("The crier rings its bell.{news} Then, at you: {c}"),
+    );
     Ok(())
 }
 
@@ -286,8 +383,29 @@ pub fn go(world: &mut World) -> Result<(), String> {
     let Some((k, room)) = present(world) else {
         return Ok(());
     };
-    super::combat::narrate_room(world, me, &format!("{} takes up what it carries and goes back out to the road.", { let mut c = k.name.to_string(); if let Some(f) = c.get(..1) { c = format!("{}{}", f.to_uppercase(), &c[1..]); } c }));
-    world.record(Actor::Driver, StoreEvent::EntityMoved { id: me, parent: None }).map_err(|e| e.to_string())?;
+    super::combat::narrate_room(
+        world,
+        me,
+        &format!(
+            "{} takes up what it carries and goes back out to the road.",
+            {
+                let mut c = k.name.to_string();
+                if let Some(f) = c.get(..1) {
+                    c = format!("{}{}", f.to_uppercase(), &c[1..]);
+                }
+                c
+            }
+        ),
+    );
+    world
+        .record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: me,
+                parent: None,
+            },
+        )
+        .map_err(|e| e.to_string())?;
     write(world, vec![("present", json!(false))])?;
     let _ = world.note(Actor::Driver, WENT, json!({"kind": k.key, "room": room.0}));
     schedule_coming(world)
@@ -311,18 +429,28 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     if let Some(f) = c.get(..1) {
         c = format!("{}{}", f.to_uppercase(), &c[1..]);
     }
-    Some(format!("{c} is here: {}. It goes in {}.", k.line, super::combat::human((until - world.now().0).max(0))))
+    Some(format!(
+        "{c} is here: {}. It goes in {}.",
+        k.line,
+        super::combat::human((until - world.now().0).max(0))
+    ))
 }
 
 /// Where the traveler is, for the news and for anyone asking.
 pub fn whereabouts(world: &World) -> Option<String> {
     let (k, room) = present(world)?;
-    Some(format!("{} is in {}", k.name, plain_str(world, room, ROOM, "name").unwrap_or("a room")))
+    Some(format!(
+        "{} is in {}",
+        k.name,
+        plain_str(world, room, ROOM, "name").unwrap_or("a room")
+    ))
 }
 
 /// The lines the Vigil-Keeper carries, oldest first.
 fn carried(world: &World) -> Vec<Value> {
-    field(world, "lines").and_then(|v| v.as_array().cloned()).unwrap_or_default()
+    field(world, "lines")
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
 }
 
 /// Whether this name has had this traveler's one thing today; and write that it has.
@@ -331,7 +459,9 @@ fn had_today(world: &World, key: &str, name: &str) -> bool {
 }
 
 fn mark_today(world: &mut World, key: &str, name: &str) -> Result<(), String> {
-    let mut t = field(world, "told").filter(Value::is_object).unwrap_or_else(|| json!({}));
+    let mut t = field(world, "told")
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
     if !t[key].is_object() {
         t[key] = json!({});
     }
@@ -345,7 +475,10 @@ fn mark_today(world: &mut World, key: &str, name: &str) -> Result<(), String> {
 }
 
 fn spell(s: &str) -> String {
-    s.chars().filter(|c| c.is_alphabetic()).flat_map(char::to_lowercase).collect()
+    s.chars()
+        .filter(|c| c.is_alphabetic())
+        .flat_map(char::to_lowercase)
+        .collect()
 }
 
 /// Something said to a traveler: what it does, and what it says.
@@ -362,10 +495,20 @@ pub fn heard(
         return Err(CommandError::precondition(format!("{} is not in the world now. A traveler comes through every hour or two, to wherever the most people are; `news` says when one has.", cap(k.name))));
     };
     if now.key != k.key {
-        return Err(CommandError::precondition(format!("{} is not in the world now; {} is, in {}.", cap(k.name), now.name, plain_str(world, at, ROOM, "name").unwrap_or("a room"))));
+        return Err(CommandError::precondition(format!(
+            "{} is not in the world now; {} is, in {}.",
+            cap(k.name),
+            now.name,
+            plain_str(world, at, ROOM, "name").unwrap_or("a room")
+        )));
     }
     if at != room {
-        return Err(CommandError::precondition(format!("{} is in {}, not here (`where \"{}\"`).", cap(k.name), plain_str(world, at, ROOM, "name").unwrap_or("a room"), plain_str(world, at, ROOM, "name").unwrap_or("a room"))));
+        return Err(CommandError::precondition(format!(
+            "{} is in {}, not here (`where \"{}\"`).",
+            cap(k.name),
+            plain_str(world, at, ROOM, "name").unwrap_or("a room"),
+            plain_str(world, at, ROOM, "name").unwrap_or("a room")
+        )));
     }
     let internal = |e: String| CommandError::precondition(e);
     let once = |world: &World| -> Result<(), CommandError> {
@@ -489,7 +632,11 @@ pub fn heard(
         }
         _ => (String::new(), json!({})),
     };
-    let _ = world.note(Actor::Citizen(actor.to_string()), HEARD, json!({"by": actor, "kind": k.key}));
+    let _ = world.note(
+        Actor::Citizen(actor.to_string()),
+        HEARD,
+        json!({"by": actor, "kind": k.key}),
+    );
     Ok((said, result))
 }
 
@@ -508,7 +655,12 @@ pub fn register(world: &mut World) {
 
 /// The operator's `summon <kind>`: it comes now, whatever the season.
 pub fn summon_now(world: &mut World, key: &str) -> Result<String, String> {
-    let k = kind(key).ok_or_else(|| format!("No traveler is called '{key}': {}.", KINDS.iter().map(|k| k.key).collect::<Vec<_>>().join(", ")))?;
+    let k = kind(key).ok_or_else(|| {
+        format!(
+            "No traveler is called '{key}': {}.",
+            KINDS.iter().map(|k| k.key).collect::<Vec<_>>().join(", ")
+        )
+    })?;
     if present(world).is_some() {
         world.cancel(JOB_GO, |_| true)?;
         go(world)?;

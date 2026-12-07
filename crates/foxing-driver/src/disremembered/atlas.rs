@@ -579,7 +579,13 @@ pub fn ink(world: &mut World, actor: &str) -> Result<usize, CommandError> {
     let obj: Map<String, Value> = m.keys().map(|k| (k.to_string(), json!(now))).collect();
     let mut changes = BTreeMap::new();
     changes.insert("seen".to_string(), Field::Plain(Value::Object(obj)));
-    super::merge_fields(world, Actor::Citizen(actor.to_string()), f.citizen, ATLAS, changes)?;
+    super::merge_fields(
+        world,
+        Actor::Citizen(actor.to_string()),
+        f.citizen,
+        ATLAS,
+        changes,
+    )?;
     Ok(m.len())
 }
 

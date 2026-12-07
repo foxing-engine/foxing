@@ -3065,7 +3065,11 @@ pub fn register(world: &mut World, curves: Curves) {
                 return Ok(());
             }
             // The Vigil-Keeper's lantern: nothing hunts where it stands.
-            if w.store.entity(citizen).and_then(|c| c.parent).is_some_and(|r| super::travelers::here(w, "vigil", r)) {
+            if w.store
+                .entity(citizen)
+                .and_then(|c| c.parent)
+                .is_some_and(|r| super::travelers::here(w, "vigil", r))
+            {
                 return Ok(());
             }
             let dname = plain_str(w, creature, CREATURE, "name")
