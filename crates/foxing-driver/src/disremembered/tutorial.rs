@@ -678,13 +678,30 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     let st = state(world, name);
     let done = done_paths(&st);
     let level = super::memory::level(world, f.window);
-    let (hp, max) = (combat::hp(world, f.citizen), combat::max_hp(world, f.citizen));
+    let (hp, max) = (
+        combat::hp(world, f.citizen),
+        combat::max_hp(world, f.citizen),
+    );
     if hp < max / 2.0 {
-        out.push(("rest".into(), format!("You are hurt ({hp:.0} of {max:.0}). Rest where nothing hunts, and it mends.")));
+        out.push((
+            "rest".into(),
+            format!("You are hurt ({hp:.0} of {max:.0}). Rest where nothing hunts, and it mends."),
+        ));
     }
     // A road set down part-way is the nearest thing to hand.
-    if let Some((k, n)) = PATHS.iter().find_map(|p| st["at"][p.key].as_u64().filter(|n| *n > 0).map(|n| (p.key, n))) {
-        out.push((format!("tutorial {k}"), format!("You set the {k} road down at step {} of 5. This takes it up there.", n + 1)));
+    if let Some((k, n)) = PATHS.iter().find_map(|p| {
+        st["at"][p.key]
+            .as_u64()
+            .filter(|n| *n > 0)
+            .map(|n| (p.key, n))
+    }) {
+        out.push((
+            format!("tutorial {k}"),
+            format!(
+                "You set the {k} road down at step {} of 5. This takes it up there.",
+                n + 1
+            ),
+        ));
     }
     if chunks_held(world, name) == 0 {
         out.push(("travel \"The Fogbank\"".into(), "You hold no memory, so you have no level. A wisp in the Fogbank is the smallest fight there is, and a win is a memory.".into()));
@@ -702,7 +719,10 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         .iter()
         .filter_map(|k| {
             let r = super::rooms::room_by_key(world, k)?;
-            Some((plain_str(world, r, ROOM, "name")?.to_string(), super::rooms::gate_of(world, r)?))
+            Some((
+                plain_str(world, r, ROOM, "name")?.to_string(),
+                super::rooms::gate_of(world, r)?,
+            ))
         })
         .collect();
     let here_name = super::rooms::room_of(world, f.citizen)
@@ -724,7 +744,10 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
         _ => {}
     }
     // Things to read.
-    let (known, all) = (super::lore::known(world, name).len(), super::lore::SOURCES.len());
+    let (known, all) = (
+        super::lore::known(world, name).len(),
+        super::lore::SOURCES.len(),
+    );
     out.push(("slips".into(), "Twelve slips a day, one to a room, each a small riddle of the room it lies in. This says which you have not answered.".into()));
     if here_name != "The Specimen Hall" {
         out.push(("travel \"The Specimen Hall\"".into(), "The LetterForm Archive: eight sheets, each a word hidden in how it is set. A sheet solved is a memory.".into()));
@@ -735,9 +758,15 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     out.push(("recipes".into(), "What can be made of what creatures leave behind and one memory, and which of them you could make now.".into()));
     // A road not walked.
     for p in PATHS.iter().filter(|p| !done.contains(&p.key.to_string())) {
-        out.push((format!("tutorial {}", p.key), format!("A road you have not walked, five steps: {}", p.pitch)));
+        out.push((
+            format!("tutorial {}", p.key),
+            format!("A road you have not walked, five steps: {}", p.pitch),
+        ));
     }
-    out.push(("news".into(), "What has happened in the world since you last looked.".into()));
+    out.push((
+        "news".into(),
+        "What has happened in the world since you last looked.".into(),
+    ));
     out
 }
 
