@@ -1144,7 +1144,9 @@ pub fn register(world: &mut World) {
             let name = ctx.actor.clone();
             // "Something else": the card turns to the next idea, and says it.
             let turn = matches!(args.str("another").unwrap_or("").trim().to_lowercase().as_str(), "another" | "else" | "other");
-            if st["path"].as_str().and_then(path).is_none() {
+            // (Watch 50: on a road, `next another` repeated the road's step. Asked for
+            // something else, it is something else; the road keeps its place.)
+            if st["path"].as_str().and_then(path).is_none() || turn {
                 if turn {
                     st["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
                     write(w, &name, st.clone())?;
