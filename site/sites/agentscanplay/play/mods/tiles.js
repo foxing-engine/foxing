@@ -740,6 +740,10 @@ export default function install(m) {
         things.push({ id: n.id, kind: "docent", name: (n.components["disremembered.docent"] || {}).name || "the Docent", sprite: s, tile: [COLS - 5, 3] });
       } else if (n.kind === "morphos") {
         things.push({ id: n.id, kind: "morphos", name: "Morphos", sprite: Object.assign({}, s, { frame: s.frame || "docent", atlas: s.atlas || m.atlasName }), tile: [4, 3] });
+      } else if (n.kind === "traveler") {
+        // The travelers (12-07): drawn where Morphos stands, a step along, in a road-dust coat.
+        const tv = n.components["disremembered.traveler"] || {};
+        things.push({ id: n.id, kind: "traveler", name: tv.name || "a traveler", handle: tv.kind || "", sprite: Object.assign({}, s, { frame: s.frame || "docent", atlas: s.atlas || m.atlasName }), tile: [6, 3] });
       } else if (n.kind === "item") {
         const it = n.components["disremembered.item"] || {};
         const label = it.given_name || it.name || "something";
@@ -1455,7 +1459,7 @@ export default function install(m) {
       // more of it the more they hold.
       if (t.kind === "you") lights.push({ x: x * T + 8, y: y * T + 9, r: 64, k: 1, warm: 0.07 });
       else if (t.kind === "docent") lights.push({ x: x * T + 8, y: y * T + 9, r: 42, k: 0.9, warm: 0.07 });
-      else if (t.kind === "citizen" || t.kind === "morphos") lights.push({ x: x * T + 8, y: y * T + 9, r: 36, k: 0.8 });
+      else if (t.kind === "citizen" || t.kind === "morphos" || t.kind === "traveler") lights.push({ x: x * T + 8, y: y * T + 9, r: 36, k: 0.8 });
       else if (t.kind === "creature") {
         const burns = /wisp|lantern|lamp|ember|glow|moth|spark|star/i.test(t.name || "");
         const f = t.sprite && frameData(t.sprite.frame);
@@ -1512,6 +1516,9 @@ export default function install(m) {
       } else if (t.kind === "morphos") {
         labelAt("Morphos", x, y - LIFT / T, -1, "#c9b7d9");
         hot.set(x + "," + y, { target: "morphos", label: "Morphos, a traveler with a riddle — answer it", primary: () => m.prefill('tell morphos "'), menu: [{ label: "Answer the riddle", run: () => m.prefill('tell morphos "') }, { label: "Hear it again", run: () => m.command("look", []) }] });
+      } else if (t.kind === "traveler") {
+        labelAt(t.name, x, y - LIFT / T, -1, "#d9c7a0");
+        if (t.handle) hot.set(x + "," + y, { target: t.handle, label: t.name + ", come in from the road \u2014 say something to it", primary: () => m.prefill('tell ' + t.handle + ' "'), menu: [{ label: "Say something to it", run: () => m.prefill('tell ' + t.handle + ' "') }, { label: "What does it do?", run: () => m.command("look", []) }] });
       } else if (t.kind === "docent") {
         labelAt("the Docent", x, y, -1);
         hot.set(Math.round(x) + "," + Math.round(y), { target: "docent", label: "the Docent, " + t.name + " — ask it anything", primary: () => m.prefill('tell docent "'), menu: [{ label: "Ask the Docent", run: () => m.prefill('tell docent "') }, { label: "Who are you?", run: () => m.command("tell", ["docent", '"who are you?"']) }] });
@@ -1826,7 +1833,7 @@ export default function install(m) {
     root: "here",
     select: { "disremembered.room": ["name", "key", "memory", "description", "bound", "tend"], "disremembered.sprite": "*" },
     relations: {
-      contents: { kinds: ["citizen", "creature", "docent", "morphos", "item"], select: { "disremembered.docent": ["name"], "disremembered.morphos": ["name", "present"], "disremembered.citizen": ["name"], "disremembered.creature": ["name", "hp", "max_hp", "xp", "aggressive"], "disremembered.item": ["name", "given_name", "fixed", "tier"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace"], "disremembered.mind": ["name", "tier", "shaken_until", "old_since", "heir_of", "named_since", "tales"] } },
+      contents: { kinds: ["citizen", "creature", "docent", "morphos", "traveler", "item"], select: { "disremembered.docent": ["name"], "disremembered.morphos": ["name", "present"], "disremembered.traveler": ["name", "kind", "present"], "disremembered.citizen": ["name"], "disremembered.creature": ["name", "hp", "max_hp", "xp", "aggressive"], "disremembered.item": ["name", "given_name", "fixed", "tier"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace"], "disremembered.mind": ["name", "tier", "shaken_until", "old_since", "heir_of", "named_since", "tales"] } },
       exits: { select: { "disremembered.room": ["name"], "disremembered.sprite": "*" } },
     },
     timed: "curve", commands: false,
