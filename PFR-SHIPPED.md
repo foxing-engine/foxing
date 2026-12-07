@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+- 12-07 · Batch after Watch 47: buy at a named ticket and every ticket on the phone's shelves; sell rows say the price; the phone's prompt stays open; where and travel know the LetterForm Archive; the Under-Docent says the ray; a commend button at the Flyleaf (R310).
 - 12-07 · The NEXT card's suggestion fits a phone (the line and its buttons on one row, why beneath), a whole line is shown whole, and in the Fogbank with no memory it says attack, not travel.
 - 12-07 · The NEXT card does not go quiet after a road (one thing to do, and something else on asking); eight travelers come through, the crier first among them; Morphos every two to four hours for forty minutes; a fight left thirty seconds is stepped back from; and the forty-seventh Watch's faults mended (R308, R309).
 - 12-07 · Batch before Watch 47: the Recipes sheet says what each lacks; a fixture is offered only in a room you dug; specimen letters larger on a phone (R307).

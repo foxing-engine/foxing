@@ -554,7 +554,7 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
             })
             .collect();
         format!(
-            "On the shelves, each with its ticket: {}{}. `appraise <thing>` says what one on a shelf is and where it came from; `buy <thing> <chunk>` takes one down for a memory worth its ticket or more, or two or three that add to it; the shopkeep gives change, a new memory worth what is left over less a tenth.",
+            "On the shelves, each with its ticket: {}{}. `appraise <thing>` says what one on a shelf is and where it came from; `buy <thing> <chunk>` takes the cheapest of a name down for a memory worth its ticket or more, or two or three that add to it (` at <ticket>`, last, takes the one with that ticket); the shopkeep gives change, a new memory worth what is left over less a tenth.",
             shown.join(", "),
             if groups.len() > 12 { format!(", and {} more kinds behind", groups.len() - 12) } else { String::new() }
         )
@@ -911,14 +911,23 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 .min_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))
                 .map(|x| x.0)
                 .unwrap_or(item);
+            // ` at <ticket>` names which of them (Watch 47: a buyer who meant the 4.5
+            // one was given the 2.0 one, with no way to say otherwise).
+            let item = match quoted {
+                Some(q) => match shelf(w).into_iter().find(|(_, n, t)| *n == name && (*t - q).abs() <= 0.05) {
+                    Some(x) => x.0,
+                    None => {
+                        let have: Vec<String> = shelf(w).into_iter().filter(|(_, n, _)| *n == name).map(|x| format!("{:.1}", x.2)).collect();
+                        return Err(CommandError::precondition(format!(
+                            "Nothing is bought. No {name} stands on the shelf at {q:.1} now; the tickets on that name are {}. Look at the shelves again.",
+                            have.join(", ")
+                        )));
+                    }
+                },
+                None => item,
+            };
+            let alike = if quoted.is_some() { 1 } else { alike };
             let asked = ticket(w, item);
-            if let Some(q) = quoted {
-                if (q - asked).abs() > 0.05 {
-                    return Err(CommandError::precondition(format!(
-                        "Nothing is bought. The {name} you were shown at {q:.1} is gone from the shelf; the cheapest now is {asked:.1}. Look at the shelves again."
-                    )));
-                }
-            }
             let chunk = super::memory::resolve_chunk(w, ctx, &unquote(chunk_word), &[f.window, f.palace])?;
             let worth = |w: &World, c: EntityId| w.store.read_field(c, CHUNK, "value", w.now()).ok().and_then(|v| v.as_f64()).or_else(|| plain_num(w, c, CHUNK, "value")).unwrap_or(0.0);
             let mut named = vec![chunk];

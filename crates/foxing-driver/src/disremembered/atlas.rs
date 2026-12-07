@@ -1291,10 +1291,15 @@ pub fn room_named(world: &World, text: &str) -> Option<EntityId> {
     // Somewhere" lost its "to".
     // R265: the Court of Lethe is "the Courtroom" in its own first sentence, and
     // `where Courtroom` was refused.
-    let text = if loose(text) == "courtroom" {
-        "court-of-lethe"
-    } else {
-        text
+    // Watch 47: the LetterForm Archive is what the Specimen Hall and its cabinets
+    // are called everywhere but on the Hall's own door, and two testers could not
+    // `where` or `travel` to it.
+    let text = match loose(text).as_str() {
+        "courtroom" => "court-of-lethe",
+        "letterform archive" | "letter form archive" | "letterforms" | "letterform" => {
+            "specimen-hall"
+        }
+        _ => text,
     };
     let want = loose(text);
     if want.is_empty() {
