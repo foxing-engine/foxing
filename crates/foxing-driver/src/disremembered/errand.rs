@@ -948,6 +948,10 @@ pub fn carried_word(
             .filter_map(|x| mind::name(world, x.id).map(|n| (x.id, n, x.parent)))
             .filter(|(c, _, _)| !of(world, *c).is_some_and(|er| er.word.is_some()))
             .filter(|(_, _, r)| *r != super::rooms::room_by_key(world, super::kept::ROAD))
+            // Watch 48: a leg was "carry to Tacit", who keeps a room no sign points to.
+            .filter(|(_, _, r)| {
+                !r.is_some_and(|r| super::plain_bool(world, r, super::ROOM, "hidden"))
+            })
             .filter_map(|(c, n, r)| {
                 let d = route(world, here?, r?)?.len();
                 (d > 0).then_some((d, c, n))
@@ -1268,6 +1272,8 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
         let rooms: Vec<(EntityId, Option<EntityId>)> = named
             .iter()
             .map(|&c| (c, world.store.entity(c).and_then(|e| e.parent)))
+            // (Nor is a word sent to, or from, a room on no sign.)
+            .filter(|(_, r)| !r.is_some_and(|r| super::plain_bool(world, r, super::ROOM, "hidden")))
             .collect();
         let mut pairs: Vec<(EntityId, EntityId)> = Vec::new();
         for (a, ra) in &rooms {

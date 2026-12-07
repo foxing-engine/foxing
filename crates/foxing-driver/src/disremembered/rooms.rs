@@ -2198,7 +2198,11 @@ pub fn describe_as(
             .unwrap_or_default();
         text.push_str(&format!(" Dug by {who}{with}."));
         // L3: the room's standing, and to its keeper what would raise it.
-        if let Some(l) = super::tending::line(world, room, actor) {
+        // (A keeper's own line is said after the fold, where it is seen: Watch 48
+        // looked in its room and was not told what it wanted next.)
+        if let Some(l) =
+            super::tending::line(world, room, actor).filter(|l| !l.starts_with("Your room"))
+        {
             text.push(' ');
             text.push_str(&l);
         }
@@ -2278,6 +2282,8 @@ pub fn describe_as(
     if !brief {
         super::called::fold_close(&mut text, cut_a);
     }
+    let keepers_line =
+        super::tending::line(world, room, actor).filter(|l| l.starts_with("Your room"));
     if brief {
         text.truncate(cut_a);
         // Short, a room of your own still says how much of it is left: the builder
@@ -2296,6 +2302,10 @@ pub fn describe_as(
                 ));
             }
         }
+    }
+    if let Some(l) = keepers_line {
+        text.push(' ');
+        text.push_str(&l);
     }
     if !exits.is_empty() {
         // Each exit says where it leads: three visitors in one night asked, because a
