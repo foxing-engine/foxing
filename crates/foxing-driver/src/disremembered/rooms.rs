@@ -2894,6 +2894,9 @@ pub fn describe_as(
                 text.push_str(" What you were fighting is gone: felled by another hand, or drifted off, while you were quiet; `attack` picks another.");
             }
         }
+        // (The words, second pass: who knows you and what each wants, behind "more".)
+        let cut_e = text.len();
+        text.push(super::called::FOLD);
         for r in &regards {
             text.push(' ');
             text.push_str(r);
@@ -2915,6 +2918,7 @@ pub fn describe_as(
             text.push(' ');
             text.push_str(&e);
         }
+        super::called::fold_close(&mut text, cut_e);
     }
     // A named creature of this room that went off hurt, to mend.
     for line in super::combat::away_mending(world, room) {
