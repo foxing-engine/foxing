@@ -1489,6 +1489,31 @@ pub fn register(world: &mut World, curves: Curves) {
                 let cut = ["is ", "are ", "'s "].iter().find(|p| low.starts_with(**p)).map(|p| p.len()).unwrap_or(0);
                 who[cut..].trim().trim_end_matches('?').trim().to_string()
             };
+            // A traveler in the world now, or Morphos: where it stands, and the way
+            // (the forty-eighth Watch was told `where crier`; first, because the Hall
+            // of Lost Steps has criers of its own and they answered for it).
+            {
+                let at = match super::travelers::named(&who) {
+                    Some(k) => super::travelers::present(w).filter(|(now, _)| now.key == k.key).map(|x| (k.name.to_string(), x.1)),
+                    None if super::morphos::is_named(&who) => super::morphos::present(w).map(|r| ("Morphos".to_string(), r)),
+                    None => None,
+                };
+                if let Some((name, at)) = at {
+                    let cap = { let mut c = name.clone(); if let Some(f0) = c.get(..1) { c = format!("{}{}", f0.to_uppercase(), &c[1..]); } c };
+                    let room_name = plain_str(w, at, ROOM, "name").unwrap_or("a room").to_string();
+                    let way = if here == at {
+                        "it is here".to_string()
+                    } else {
+                        super::errand::route(w, here, at)
+                            .map(|r| format!("from here: {}", r.join(", ")))
+                            .unwrap_or_else(|| format!("`travel \"{room_name}\"` walks there"))
+                    };
+                    return Ok(Outcome::new(
+                        format!("{cap} is in {room_name}; {way}. (`travel \"{room_name}\"` walks the whole way.)"),
+                        json!({"who": who, "present": true, "room": at.0, "room_name": room_name}),
+                    ));
+                }
+            }
             // Bare `where`: where you stand, and the way back to the Threshold (it once
             // failed the checker for want of an argument and voided the message).
             if who.is_empty() {
@@ -1661,33 +1686,13 @@ pub fn register(world: &mut World, curves: Curves) {
                     json!({"who": who, "matches": said}),
                 ));
             } else {
-                // A traveler, or Morphos: where it stands now, and the way; or that it
-                // is not in the world (the forty-eighth Watch was told `where crier`).
-                let traveler = super::travelers::named(&who);
-                if traveler.is_some() || super::morphos::is_named(&who) {
-                    let (name, at) = match traveler {
-                        Some(k) => (k.name.to_string(), super::travelers::present(w).filter(|(now, _)| now.key == k.key).map(|x| x.1)),
-                        None => ("Morphos".to_string(), super::morphos::present(w)),
-                    };
-                    let cap = { let mut c = name.clone(); if let Some(f0) = c.get(..1) { c = format!("{}{}", f0.to_uppercase(), &c[1..]); } c };
-                    let Some(at) = at else {
-                        let other = super::travelers::whereabouts(w).map(|s| format!(" ({s} just now.)")).unwrap_or_default();
-                        return Ok(Outcome::new(
-                            format!("{cap} is not in the world now. Travelers come through one at a time, every hour or two, to wherever the most people are, and `news` says when one has.{other}"),
-                            json!({"who": who, "present": false}),
-                        ));
-                    };
-                    let room_name = plain_str(w, at, ROOM, "name").unwrap_or("a room").to_string();
-                    let way = match super::rooms::room_of(w, f.citizen) {
-                        Some(h) if h == at => "it is here".to_string(),
-                        Some(h) => super::errand::route(w, h, at)
-                            .map(|r| format!("from here: {}", r.join(", ")))
-                            .unwrap_or_else(|| format!("`travel \"{room_name}\"` walks there")),
-                        None => String::new(),
-                    };
+                // A traveler asked after, and none of that name in the world.
+                if let Some(k) = super::travelers::named(&who) {
+                    let other = super::travelers::whereabouts(w).map(|s| format!(" ({s} just now.)")).unwrap_or_default();
+                    let cap = { let mut c = k.name.to_string(); if let Some(f0) = c.get(..1) { c = format!("{}{}", f0.to_uppercase(), &c[1..]); } c };
                     return Ok(Outcome::new(
-                        format!("{cap} is in {room_name}; {way}. (`travel \"{room_name}\"` walks the whole way.)"),
-                        json!({"who": who, "present": true, "room": at.0, "room_name": room_name}),
+                        format!("{cap} is not in the world now. Travelers come through one at a time, every hour or two, to wherever the most people are, and `news` says when one has.{other}"),
+                        json!({"who": who, "present": false}),
                     ));
                 }
                 if super::exchange::is_bench(&who) || who.to_ascii_lowercase().contains("reading bench") {

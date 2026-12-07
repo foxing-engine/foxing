@@ -142,7 +142,9 @@ pub fn lines(world: &World) -> Vec<String> {
     }
     // The travelers (12-07): who is in from the road, and where; or who was, lately.
     if let Some(now) = super::travelers::whereabouts(world) {
-        out.push(format!("In from the road: {now} (`look` there says what it does)."));
+        out.push(format!(
+            "In from the road: {now} (`look` there says what it does)."
+        ));
     } else if let Some(e) = latest(super::travelers::CAME).first() {
         out.push(format!(
             "{} came through {}, {} ago, and has gone on.",
