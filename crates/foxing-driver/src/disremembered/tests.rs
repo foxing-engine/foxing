@@ -17200,7 +17200,7 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     admin(&mut w, "tyler", "weigh", json!([id, 2, leak]));
     let said = narrative(&w, "tyler", head).join(" ");
     assert!(
-        said.contains("Near what it keeps, and not about it."),
+        said.contains("The story is close: near what it keeps, and not about it."),
         "{said}"
     );
     assert!(
@@ -17236,7 +17236,7 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     );
     let said = narrative(&w, "tyler", head).join(" ");
     assert!(
-        said.contains("It was about what it kept under the others, the second of three")
+        said.contains("it was about what it kept under the others, the second of three")
             && said.contains(was),
         "{said}"
     );
