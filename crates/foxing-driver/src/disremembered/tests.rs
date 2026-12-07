@@ -17526,7 +17526,7 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     let eighth = "The miller's daughter rowed the doctor over the flooded ford at midnight and would take no coin, only his word to come again.";
     let out = ok(&mut w, "tyler", "story", json!([&a_name, eighth]));
     assert!(
-        out.summary.contains("turning your story over"),
+        out.summary.contains("weighing your story against that too"),
         "{}",
         out.summary
     );
