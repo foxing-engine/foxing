@@ -493,6 +493,27 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
         } else {
             stood
         };
+        // D109 b (by policy, 12-08): a welcome is for good until it is taken back, so
+        // the list of who holds one is said with the room, and how to take it back.
+        let welcomed = super::building::granted_to(world, e.id, "welcomes");
+        let permitted = super::building::granted_to(world, e.id, "permits");
+        let stood = if dug && (!welcomed.is_empty() || !permitted.is_empty()) {
+            let mut said = Vec::new();
+            if !welcomed.is_empty() {
+                said.push(format!("welcome to add to it: {}", welcomed.join(", ")));
+            }
+            if !permitted.is_empty() {
+                said.push(format!("permitted to change it: {}", permitted.join(", ")));
+            }
+            let all = said.join("; ");
+            format!(
+                "{stood} {}{} (standing in it, `revoke <name>` takes one back; `revoke everyone` the open welcome).",
+                all[..1].to_uppercase(),
+                &all[1..]
+            )
+        } else {
+            stood
+        };
         lines.push(format!(
             "{name}{way_said}: {}, {state}{}{}.{stood}{nudge}",
             if dug { "yours" } else { "kept by you" },
@@ -513,7 +534,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
                 String::new()
             }
         ));
-        rooms_out.push(json!({"room": e.id.0, "name": name, "dug": dug, "kept": kept, "memory": memory, "half_life_ms": half_life_ms, "way": way, "fixtures": fixtures, "standing": tend.as_ref().map(|t| t.standing), "points": tend.as_ref().map(|t| t.points), "visitors": tend.as_ref().map(|t| t.visitors.clone())}));
+        rooms_out.push(json!({"room": e.id.0, "name": name, "dug": dug, "kept": kept, "welcomed": welcomed, "permitted": permitted, "memory": memory, "half_life_ms": half_life_ms, "way": way, "fixtures": fixtures, "standing": tend.as_ref().map(|t| t.standing), "points": tend.as_ref().map(|t| t.points), "visitors": tend.as_ref().map(|t| t.visitors.clone())}));
     }
     // L3: a keeper's renown, and what it does.
     let renown = super::tending::renown(world, actor);

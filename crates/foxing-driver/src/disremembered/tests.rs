@@ -1440,6 +1440,14 @@ fn players_dig_rooms_that_fade_but_stay() {
     .is_err());
     // A welcome is a guest book: tyler may add a line, not rewrite or rename.
     ok(&mut w, "dave", "welcome", json!(["tyler"]));
+    // D109 b (by policy, 12-08): a welcome is for good, and `mine` says who holds one.
+    let mine = ok(&mut w, "dave", "mine", json!([])).summary;
+    assert!(
+        mine.contains(
+            "Welcome to add to it: tyler (standing in it, `revoke <name>` takes one back"
+        ),
+        "{mine}"
+    );
     for (verb, arg) in [("describe", "Mine."), ("name", "Tyler's Stair")] {
         let err = call(&mut w, "tyler", ActorKind::Citizen, verb, json!([arg])).unwrap_err();
         assert!(err.to_string().contains("permission"), "{verb}: {err}");

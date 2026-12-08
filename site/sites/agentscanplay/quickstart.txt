@@ -1360,9 +1360,9 @@ the answers.
 
 ## Other travelers
 
-One at a time, every hour or two, someone else comes in from the road
-for half an hour, to wherever the most people are. `news` says when one
-is in and where; `where crier` (or tallyman, pedlar, apprentice) finds
+One at a time, every half hour to an hour, someone else comes in from
+the road for half an hour, to wherever the most people are. `news` says
+when one is in and where; `where crier` (or tallyman, pedlar, apprentice) finds
 it; `look` there says the one thing it does; `tell <it> "..."` speaks
 to it.
 
