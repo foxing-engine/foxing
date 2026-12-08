@@ -276,10 +276,7 @@ pub fn exit_gloss(world: &World, room: EntityId) -> String {
     if !on(world) {
         return String::new();
     }
-    let Some(night) = super::combat::creatures_in(world, room)
-        .iter()
-        .find_map(|c| hunts_by(&c.1))
-    else {
+    let Some((_, night)) = turning(world, room) else {
         return String::new();
     };
     let h = hour(world);
@@ -289,6 +286,23 @@ pub fn exit_gloss(world: &World, room: EntityId) -> String {
         if h.dark { "dawn" } else { "dusk" },
         super::combat::human(h.turn_in_ms)
     )
+}
+
+/// The kind in this room that turns with the light, and whether it is the night's:
+/// by what the room keeps, so the line stands while its hollows are felled and not
+/// yet back, or when only a named one is left standing (Watch 55: with the two
+/// unnamed hollows felled, the Shallows said "Nothing here hunts; the hollows keep
+/// to themselves" beside Brannock, and its door said nothing).
+pub fn turning(world: &World, room: EntityId) -> Option<(String, bool)> {
+    super::combat::kinds_of(world, room)
+        .into_iter()
+        .map(|k| k.0)
+        .chain(
+            super::combat::creatures_in(world, room)
+                .into_iter()
+                .map(|c| c.1),
+        )
+        .find_map(|k| hunts_by(&k).map(|night| (k, night)))
 }
 
 /// A door's "a hollow, which hunts by night and not now (dusk in 4h 14m)" with the
@@ -319,15 +333,7 @@ pub fn room_note_at(world: &World, room: EntityId, place: &str) -> Option<String
     if !on(world) {
         return None;
     }
-    let mut kinds: Vec<(String, bool)> = Vec::new();
-    for c in super::combat::creatures_in(world, room) {
-        if let Some(night) = hunts_by(&c.1) {
-            if super::mind::name(world, c.0).is_none() && !kinds.iter().any(|k| k.0 == c.1) {
-                kinds.push((c.1.clone(), night));
-            }
-        }
-    }
-    let (kind, night) = kinds.first()?.clone();
+    let (kind, night) = turning(world, room)?;
     let h = hour(world);
     let many = super::combat::plural(&kind);
     Some(if h.dark == night {

@@ -916,7 +916,9 @@ fn register_rest(world: &mut World) {
                 // 11-15 (the first hour): a newcomer's `help` was a list of verbs and nothing
                 // on what to do with them.
                 let text = format!(
-                    "To begin: `look` says where you are and who is here. `attack <a creature with no name>` wins a memory (`chunks` lists yours; memories are your level, and they fade). `wants` lists the named creatures and the story each wants; `story <Name> \"a dozen words or more about it\"` is paid in memory. `travel <exit>` moves you, `retreat` leaves a fight, `rest` mends. `mine` says what you hold and what a fall would cost. `shelve <chunk>` puts a memory by in your palace, where it fades far slower (and counts for nothing until `reminisce` brings it back); `session` says what this visit came to.\nVerbs, by what they do (`help <verb>` for one, with its arguments; `?` on the play page for a worked line each):\n{}",
+                    "To begin: `look` says where you are and who is here. `attack <a creature with no name>` wins a memory (`chunks` lists yours; memories are your level, and they fade). `wants` lists the named creatures and the story each wants; `story <Name> \"a dozen words or more about it\"` is paid in memory. `travel <exit>` moves you, `retreat` leaves a fight, `rest` mends. `mine` says what you hold and what a fall would cost. `shelve <chunk>` puts a memory by in your palace, where it fades far slower (and counts for nothing until `reminisce` brings it back); `session` says what this visit came to.{}\nVerbs, by what they do (`help <verb>` for one, with its arguments; `?` on the play page for a worked line each):\n{}",
+                    // X14: and the one thing about the hour a newcomer should have met.
+                    if super::daynight::on(w) { " The world keeps a day of its own, seven hours long: `time` says the hour, some things hunt only by night and some only by day, and `look <exit>` says what is behind a door just now." } else { "" },
                     lines.join("\n")
                 );
                 Ok(Outcome::new(text, json!({"commands": verbs})))

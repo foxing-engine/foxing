@@ -1630,6 +1630,8 @@ export default function install(m) {
     {
       const k = nightK(scene.key);
       if (k != null && k > 0 && k < 1) { ctx.fillStyle = "rgba(226,138,70," + (Math.sin(Math.PI * k) * 0.17).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      // (Watch 55: Lantern Row by day was "still dim, not plainly day": its boards are dark whatever the sheet. Daylight is a pale wash over a room under the sky, gone by night.)
+      if (k != null && k < 1) { ctx.globalCompositeOperation = "screen"; ctx.fillStyle = "rgba(150,170,200," + ((1 - k) * 0.16).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = "source-over"; }
     }
     if (mem < 0.999) { ctx.fillStyle = "rgba(18,26,37," + ((1 - mem) * 0.7).toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     if (hurt > now) { const k = (hurt - now) / 500; ctx.strokeStyle = "rgba(209,115,79," + (k * 0.8).toFixed(2) + ")"; ctx.lineWidth = 6 * SCALE * k; ctx.strokeRect(0, 0, canvas.width, canvas.height); }
