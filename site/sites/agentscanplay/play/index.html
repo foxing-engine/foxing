@@ -3715,13 +3715,16 @@
     let idea = null, ideaKey = "", ideaTimer = 0, ideaRoom = "", ideaSeen = "", ideaPassed = 0;
     // (Watch 56: a teller who never picked a road was at level 335 with the card still asking "which road?". A name that has found its own way, holding twenty and more, gets what is next from where it stands; the roads are still among what that offers.)
     const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped || myLevel >= 20);
+    let ideaAskedAt = 0;
     function askIdea(turn) {
       clearTimeout(ideaTimer);
+      // (Watch 58: at level 45 the card asked "which road?" again for the first seconds of every page, until what is next had come back. It waits for that, six seconds at most.)
+      if (!idea && !ideaAskedAt) { ideaAskedAt = Date.now(); setTimeout(() => { try { render(); } catch (e) {} }, 6100); }
       ideaTimer = setTimeout(() => {
         wsCommand("next", [turn ? "another" : "card"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { idea = i; render(); } }).catch(() => {});
       }, turn ? 0 : 1200);
     }
-    function tutShowing(t) { return !!(t.view || (!t.skipped && tutLeft(t).length) || (afterRoad(t) && idea)); }
+    function tutShowing(t) { if (!t.view && afterRoad(t) && !idea && (!ideaAskedAt || Date.now() - ideaAskedAt < 6000)) return false; return !!(t.view || (!t.skipped && tutLeft(t).length) || (afterRoad(t) && idea)); }
     function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); return !!actor && !state.hidden && !allDone(); }
     function renderTut(t) {
       // A step written before memories had words still names one by its number.

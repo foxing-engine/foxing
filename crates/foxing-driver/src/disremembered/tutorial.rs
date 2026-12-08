@@ -905,10 +905,17 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             if let Some(s) = combat::sized_up(world, f.citizen, f.window, r)
                 .filter(|s| s.contains("(yours, unless"))
             {
+                // (Watch 58: an unlit name by night was offered the fight and not a
+                // word of the dark it would be fought in.)
+                let dark = if super::daynight::unlit(world, f.citizen) {
+                    " It is night and you have nothing to see by: two blows in three land, where three in four would by a light (`next another` says what makes one)."
+                } else {
+                    ""
+                };
                 out.push((
                     "attack".into(),
                     format!(
-                        "{s}. A win is a memory, and the closer the fight the longer it lasts."
+                        "{s}. A win is a memory, and the closer the fight the longer it lasts.{dark}"
                     ),
                 ));
             }

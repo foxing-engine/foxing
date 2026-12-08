@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R333 before the dawn Watch
 R332 the fifty-eighth Watch's mends (the first dusk)
 - **12-08 · R331 (Watch 57, the second hour: Overall 7, 8, 7)**: the card a name comes back to is ticked at login for what is already done; a word a creature gave you to carry is on the card, and a folio standing unread; the Mudroom's picture draws the doors its words list; a slip says its answer goes alone. Suite 250.
 - **12-08 · R330**: a phone's map opens near enough to read, on the room you stand in; `read wall` shows the doors still remembered and counts the rest; by night out of doors with no light, `next` says so and names the candle or lantern that mends it. Suite 250.
