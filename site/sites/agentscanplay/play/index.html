@@ -3429,6 +3429,7 @@
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
       } else {
         doorsNow = go.map(e => String(e.fill || "").replace(/^travel\s+/, "")).filter(d => d && !/\s/.test(d)).slice(0, 8);
+        window.disDoors = go.map(e => String(e.fill || "").replace(/^travel\s+/, "")).filter(Boolean);
         if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
         // (Watch 51: the "here" row came in a different order at each login. One order: what is fought, who is spoken to, what is taken or read; by name within each.)
         if (here.size) { const r = row("here"); const kind = (t) => (t.acts.some(a => a.verb === "attack" || a.verb === "tellat") ? 0 : t.acts.some(a => a.verb === "story" || a.verb === "tell") ? 1 : 2); for (const t of [...here.values()].sort((a, b) => kind(a) - kind(b) || a.name.localeCompare(b.name))) r.append(targetButton(t)); }

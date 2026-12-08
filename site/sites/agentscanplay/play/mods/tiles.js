@@ -714,7 +714,9 @@ export default function install(m) {
       return { via: ex.via, name: rc.name || ex.via, dug: !!ex.owner, mine: ex.owner === m.actor };
     });
     const named = all.filter(ex => !DOORS[ex.via] && !isStairs(ex.via));
-    const rank = (ex) => (ex.dug ? (ex.mine ? 1 : 2) : 0);
+    // (Watch 57: the Mudroom's picture drew den, pew, cell and moss while the dock under it offered six other doors. The doors the words list, when the page has them, are drawn before the rest.)
+    const listed = Array.isArray(window.disDoors) ? window.disDoors : [];
+    const rank = (ex) => (ex.dug ? (ex.mine ? 1 : listed.includes(ex.via) ? 1.5 : 2) : 0);
     const drawn = new Set(named.slice().sort((a, b) => rank(a) - rank(b)).slice(0, ARCHES_SHOWN).map(ex => ex.via));
     for (const ex of all) {
       if (DOORS[ex.via]) exits.push({ via: ex.via, name: ex.name, tile: DOORS[ex.via], kind: "door", dug: ex.dug });

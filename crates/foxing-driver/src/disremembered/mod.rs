@@ -1413,6 +1413,10 @@ fn login_inner(
                 building::visited(world, room).map_err(LoginError::Internal)?;
             }
         }
+        // Watch 57: the card a name came back to was the one it had left, written
+        // before a step's rule changed: "travel north" in the Wrack Line, where the
+        // road had in fact ended. What the world now sees done is ticked at the door.
+        tutorial::after(world, actor, "login", &serde_json::Value::Null);
         world.arrive(actor, origin, false);
         // A known citizen in by a new door (the play page logs in over HTTP, then opens
         // its session): the room should say which.
