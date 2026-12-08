@@ -1032,7 +1032,11 @@
   #thumb-dock .td-row::-webkit-scrollbar { display: none; }
   #thumb-dock.busy { pointer-events: none; position: relative; }
   #thumb-dock.busy > * { opacity: .45; transition: opacity .15s; }
-  #thumb-dock.busy::before { content: "sent \2026"; position: absolute; top: 4px; right: 12px; z-index: 2; font-size: 12px; color: var(--dust); background: var(--panel); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); animation: sentpulse 1s ease-in-out infinite; }
+  /* (Watch 54: the "sent …" pill sat over the first row's last button. The dock dims while a tap is out, and a line runs along its top.) */
+  #thumb-dock.busy::before { content: ""; position: sticky; display: block; top: -6px; left: 0; right: 0; height: 2px; margin: -2px 0 0; z-index: 2; background: linear-gradient(90deg, transparent, var(--dust), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: sentslide .9s linear infinite; }
+  #thumb-dock.busy button { opacity: .55; }
+  @keyframes sentslide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+  @media (prefers-reduced-motion: reduce) { #thumb-dock.busy::before { animation: none; background-size: 100% 100%; } }
   @keyframes sentpulse { 50% { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) { #thumb-dock.busy::before { animation: none; } }
   #thumb-dock .td-row:not(.fight) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); padding-right: 30px; }
