@@ -940,6 +940,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         }
         here_n = out.len();
     }
+    // X14: out of doors by night with nothing to see by, the thing to do here is to
+    // know it, and what mends it: after what the room itself offers, and not in a fight.
+    if super::daynight::unlit(world, f.citizen) && combat::engaged_with(world, f.citizen).is_none()
+    {
+        let candle = super::almanac::on(world, super::almanac::LEAN_WEEKS);
+        out.push((
+            if candle { "recipes candle".into() } else { "recipes lantern".into() },
+            format!(
+                "It is night, and out of doors you have nothing to see by: two of your blows in three land, where three in four would. A {} carried is light: this says what one takes, and where its makings are.",
+                if candle { "candle (it asks no memory, these Lean Weeks)" } else { "lantern" }
+            ),
+        ));
+    }
     // A road set down part-way is the nearest thing to hand, after what is in the
     // room.
     if let Some((k, n)) = PATHS.iter().find_map(|p| {
