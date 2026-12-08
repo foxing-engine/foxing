@@ -1434,13 +1434,26 @@ pub(super) fn hunts_on(world: &World, from: EntityId, path: &[String]) -> String
         }
         at = to;
     }
-    if hunting.is_empty() {
-        String::new()
-    } else {
-        format!(
-            " (through {}, where something hunts whoever stays; a name in its first hour and under level 100 is left alone)",
+    // (Watch 59: "through The Sighing Meadow", of a way that ended in the Meadow.)
+    let ends_in = (at != from)
+        .then(|| plain_str(world, at, ROOM, "name").map(str::to_string))
+        .flatten()
+        .filter(|n| hunting.contains(n));
+    if let Some(end) = &ends_in {
+        hunting.retain(|n| n != end);
+    }
+    const SPARED: &str = "a name in its first hour and under level 100 is left alone";
+    match (hunting.is_empty(), ends_in) {
+        (true, None) => String::new(),
+        (true, Some(end)) => format!(" ({end} is itself a room where something hunts whoever stays; {SPARED})"),
+        (false, None) => format!(
+            " (through {}, where something hunts whoever stays; {SPARED})",
             hunting.join(" and ")
-        )
+        ),
+        (false, Some(end)) => format!(
+            " (through {}, where something hunts whoever stays, and so it does in {end} itself; {SPARED})",
+            hunting.join(" and ")
+        ),
     }
 }
 

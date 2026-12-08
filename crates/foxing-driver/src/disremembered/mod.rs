@@ -1457,7 +1457,7 @@ fn login_inner(
         // Logging in where something hunts is arriving, as far as it is concerned.
         if combat::engaged_with(world, f.citizen).is_none() {
             if let Some(room) = world.store.entity(f.citizen).and_then(|e| e.parent) {
-                combat::on_arrival(world, actor, f.citizen, room).map_err(LoginError::Internal)?;
+                combat::on_login(world, actor, f.citizen, room).map_err(LoginError::Internal)?;
                 building::visited(world, room).map_err(LoginError::Internal)?;
             }
         }
