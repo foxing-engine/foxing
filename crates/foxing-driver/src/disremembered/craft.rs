@@ -2934,7 +2934,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 } else {
                     format!("  {:<8} {}{fix}{by}: of {of}{chunk}; {does}.{status}", r.key, r.name)
                 });
-                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "missing": missing}));
+                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "best": (best * 10.0).round() / 10.0, "missing": missing}));
             }
             if !which.is_empty() && !whole && lines.is_empty() {
                 return Err(foxing_registry::CommandError::precondition(format!(

@@ -3197,11 +3197,14 @@
       list.sort((a, b) => (b.could_make ? 1 : 0) - (a.could_make ? 1 : 0));
       openSheet("Recipes", "What can be made at any bench, of what creatures leave and one memory. The ones you could make now come first.", (body) => {
         for (const x of list) {
-          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now" : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") : x.fixed ? "a fixture: made standing in a room of your own, with any one memory" : x.chunk_at_least ? "you lack a memory worth " + Number(x.chunk_at_least).toFixed(0) : "tap for what it takes"));
+          // P5 (David, 12-08): every button that spends says what it spends, before the tap.
+          const asks = Number(x.chunk_at_least) || 0, best = Number(x.best) || 0;
+          const costs = x.fixed ? "it spends any one memory, which you choose" : asks > 0 ? "it spends one memory worth " + asks.toFixed(0) + " or more, which you choose" : "it spends no memory, only what it is made of";
+          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") : x.fixed ? "a fixture: made standing in a room of your own, with any one memory" : asks ? "you lack one memory worth " + asks.toFixed(0) + (best ? ": your best is worth " + best.toFixed(1) : "") : "tap for what it takes"));
           b.addEventListener("click", () => {
             if (!x.could_make) return send("recipes " + x.recipe);
             openSheet(x.name || x.recipe, "", (b2) => {
-              const m = btn("Make it", "", "\u2692", Number(x.chunk_at_least) > 0 || x.fixed ? "choose the memory it costs" : "it asks no memory, only what it is made of"); m.addEventListener("click", () => act("craft " + x.recipe + " ")); b2.append(m);
+              const m = btn("Make it", "", "\u2692", costs); m.addEventListener("click", () => act("craft " + x.recipe + " ")); b2.append(m);
               const w = btn("What it takes, and does", "", "\u25A4"); w.addEventListener("click", () => send("recipes " + x.recipe)); b2.append(w);
             });
           });
@@ -3288,8 +3291,9 @@
       const n = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).find(c => String(c.id) === String(id));
       const c = n ? n.components["disremembered.chunk"] : null;
       openSheet(c ? (c.source || "a memory") : "A memory", c ? "Worth " + timed(c.value).toFixed(1) + ". Given away, it is gone from you and your level falls by that much." : "", (body) => {
-        for (const f of feedable) { const b = btn("Give it to " + f, "", "\u2726"); b.addEventListener("click", () => send("remember " + chunkWord(id) + " " + (/ /.test(f) ? '"' + f + '"' : f))); body.append(b); }
-        const r = btn("Put it into this room", "", "\u2302", "a room of yours lasts longer for it"); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
+        const gone = c ? "it spends this memory: your level goes from " + myLevel.toFixed(0) + " to " + Math.max(0, myLevel - timed(c.value)).toFixed(0) : "it spends this memory";
+        for (const f of feedable) { const b = btn("Give it to " + f, "", "\u2726", gone); b.addEventListener("click", () => send("remember " + chunkWord(id) + " " + (/ /.test(f) ? '"' + f + '"' : f))); body.append(b); }
+        const r = btn("Put it into this room", "", "\u2302", "a room of yours lasts longer for it; " + gone); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
         const k = btn("Keep it", "", "\u00D7"); k.addEventListener("click", () => closeSheet()); body.append(k);
       });
     }

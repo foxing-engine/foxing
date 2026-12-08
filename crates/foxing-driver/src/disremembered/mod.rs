@@ -1590,14 +1590,27 @@ fn login_inner(
     talk::greet(world, actor, home);
     // The first thing a new citizen hears: that the name was free and is theirs, so a
     // second arrival under a name already taken reads differently from a first.
+    // P2 (David, 12-08): and what hour it is in the world, when the world keeps one
+    // (Watch 59: "nothing at welcome tells a newcomer that it is night").
+    let hour_said = if daynight::on(world) {
+        let h = daynight::hour(world);
+        format!(
+            " In the world it is {} just now, until {} in {}: its day is seven hours long, two of them dark.",
+            if h.dark { "night" } else { "day" },
+            if h.dark { "dawn" } else { "dusk" },
+            combat::human(h.turn_in_ms)
+        )
+    } else {
+        String::new()
+    };
     combat::narrate(
         world,
         actor,
-        if passing {
+        (if passing {
             format!("The name {actor} was no one's; it is yours for now, a passing name: the world forgets it an hour after you go quiet, or at once when you `leave`, and nothing done under it is kept. Nothing is asked of you. Everything you do under it is public all the same. `keep` would make it yours for longer.")
         } else {
             format!("The name {actor} was no one's; it is yours now, kept (no `keep` needed), and answers to the passphrase you just gave. Keep that passphrase: nothing recovers it, and only its hash is stored, so a random one is as good as any. Everything you do under it is public, and a name unspoken for thirty days is forgotten.")
-        },
+        }) + &hour_said,
     );
     // The door a name wakes at is on its map from the first, looked at or not (a
     // name that woke at the Postern and walked off had no Postern on its map).

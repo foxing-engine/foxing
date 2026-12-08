@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R335 clarity P1 P2 P3 P5 (David 12-08: all approved)
 R334 the fifty-ninth Watch's mends (the first dawn); D125 filed
 R333 before the dawn Watch
 R332 the fifty-eighth Watch's mends (the first dusk)

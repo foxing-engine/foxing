@@ -887,6 +887,17 @@ impl World {
                         o.summary = format!("{line}\n\n{}", o.summary);
                     }
                 }
+                // P2, P3 (David, 12-08): a rule said once where it first bites, and
+                // a level that has moved a good way since it was last said.
+                let verb = registry
+                    .resolve(name)
+                    .map(|s| s.verb().to_string())
+                    .unwrap_or_default();
+                if let Some(line) =
+                    crate::disremembered::tutorial::firsts(self, &ctx.actor, &verb, &o.summary)
+                {
+                    o.summary = format!("{}\n\n{line}", o.summary);
+                }
             }
         }
         if let Some(line) = crate::disremembered::take_returned() {

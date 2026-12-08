@@ -15592,7 +15592,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     let look = call(&mut w, "dave", ActorKind::Citizen, "look", json!([])).unwrap();
     assert!(
         look.summary
-            .contains("north (Shallows; for level 50 or so)"),
+            .contains("north (Shallows; for level 50 or so, and you hold 0: well short of it)"),
         "{}",
         look.summary
     );
@@ -15670,13 +15670,15 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
         json!(["west"]),
     )
     .unwrap();
-    // A name at the level walks in unasked, and its door says nothing.
+    // A name at the level walks in unasked, and its door says the level is met
+    // (P3: it used to go quiet, and "the exit text silently drops" was a fault).
     login(&mut w, "tyler", "test", PASS).unwrap();
     admin(&mut w, "tyler", "earn", json!(["wisp", 60, 0.5]));
     admin(&mut w, "tyler", "bring", json!(["tyler", "fogbank"]));
     let look = call(&mut w, "tyler", ActorKind::Citizen, "look", json!([])).unwrap();
     assert!(
-        look.summary.contains("north (Shallows)"),
+        look.summary
+            .contains("north (Shallows; for level 50 or so, and you hold 60: enough)"),
         "{}",
         look.summary
     );
@@ -21135,6 +21137,212 @@ fn a_fight_with_what_is_gone_is_over() {
         "and gone after a line"
     );
     assert!(!w.jobs.has(combat::JOB_STRIKE, |p| p["citizen"] == dave.0));
+}
+
+/// P2 (David, 12-08): a rule is said once, where it first bites: a new name beside
+/// something it could strike is told nothing strikes it first; a name out of doors
+/// after dark is told what night is; and neither is said twice.
+#[test]
+fn a_rule_is_said_once_where_it_first_bites() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    w.tick();
+    // The Threshold has only the named in it: the rule waits for a room it bites in.
+    let at_home = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        !at_home.contains("nothing strikes a new name first"),
+        "{at_home}"
+    );
+    let fog = ok(&mut w, "dave", "travel", json!(["east"])).summary;
+    assert!(
+        fog.contains("(Said once: nothing strikes a new name first.")
+            && fog.contains("a creature hits back only when you hit it"),
+        "{fog}"
+    );
+    let again = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(!again.contains("Said once"), "once: {again}");
+    // Night, with the world keeping a day: the Fogbank is under the sky.
+    admin(&mut w, "dave", "daynight", json!(["on"]));
+    let hour = 3_600_000i64;
+    let now = w.now().0;
+    w.fixed_now = Some(Timestamp(
+        now - now.rem_euclid(7 * hour) + 7 * hour + 5 * 60_000,
+    ));
+    w.tick();
+    assert!(super::daynight::hour(&w).dark);
+    let dark = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        dark.contains("(Said once, the first time you are out of doors after dark.")
+            && dark.contains("until dawn in 1h 55m")
+            && dark.contains("two of your blows in three land without one"),
+        "{dark}"
+    );
+    let again = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(!again.contains("Said once"), "once: {again}");
+    // A name made at night is told the hour with its name.
+    login(&mut w, "erin", "test", PASS).unwrap();
+    let heard: Vec<String> = w
+        .recent_events(200)
+        .into_iter()
+        .filter(|e| e.kind == NARRATIVE && combat::addressed(&e.payload, "erin"))
+        .filter_map(|e| e.payload["text"].as_str().map(str::to_string))
+        .collect();
+    assert!(
+        heard
+            .iter()
+            .any(|t| t.contains("The name erin was no one's")
+                && t.contains("In the world it is night just now, until dawn in 1h 5")),
+        "{heard:?}"
+    );
+}
+
+/// A line the card offers, as the page's button would send it.
+fn send_line(w: &mut World, actor: &str, line: &str) -> Result<Outcome, String> {
+    let mut args: Vec<Value> = Vec::new();
+    let mut verb = String::new();
+    let mut cur = String::new();
+    let mut quoted = false;
+    let push = |cur: &mut String, verb: &mut String, args: &mut Vec<Value>| {
+        if !cur.is_empty() {
+            if verb.is_empty() {
+                *verb = cur.clone();
+            } else {
+                args.push(json!(cur.clone()));
+            }
+            cur.clear();
+        }
+    };
+    for ch in line.chars() {
+        match ch {
+            '"' => {
+                quoted = !quoted;
+                if !quoted {
+                    push(&mut cur, &mut verb, &mut args);
+                }
+            }
+            ' ' if !quoted => push(&mut cur, &mut verb, &mut args),
+            c => cur.push(c),
+        }
+    }
+    push(&mut cur, &mut verb, &mut args);
+    call(w, actor, ActorKind::Citizen, &verb, Value::Array(args)).map_err(|e| e.to_string())
+}
+
+/// P1 (David, 12-08): the card never contradicts the room. Every room of the world's
+/// own is stood in, by a new name and by a grown one, by day and by night, and every
+/// line the card offers there is sent as its button would send it: the world refuses
+/// none of them. (A line left open for the player's own words is not sent; a road's
+/// first step is not, being a state of its own.)
+#[test]
+fn the_card_offers_nothing_the_world_then_refuses() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "erin", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    w.tick();
+    let keys: Vec<String> = w
+        .store
+        .of_kind("room")
+        .filter(|e| e.owner.is_none())
+        .filter(|e| !super::plain_bool(&w, e.id, ROOM, "hidden"))
+        .filter_map(|e| super::plain_str(&w, e.id, ROOM, "key").map(str::to_string))
+        .filter(|k| !k.is_empty())
+        .collect();
+    assert!(keys.len() > 30, "the world's rooms: {}", keys.len());
+    let mut refused: Vec<String> = Vec::new();
+    let mut sent = 0usize;
+    for night in [false, true] {
+        if night {
+            admin(&mut w, "dave", "daynight", json!(["on"]));
+            // The first dark hour of the world's day.
+            let hour = 3_600_000i64;
+            let now = w.now().0;
+            w.fixed_now = Some(Timestamp(
+                now - now.rem_euclid(7 * hour) + 7 * hour + 60_000,
+            ));
+            w.tick();
+            assert!(super::daynight::hour(&w).dark);
+        }
+        // (A new name by night is a new name by day with one idea more: three of the
+        // four are walked.)
+        for who in if night {
+            vec!["dave"]
+        } else {
+            vec!["dave", "erin"]
+        } {
+            let citizen = find_citizen(&w, who).unwrap().citizen;
+            for key in &keys {
+                for i in 0..40 {
+                    // As the name stands on arriving: whole, and in no fight.
+                    if combat::engaged_with(&w, citizen).is_some() {
+                        let _ = call(&mut w, who, ActorKind::Citizen, "retreat", json!([]));
+                    }
+                    let max = combat::max_hp(&w, citizen);
+                    combat::commit_hp(&mut w, citizen, max).unwrap();
+                    admin(&mut w, "dave", "bring", json!([who, key]));
+                    let ideas = super::tutorial::ideas(&w, who);
+                    let Some((line, why)) = ideas.get(i).cloned() else {
+                        break;
+                    };
+                    if line.matches('"').count() % 2 == 1 || line.starts_with("tutorial") {
+                        continue;
+                    }
+                    sent += 1;
+                    if let Err(e) = send_line(&mut w, who, &line) {
+                        refused.push(format!(
+                            "[{who} in {key}{}] `{line}` ({}) => {e}",
+                            if night { " by night" } else { "" },
+                            why.chars().take(60).collect::<String>()
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    // And in a fight, where `travel`, `rest` and a road's first step are all refused:
+    // whatever the card turns to there can be sent.
+    for key in ["fogbank", "midden", "shallows"] {
+        let citizen = find_citizen(&w, "dave").unwrap().citizen;
+        for i in 0..40 {
+            let max = combat::max_hp(&w, citizen);
+            combat::commit_hp(&mut w, citizen, max).unwrap();
+            if combat::engaged_with(&w, citizen).is_none() {
+                admin(&mut w, "dave", "bring", json!(["dave", key]));
+                let _ = call(&mut w, "dave", ActorKind::Citizen, "attack", json!([]));
+            }
+            if combat::engaged_with(&w, citizen).is_none() {
+                break;
+            }
+            let ideas = super::tutorial::ideas(&w, "dave");
+            let Some((line, _)) = ideas.get(i).cloned() else {
+                break;
+            };
+            assert!(
+                !line.starts_with("travel")
+                    && !line.starts_with("rest")
+                    && !line.starts_with("tutorial"),
+                "in a fight the card offered `{line}`"
+            );
+            if line.matches('"').count() % 2 == 1 {
+                continue;
+            }
+            sent += 1;
+            if let Err(e) = send_line(&mut w, "dave", &line) {
+                refused.push(format!("[dave fighting in {key}] `{line}` => {e}"));
+            }
+        }
+    }
+    assert!(sent > 400, "lines sent: {sent}");
+    refused.sort();
+    refused.dedup();
+    assert!(
+        refused.is_empty(),
+        "{} of {sent} lines the card offered were refused:\n{}",
+        refused.len(),
+        refused.join("\n")
+    );
 }
 
 /// Watch 57: venom finished a name while its page was shut, and only `deeds` had the

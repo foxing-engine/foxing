@@ -406,6 +406,112 @@ fn state(world: &World, name: &str) -> Value {
         .unwrap_or_else(|| json!({}))
 }
 
+/// P2 (David, 12-08): every rule is said once, where it first bites. "Explained only
+/// on request" was a Clarity reason six times in ten Watches for the day alone; a
+/// newcomer who opened the page at night was told what night is by nothing but a
+/// cell. After a statement a person sends and reads the answer to, the first of
+/// these that is true of the name and has not been said to it is said, once, at the
+/// end of that answer:
+///
+/// - **night**: out of doors after dark, with the world keeping a day;
+/// - **spared**: a new name beside something it could strike;
+/// - **fade**: a level a fifth under what it lately was.
+///
+/// P3 rides here too: an answer that says a level, when the last one said was a
+/// good way off, says which way it moved and why ("level numbers wandered", of a
+/// level that had only been won up and faded down between two readings).
+pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Option<String> {
+    const SENT: [&str; 12] = [
+        "look", "travel", "attack", "retreat", "rest", "gather", "story", "tell", "time", "chunks",
+        "hold", "craft",
+    ];
+    if !SENT.contains(&verb) {
+        return None;
+    }
+    let f = find_citizen(world, name)?;
+    let room = super::rooms::room_of(world, f.citizen)?;
+    let mut st = state(world, name);
+    let told: Vec<String> = st["firsts"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    let has = |k: &str| told.iter().any(|t| t == k);
+    let level = super::memory::level(world, f.window);
+    let now = world.now().0;
+    let peak = st["peak"].as_f64().unwrap_or(0.0);
+    let young = combat::sheltered(world, f.citizen);
+    let mut first: Option<(&str, String)> = None;
+    if !has("night") && super::daynight::on(world) && super::daynight::night_out(world, room) {
+        let h = super::daynight::hour(world);
+        // (Whoever stood under the sky at the bell was told by the bell.)
+        if h.since_ms > 90_000 || !summary.contains("Dusk. ") {
+            first = Some(("night", format!(
+                "(Said once, the first time you are out of doors after dark. The world keeps a day of its own, seven hours long, two of them dark: it is night now, until dawn in {}. Some things hunt only by night and some only by day; every door says which, and `look <door>` looks through one before you walk it. Out of doors a light matters: two of your blows in three land without one, three in four with. `time` has the hour.)",
+                combat::human(h.turn_in_ms)
+            )));
+        } else {
+            first = Some(("night", String::new()));
+        }
+    } else if !has("spared")
+        && young
+        && combat::engaged_with(world, f.citizen).is_none()
+        && combat::creatures_in(world, room)
+            .iter()
+            .any(|c| super::mind::name(world, c.0).is_none())
+    {
+        first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level 100, a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
+    } else if !has("fade") && peak >= 10.0 && level <= peak * 0.8 {
+        first = Some(("fade", format!(
+            "(Said once: your level was {peak:.0} not long ago and is {level:.0}. A level is the sum of the memories you hold, and each is worth less by the minute, the vivid ones slowest; one spent on a making or a room is gone whole. Winning is what holds a level up. `chunks` shows each memory and how long it has.)"
+        )));
+    }
+    // P3: the level, where an answer says one.
+    let says_level = ["you hold ", "Your level", "Level "]
+        .iter()
+        .any(|m| summary.contains(m));
+    let (shown, shown_at) = (st["lv"]["v"].as_f64(), st["lv"]["at"].as_i64().unwrap_or(0));
+    let moved = shown
+        .filter(|_| says_level && first.is_none() && now - shown_at < 2 * 3_600_000)
+        .filter(|v| (level - v).abs() >= (v * 0.2).max(5.0))
+        .map(|v| {
+            format!(
+                "(Your level was last said as {v:.0}, {} ago, and is {level:.0} now: {}.)",
+                combat::human(now - shown_at),
+                if level < v {
+                    "memories fade by the minute, and nothing else took it"
+                } else {
+                    "what you have won since"
+                }
+            )
+        });
+    let mut changed = false;
+    if level > peak * 1.05 + 0.5 || (has("fade") && level < peak * 0.5) {
+        st["peak"] = json!(level);
+        changed = true;
+    }
+    if says_level && shown.map_or(true, |v| (level - v).abs() >= 1.0) {
+        st["lv"] = json!({"v": level, "at": now});
+        changed = true;
+    }
+    if let Some((k, _)) = &first {
+        let mut list = told.clone();
+        list.push((*k).to_string());
+        st["firsts"] = json!(list);
+        changed = true;
+    }
+    if changed {
+        let _ = write(world, name, st);
+    }
+    first
+        .map(|(_, line)| line)
+        .filter(|l| !l.is_empty())
+        .or(moved)
+}
+
 /// A room's own thing has been read by this name: `next` does not say it again.
 pub fn noun_read(world: &mut World, name: &str, room_key: &str) {
     let mut st = state(world, name);
@@ -1129,7 +1235,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         super::lore::known(world, name).len(),
         super::lore::SOURCES.len(),
     );
-    out.push(("slips".into(), "Twelve slips a day, one to a room, each a small riddle of the room it lies in. This says which you have not answered.".into()));
+    match super::slips::left_today(world, name) {
+        0 => {}
+        left => out.push(("slips".into(), format!("Twelve slips a day, one to a room, each a small riddle of the room it lies in: {left} you have not answered today. This says which."))),
+    }
     // (Watch 48: "eight sheets" was still offered to a name that had read all eight.)
     let unread = super::letterform::unread(world, name);
     let in_archive = room.is_some_and(|r| super::letterform::look_line(world, name, r).is_some());
@@ -1160,17 +1269,119 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             format!("A road you have not walked, five steps: {}", p.pitch),
         ));
     }
+    // P1: a walk the card offers past a door that would stop this name says so, and
+    // is the line that walks it (a returner whose level had fallen from 224 to 1 in
+    // the Undertow was offered `travel "The Fogbank"`, and the first door refused).
+    if let Some(r) = room {
+        let hl =
+            super::Curves::from_env().active_half_life.0 as f64 * super::atlas::ATLAS_HALF_LIVES;
+        for (line, why) in out.iter_mut() {
+            let Some(to) = line
+                .strip_prefix("travel \"")
+                .and_then(|l| l.strip_suffix('"'))
+                .and_then(|n| super::atlas::room_named(world, n))
+            else {
+                continue;
+            };
+            let Some((path, _)) = super::atlas::best_way(world, f.citizen, r, to, hl) else {
+                continue;
+            };
+            if let Some((door, need)) =
+                super::rooms::first_stop(world, f.citizen, f.window, r, &path)
+            {
+                line.push_str(" anyway");
+                why.push_str(&if need > 0.0 {
+                    format!(" (The way goes by {door}, whose door is for about level {need:.0}: `anyway` is the word that walks it all the same, and what hunts on the way may strike.)")
+                } else {
+                    format!(" (The way goes by {door}, which is not a room for you as you stand: `anyway` is the word that walks it all the same, and what hunts there may strike.)")
+                });
+            }
+        }
+    }
     // One line is offered once (a creature here may be both unmet and wanting).
     let mut seen: Vec<String> = Vec::new();
+    // P1 (David, 12-08): and every one of them passes one gate at the moment it is
+    // shown: what it names is here, the way to it is known, and the world would not
+    // refuse it as this name stands.
+    let mut kept_here = 0usize;
+    let mut i = 0usize;
     out.retain(|(l, _)| {
-        if seen.contains(l) {
+        let first = i < here_n;
+        i += 1;
+        let keep = if seen.contains(l) {
             false
         } else {
             seen.push(l.clone());
-            true
+            fits(world, &f, l)
+        };
+        if keep && first {
+            kept_here += 1;
         }
+        keep
     });
-    (out, here_n)
+    (out, kept_here)
+}
+
+/// P1 (David, 12-08): the card never contradicts the room. Eleven of thirty-seven
+/// reasons testers gave for a Clarity score, Watches 50 to 59, were the card
+/// ("next contradicted my room more often than it helped"; "points at impossible or
+/// finished things"). Each idea was written by a rule of its own and went stale in a
+/// way of its own; this is the one gate all of them pass, as the name stands now:
+/// the thing a line names is in the room, a walk has a way, and nothing a fight
+/// forbids is offered in one. (A test walks every room of the world and sends each
+/// line the card offers there: none may be refused.)
+fn fits(world: &World, f: &super::Found, line: &str) -> bool {
+    let room = super::rooms::room_of(world, f.citizen);
+    let verb = line.split_whitespace().next().unwrap_or("");
+    let rest = line[verb.len()..].trim();
+    let open = rest.ends_with('"') && rest.matches('"').count() % 2 == 1;
+    // What the line names: the room of a walk, the one a story is for.
+    let arg = rest.trim_end_matches('"').trim().trim_matches('"').trim();
+    let engaged = combat::engaged_with(world, f.citizen).is_some();
+    let someone = |word: &str| {
+        let word = word.to_lowercase();
+        room.is_some_and(|r| {
+            combat::creatures_in(world, r).iter().any(|c| {
+                c.1.to_lowercase() == word
+                    || super::mind::name(world, c.0).is_some_and(|n| {
+                        n.to_lowercase() == word
+                            || n.split(' ')
+                                .next()
+                                .is_some_and(|w| w.to_lowercase() == word)
+                    })
+            }) || super::travelers::present(world).is_some_and(|(k, at)| at == r && k.key == word)
+                || (word == "morphos" && super::morphos::present(world) == Some(r))
+        })
+    };
+    match verb {
+        // A blow needs something to land on.
+        "attack" if arg.is_empty() => {
+            engaged || room.is_some_and(|r| !combat::creatures_in(world, r).is_empty())
+        }
+        "attack" => engaged || someone(arg),
+        // Words are for someone who is here.
+        "story" | "tell" => someone(arg.split_whitespace().next().unwrap_or("")),
+        // A fight is left by `retreat`, and by nothing else.
+        "rest" | "tutorial" => !engaged,
+        "travel" if engaged => false,
+        "travel" if rest.starts_with('"') && !open => {
+            let Some(r) = room else {
+                return false;
+            };
+            let arg = rest
+                .strip_suffix(" anyway")
+                .unwrap_or(rest)
+                .trim_matches('"');
+            let hl = super::Curves::from_env().active_half_life.0 as f64
+                * super::atlas::ATLAS_HALF_LIVES;
+            super::atlas::room_named(world, arg)
+                .filter(|t| *t != r)
+                .and_then(|t| super::atlas::best_way(world, f.citizen, r, t, hl))
+                .is_some_and(|(p, _)| !p.is_empty())
+        }
+        "travel" => room.is_some_and(|r| super::rooms::exits_of(world, r).contains_key(arg)),
+        _ => true,
+    }
 }
 
 /// A line left open for words, as it is printed for a reader with no card: the gate

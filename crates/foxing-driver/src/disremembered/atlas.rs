@@ -1800,7 +1800,16 @@ pub fn register(world: &mut World, curves: Curves) {
             // The Watch of 11-22 evening: two folios ask what doors say, and a person
             // had to walk up to three dangerous ones to read them. The signs say it.
             let said = match super::rooms::gate_of(w, room) {
-                Some(need) if is_room => format!("{said} It is for names of about level {need:.0}."),
+                // P3 (David, 12-08): a level beside a threshold is said with the level
+                // it is being measured against, and which side of it that is.
+                Some(need) if is_room => {
+                    let level = super::find_citizen(w, &ctx.actor)
+                        .map_or(0.0, |f| super::memory::level(w, f.window));
+                    format!(
+                        "{said} It is for names of about level {need:.0}, and you hold {level:.0}: {}.",
+                        super::rooms::measured(level, need)
+                    )
+                }
                 _ => said,
             };
             let way_said = path.clone().or(signed);

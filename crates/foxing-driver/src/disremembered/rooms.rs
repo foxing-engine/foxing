@@ -2344,12 +2344,20 @@ pub fn describe_as(
                         };
                         // L1: a door for stronger names than the one looking says so.
                         let gloss = match to.and_then(|to| gate_of(world, to)) {
+                            // P3 (David, 12-08): with the level it is measured
+                            // against, and for a while after it is met (Watch 58:
+                            // "after level 50 the exit text silently drops 'for level
+                            // 50 or so'").
                             Some(need)
                                 if gloss.is_empty()
                                     && need > gate_of(world, room).unwrap_or(0.0)
-                                    && looker_level.is_some_and(|l| l < need) =>
+                                    && looker_level.is_some_and(|l| l < need * 2.0) =>
                             {
-                                format!("; for level {need:.0} or so")
+                                let l = looker_level.unwrap_or(0.0);
+                                format!(
+                                    "; for level {need:.0} or so, and you hold {l:.0}: {}",
+                                    measured(l, need)
+                                )
                             }
                             _ => gloss.to_string(),
                         };
@@ -3445,7 +3453,7 @@ pub fn register(world: &mut World) {
                 }
                 let level = super::memory::level(w, f.window);
                 let door = match gate_of(w, to) {
-                    Some(need) if need > 0.0 => format!(" Its door is for names of about level {need:.0}, and you hold {level:.0}."),
+                    Some(need) if need > 0.0 => format!(" Its door is for names of about level {need:.0}, and you hold {level:.0}: {}.", measured(level, need)),
                     _ => String::new(),
                 };
                 let sized = super::combat::sized_up(w, f.citizen, f.window, to)
@@ -3939,6 +3947,69 @@ pub fn register(world: &mut World) {
             Ok(out)
         }),
     );
+}
+
+/// P3 (David, 12-08): which side of a door's level a name stands, in a word or two.
+pub fn measured(level: f64, need: f64) -> &'static str {
+    if level < need * 0.5 {
+        "well short of it"
+    } else if level < need {
+        "short of it"
+    } else if level < need * 1.5 {
+        "enough"
+    } else {
+        "more than enough"
+    }
+}
+
+/// P1 (David, 12-08): the first door on a way that would stop this name as it
+/// stands (L1: a door for a higher level than it holds, not yet walked through), by
+/// the room's name and the level it is for. The card says so of a walk it offers,
+/// and offers the word that walks it, where it used to offer a line the first door
+/// refused.
+pub fn first_stop(
+    world: &World,
+    citizen: EntityId,
+    window: EntityId,
+    from: EntityId,
+    path: &[String],
+) -> Option<(String, f64)> {
+    let level = super::memory::level(world, window);
+    let passed = gates_passed(world, citizen);
+    let mut at = from;
+    for step in path {
+        let to = *exits_of(world, at).get(step)?;
+        if let Some(need) = gate_of(world, to) {
+            let key = plain_str(world, to, ROOM, "key").unwrap_or("").to_string();
+            let deeper = gate_of(world, at).unwrap_or(0.0) < need;
+            if level < need && deeper && !passed.contains(&key) {
+                return Some((
+                    plain_str(world, to, ROOM, "name")
+                        .unwrap_or("a room")
+                        .to_string(),
+                    need,
+                ));
+            }
+        }
+        // D103 a: and a room that is not this name's as it stands asks the same word.
+        if !super::combat::sheltered(world, citizen)
+            && !super::combat::spared(world, citizen)
+            && matches!(
+                super::combat::sized_up_hunt(world, citizen, window, to),
+                Some((_, _, true))
+            )
+            && gate_of(world, to).unwrap_or(0.0) >= gate_of(world, at).unwrap_or(0.0)
+        {
+            return Some((
+                plain_str(world, to, ROOM, "name")
+                    .unwrap_or("a room")
+                    .to_string(),
+                0.0,
+            ));
+        }
+        at = to;
+    }
+    None
 }
 
 /// H16: walk a known way in one message. Each step is the `travel` command itself,

@@ -788,6 +788,15 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
     ))
 }
 
+/// How many of today's slips this name has not answered (P1: the card offered the
+/// list to a name that had answered them all).
+pub fn left_today(world: &World, actor: &str) -> usize {
+    let done = find_citizen(world, actor)
+        .map(|f| today(world, f.citizen).done.len())
+        .unwrap_or(0);
+    SLIPS.len().saturating_sub(done)
+}
+
 fn list(world: &World, actor: &str) -> Outcome {
     let t = find_citizen(world, actor).map(|f| today(world, f.citizen));
     let mut rows = Vec::new();
