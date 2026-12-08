@@ -4549,6 +4549,19 @@ pub fn take_hold_line(world: &mut World, actor: &str) -> Option<String> {
     ))
 }
 
+/// A name moved by something other than its own word (a shove) is told where it
+/// stands by its next reply, unless that reply is the one that moved it.
+pub fn moved_said(world: &mut World, citizen: EntityId, line: &str) {
+    away_set(world, citizen, "moved_said", json!(line));
+}
+
+pub fn take_moved_line(world: &mut World, actor: &str) -> Option<String> {
+    let f = super::find_citizen(world, actor)?;
+    let line = plain_str(world, f.citizen, super::CITIZEN, "moved_said")?.to_string();
+    away_set(world, f.citizen, "moved_said", Value::Null);
+    (!line.is_empty()).then_some(line)
+}
+
 fn away_set(world: &mut World, citizen: EntityId, key: &str, v: Value) {
     let mut fields = BTreeMap::new();
     fields.insert(key.to_string(), Field::Plain(v));

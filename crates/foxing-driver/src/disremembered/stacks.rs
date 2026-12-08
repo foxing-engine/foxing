@@ -800,9 +800,28 @@ fn play(
                 }
                 _ => String::new(),
             };
+            // Watch 53: "shoves you dive" read as nothing, and two hunters found
+            // themselves in the Undertow without having seen it said. A door that is
+            // not a compass word is named as a door, and the next reply says where
+            // the name stands if the shove came between two of its lines.
+            let way = if matches!(
+                via.as_str(),
+                "north" | "south" | "east" | "west" | "up" | "down"
+            ) {
+                via.clone()
+            } else {
+                format!("through `{via}`")
+            };
+            super::combat::moved_said(
+                world,
+                citizen,
+                &format!(
+                    "You are in {rname}: the {kind} shoved you {way}, and that fight is over."
+                ),
+            );
             Ok((
                 Some(format!(
-                    "The {kind} shoves you {via}, and the door does the rest. You are in {rname}.{door}"
+                    "The {kind} shoves you {way}, and the door does the rest. You are in {rname}, and the fight is over.{door}"
                 )),
                 true,
             ))

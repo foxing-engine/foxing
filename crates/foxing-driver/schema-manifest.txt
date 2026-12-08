@@ -41,6 +41,7 @@ disremembered.citizen.away_at
 disremembered.citizen.away_until
 disremembered.citizen.held_said
 disremembered.citizen.held_until
+disremembered.citizen.moved_said
 disremembered.citizen.bard
 disremembered.citizen.bench
 disremembered.citizen.branch

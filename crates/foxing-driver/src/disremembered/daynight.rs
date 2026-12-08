@@ -45,8 +45,10 @@ pub const DARK_HOURS: i64 = 2;
 /// Dusk and dawn: the first twenty minutes of the hour that turns.
 pub const TWILIGHT_MS: i64 = 20 * 60_000;
 const HOUR_MS: i64 = 3_600_000;
-/// D121 b: built whole, and off until a Watch has lived in it.
-pub const ON_BY_DEFAULT: bool = false;
+/// D121 b: built whole behind a switch. On from 12-08 at David's word ("turn daylight
+/// on too"); a test world keeps it off unless it turns it on, so the suite's fights
+/// are the same at any hour of the clock.
+pub const ON_BY_DEFAULT: bool = !cfg!(test);
 /// D117 a: what lands by night, out of doors, with nothing to see by.
 pub const HIT_UNLIT: f64 = 2.0 / 3.0;
 /// D118 b: a memory won out of doors by night is this much more vivid.

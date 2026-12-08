@@ -672,6 +672,7 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // D102 a: blows held for a moment after a login into a fight.
             .field("held_until", FieldKind::Plain, Visibility::Owner)
             .field("held_said", FieldKind::Plain, Visibility::Owner)
+            .field("moved_said", FieldKind::Plain, Visibility::Owner)
             // C6: the kinds this name has felled, for the book's "first of a kind".
             .field("felled_kinds", FieldKind::Plain, Visibility::Owner)
             // D79: the names this one has cotton in its ear for.

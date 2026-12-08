@@ -870,6 +870,13 @@ impl World {
                 if let Some(line) = crate::disremembered::combat::take_hold_line(self, &ctx.actor) {
                     o.summary = format!("{line}\n\n{}", o.summary);
                 }
+                if let Some(line) = crate::disremembered::combat::take_moved_line(self, &ctx.actor)
+                {
+                    // (The reply that carried the shove has said it.)
+                    if !o.summary.contains("shoves you") {
+                        o.summary = format!("{line}\n\n{}", o.summary);
+                    }
+                }
             }
         }
         if let Some(line) = crate::disremembered::take_returned() {
