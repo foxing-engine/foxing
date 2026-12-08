@@ -461,6 +461,21 @@ pub fn time_said(world: &World) -> Option<String> {
     })
 }
 
+/// For `almanac`: the day beside the date. A season is a date and a day is seven
+/// strikes, and the two agree on one night of the year.
+pub fn almanac_said(world: &World) -> Option<String> {
+    if !on(world) {
+        return None;
+    }
+    let h = hour(world);
+    Some(format!(
+        "The day is the world's own and not the calendar's: seven hours, five of light and two of dark, so the dark comes three hours earlier each day you keep. Under \"why\" the almanac has a ruled line and nothing written on it. Now: {}, {} in {}. (On the Long Night, 21 December, it is dark from midnight to midnight, whatever the count says; on the Short Night, 21 June, one hour of the seven is dark.)",
+        if h.dark { "night" } else { "day" },
+        if h.dark { "dawn" } else { "dusk" },
+        super::combat::human(h.turn_in_ms)
+    ))
+}
+
 /// For `news`: the last turn.
 pub fn news_said(world: &World) -> Option<String> {
     if !on(world) {
