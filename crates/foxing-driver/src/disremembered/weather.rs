@@ -11,7 +11,12 @@ use crate::world::World;
 pub fn line(world: &World, key: &str) -> Option<String> {
     let rate = |n: &str| super::economy::rate(world, n);
     let hour = world.now().0.div_euclid(1000).rem_euclid(86_400) / 3600;
-    let night = !(6..18).contains(&hour);
+    // X14: the world's own day, where it keeps one.
+    let night = if super::daynight::on(world) {
+        super::daynight::hour(world).dark
+    } else {
+        !(6..18).contains(&hour)
+    };
     let morphos = super::morphos::present(world).is_some();
     let outdoors = matches!(
         key,

@@ -619,7 +619,9 @@ pub(crate) fn is_aggressive(world: &World, creature: EntityId) -> bool {
         .and_then(|c| c.fields.get("aggressive"))
     {
         Some(Field::Plain(Value::Bool(b))) => *b,
-        _ => creature_def(world, creature).is_some_and(|d| d.aggressive),
+        // X14 (D116 a): and by the hour, for the five kinds that turn with the light.
+        _ => creature_def(world, creature)
+            .is_some_and(|d| super::daynight::hunting(world, d.key, d.aggressive)),
     }
 }
 
@@ -680,6 +682,12 @@ pub fn kinds_of(world: &World, room: EntityId) -> Vec<(String, usize)> {
     for (r, kind, n) in ALSO {
         if *r == rkey {
             out.push((kind.to_string(), *n));
+        }
+    }
+    // X14 (D119 a): by night the Fogbank's fog holds a wisp more.
+    if rkey == "fogbank" && super::daynight::dark(world) {
+        if let Some(first) = out.first_mut() {
+            first.1 += 1;
         }
     }
     out
@@ -1175,6 +1183,66 @@ pub fn on_arrival(
     Ok(())
 }
 
+pub const JOB_IDLE: &str = "disremembered.idle";
+
+/// How long a silence in a fight is before it is taken for an absence: longer where
+/// nothing strikes on its own (a name in its leave, the Reading Rooms).
+fn idle_after(world: &World, actor: &str) -> i64 {
+    if unhurried(world, actor) {
+        IDLE_UNHURRIED_MS
+    } else {
+        IDLE_STEPS_BACK_MS
+    }
+}
+
+/// D98 a, D101 a: a fight with no word from its name for twenty seconds is stepped
+/// back from, at no parting blow. Whether it was.
+fn idle_steps_back(
+    world: &mut World,
+    actor: &str,
+    citizen: EntityId,
+    creature: EntityId,
+) -> Result<bool, String> {
+    let after = idle_after(world, actor);
+    if engaged_with(world, citizen) != Some(creature)
+        || !world
+            .last_active(actor)
+            .is_some_and(|t| world.now().0 - t.0 >= after)
+    {
+        return Ok(false);
+    }
+    let from = super::mind::display(world, creature);
+    let slow = unhurried(world, actor);
+    leave_fight(world, actor, citizen)?;
+    away_set(
+        world,
+        citizen,
+        "away_until",
+        json!(world.now().0 + AWAY_LASTS_MS),
+    );
+    narrate(
+        world,
+        actor,
+        // (Watch 52: "What hunts lets you be" of a moth that hunts nothing; and the
+        // blows that landed inside the half minute went unsaid.)
+        format!(
+            "No word from you for {}, so you stepped back from {from}, free of charge: no parting blow (what it landed while you were silent stands). {}",
+            if slow { "three minutes" } else { "twenty seconds" },
+            if super::rooms::room_of(world, citizen).and_then(|r| hunter_in(world, r)).is_some() {
+                "What hunts here lets you be until you move or strike, twenty minutes at most."
+            } else {
+                "Nothing here comes after you: strike again or walk on when you like."
+            }
+        ),
+    );
+    let _ = world.note(
+        Actor::Driver,
+        STEPPED_BACK,
+        json!({"by": actor, "from": from, "idle": true}),
+    );
+    Ok(true)
+}
+
 /// The creature will strike on its own while the fight lasts.
 fn schedule_strike(
     world: &mut World,
@@ -1182,6 +1250,23 @@ fn schedule_strike(
     citizen: EntityId,
     creature: EntityId,
 ) -> Result<(), String> {
+    // Watch 53: the step back came with the creature's next blow after twenty
+    // seconds, which is anywhere from twenty to thirty-five, and two hunters timed
+    // twenty-five and found themselves still in the fight. It has a clock of its own:
+    // twenty seconds from the last word, to the second.
+    if !through_the_gate(world, actor) {
+        if let Some(t) = world.last_active(actor) {
+            let due = foxing_time::Timestamp(t.0 + idle_after(world, actor) + 250);
+            if due.0 > world.now().0 {
+                world.schedule_once(
+                    JOB_IDLE,
+                    due,
+                    json!({"creature": creature.0, "citizen": citizen.0, "actor": actor, "at": t.0}),
+                    |p| p["citizen"] == citizen.0 && p["at"] == t.0,
+                )?;
+            }
+        }
+    }
     let secs = creature_def(world, creature)
         .map(|d| d.strike_seconds)
         .unwrap_or(10);
@@ -1431,6 +1516,9 @@ fn hit_base(world: &World, citizen: EntityId) -> f64 {
         || super::tending::lit(world, citizen)
     {
         HIT_LIT
+    } else if super::daynight::unlit(world, citizen) {
+        // X14 (D117 a): out of doors by night with nothing to see by.
+        super::daynight::HIT_UNLIT
     } else if super::craft::carries(world, citizen, "sword").is_some() {
         // C21: a hunter's short sword, in the hand.
         HIT_BASE + SWORD_HIT
@@ -3102,6 +3190,21 @@ pub fn register(world: &mut World, curves: Curves) {
         }),
     );
 
+    world.on_job(
+        JOB_IDLE,
+        Box::new(|w: &mut World, job| {
+            let creature = EntityId(job.payload["creature"].as_u64().unwrap_or(0));
+            let citizen = EntityId(job.payload["citizen"].as_u64().unwrap_or(0));
+            let actor = job.payload["actor"].as_str().unwrap_or("").to_string();
+            // Only if nothing has been said since this clock was set.
+            if w.last_active(&actor).map(|t| t.0) == job.payload["at"].as_i64()
+                && !through_the_gate(w, &actor)
+            {
+                idle_steps_back(w, &actor, citizen, creature)?;
+            }
+            Ok(())
+        }),
+    );
     let c = curves.clone();
     world.on_job(
         JOB_STRIKE,
@@ -3119,35 +3222,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // D98 a (David, 12-06): a fight with no word from its name in ninety
             // seconds is stepped back from, as `away` does for a page gone dark (a
             // tester fell at 1 hit point with the tab left open).
-            if engaged_with(w, citizen) == Some(creature)
-                && w.last_active(&actor).is_some_and(|t| {
-                    // Where nothing strikes on its own (a name in its leave, the
-                    // Reading Rooms, where a telling is a minute's writing) the
-                    // silence may be longer before it is taken for an absence.
-                    let after = if unhurried(w, &actor) { IDLE_UNHURRIED_MS } else { IDLE_STEPS_BACK_MS };
-                    w.now().0 - t.0 >= after
-                })
-            {
-                let from = super::mind::display(w, creature);
-                let slow = unhurried(w, &actor);
-                leave_fight(w, &actor, citizen)?;
-                away_set(w, citizen, "away_until", json!(w.now().0 + AWAY_LASTS_MS));
-                narrate(
-                    w,
-                    &actor,
-                    // (Watch 52: "What hunts lets you be" of a moth that hunts nothing;
-                    // and the blows that landed inside the half minute went unsaid.)
-                    format!(
-                        "No word from you for {}, so you stepped back from {from}, free of charge: no parting blow (what it landed while you were silent stands). {}",
-                        if slow { "three minutes" } else { "twenty seconds" },
-                        if super::rooms::room_of(w, citizen).and_then(|r| hunter_in(w, r)).is_some() {
-                            "What hunts here lets you be until you move or strike, twenty minutes at most."
-                        } else {
-                            "Nothing here comes after you: strike again or walk on when you like."
-                        }
-                    ),
-                );
-                let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": actor, "from": from, "idle": true}));
+            if idle_steps_back(w, &actor, citizen, creature)? {
                 return Ok(());
             }
             // R258: nor a name in its leave; the clock keeps running unheard, so
@@ -3855,6 +3930,15 @@ pub fn register(world: &mut World, curves: Curves) {
                 let my_hp = hp(w, f.citizen);
                 let mut vividity = fight_vividity(w, f.citizen, creature);
                 let mut charm_line = String::new();
+                let mut night_line = String::new();
+                // X14 (D118 b): a memory won out of doors by night is a quarter more vivid.
+                if super::rooms::room_of(w, f.citizen).is_some_and(|r| super::daynight::night_out(w, r)) {
+                    let before = vividity;
+                    vividity = (vividity * super::daynight::NIGHT_VIVID).min(1.0);
+                    if vividity > before + 0.005 {
+                        night_line = format!(" Won out of doors by night, it is the more vivid for it ({before:.2} to {vividity:.2}).");
+                    }
+                }
                 if let Some(charm) = super::craft::carries(w, f.citizen, "charm") {
                     // A second-tier charm (a warden's) gives half again.
                     // D27: half again and more (it was 0.3 and 0.45).
@@ -3870,6 +3954,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         format!(" The {} you carried is spent, and the memory is the more vivid for it (vividity {before:.2} to {vividity:.2}).", name.trim_start_matches("a "))
                     };
                 }
+                charm_line.push_str(&night_line);
                 // A kill pays what the creature held, at most the delver's level plus
                 // sixty (the owner's call, 2026-11-02): a 169-XP name's first lamprey
                 // doubled it and the climb to 2,200 was seven fights.

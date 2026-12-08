@@ -1,0 +1,536 @@
+//! X14: day and night (the brief is `design/day-and-night.md`; David, 12-07: D115 a,
+//! D116 a, D117 a, D118 b, D119 a, D120 a, D121 b).
+//!
+//! The world's day is seven hours long: two of dark, then five of light, counted in
+//! whole hours since a strike nobody remembers. Seven does not divide twenty-four, so
+//! the dark moves three hours a day, and a name that plays at one hour of its own day
+//! meets all of the world's inside a week. The almanac stays on the real calendar; on
+//! the Long Night it is dark from midnight to midnight, and the Short Night has one
+//! dark hour.
+//!
+//! What turns with it:
+//! - **who hunts** (D116 a): hollows, revenants and footpads by night; sighs and dust
+//!   devils by day. Off its hours a creature is what a wisp is: it strikes when
+//!   struck. Everything that asks whether a creature hunts asks `combat::is_aggressive`,
+//!   and that asks [`hunting`].
+//! - **light** (D117 a): out of doors by night, with nothing to see by, two blows in
+//!   three land where three in four do ([`unlit`]).
+//! - **what a night pays** (D118 b): a quarter more vividity on a memory won out of
+//!   doors by night ([`night_out`]).
+//! - **the fog** (D119 a): by night the Fogbank holds a wisp more and gives up its
+//!   shapes twice as often; by day its far bank shows.
+//! - **the bell** (D120 a): dusk and dawn are said to every name in the world, and a
+//!   creature that wakes must see you first, as if you had just walked in.
+//!
+//! All of it is behind one switch (D121 b), off until a Watch has lived in it: the
+//! admin's `daynight on`, or `FOXING_DAYNIGHT=1` where the driver starts.
+
+use std::collections::BTreeMap;
+
+use foxing_log::Actor;
+use foxing_store::{EntityId, Field, StoreEvent};
+use serde_json::{json, Value};
+
+use super::{plain_str, CREATURE, ROOM};
+use crate::world::World;
+
+/// The switch, and the last turn said: `{on, said}` on the travelers' entity.
+pub const DAYNIGHT: &str = "disremembered.daynight";
+pub const JOB_TURN: &str = "disremembered.light_turn";
+/// The light turned: `{to: "night" | "day", hour}`. Public.
+pub const TURNED: &str = "disremembered.light_turned";
+
+pub const DAY_HOURS: i64 = 7;
+pub const DARK_HOURS: i64 = 2;
+/// Dusk and dawn: the first twenty minutes of the hour that turns.
+pub const TWILIGHT_MS: i64 = 20 * 60_000;
+const HOUR_MS: i64 = 3_600_000;
+/// D121 b: built whole, and off until a Watch has lived in it.
+pub const ON_BY_DEFAULT: bool = false;
+/// D117 a: what lands by night, out of doors, with nothing to see by.
+pub const HIT_UNLIT: f64 = 2.0 / 3.0;
+/// D118 b: a memory won out of doors by night is this much more vivid.
+pub const NIGHT_VIVID: f64 = 1.25;
+
+fn entity(world: &World) -> Option<EntityId> {
+    world.store.of_kind("traveler").next().map(|e| e.id)
+}
+
+fn field(world: &World, key: &str) -> Option<Value> {
+    let id = entity(world)?;
+    match world
+        .store
+        .entity(id)?
+        .components
+        .get(DAYNIGHT)?
+        .fields
+        .get(key)
+    {
+        Some(Field::Plain(v)) => Some(v.clone()),
+        _ => None,
+    }
+}
+
+fn write(world: &mut World, key: &str, v: Value) -> Result<(), String> {
+    let id = entity(world).ok_or("the world has no place to keep its day")?;
+    let mut fields: BTreeMap<String, Field> = world
+        .store
+        .entity(id)
+        .and_then(|e| e.components.get(DAYNIGHT))
+        .map(|c| c.fields.clone())
+        .unwrap_or_default();
+    fields.insert(key.to_string(), Field::Plain(v));
+    world
+        .record(
+            Actor::Driver,
+            StoreEvent::ComponentSet {
+                id,
+                component: DAYNIGHT.into(),
+                fields,
+            },
+        )
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Whether the world keeps a day and a night at all.
+pub fn on(world: &World) -> bool {
+    match field(world, "on") {
+        Some(Value::Bool(b)) => b,
+        _ => match std::env::var("FOXING_DAYNIGHT").ok().as_deref() {
+            Some("1") => true,
+            Some("0") => false,
+            _ => ON_BY_DEFAULT,
+        },
+    }
+}
+
+pub fn set_on(world: &mut World, on: bool) -> Result<(), String> {
+    write(world, "on", json!(on))?;
+    // The turn said last is forgotten, so the next one is said.
+    write(world, "said", Value::Null)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Light {
+    Day,
+    Dusk,
+    Night,
+    Dawn,
+}
+
+/// Where the world's day stands.
+#[derive(Clone, Copy, Debug)]
+pub struct Hour {
+    pub light: Light,
+    pub dark: bool,
+    /// The hour of light or of dark this is, from one; and how many there are.
+    pub nth: i64,
+    pub of: i64,
+    /// Since the light last turned, and until it turns again.
+    pub since_ms: i64,
+    pub turn_in_ms: i64,
+    /// The whole hours since the count began (the turn's own name).
+    pub index: i64,
+}
+
+/// The hour, whether or not the switch is on (the picture and the tests ask).
+pub fn hour(world: &World) -> Hour {
+    let now = world.now().0;
+    let index = now.div_euclid(HOUR_MS);
+    let into = now.rem_euclid(HOUR_MS);
+    let p = index.rem_euclid(DAY_HOURS);
+    if super::almanac::on(world, super::almanac::LONG_NIGHT) {
+        // Dark from midnight to midnight (UTC), whatever the count says.
+        let day = now.rem_euclid(86_400_000);
+        return Hour {
+            light: Light::Night,
+            dark: true,
+            nth: day / HOUR_MS + 1,
+            of: 24,
+            since_ms: day,
+            turn_in_ms: 86_400_000 - day,
+            index,
+        };
+    }
+    let dark_hours = if super::almanac::on(world, "short-night") {
+        1
+    } else {
+        DARK_HOURS
+    };
+    let dark = p < dark_hours;
+    let (nth, of, since_ms, turn_in_ms) = if dark {
+        (
+            p + 1,
+            dark_hours,
+            p * HOUR_MS + into,
+            (dark_hours - p) * HOUR_MS - into,
+        )
+    } else {
+        (
+            p - dark_hours + 1,
+            DAY_HOURS - dark_hours,
+            (p - dark_hours) * HOUR_MS + into,
+            (DAY_HOURS - p) * HOUR_MS - into,
+        )
+    };
+    let light = match (dark, since_ms < TWILIGHT_MS) {
+        (true, true) => Light::Dusk,
+        (true, false) => Light::Night,
+        (false, true) => Light::Dawn,
+        (false, false) => Light::Day,
+    };
+    Hour {
+        light,
+        dark,
+        nth,
+        of,
+        since_ms,
+        turn_in_ms,
+        index,
+    }
+}
+
+/// Dark, and the world keeps its day.
+pub fn dark(world: &World) -> bool {
+    on(world) && hour(world).dark
+}
+
+/// The rooms under the sky. (Not the Mudroom, a low room off the Threshold, where
+/// the digging starts.)
+pub fn outdoors(key: &str) -> bool {
+    matches!(
+        key,
+        "threshold"
+            | "fogbank"
+            | "shallows"
+            | "orchard"
+            | "orchard-wall"
+            | "midden"
+            | "lantern-row"
+            | "lamplighters-lane"
+            | "watch-fire"
+    ) || key.starts_with("trail-")
+}
+
+/// D116 a: the kinds that hunt by the hour. `Some(true)`: by night; `Some(false)`: by day.
+pub fn hunts_by(kind: &str) -> Option<bool> {
+    match kind {
+        "hollow" | "revenant" | "footpad" => Some(true),
+        "sigh" | "dust devil" => Some(false),
+        _ => None,
+    }
+}
+
+/// Whether a creature of this kind hunts now, given what its kind does by the table.
+pub fn hunting(world: &World, kind: &str, by_table: bool) -> bool {
+    if !on(world) {
+        return by_table;
+    }
+    match hunts_by(kind) {
+        // (A sigh hunts by no table: it is the day's own.)
+        Some(night) => (by_table || kind == "sigh") && hour(world).dark == night,
+        None => by_table,
+    }
+}
+
+fn turn_said(world: &World, of_night: bool) -> String {
+    let h = hour(world);
+    // To a kind of the night: by night, when it stops; by day, when it starts.
+    let (word, when) = match (of_night, h.dark) {
+        (true, true) => ("dawn", h.turn_in_ms),
+        (true, false) => ("dusk", h.turn_in_ms),
+        (false, true) => ("dawn", h.turn_in_ms),
+        (false, false) => ("dusk", h.turn_in_ms),
+    };
+    format!("{word} in {}", super::combat::human(when))
+}
+
+/// For a door's "In it now: a hollow, which hunts": the hour's clause.
+pub fn door_clause(world: &World, creature: EntityId, hunts: bool) -> String {
+    let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("");
+    match hunts_by(kind).filter(|_| on(world)) {
+        Some(night) if hunts => format!(
+            ", which hunts by {} ({})",
+            if night { "night" } else { "day" },
+            turn_said(world, night)
+        ),
+        Some(night) => format!(
+            ", which hunts by {} and not now ({})",
+            if night { "night" } else { "day" },
+            turn_said(world, night)
+        ),
+        None if hunts => ", which hunts".to_string(),
+        None => String::new(),
+    }
+}
+
+/// For `look`: what in this room turns with the light, and when.
+pub fn room_note(world: &World, room: EntityId) -> Option<String> {
+    if !on(world) {
+        return None;
+    }
+    let mut kinds: Vec<(String, bool)> = Vec::new();
+    for c in super::combat::creatures_in(world, room) {
+        if let Some(night) = hunts_by(&c.1) {
+            if super::mind::name(world, c.0).is_none() && !kinds.iter().any(|k| k.0 == c.1) {
+                kinds.push((c.1.clone(), night));
+            }
+        }
+    }
+    let (kind, night) = kinds.first()?.clone();
+    let h = hour(world);
+    let many = super::combat::plural(&kind);
+    Some(if h.dark == night {
+        format!(
+            "The {many} here hunt by {}: {}.",
+            if night { "night" } else { "day" },
+            turn_said(world, night)
+        )
+    } else {
+        format!(
+            "The {many} here hunt by {} and not now: they strike only when struck, until {}.",
+            if night { "night" } else { "day" },
+            turn_said(world, night)
+        )
+    })
+}
+
+/// Whether anything in this room gives light.
+fn lit(world: &World, room: EntityId) -> bool {
+    let key = plain_str(world, room, ROOM, "key").unwrap_or("");
+    if matches!(key, "lantern-row" | "lamplighters-lane" | "watch-fire") {
+        return true;
+    }
+    if super::travelers::here(world, "vigil", room) {
+        return true;
+    }
+    if super::combat::creatures_in(world, room).iter().any(|c| {
+        matches!(
+            c.1.as_str(),
+            "wisp" | "lanternfly" | "glowworm" | "night-moth" | "lampmoth"
+        )
+    }) {
+        return true;
+    }
+    super::craft::fixtures_in(world, room).iter().any(|f| {
+        let n = f["name"].as_str().unwrap_or("").to_lowercase();
+        n.contains("lamp") || n.contains("lantern") || n.contains("candle")
+    })
+}
+
+/// D117 a: this name stands out of doors by night with nothing to see by.
+pub fn unlit(world: &World, citizen: EntityId) -> bool {
+    if !dark(world) {
+        return false;
+    }
+    let Some(room) = super::rooms::room_of(world, citizen) else {
+        return false;
+    };
+    if !outdoors(plain_str(world, room, ROOM, "key").unwrap_or("")) || lit(world, room) {
+        return false;
+    }
+    !["lantern", "night-lantern", "tin-lamp", "candle"]
+        .iter()
+        .any(|k| super::craft::carries(world, citizen, k).is_some())
+}
+
+/// D118 b: out of doors, by night.
+pub fn night_out(world: &World, room: EntityId) -> bool {
+    dark(world) && outdoors(plain_str(world, room, ROOM, "key").unwrap_or(""))
+}
+
+/// For `time`: where the day stands, in words.
+pub fn time_said(world: &World) -> Option<String> {
+    if !on(world) {
+        return None;
+    }
+    let h = hour(world);
+    let ord = |n: i64| match n {
+        1 => "first".to_string(),
+        2 => "second".to_string(),
+        3 => "third".to_string(),
+        4 => "fourth".to_string(),
+        5 => "fifth".to_string(),
+        n => format!("{n}th"),
+    };
+    Some(if h.of == 24 {
+        format!(
+            "It is the Long Night: dark until midnight (UTC), {} off.",
+            super::combat::human(h.turn_in_ms)
+        )
+    } else {
+        let dark_hours = if h.dark { h.of } else { DAY_HOURS - h.of };
+        format!(
+            "The world's own day is seven hours long, {} of light and {} of dark, and nobody has said why. It is the {} hour of {}; {} in {}.",
+            DAY_HOURS - dark_hours,
+            dark_hours,
+            ord(h.nth),
+            if h.dark { "dark" } else { "light" },
+            if h.dark { "dawn" } else { "dusk" },
+            super::combat::human(h.turn_in_ms)
+        )
+    })
+}
+
+/// For `news`: the last turn.
+pub fn news_said(world: &World) -> Option<String> {
+    if !on(world) {
+        return None;
+    }
+    let h = hour(world);
+    Some(format!(
+        "{} {} ago; {} in {}.",
+        if h.dark { "Night fell" } else { "Day broke" },
+        super::combat::human(h.since_ms),
+        if h.dark { "dawn" } else { "dusk" },
+        super::combat::human(h.turn_in_ms)
+    ))
+}
+
+/// For the page: `{on, dark, light, since_ms, turn_in_ms, twilight_ms, at}`.
+pub fn result(world: &World) -> Value {
+    let h = hour(world);
+    json!({
+        "on": on(world),
+        "dark": h.dark,
+        "light": match h.light { Light::Day => "day", Light::Dusk => "dusk", Light::Night => "night", Light::Dawn => "dawn" },
+        "since_ms": h.since_ms,
+        "turn_in_ms": h.turn_in_ms,
+        "twilight_ms": TWILIGHT_MS,
+        "at": world.now().0,
+    })
+}
+
+/// D119 a: the Fogbank by the hour, for its `look`.
+pub fn fog_said(world: &World, key: &str) -> Option<String> {
+    if !on(world) || key != "fogbank" {
+        return None;
+    }
+    if hour(world).dark {
+        return Some("By night the fog is thicker, and holds a wisp more than by day; the wisps are the only light in it.".to_string());
+    }
+    let shallows = super::rooms::room_by_key(world, "shallows")?;
+    let mut kinds: Vec<(String, usize)> = Vec::new();
+    for c in super::combat::creatures_in(world, shallows) {
+        let k = super::mind::name(world, c.0).unwrap_or_else(|| c.1.clone());
+        match kinds.iter_mut().find(|x| x.0 == k) {
+            Some(x) => x.1 += 1,
+            None => kinds.push((k, 1)),
+        }
+    }
+    let said: Vec<String> = kinds
+        .iter()
+        .map(|(k, n)| {
+            if *n > 1 {
+                format!("{n} {}", super::combat::plural(k))
+            } else {
+                format!("a {k}")
+            }
+        })
+        .collect();
+    Some(if said.is_empty() {
+        "By day the fog is thin enough to show the far bank: nothing stands in the Shallows' water just now.".to_string()
+    } else {
+        format!(
+            "By day the fog is thin enough to show the far bank: in the Shallows' water stand {}.",
+            said.join(" and ")
+        )
+    })
+}
+
+fn tell_world(world: &mut World, line: &str) {
+    let all: Vec<String> = world
+        .store
+        .of_kind("citizen")
+        .filter(|e| super::presence::is_here(world, e.id))
+        .filter_map(|e| e.owner.clone())
+        .collect();
+    for actor in all {
+        super::combat::narrate(world, &actor, line.to_string());
+    }
+}
+
+/// The light turns: said to the world, once a turn; and what wakes must see whoever
+/// is standing there first (D120 a).
+pub fn turn(world: &mut World) -> Result<(), String> {
+    if !on(world) {
+        return Ok(());
+    }
+    let h = hour(world);
+    // Only at the head of the hour that turned (a world opened mid-afternoon does
+    // not ring dawn), and once.
+    if h.since_ms > 10 * 60_000 || h.of == 24 {
+        return Ok(());
+    }
+    let key = format!(
+        "{}-{}",
+        if h.dark { "night" } else { "day" },
+        h.index - h.since_ms / HOUR_MS
+    );
+    if field(world, "said")
+        .and_then(|v| v.as_str().map(str::to_string))
+        .as_deref()
+        == Some(key.as_str())
+    {
+        return Ok(());
+    }
+    write(world, "said", json!(key))?;
+    let until = super::combat::human(h.turn_in_ms);
+    let line = if h.dark {
+        format!("The Clocktower strikes the first dark hour of the world's day. What hunts by night is out: hollows in the water, revenants in the Ossuary, footpads on the Hollow Way. The sighs and the dust devils have gone quiet. Out of doors, a light is worth carrying. Dawn in {until}.")
+    } else {
+        format!("The Clocktower strikes the first hour of light. What hunts by night has gone to ground, and strikes only when struck; by day it is the Sighing Meadow's sighs and the Cistern Stair's dust devil that come for you. Dusk in {until}.")
+    };
+    tell_world(world, &line);
+    world.notice(if h.dark {
+        "Night has fallen on the world.".to_string()
+    } else {
+        "Day has broken on the world.".to_string()
+    });
+    let _ = world.note(
+        Actor::Driver,
+        TURNED,
+        json!({"to": if h.dark { "night" } else { "day" }, "hour": h.index}),
+    );
+    // D120 a: a creature that wakes has to see you first.
+    let standing: Vec<(String, EntityId, EntityId)> = world
+        .store
+        .of_kind("citizen")
+        .filter(|e| super::presence::is_here(world, e.id))
+        .filter_map(|e| Some((e.owner.clone()?, e.id, e.parent?)))
+        .collect();
+    for (actor, citizen, room) in standing {
+        let wakes = super::combat::creatures_in(world, room)
+            .iter()
+            .any(|c| hunts_by(&c.1) == Some(h.dark) && super::combat::is_aggressive(world, c.0));
+        if wakes && super::combat::engaged_with(world, citizen).is_none() {
+            super::combat::on_arrival(world, &actor, citizen, room)?;
+        }
+    }
+    Ok(())
+}
+
+fn schedule(world: &mut World) -> Result<(), String> {
+    // A second past the turn, so the hour asked is the new one.
+    let due = world
+        .now()
+        .plus(foxing_time::Duration(hour(world).turn_in_ms + 1000));
+    world
+        .schedule_once(JOB_TURN, due, json!({}), |_| true)
+        .map(|_| ())
+}
+
+pub fn ensure(world: &mut World) -> Result<(), String> {
+    schedule(world)
+}
+
+pub fn register(world: &mut World) {
+    world.on_job(
+        JOB_TURN,
+        Box::new(|w: &mut World, _| {
+            turn(w)?;
+            schedule(w)
+        }),
+    );
+}

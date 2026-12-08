@@ -186,6 +186,10 @@ pub fn lines(world: &World) -> Vec<String> {
             )
         })
         .collect();
+    // X14: the light's last turn.
+    if let Some(l) = super::daynight::news_said(world) {
+        out.push(l);
+    }
     if !happened.is_empty() {
         out.push(format!("On its own: {}.", happened.join("; ")));
     }

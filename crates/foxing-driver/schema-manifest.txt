@@ -151,6 +151,8 @@ disremembered.creature.struck_by
 disremembered.creature.succor
 disremembered.creature.temper_day
 disremembered.creature.xp
+disremembered.daynight.on
+disremembered.daynight.said
 disremembered.docent.answered
 disremembered.docent.asked
 disremembered.docent.book
