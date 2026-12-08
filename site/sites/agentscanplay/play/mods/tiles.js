@@ -1599,7 +1599,8 @@ export default function install(m) {
     {
       const k = nightK(scene.key);
       if (k != null) {
-        const day = Math.min(depth, 0.35), night = scene.motif === "lanterns" ? 0.62 : scene.key === "fogbank" ? 0.82 : 0.75;
+        // (Watch 54: at 0.35 three testers could barely tell day from night.)
+        const day = Math.min(depth, 0.2), night = scene.motif === "lanterns" ? 0.62 : scene.key === "fogbank" ? 0.82 : 0.75;
         depth = day + (night - day) * k;
       }
     }
@@ -1624,6 +1625,12 @@ export default function install(m) {
       ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalCompositeOperation = "source-over";
+    // X14: dusk and dawn have a color of their own for their twenty minutes, deepest
+    // halfway (Watch 54: "dawn did not read as dawn in the picture at all").
+    {
+      const k = nightK(scene.key);
+      if (k != null && k > 0 && k < 1) { ctx.fillStyle = "rgba(226,138,70," + (Math.sin(Math.PI * k) * 0.17).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    }
     if (mem < 0.999) { ctx.fillStyle = "rgba(18,26,37," + ((1 - mem) * 0.7).toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     if (hurt > now) { const k = (hurt - now) / 500; ctx.strokeStyle = "rgba(209,115,79," + (k * 0.8).toFixed(2) + ")"; ctx.lineWidth = 6 * SCALE * k; ctx.strokeRect(0, 0, canvas.width, canvas.height); }
     // Floats: blows and gains.

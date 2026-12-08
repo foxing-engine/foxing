@@ -19240,8 +19240,19 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     assert!(ok(&mut w, "dave", "look", json!([]))
         .summary
         .contains("nothing to see by"));
-    // Lantern Row is lit.
-    ok(&mut w, "dave", "travel", json!(["north"]));
+    // A blow that misses in the dark says why; the short page says the dark too.
+    assert!(
+        ok(&mut w, "dave", "look", json!([]))
+            .summary
+            .contains("nothing to see by"),
+        "the short page"
+    );
+    // Lantern Row is lit, and says what he sees by.
+    let row = ok(&mut w, "dave", "travel", json!(["north"])).summary;
+    assert!(
+        row.contains("you see by the light that is here: three of your blows in four land"),
+        "{row}"
+    );
     assert!((combat::to_hit(&w, f.citizen) - combat::HIT_BASE).abs() < 1e-9);
     ok(&mut w, "dave", "travel", json!(["south"]));
     // A memory won out of doors by night is a quarter more vivid (D118 b).
@@ -19268,6 +19279,31 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     assert!(
         fog.contains("By day the fog is thin enough to show the far bank"),
         "{fog}"
+    );
+    // A door is looked through from where he stands (Watch 54), and says the hour.
+    let through = ok(&mut w, "dave", "look", json!(["north"])).summary;
+    assert!(
+        through.starts_with("Through north: The Shallows.")
+            && through.contains("hunt by night and not now")
+            && through.contains("until dusk in"),
+        "{through}"
+    );
+    assert!(
+        fog.contains("north (Shallows") && fog.contains("; quiet until dusk, "),
+        "{fog}"
+    );
+    let none = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "look",
+        json!(["sideways"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        none.contains("no door here is called \"sideways\""),
+        "{none}"
     );
     // He walks into the Shallows by day (its door's level is not his: `anyway`), and
     // nothing comes for him.
@@ -21029,6 +21065,35 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
         assert!(combat::engaged_with(&w, dave).is_none());
         assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "fogbank"));
     }
+}
+
+/// Watch 54: an opponent that fell to another hand left the mark of the fight on a
+/// name, and its page a fight's buttons and no doors. A fight with something that is
+/// no longer in the world is over after the name's next line.
+#[test]
+fn a_fight_with_what_is_gone_is_over() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    super::grown(&mut w, "dave");
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    ok(&mut w, "dave", "attack", json!(["hollow"]));
+    let Some(foe) = combat::engaged_with(&w, dave) else {
+        return; // one blow was enough
+    };
+    w.record(Actor::Driver, StoreEvent::EntityRemoved { id: foe })
+        .unwrap();
+    assert!(
+        super::plain_num(&w, dave, super::BODY, "engaged").is_some(),
+        "the mark is left"
+    );
+    ok(&mut w, "dave", "time", json!([]));
+    assert!(
+        super::plain_num(&w, dave, super::BODY, "engaged").is_none(),
+        "and gone after a line"
+    );
+    assert!(!w.jobs.has(combat::JOB_STRIKE, |p| p["citizen"] == dave.0));
 }
 
 /// Watch 53: the twenty-second step back came with the creature's next blow, so it

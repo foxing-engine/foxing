@@ -885,6 +885,9 @@ impl World {
                 Err(_) => crate::disremembered::combat::narrate(self, &ctx.actor, line),
             }
         }
+        if ctx.kind == ActorKind::Citizen {
+            crate::disremembered::combat::forget_gone_foe(self, &ctx.actor);
+        }
         crate::disremembered::level_kept(self, ctx);
         // A citizen who acted is present; after an absence, that is an arrival. A refused
         // command touches nothing, so a name the world does not know leaves no trace. A

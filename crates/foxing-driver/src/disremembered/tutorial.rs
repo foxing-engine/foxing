@@ -102,7 +102,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "attack wisp",
-                why: "Send it until the wisp comes apart: each line is one exchange of blows, and what it held becomes a memory of yours. In your first hour (under level 100) nothing strikes first, but a fight you start can still finish you: `retreat` when the count turns.",
+                why: "Send it until the wisp comes apart: each line is one exchange of blows, and what it held becomes a memory of yours. A name in its first hour and under level 100 is struck only when it strikes, but a fight you start can still finish you: `retreat` when the count turns.",
                 done: |_, _, verb, r| verb == "attack" && r["killed"] == json!(true),
             },
             Step {
