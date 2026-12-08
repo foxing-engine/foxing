@@ -14007,9 +14007,9 @@ fn a_slip_in_every_district_pays_for_reading() {
     assert!(wrong.summary.contains("10 minutes"), "{}", wrong.summary);
     // P6: and the miss says in what way it missed, not what was right.
     assert!(
-        wrong.summary.contains(
-            "It asks for a word or a few (a name, or a count said plainly, as the question says)"
-        ),
+        wrong
+            .summary
+            .contains("Yours is the kind of answer it asks for (a word or a few), and not the one"),
         "{}",
         wrong.summary
     );
@@ -21247,6 +21247,22 @@ fn the_card_keeps_to_the_fight_and_does_not_repeat_a_list() {
             .any(|l| l == "wants" || l == "slips" || l == "recipes"),
         "{after:?}"
     );
+    // Watch 61: with every list read, "never to nothing" put all of them back.
+    // None comes back for having nothing else to say.
+    for l in ["lore", "mine", "satchel", "letters"] {
+        let _ = call(&mut w, "dave", ActorKind::Citizen, l, json!([]));
+    }
+    admin(&mut w, "dave", "bring", json!(["dave", "watch-fire"]));
+    let all_read = lines(&w);
+    assert!(
+        !all_read.is_empty()
+            && !all_read.iter().any(|l| [
+                "wants", "slips", "lore", "recipes", "mine", "satchel", "letters"
+            ]
+            .contains(&l.as_str())),
+        "{all_read:?}"
+    );
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
     // In a fight: the fight, and the way out of it.
     ok(&mut w, "dave", "attack", json!([]));
     let dave = find_citizen(&w, "dave").unwrap().citizen;
@@ -21263,6 +21279,94 @@ fn the_card_keeps_to_the_fight_and_does_not_repeat_a_list() {
 }
 
 /// A line the card offers, as the page's button would send it.
+/// P1, third pass (Watch 61: 44 of 93 confusions were the card, and its testers asked
+/// one thing of it: "read the room and the body before any list"). Where the digging
+/// is done the card says dig; a slip read is a slip to answer; where something hunts
+/// the first word is the fight or the door; and a blow taken does not turn the card.
+#[test]
+fn the_card_reads_the_room_and_the_body_before_any_list() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 30.0, 0.5, &curves()).unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "crumb", 4.0, 0.5, &curves()).unwrap();
+    w.tick();
+    let ideas = |w: &World| super::tutorial::ideas(w, "dave");
+    // The Mudroom, with no room kept: the dig, paid with the least memory held.
+    admin(&mut w, "dave", "bring", json!(["dave", "mudroom"]));
+    let mud = ideas(&w);
+    let (dig, why) = mud.first().cloned().unwrap();
+    assert!(dig.starts_with("dig ") && dig.ends_with('"'), "{mud:?}");
+    assert!(why.contains("worth 4.0"), "{why}");
+    // A slip read and not answered is a slip to answer; answered wrong, it is shut,
+    // and the card does not say `solve` to a slip that will not hear.
+    assert!(mud.iter().any(|(l, _)| l == "read slip"), "{mud:?}");
+    ok(&mut w, "dave", "read", json!(["slip"]));
+    let read = ideas(&w);
+    assert!(read.iter().any(|(l, _)| l == "solve \""), "{read:?}");
+    assert!(!read.iter().any(|(l, _)| l == "read slip"), "{read:?}");
+    let _ = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "solve",
+        json!(["zebra"]),
+    );
+    let shut = ideas(&w);
+    assert!(!shut.iter().any(|(l, _)| l == "solve \""), "{shut:?}");
+    // `rest`, read, is not the card's word again for three minutes.
+    let dave = f.citizen;
+    combat::commit_hp(&mut w, dave, 5.0).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "watch-fire"]));
+    assert_eq!(ideas(&w).first().map(|i| i.0.as_str()), Some("rest"));
+    ok(&mut w, "dave", "rest", json!([]));
+    if combat::hp(&w, dave) < combat::max_hp(&w, dave) * 0.7 {
+        assert!(
+            !ideas(&w).iter().any(|(l, _)| l == "rest"),
+            "{:?}",
+            ideas(&w)
+        );
+    }
+    let whole = combat::max_hp(&w, dave);
+    combat::commit_hp(&mut w, dave, whole).unwrap();
+    // Where something hunts, the first word is the fight or a door with nothing
+    // hunting behind it.
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    let room = super::rooms::room_of(&w, dave).unwrap();
+    if combat::hunter_in(&w, room).is_some() && combat::engaged_with(&w, dave).is_none() {
+        let hunted = ideas(&w);
+        let first = hunted.first().map(|i| i.0.clone()).unwrap_or_default();
+        assert!(
+            first == "attack" || (first.starts_with("travel ") && !first.contains('"')),
+            "{hunted:?}"
+        );
+        if first != "attack" {
+            send_line(&mut w, "dave", &first).unwrap();
+            let away = super::rooms::room_of(&w, dave).unwrap();
+            assert!(away != room && combat::hunter_in(&w, away).is_none());
+        }
+    }
+    // A blow taken, and plain `next` asked again: it is still the blow.
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let said = |o: &Outcome| o.result["idea"]["line"].as_str().unwrap_or("").to_string();
+    ok(&mut w, "dave", "attack", json!([]));
+    if combat::engaged_with(&w, dave).is_some() {
+        let a = said(&ok(&mut w, "dave", "next", json!([])));
+        assert_eq!(a, "attack");
+        ok(&mut w, "dave", "attack", json!([]));
+        if combat::engaged_with(&w, dave).is_some() {
+            let b = said(&ok(&mut w, "dave", "next", json!([])));
+            assert_eq!(b, "attack", "a blow taken turned the card");
+            // The way out says what it costs.
+            let fight = ideas(&w);
+            let out = fight.iter().find(|(l, _)| l == "retreat").unwrap();
+            assert!(out.1.contains("its blow is"), "{}", out.1);
+        }
+    }
+}
+
 fn send_line(w: &mut World, actor: &str, line: &str) -> Result<Outcome, String> {
     let mut args: Vec<Value> = Vec::new();
     let mut verb = String::new();

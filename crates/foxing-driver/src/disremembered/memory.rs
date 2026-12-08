@@ -129,6 +129,25 @@ pub fn best(world: &World, window: EntityId) -> f64 {
         .fold(0.0, f64::max)
 }
 
+/// A window's least valuable chunk and what it is worth now (what a dig is best
+/// paid with).
+pub fn least(world: &World, window: EntityId) -> Option<(EntityId, f64)> {
+    let now = world.now();
+    world
+        .store
+        .children(window)
+        .filter(|e| e.kind == "chunk")
+        .filter_map(|e| {
+            let v = world
+                .store
+                .read_field(e.id, CHUNK, "value", now)
+                .ok()?
+                .as_f64()?;
+            (v > 0.0).then_some((e.id, v))
+        })
+        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+}
+
 /// The query behind `chunks` and `palace`: every chunk in a container, every field.
 pub fn chunks_query(container: EntityId) -> Value {
     json!({

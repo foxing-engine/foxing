@@ -897,6 +897,11 @@ impl World {
                     crate::disremembered::tutorial::firsts(self, &ctx.actor, &verb, &o.summary)
                 {
                     o.summary = format!("{}\n\n{line}", o.summary);
+                    // (Watch 61, a phone: the paragraph on the dark "sits at the end
+                    // of a long arrival and is buried". The page is handed it apart.)
+                    if let Some(m) = o.result.as_object_mut() {
+                        m.insert("once".into(), serde_json::json!(line));
+                    }
                 }
             }
         }

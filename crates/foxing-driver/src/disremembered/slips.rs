@@ -191,7 +191,9 @@ fn missed(asked: &Asked, answer: &str) -> String {
         return "It asks for one of the things it names, in the words it names them by."
             .to_string();
     }
-    "It asks for a word or a few (a name, or a count said plainly, as the question says), and yours is not what the world gives just now.".to_string()
+    // (Watch 61: "zebra", then "banana", and the same sentence twice: "never says
+    // how it missed". It missed by being wrong, and not by its shape; that is said.)
+    "Yours is the kind of answer it asks for (a word or a few), and not the one the world gives just now: nothing was wrong with how you said it. The slip says where a reader might look.".to_string()
 }
 
 /// An answer or a phrase, flattened for comparing: lower case, letters and figures
@@ -630,6 +632,20 @@ fn waits_for(world: &World, actor: &str, t: &Today, slip: &Slip, choice: bool) -
     let plain = if choice { RETRY_CHOICE_MS } else { RETRY_MS };
     let left = at + super::lore::retry_ms(world, actor, plain) - world.now().0;
     (left > 0).then_some(left)
+}
+
+/// Whether the slip pinned in `room` would hear this name now: not answered today,
+/// and not shut by a wrong answer (the card offers `solve` only then).
+pub fn open_to(world: &World, actor: &str, room: EntityId) -> bool {
+    let (Some(slip), Some(f)) = (slip_in(world, room), find_citizen(world, actor)) else {
+        return false;
+    };
+    let t = today(world, f.citizen);
+    if t.done.iter().any(|d| d == slip.room) {
+        return false;
+    }
+    let choice = ask(world, actor, &f, slip, room).choice;
+    waits_for(world, actor, &t, slip, choice).is_none()
 }
 
 /// For `look`: the slip pinned here, and where this name stands with it.
