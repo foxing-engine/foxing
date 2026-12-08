@@ -595,6 +595,11 @@ pub fn turn(world: &mut World) -> Result<(), String> {
         .filter_map(|e| Some((e.owner.clone()?, e.id, e.parent?)))
         .collect();
     for (actor, citizen, room) in standing {
+        // Watch 54: "dawn passed without a moment". The turn is seen where a name
+        // stands, in a line of the room's own, after the bell.
+        if let Some(line) = turn_seen(plain_str(world, room, ROOM, "key").unwrap_or(""), h.dark) {
+            super::combat::narrate(world, &actor, line.to_string());
+        }
         let wakes = super::combat::creatures_in(world, room)
             .iter()
             .any(|c| hunts_by(&c.1) == Some(h.dark) && super::combat::is_aggressive(world, c.0));
@@ -603,6 +608,41 @@ pub fn turn(world: &mut World) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// What the turn looks like from where a name stands: dusk (`dark`) or dawn. The
+/// rooms under the sky, and the two where what wakes is indoors. (Claude's words,
+/// 12-08; David's to change.)
+pub fn turn_seen(key: &str, dark: bool) -> Option<&'static str> {
+    Some(match (key, dark) {
+        ("threshold", true) => "The stone goes gray and then blue. The moon, which is always up, is all at once the brightest thing there is.",
+        ("threshold", false) => "The sky over the Threshold goes the color of old paper. The moon stays where it is, and looks a little embarrassed.",
+        ("lantern-row", true) => "Down the Row the lanterns come up one at a time, the near one first, as if each were waiting to see whether the last one meant it.",
+        ("lantern-row", false) => "The lanterns of the Row go out together, all of them, like a held breath let go.",
+        ("lamplighters-lane", true) => "The lamps of the Lane come up without anyone seeing who lit them, which is how the lamplighter likes it.",
+        ("lamplighters-lane", false) => "The lamps of the Lane are out, and for a moment the wicks go on glowing, out of habit.",
+        ("fogbank", true) => "The fog thickens until the far bank is gone. One more light is drifting in it than there was.",
+        ("fogbank", false) => "The fog thins, and across the water the Shallows show: the reeds, the black water, and what stands in it.",
+        ("shallows", true) => "Out in the black water the hollows stand up, one after another, and turn their heads.",
+        ("shallows", false) => "The hollows sink to their knees in the water and are still. Something that was about to happen does not.",
+        ("undertow", true) => "The water overhead goes dark, and what is down here with you stops pretending to be a shadow.",
+        ("undertow", false) => "The water overhead goes green with light. What is down here settles, and lets you be.",
+        ("ossuary", true) => "In the niches something shifts its weight. The names on the plaques are harder to read than they were.",
+        ("ossuary", false) => "The niches are still. Whatever was standing in them has remembered that it is dead.",
+        ("midden", true) => "The heap settles for the night with a long soft slide, and the dark over it is complete.",
+        ("midden", false) => "Light comes over the heap and finds everything exactly where it was thrown.",
+        ("orchard" | "orchard-wall", true) => "The hours on the boughs lose their color first, and then their edges.",
+        ("orchard" | "orchard-wall", false) => "Light comes into the Orchard from no side in particular. The hours on the boughs are still not ripe.",
+        ("watch-fire", true) => "The Watch-fire, which was only a fire by day, is the one thing to be seen for a long way.",
+        ("watch-fire", false) => "The Watch-fire goes pale against the morning and burns on anyway.",
+        ("trail-meadow", true) => "The meadow lets its breath go, and the grass is only grass.",
+        ("trail-meadow", false) => "The meadow breathes in. Something in the grass says a name, and it might be yours.",
+        ("trail-hollow-way", true) => "On the Hollow Way two shapes step out of the hedge and fall in behind you, politely.",
+        ("trail-hollow-way", false) => "The Hollow Way is a lane between hedges again, and there is nobody on it who was not there before.",
+        (k, true) if k.starts_with(OUTDOORS_PREFIX) => "The light goes off the Trail from the ground up, and the way ahead is a paler dark than the rest.",
+        (k, false) if k.starts_with(OUTDOORS_PREFIX) => "Light comes back onto the Trail, and it is longer than it looked in the dark.",
+        _ => return None,
+    })
 }
 
 fn schedule(world: &mut World) -> Result<(), String> {

@@ -19324,6 +19324,10 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     w.tick();
     let said = narrative(&w, "dave", head).join(" ");
     assert!(said.contains("strikes the first dark hour"), "{said}");
+    assert!(
+        said.contains("the hollows stand up, one after another"),
+        "{said}"
+    );
     assert!(said.contains("seen you"), "{said}");
     assert!(
         combat::engaged_with(&w, f.citizen).is_none(),
