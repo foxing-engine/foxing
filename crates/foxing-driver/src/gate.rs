@@ -2813,7 +2813,7 @@ mod tests {
             .contains("spacepants says, \"the fog is thinner north\""));
 
         // Too many arguments for the verb is the checker's refusal, not the registry's.
-        let text = compile("spacepants", "disremembered", "look around", now, &checker);
+        let text = compile("spacepants", "disremembered", "map around", now, &checker);
         let p = send_via(
             &mut w,
             &checker,

@@ -6339,10 +6339,11 @@ fn a_memory_taken_from_a_creature_is_minted_at_what_it_is_worth_now() {
             .contains("not itself yet and cannot be struck for 60s"),
         "{err}"
     );
-    // The dry run says the same, and refuses a bare `take` and a `look` with an argument.
+    // The dry run says the same, and refuses a bare `take` and a `map` with an argument
+    // (`look <exit>` looks through a door from 12-08).
     let checker = crate::gate::checker();
     let r = checker.check(&format!(
-        "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-9\n\n[DO] dave MUST attack creature-{}.\n[DO] dave MUST take.\n[DO] dave MUST look Ides.\n[DO] dave MUST take \"wisp ember\".\n",
+        "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-9\n\n[DO] dave MUST attack creature-{}.\n[DO] dave MUST take.\n[DO] dave MUST map Ides.\n[DO] dave MUST take \"wisp ember\".\n",
         wisp.0
     ));
     let p = preview::run_checked(&w, "dave", false, &r.message, Some((&r.verdict, &[])));
@@ -6361,7 +6362,7 @@ fn a_memory_taken_from_a_creature_is_minted_at_what_it_is_worth_now() {
         what[1],
         "refused: take needs 1 argument (item); the DO gives 0 (missing: item)"
     );
-    assert_eq!(what[2], "refused: look takes 0 arguments; the DO gives 1");
+    assert_eq!(what[2], "refused: map takes 0 arguments; the DO gives 1");
     assert_eq!(what[3], "refused: there is no wisp ember here to take");
     assert!(
         p["header"][0]
