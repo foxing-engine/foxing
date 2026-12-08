@@ -44,7 +44,7 @@ pub fn line(world: &World, key: &str) -> Option<String> {
         "fogbank" => {
             let mend = rate("mend");
             if mend > 1.05 {
-                "The fog is thin tonight, and mends what it touches."
+                "The fog is thin this hour, and mends what it touches."
             } else if mend < 0.95 {
                 "The fog lies thick and still, and keeps every wound in it."
             } else if night {

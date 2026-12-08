@@ -931,6 +931,31 @@ pub fn added_recipes(world: &World) -> Vec<Rx> {
         .collect()
 }
 
+/// What a recipe is for, in the order `recipes` lists them.
+pub const FAMILIES: &[&str] = &[
+    "to see by, and keep the map",
+    "to mend",
+    "for a memory that lasts",
+    "for a fight, or the way out of one",
+    "for a room of yours",
+    "makings, for what asks them",
+    "of their own kind",
+];
+
+fn family(effect: &str, fixed: bool) -> usize {
+    if fixed {
+        return 4;
+    }
+    match effect {
+        "lantern" => 0,
+        "bandage" | "salve" | "splint" => 1,
+        "charm" => 2,
+        "jar" | "buckler" | "dart" | "lens" | "ribbon" | "brine" | "faircopy" => 3,
+        "ink" | "thread" | "card" | "ember" => 5,
+        _ => 6,
+    }
+}
+
 /// Every recipe the bench knows: the world's, then the added.
 pub fn all_recipes(world: &World) -> Vec<Rx> {
     RECIPES
@@ -2825,6 +2850,7 @@ pub fn register(world: &mut World, curves: Curves) {
             let mut lines = Vec::new();
             let by_key = all_recipes(w).iter().any(|r| r.key.to_lowercase() == which);
             let mut short: Vec<String> = Vec::new();
+            let mut short_of: Vec<usize> = Vec::new();
             let mut list = Vec::new();
             let mut unread = 0;
             let mut unread_said: Vec<String> = Vec::new();
@@ -2860,6 +2886,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
                 if !whole && !asked && !can {
                     short.push(format!("{} ({})", r.key, r.name));
+                    short_of.push(family(&r.effect, r.fixed));
                     list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "missing": missing}));
                     continue;
                 }
@@ -2872,7 +2899,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     };
                 let of = r.of.join(" and ");
                 let chunk = if r.chunk_at_least > 0.0 && r.fixed { format!(" and a chunk (any; one worth {asks:.0} or more makes it last longest){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else if r.chunk_at_least > 0.0 { format!(" and a chunk worth {asks:.0} or more (the whole chunk is spent, whatever it is worth: offer the smallest that will do){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else { String::new() };
-                let does = r.does.trim_end_matches('.');
+                let does = format!("{}{}", r.does.trim_end_matches('.'), super::daynight::light_note(w, &r.key));
                 // Watch 41: "You could make this now" was said of a lamp to a name
                 // standing in no room of its own, where a fixture is not made.
                 let in_own_room = rooms::room_of(w, f.citizen).and_then(|r| w.store.entity(r)).and_then(|e| e.owner.clone()).is_some_and(|o| o == ctx.actor);
@@ -2919,11 +2946,25 @@ pub fn register(world: &mut World, curves: Curves) {
                 };
                 return Ok(Outcome::new(
                     format!(
-                        "{head}{}\n{}, {} of them, by key (`recipes <key>` says what one does and where its makings are; `recipes all` gives every one in full): {}.{}",
+                        "{head}{}\n{}, {} of them, by what each is for (`recipes <key>` says what one does and where its makings are; `recipes all` gives every one in full).{}{}",
                         if level <= 0.0 { " A chunk is a memory, and you hold none yet: your first comes from a first fight won, or a first story told (`chunks` lists what you hold)." } else { "" },
                         if lines.is_empty() { "Every recipe" } else { "The rest" },
                         short.len(),
-                        short.join("; "),
+                        // R321's fourth: forty keys in one paragraph was a wall.
+                        // By what each is for, a line to a purpose.
+                        FAMILIES
+                            .iter()
+                            .enumerate()
+                            .filter_map(|(i, label)| {
+                                let of: Vec<&str> = short
+                                    .iter()
+                                    .zip(&short_of)
+                                    .filter(|(_, f)| **f == i)
+                                    .map(|(s, _)| s.as_str())
+                                    .collect();
+                                (!of.is_empty()).then(|| format!("\n  {label}: {}", of.join("; ")))
+                            })
+                            .collect::<String>(),
                         if unread > 0 { format!("\nAnd {unread} that the bench gives only to a name that has read how each is made (`recipes <key>` says what one does and where its making is written; `lore` lists the readings): {}.", unread_said.join("; ")) } else { String::new() }
                     ),
                     json!({"recipes": list, "unread": unread}),

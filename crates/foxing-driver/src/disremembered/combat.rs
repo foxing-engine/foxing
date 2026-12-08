@@ -1046,7 +1046,12 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
         .map(|d| d.strike_seconds)
         .unwrap_or(10);
     if through_the_gate(world, actor) {
-        return "It strikes once for every statement you write while you stand here, a read (`look`, `chunks`) as much as a blow; retreat ends that.".to_string();
+        // (Watch 54: after a shove into a room of three, "It" was nobody.)
+        let who = match super::mind::name(world, creature) {
+            Some(_) => super::mind::display(world, creature),
+            None => format!("The {}", super::mind::display(world, creature)),
+        };
+        return format!("{who} strikes once for every statement you write while you stand here, a read (`look`, `chunks`) as much as a blow; retreat ends that.");
     }
     if super::find_citizen(world, actor)
         .is_some_and(|f| in_reading_rooms(world, f.citizen) && !spared(world, f.citizen))
@@ -3827,7 +3832,15 @@ pub fn register(world: &mut World, curves: Curves) {
             // A fight begun by default is said, not silent: six bare `attack` lines
             // felled an inkling on the fourth and struck its neighbor on the fifth.
             let turned = args.str("creature").map_or(true, str::is_empty) && began.is_some();
-            let unsteady = if shaken(w, f.citizen).is_some() { ", your hand unsteady from the fall" } else { "" };
+            // (Watch 54: a miss in the dark gave no reason, and a newcomer fought a
+            // night out of doors without learning there was one to give.)
+            let unsteady = if shaken(w, f.citizen).is_some() {
+                ", your hand unsteady from the fall"
+            } else if super::daynight::unlit(w, f.citizen) {
+                " in the dark (two in three land with nothing to see by)"
+            } else {
+                ""
+            };
             let mut lines = vec![match (landed, turned) {
                 _ if telling.is_some() && landed => format!("The telling lands on {csaid} for {dmg:.0}."),
                 _ if telling.is_some() => format!("The telling does not land on {csaid}."),
@@ -4547,6 +4560,22 @@ pub fn take_hold_line(world: &mut World, actor: &str) -> Option<String> {
         },
         if left == 1 { "" } else { "s" }
     ))
+}
+
+/// Watch 54: a name whose opponent fell to another hand, or wandered off and was
+/// let go, kept the mark of the fight: its page drew a fight's buttons and no doors
+/// for nine minutes, and `retreat` said there was nothing to leave. After each of a
+/// name's lines, a fight with something that is no longer in the world is over.
+pub fn forget_gone_foe(world: &mut World, actor: &str) {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return;
+    };
+    if plain_num(world, f.citizen, BODY, "engaged").is_some()
+        && engaged_with(world, f.citizen).is_none()
+    {
+        let _ = set_engaged(world, actor, f.citizen, None);
+        let _ = end_fight(world, f.citizen);
+    }
 }
 
 /// A name moved by something other than its own word (a shove) is told where it

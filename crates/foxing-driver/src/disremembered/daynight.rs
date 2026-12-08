@@ -270,8 +270,34 @@ pub fn door_clause(world: &World, creature: EntityId, hunts: bool) -> String {
     }
 }
 
+/// For an exit's label in `look`: a room whose creatures turn with the light says
+/// whether they are out, and for how long ("; hunts until dawn, 21m").
+pub fn exit_gloss(world: &World, room: EntityId) -> String {
+    if !on(world) {
+        return String::new();
+    }
+    let Some(night) = super::combat::creatures_in(world, room)
+        .iter()
+        .find_map(|c| hunts_by(&c.1))
+    else {
+        return String::new();
+    };
+    let h = hour(world);
+    format!(
+        "; {} until {}, {}",
+        if h.dark == night { "hunts" } else { "quiet" },
+        if h.dark { "dawn" } else { "dusk" },
+        super::combat::human(h.turn_in_ms)
+    )
+}
+
 /// For `look`: what in this room turns with the light, and when.
 pub fn room_note(world: &World, room: EntityId) -> Option<String> {
+    room_note_at(world, room, "here")
+}
+
+/// The same of a room looked at from its door ("there").
+pub fn room_note_at(world: &World, room: EntityId, place: &str) -> Option<String> {
     if !on(world) {
         return None;
     }
@@ -288,13 +314,13 @@ pub fn room_note(world: &World, room: EntityId) -> Option<String> {
     let many = super::combat::plural(&kind);
     Some(if h.dark == night {
         format!(
-            "The {many} here hunt by {}: {}.",
+            "The {many} {place} hunt by {}, until {}.",
             if night { "night" } else { "day" },
             turn_said(world, night)
         )
     } else {
         format!(
-            "The {many} here hunt by {} and not now: they strike only when struck, until {}.",
+            "The {many} {place} hunt by {} and not now: they strike only when struck, until {}.",
             if night { "night" } else { "day" },
             turn_said(world, night)
         )
@@ -335,9 +361,48 @@ pub fn unlit(world: &World, citizen: EntityId) -> bool {
     if !outdoors(plain_str(world, room, ROOM, "key").unwrap_or("")) || lit(world, room) {
         return false;
     }
-    !["lantern", "night-lantern", "tin-lamp", "candle"]
+    !CARRIED_LIGHTS
         .iter()
         .any(|k| super::craft::carries(world, citizen, k).is_some())
+}
+
+/// What a name can carry to see by.
+pub const CARRIED_LIGHTS: &[&str] = &["lantern", "night-lantern", "tin-lamp", "candle"];
+
+/// For `recipes <key>`: said of a thing that is a light, while the world keeps a day.
+pub fn light_note(world: &World, key: &str) -> &'static str {
+    if on(world) && CARRIED_LIGHTS.contains(&key) {
+        "; carried, it is light to see by out of doors at night (three blows in four land, where two in three would)"
+    } else {
+        ""
+    }
+}
+
+/// For `look`, by night out of doors, of a name that has something to see by: what
+/// it is, so the rule is met before the night it is needed.
+pub fn lit_said(world: &World, actor: &str, room: EntityId) -> Option<String> {
+    let f = super::find_citizen(world, actor)?;
+    if !night_out(world, room) || unlit(world, f.citizen) {
+        return None;
+    }
+    let by = match CARRIED_LIGHTS
+        .iter()
+        .find(|k| super::craft::carries(world, f.citizen, k).is_some())
+    {
+        Some(k) => format!("your {}", k.replace('-', " ")),
+        None => "the light that is here".to_string(),
+    };
+    let hit = super::combat::to_hit(world, f.citizen);
+    let lands = if (hit - 0.75).abs() < 0.01 {
+        "three of your blows in four land".to_string()
+    } else if (hit - 0.9).abs() < 0.01 {
+        "nine of your blows in ten land".to_string()
+    } else {
+        format!("about {:.0} of your blows in a hundred land", hit * 100.0)
+    };
+    Some(format!(
+        "It is night, and you see by {by}: {lands}, where two in three would in the dark."
+    ))
 }
 
 /// D118 b: out of doors, by night.
@@ -432,8 +497,11 @@ pub fn fog_said(world: &World, key: &str) -> Option<String> {
         .map(|(k, n)| {
             if *n > 1 {
                 format!("{n} {}", super::combat::plural(k))
+            } else if k.chars().next().is_some_and(char::is_uppercase) {
+                // (Watch 54: "stand a Brannock".)
+                k.clone()
             } else {
-                format!("a {k}")
+                super::called::an_said(&format!("a {k}"))
             }
         })
         .collect();
@@ -441,8 +509,8 @@ pub fn fog_said(world: &World, key: &str) -> Option<String> {
         "By day the fog is thin enough to show the far bank: nothing stands in the Shallows' water just now.".to_string()
     } else {
         format!(
-            "By day the fog is thin enough to show the far bank: in the Shallows' water stand {}.",
-            said.join(" and ")
+            "By day the fog is thin enough to show the far bank: in the Shallows' water, {}.",
+            super::called::listed(&said.iter().map(String::as_str).collect::<Vec<_>>())
         )
     })
 }

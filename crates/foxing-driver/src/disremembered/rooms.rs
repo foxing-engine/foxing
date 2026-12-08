@@ -2181,20 +2181,15 @@ pub fn describe_as(
             }
         }
     }
-    // X14: what here turns with the light, and the Fogbank by the hour.
-    if let Some(n) = super::daynight::room_note(world, room) {
-        text.push(' ');
-        text.push_str(&n);
-    }
+    // X14: the Fogbank by the hour. (What here turns with the light, and whether
+    // there is anything to see by, are said lower down, where a short page has them
+    // too: Watch 54's three page testers read mostly short pages and never saw either.)
     if let Some(n) = super::daynight::fog_said(
         world,
         root["components"][ROOM]["key"].as_str().unwrap_or(""),
     ) {
         text.push(' ');
         text.push_str(&n);
-    }
-    if super::find_citizen(world, actor).is_some_and(|f| super::daynight::unlit(world, f.citizen)) {
-        text.push_str(" It is night, and you have nothing to see by: two of your blows in three land here, where three in four would (a lantern, a lamp or a candle carried mends that).");
     }
     // R78: the weather, by the Clocktower's rates and the hour.
     if dug_by.is_none() {
@@ -2379,7 +2374,12 @@ pub fn describe_as(
                             (true, Some(o), Some(m)) => {
                                 format!("{e} ({n}; dug by {o}, {:.0}% left)", m * 100.0)
                             }
-                            _ => format!("{e} ({n}{gloss})"),
+                            // X14: and what lives behind it, by the hour.
+                            _ => format!(
+                                "{e} ({n}{gloss}{})",
+                                to.map(|to| super::daynight::exit_gloss(world, to))
+                                    .unwrap_or_default()
+                            ),
                         }
                     }
                     None => e.clone(),
@@ -2894,10 +2894,14 @@ pub fn describe_as(
                 .collect();
             kinds.sort();
             kinds.dedup();
-            text.push_str(&format!(
-                " Nothing here hunts; the {} keep to themselves.",
-                kinds.join(" and ")
-            ));
+            // (X14: of a kind that turns with the light, the hour's line says it
+            // better: "hunt by night and not now ... until dusk in 4h".)
+            if super::daynight::room_note(world, room).is_none() {
+                text.push_str(&format!(
+                    " Nothing here hunts; the {} keep to themselves.",
+                    kinds.join(" and ")
+                ));
+            }
         }
         // L1: the fight sized up before the first blow, for whoever is looking.
         if let Some(f) = super::find_citizen(world, actor) {
@@ -2956,6 +2960,20 @@ pub fn describe_as(
             text.push_str(&e);
         }
         super::called::fold_close(&mut text, cut_e);
+    }
+    // X14: what here turns with the light and when, and whether this name has
+    // anything to see by. In every look, the short page too.
+    if let Some(n) = super::daynight::room_note(world, room) {
+        text.push(' ');
+        text.push_str(&n);
+    }
+    if super::find_citizen(world, actor).is_some_and(|f| super::daynight::unlit(world, f.citizen)) {
+        text.push_str(" It is night, and you have nothing to see by: two of your blows in three land here, where three in four would (a lantern, a tin lamp or a candle carried mends that: `recipes lantern`).");
+    } else if let Some(n) = super::daynight::lit_said(world, actor, room) {
+        // (Two hunters of Watch 54 carried lanterns from the night before, were never
+        // in the dark, and so were never told there was a dark to be in.)
+        text.push(' ');
+        text.push_str(&n);
     }
     // A named creature of this room that went off hurt, to mend.
     for line in super::combat::away_mending(world, room) {
@@ -3352,11 +3370,54 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.look",
-            "Describe where you are: exits, what is here, who is here. Straight after a room's page (you walked in, or looked), it is said short: what changed, the exits, who is here; `look` again has the page.",
-        ),
-        Box::new(|w: &mut World, ctx, _| {
+            "Describe where you are: exits, what is here, who is here. Straight after a room's page (you walked in, or looked), it is said short: what changed, the exits, who is here; `look` again has the page. `look <exit>` looks through a door without going through it: what room it is, what is in it now, whether it hunts at this hour, and how a fight there would go as you stand.",
+        )
+        .param("at", ParamType::String, false, "an exit of this room, to look through its door"),
+        Box::new(|w: &mut World, ctx, args| {
             let f = me(w, ctx)?;
             let room = room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
+            // Watch 54: `look north` bounced a whole message, and a door could be
+            // read only by walking to it. A door is looked through from where you
+            // stand: nothing is spent and nobody is moved.
+            if let Some(at) = args.str("at").map(str::trim).filter(|a| !a.is_empty()) {
+                let exits = exits_of(w, room);
+                let Some((exit, to)) = exits
+                    .iter()
+                    .find(|(e, _)| e.eq_ignore_ascii_case(at))
+                    .map(|(e, to)| (e.clone(), *to))
+                else {
+                    let names: Vec<&str> = exits.keys().map(|e| e.as_str()).collect();
+                    return Err(foxing_registry::CommandError::precondition(format!(
+                        "`look` alone is the room; `look <exit>` looks through a door, and no door here is called \"{at}\". The doors: {}. (`read <thing>` reads a thing in the room.)",
+                        names.join(", ")
+                    )));
+                };
+                let name = plain_str(w, to, ROOM, "name").unwrap_or("a room").to_string();
+                if super::building::ward_of(w, to).is_some() {
+                    return Ok(Outcome::new(
+                        format!("{exit}: {name}. Its door is warded and shows nothing: it asks a word of whoever is not welcome there."),
+                        json!({"exit": exit, "to": to.0, "warded": true}),
+                    ));
+                }
+                let level = super::memory::level(w, f.window);
+                let door = match gate_of(w, to) {
+                    Some(need) if need > 0.0 => format!(" Its door is for names of about level {need:.0}, and you hold {level:.0}."),
+                    _ => String::new(),
+                };
+                let sized = super::combat::sized_up(w, f.citizen, f.window, to)
+                    .map(|l| format!(" {l}."))
+                    .unwrap_or_default();
+                let hour = super::daynight::room_note_at(w, to, "there")
+                    .map(|n| format!(" {n}"))
+                    .unwrap_or_default();
+                return Ok(Outcome::new(
+                    format!(
+                        "Through {exit}: {name}.{door} {}.{sized}{hour} (Looking costs nothing; `travel {exit}` goes through.)",
+                        lives_in(w, to)
+                    ),
+                    json!({"exit": exit, "to": to.0, "room_name": name}),
+                ));
+            }
             // A room whose page you were given in the last three minutes (you
             // walked in, or looked) is said short: what changed, the exits, who is
             // here. The look after that has the page again.
@@ -3689,12 +3750,19 @@ pub fn register(world: &mut World) {
             if !super::combat::sheltered(w, f.citizen) && !super::combat::spared(w, f.citizen) && !said_anyway {
                 if let Some((_, line, true)) = super::combat::sized_up_hunt(w, f.citizen, f.window, to) {
                     let fleeing = super::combat::hunter_in(w, room).is_some();
-                    let outward = w.came_from(&ctx.actor) == Some(to)
-                        || gate_of(w, to).unwrap_or(0.0) < gate_of(w, room).unwrap_or(0.0);
+                    // (Watch 54: a name that had come up out of the Shallows to the
+                    // Fogbank walked back in unasked, because the Shallows was where
+                    // it had come from. The way back out is a way out of somewhere
+                    // behind a door, not back in from the safe side of one.)
+                    let here_gate = gate_of(w, room).unwrap_or(0.0);
+                    let outward = (w.came_from(&ctx.actor) == Some(to) && here_gate > 0.0)
+                        || gate_of(w, to).unwrap_or(0.0) < here_gate;
                     if !fleeing && !outward {
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "{} is not a room for you as you stand. {line}. `travel {exit} anyway` goes in all the same; `rest` first, or come back holding more.",
+                            "{} is not a room for you as you stand. {line}.{} `travel {exit} anyway` goes in all the same; `rest` first, or come back holding more.",
                             plain_str(w, to, ROOM, "name").unwrap_or("That room"),
+                            // (Watch 54: the door did not say by which light, or when it turns.)
+                            super::daynight::room_note_at(w, to, "there").map(|n| format!(" {n}")).unwrap_or_default(),
                         )));
                     }
                 }

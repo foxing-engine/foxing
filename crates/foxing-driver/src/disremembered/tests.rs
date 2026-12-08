@@ -5152,7 +5152,7 @@ fn the_clocktower_strikes_the_hour_and_moves_the_rates_in_prose() {
     assert!(w.tick() >= 1);
     let said = narrative(&w, "dave", head);
     assert!(
-        said.iter().any(|l| l == "The Clocktower strikes. The fog is thick with things worth remembering; stories carry further this hour; the ground is soft and things are cheap; and a wound given tonight stays given."),
+        said.iter().any(|l| l == "The Clocktower strikes. The fog is thick with things worth remembering; stories carry further this hour; the ground is soft and things are cheap; and a wound given this hour stays given."),
         "{said:?}"
     );
     assert!(narrative(&w, "tyler", head)
@@ -6339,10 +6339,11 @@ fn a_memory_taken_from_a_creature_is_minted_at_what_it_is_worth_now() {
             .contains("not itself yet and cannot be struck for 60s"),
         "{err}"
     );
-    // The dry run says the same, and refuses a bare `take` and a `look` with an argument.
+    // The dry run says the same, and refuses a bare `take` and a `map` with an argument
+    // (`look <exit>` looks through a door from 12-08).
     let checker = crate::gate::checker();
     let r = checker.check(&format!(
-        "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-9\n\n[DO] dave MUST attack creature-{}.\n[DO] dave MUST take.\n[DO] dave MUST look Ides.\n[DO] dave MUST take \"wisp ember\".\n",
+        "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-9\n\n[DO] dave MUST attack creature-{}.\n[DO] dave MUST take.\n[DO] dave MUST map Ides.\n[DO] dave MUST take \"wisp ember\".\n",
         wisp.0
     ));
     let p = preview::run_checked(&w, "dave", false, &r.message, Some((&r.verdict, &[])));
@@ -6361,7 +6362,7 @@ fn a_memory_taken_from_a_creature_is_minted_at_what_it_is_worth_now() {
         what[1],
         "refused: take needs 1 argument (item); the DO gives 0 (missing: item)"
     );
-    assert_eq!(what[2], "refused: look takes 0 arguments; the DO gives 1");
+    assert_eq!(what[2], "refused: map takes 0 arguments; the DO gives 1");
     assert_eq!(what[3], "refused: there is no wisp ember here to take");
     assert!(
         p["header"][0]
@@ -15354,6 +15355,28 @@ fn recipes_are_short_and_a_hurt_name_is_stopped_at_a_hunting_door() {
         "{}",
         short.summary
     );
+    // 12-08: by what each is for, a line to a purpose.
+    assert!(
+        short.summary.contains("\n  to mend: ")
+            && short
+                .summary
+                .contains("\n  for a room of yours: book (a visitor book); plaque")
+            && short
+                .summary
+                .contains("\n  to see by, and keep the map: lantern (a lantern)"),
+        "{}",
+        short.summary
+    );
+    // A light says it is one only while the world keeps a day.
+    let lantern = ok(&mut w, "dave", "recipes", json!(["lantern"])).summary;
+    assert!(!lantern.contains("light to see by"), "{lantern}");
+    admin(&mut w, "dave", "daynight", json!(["on"]));
+    let lantern = ok(&mut w, "dave", "recipes", json!(["lantern"])).summary;
+    assert!(
+        lantern.contains("carried, it is light to see by out of doors at night"),
+        "{lantern}"
+    );
+    admin(&mut w, "dave", "daynight", json!(["off"]));
     let all = ok(&mut w, "dave", "recipes", json!(["all"]));
     assert!(all.summary.len() > short.summary.len() * 3);
     let one = ok(&mut w, "dave", "recipes", json!(["bandage"]));
@@ -19218,8 +19241,19 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     assert!(ok(&mut w, "dave", "look", json!([]))
         .summary
         .contains("nothing to see by"));
-    // Lantern Row is lit.
-    ok(&mut w, "dave", "travel", json!(["north"]));
+    // A blow that misses in the dark says why; the short page says the dark too.
+    assert!(
+        ok(&mut w, "dave", "look", json!([]))
+            .summary
+            .contains("nothing to see by"),
+        "the short page"
+    );
+    // Lantern Row is lit, and says what he sees by.
+    let row = ok(&mut w, "dave", "travel", json!(["north"])).summary;
+    assert!(
+        row.contains("you see by the light that is here: three of your blows in four land"),
+        "{row}"
+    );
     assert!((combat::to_hit(&w, f.citizen) - combat::HIT_BASE).abs() < 1e-9);
     ok(&mut w, "dave", "travel", json!(["south"]));
     // A memory won out of doors by night is a quarter more vivid (D118 b).
@@ -19246,6 +19280,31 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     assert!(
         fog.contains("By day the fog is thin enough to show the far bank"),
         "{fog}"
+    );
+    // A door is looked through from where he stands (Watch 54), and says the hour.
+    let through = ok(&mut w, "dave", "look", json!(["north"])).summary;
+    assert!(
+        through.starts_with("Through north: The Shallows.")
+            && through.contains("hunt by night and not now")
+            && through.contains("until dusk in"),
+        "{through}"
+    );
+    assert!(
+        fog.contains("north (Shallows") && fog.contains("; quiet until dusk, "),
+        "{fog}"
+    );
+    let none = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "look",
+        json!(["sideways"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        none.contains("no door here is called \"sideways\""),
+        "{none}"
     );
     // He walks into the Shallows by day (its door's level is not his: `anyway`), and
     // nothing comes for him.
@@ -21007,6 +21066,35 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
         assert!(combat::engaged_with(&w, dave).is_none());
         assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "fogbank"));
     }
+}
+
+/// Watch 54: an opponent that fell to another hand left the mark of the fight on a
+/// name, and its page a fight's buttons and no doors. A fight with something that is
+/// no longer in the world is over after the name's next line.
+#[test]
+fn a_fight_with_what_is_gone_is_over() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    super::grown(&mut w, "dave");
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    ok(&mut w, "dave", "attack", json!(["hollow"]));
+    let Some(foe) = combat::engaged_with(&w, dave) else {
+        return; // one blow was enough
+    };
+    w.record(Actor::Driver, StoreEvent::EntityRemoved { id: foe })
+        .unwrap();
+    assert!(
+        super::plain_num(&w, dave, super::BODY, "engaged").is_some(),
+        "the mark is left"
+    );
+    ok(&mut w, "dave", "time", json!([]));
+    assert!(
+        super::plain_num(&w, dave, super::BODY, "engaged").is_none(),
+        "and gone after a line"
+    );
+    assert!(!w.jobs.has(combat::JOB_STRIKE, |p| p["citizen"] == dave.0));
 }
 
 /// Watch 53: the twenty-second step back came with the creature's next blow, so it

@@ -239,7 +239,9 @@
   .tile .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 7px; background: rgba(11,13,18,.74); }
   .tile .dir { position: absolute; top: 4px; right: 5px; font-size: 10px; color: var(--dim); background: rgba(11,13,18,.74); padding: 1px 5px; border-radius: 3px; }
   .tile.here .dir { color: var(--dust); }
-  .tile .nm { font-size: 12px; line-height: 1.3; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* (R320: a two-word name was cut at "Check Roo": two lines, then the dots.) */
+  .tile .nm { font-size: 11.5px; line-height: 1.25; color: inherit; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }
+  .tile .cap { padding-left: 4px; padding-right: 4px; }
   #ways { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   /* Its own column: a set width, dragged wider or narrower by the grip at its corner
      (remembered in this browser); the drawing scales to it and the note wraps. */
@@ -711,7 +713,7 @@
     /* (Two rows on a phone: tonight's falls and the session's length are a `mine` and a `session` away.) */
     #lane > [data-key="falls"], #lane > [data-key="here"] { display: none; }
     /* Watch 34: the satchel cell moved under the thumb as the level's and the fight's words came and went. The two that keep their width go first. */
-    #lane > [data-key="satchel"] { order: -2; } #lane > [data-key="chunks"] { order: -1; }
+    #lane > [data-key="satchel"] { order: -2; } #lane > [data-key="chunks"] { order: -1; } #lane > [data-key="light"] { order: -1; }
     #lane::-webkit-scrollbar { display: none; }
     #first li.now .why { display: none; }
     /* On a phone the card is one line: the step and its button. The arrow opens the
@@ -899,6 +901,8 @@
   .row.mem .glyph svg { width: 30px; height: 30px; }
   .row.mem .bar { width: 64px; }
   .row.mem .num { width: 6ch; color: var(--ink); }
+  /* Watch 53: "halves every 1.2h · vivid …" was cut on a phone, the one figure the row is for. */
+  @media (max-width: 680px) { .row.mem .sub { white-space: normal; overflow: visible; text-overflow: clip; } }
   .mem-foot { color: var(--dim); font-size: 11px; margin-top: 6px; }
   /* The door: no name yet. The page is a title under a moon that wanes while you
      look at it, and one field. */
@@ -1041,6 +1045,7 @@
   body.thumb .line .lf-tt { font-size: 1.05em; }
   /* Three Watches: "tall empty ovals with tiny grey text", and a list cut off under the Here panel. */
   body.thumb[data-tab] #scene .row .nm .way { display: inline-flex; align-items: center; margin: 6px 0 4px; padding: 8px 14px; min-height: 38px; font-size: 14px; line-height: 1.2; color: var(--ink); background: #1b2533; border: 1px solid #36445a; border-radius: 10px; white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; box-sizing: border-box; }
+  body.thumb[data-tab] #scene .row .nm .way.flat { display: inline; margin: 0; padding: 0; min-height: 0; font-size: 12px; color: var(--dim); background: none; border: 0; }
   body.thumb[data-tab] #wants, body.thumb[data-tab] #mine, body.thumb[data-tab] #scene > section { max-height: none !important; overflow: visible !important; }
   #thumb-dock .td-row .tb { flex: none; white-space: nowrap; }
   /* Watch 46: with seven doors the strip showed three, and four rooms went unfound. */
@@ -2365,7 +2370,8 @@
   // A room's name on its cell: whole, on up to two lines, when the cell is wide
   // enough for it; else the short of it.
   function cellLabel(name, cell) {
-    if (cell < 80) return [shortName(name)];
+    // (A small cell is 38 px wide and a letter 5.4: eight ran into the next cell's name.)
+    if (cell < 80) return [shortName(name, 7)];
     const words = name.replace(/^The /, "").split(/\s+/);
     const lines = [""];
     for (const w of words) {
@@ -2409,6 +2415,8 @@
     el.textContent = thumb.on()
       ? " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? (mine ? "you are here" : "here: tap to tell it a story") : "tap to walk there, " + way.length + " step" + (way.length === 1 ? "" : "s"))
       : " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here" : way.length + " step" + (way.length === 1 ? "" : "s") + ": " + way.join(", "));
+    // (A note that no tap answers is not drawn as a button.)
+    if (thumb.on() && (!way || (way.length === 0 && mine))) el.classList.add("flat");
     return el;
   };
   function drawWants(res) {
@@ -2470,9 +2478,9 @@
   }
   // The short of a room's name, for a label that fits a cell: "Lantern Row" ->
   // "Lantern", "The Parlor Behind the Fourth Door" -> "Parlor".
-  function shortName(name) {
-    const w = String(name || "").replace(/^(The|An?) /, "").split(/\s+/)[0] || "?";
-    return w.length > 8 ? w.slice(0, 7) + "\u2026" : w;
+  function shortName(name, max) {
+    const w = String(name || "").replace(/^(The|An?) /, "").split(/\s+/)[0] || "?", m = max || 8;
+    return w.length > m ? w.slice(0, m - 1) + "\u2026" : w;
   }
   // The way from here to a remembered room, over the exits the map knows: a list of
   // exit names, or null. Breadth-first, so the fewest doors.
@@ -3412,7 +3420,7 @@
       for (const e of does) {
         if (st.fight && e.label === "retreat") continue;
         const wants = /"\s*$/.test(e.fill || "");
-        const b = btn(e.label.charAt(0).toUpperCase() + e.label.slice(1), wants ? "pen" : "", { look: "◉", rest: "☾", describe: "▤", petition: "❝", read: "▤" }[e.label] || "");
+        const b = btn(e.label.charAt(0).toUpperCase() + e.label.slice(1), wants ? "pen" : "", { look: "◉", rest: "✚", describe: "▤", petition: "❝", read: "▤" }[e.label] || "");
         b.addEventListener("click", () => e.open ? e.open() : act(e.fill)); r.append(b);
       }
       // (Counted once the row is built: Read is added after the first count, and a keeper's "Look, Read, Invite a creature" was still cut at the edge.)
@@ -3556,7 +3564,8 @@
     if (hereName === "The Carriage") add("get off", "travel out", true);
     add("look", "look", true);
     // Engaged: retreat first, as a button; it costs one parting blow and ends the fight.
-    if (me && me.engaged) add("retreat", "retreat", true);
+    // (Watch 54: an opponent felled by another hand left Retreat and a fight's dock, and no doors, for nine minutes.)
+    if (foeNow) add("retreat", "retreat", true);
     if (chunks.length) add("chunks", "chunks", true);
     if (hp != null && max && hp < max - 0.5) add("rest", "rest", true);
     const permitted = ((room.components || {})["disremembered.room"] || {}).permits || {};
@@ -3616,7 +3625,7 @@
     if (best && mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
-    thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!(me && me.engaged), peril, dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
+    thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!foeNow, peril, dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
   }
 
   // ---- the first hours: one path through the loop, ticked off as the world says so ----
@@ -4355,7 +4364,8 @@
         const L = window.disLight;
         if (L && L.on) {
           const t = Date.now() - L.skew, left = L.turnAt - t;
-          if (left > 0) frag.append(cell("light", L.dark ? "\u263e night" : "\u2600 day", (L.dark ? "dawn in " : "dusk in ") + span(left), { run: "time", state: L.dark ? "hollows hunt" : "", title: L.dark ? "Night: hollows, revenants and footpads hunt, and out of doors a blow lands two times in three without a light. time has the hour." : "Day: sighs and dust devils hunt; hollows strike only when struck. time has the hour." }));
+          // (On a phone the row is one line: the cell is short, and sits where it is seen. Watch 54: "☾ n".)
+          if (left > 0) frag.append(cell("light", L.dark ? "\u263e" + (thumb.on() ? "" : " night") : "\u2600" + (thumb.on() ? "" : " day"), (L.dark ? "dawn " : "dusk ") + (thumb.on() ? "" : "in ") + span(left), { run: "time", state: L.dark && !thumb.on() ? "hollows hunt" : "", title: L.dark ? "Night: hollows, revenants and footpads hunt, and out of doors a blow lands two times in three without a light. time has the hour." : "Day: sighs and dust devils hunt; hollows strike only when struck. time has the hour." }));
           else if (Date.now() - strikeAsked > 20000) askStrike();
         }
       }

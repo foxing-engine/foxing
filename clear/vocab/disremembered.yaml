@@ -52,7 +52,7 @@ approved_verbs:
   log: {params: [{name: count, type: integer, required: false}, {name: before, type: integer, required: false}]}
   observe: {params: [{name: query, type: string, required: false}]}
   # movement and world
-  look: {params: []}
+  look: {params: [{name: at, type: string, required: false}]}
   map: {params: []}
   board: {params: [{name: what, type: text, required: false}]}
   satchel: {params: []}

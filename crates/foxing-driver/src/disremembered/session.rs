@@ -254,10 +254,12 @@ pub fn summary(world: &World, actor: &str) -> Result<Outcome, CommandError> {
         super::plain_num(world, f.citizen, super::CITIZEN, "prev_session_end"),
     ) {
         (Some(p0), Some(p1)) if (world.now().0 - p1 as i64) < 24 * 3_600_000 && p1 > p0 => format!(
-            " Back after {} quiet; before that, here {} (from {}).",
+            // (The clock, as the line before it says it: "from 2026-12-08T04:54:23Z"
+            // stood beside "since 07:37 UTC".)
+            " Back after {} quiet; before that, here {} (from {} UTC).",
             super::combat::human((at - p1 as i64).max(0)),
             super::combat::human((p1 - p0).max(0.0) as i64),
-            crate::gate::iso_second(foxing_time::Timestamp(p0 as i64))
+            &crate::gate::iso_second(foxing_time::Timestamp(p0 as i64))[11..16]
         ),
         _ => String::new(),
     };
@@ -271,14 +273,18 @@ pub fn summary(world: &World, actor: &str) -> Result<Outcome, CommandError> {
         })
         .unwrap_or_default();
     let text = format!(
-        "Here {} (since {} UTC).{before}{quiet_said} Level {:.1} \u{2192} {:.1} ({}{:.1}). {}",
+        "Here {} (since {} UTC).{before}{quiet_said} Level {:.1} \u{2192} {:.1}{}. {}",
         super::combat::human((world.now().0 - at).max(0)),
         // The clock time, not the same span twice ("Here 2m 45s (since 2m 45s ago)").
         &crate::gate::iso_second(foxing_time::Timestamp(at))[11..16],
         level0,
         level,
-        if delta >= 0.0 { "+" } else { "" },
-        delta,
+        // ("(-0.0)" said nothing, and said it with a minus.)
+        if delta.abs() < 0.05 {
+            String::new()
+        } else {
+            format!(" ({}{delta:.1})", if delta >= 0.0 { "+" } else { "" })
+        },
         if parts.is_empty() {
             "Nothing yet; the room is waiting.".to_string()
         } else {
