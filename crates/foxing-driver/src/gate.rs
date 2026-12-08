@@ -587,7 +587,25 @@ fn since_last_message(world: &World, actor: &str) -> Vec<String> {
             e.kind == crate::disremembered::NARRATIVE
                 && crate::disremembered::combat::addressed(&e.payload, actor)
         })
-        .filter_map(|e| e.payload["text"].as_str().map(str::to_string))
+        .filter_map(|e| {
+            let t = e.payload["text"].as_str()?;
+            // Watch 58 (the gate): "a first blow I could not time": what happened
+            // between two messages came with no clock, and twelve seconds' warning
+            // read the same as two minutes'. A blow, a fall and a hunter's notice say
+            // how long before this reply they were.
+            let ago = (world.now().0 - e.at.0) / 1000;
+            let timed = t.contains("seen you.")
+                || t.contains(" hits you for ")
+                || t.contains("You go down.");
+            Some(if timed && ago >= 2 {
+                format!(
+                    "{t} [{} ago]",
+                    crate::disremembered::combat::human(ago * 1000)
+                )
+            } else {
+                t.to_string()
+            })
+        })
         .collect();
     // Watch 34: "The wisp follows Gnawk for three steps…" came three times in one block.
     let lines: Vec<String> = {

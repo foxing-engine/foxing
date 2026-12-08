@@ -653,8 +653,17 @@ export default function install(m) {
     // (Past the turn and not yet told: it has turned.)
     const dark = t >= L.turnAt ? !L.dark : L.dark, since = t >= L.turnAt ? t - L.turnAt : t - L.turnedAt;
     // (Watch 58: two minutes past the bell three testers saw no change, and one called the darkening "gradual, not an alert". The turn is quick at first and slow to finish: a fifth of it in the first two minutes, half in six.)
-    if (!STILL && since >= 0 && since < L.twilight) { const p = since / L.twilight, e = 1 - (1 - p) * (1 - p); return dark ? e : 1 - e; }
+    // (Watch 59, dawn: "the picture barely moved in the first three minutes", four testers of four. Quicker still at first: a tenth of the turn in the first forty seconds, a quarter in two minutes, half in four.)
+    if (!STILL && since >= 0 && since < L.twilight) { const p = since / L.twilight, e = 1 - (1 - p) * (1 - p) * (1 - p); return dark ? e : 1 - e; }
     return dark ? 1 : 0;
+  }
+  // Whether the sky is on its way to day just now (the twenty minutes after dawn).
+  function dawning() {
+    const L = window.disLight;
+    if (!L || !L.on) return false;
+    const t = Date.now() - L.skew;
+    const dark = t >= L.turnAt ? !L.dark : L.dark, since = t >= L.turnAt ? t - L.turnAt : t - L.turnedAt;
+    return !dark && since >= 0 && since < L.twilight;
   }
   function shade([r, g, b], k, mix = 0) { const t = (v) => Math.round(Math.max(0, Math.min(255, v * k * (1 - mix) + 236 * mix))); return "rgb(" + t(r) + "," + t(g) + "," + t(b) + ")"; }
   function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1240,7 +1249,7 @@ export default function install(m) {
       // halfway through the twenty minutes. Indoors they burn at every hour.
       const nk = nightK(scene.key);
       [3, COLS - 4].forEach((lx, i) => {
-        const lit = nk == null || nk > (i === 0 ? 0.02 : 0.5);
+        const lit = nk == null || (dawning() ? nk > 0.9 : nk > (i === 0 ? 0.02 : 0.5));
         px(lx * T + 7, (WALL_TOP + 1) * T, 2, 28, "#3a3028");
         px(lx * T + 4, (WALL_TOP + 1) * T - 6, 8, 8, lit ? "#d9b57a" : "#4a4238"); px(lx * T + 6, (WALL_TOP + 1) * T - 4, 4, 4, lit ? "#ffe6a0" : "#5c5448");
       });
@@ -1593,7 +1602,9 @@ export default function install(m) {
     // X14: a lit post is a light on the sheet, where the world keeps a day.
     if (scene.motif === "lanterns") {
       const nk = nightK(scene.key);
-      if (nk != null) [3, COLS - 4].forEach((lx, i) => { if (nk > (i === 0 ? 0.02 : 0.5)) lights.push({ x: lx * T + 8, y: (WALL_TOP + 1) * T - 2, r: 58, k: 0.9, warm: 0.16 }); });
+      // (At dusk they come up one at a time, the near one first; at dawn, as the room's own line has it, "the lanterns of the Row go out together, all of them", and Watch 59 saw one still lit eight minutes on.)
+      const out = dawning();
+      if (nk != null) [3, COLS - 4].forEach((lx, i) => { if (out ? nk > 0.9 : nk > (i === 0 ? 0.02 : 0.5)) lights.push({ x: lx * T + 8, y: (WALL_TOP + 1) * T - 2, r: 58, k: 0.9, warm: 0.16 }); });
     }
     let depth = /^vellum-/.test(scene.key || "") ? 0.14 : scene.motif === "lees" ? 0.34 : /^kept-|^souvenir-shop$|wickmaker/.test(scene.key || "") ? 0.28 : scene.motif === "lanterns" ? 0.46 : 0.6;
     // X14: under the sky the sheet is as deep as the hour. Thin by day, deep by night,

@@ -1106,6 +1106,29 @@ pub fn on_arrival(
     citizen: EntityId,
     room: EntityId,
 ) -> Result<(), String> {
+    arrival(world, actor, citizen, room, false)
+}
+
+/// Logging in where something hunts is arriving, as far as it is concerned; but what
+/// had noticed already does not notice again. (Watch 59, the gate: every message is
+/// a login, and "3 sighs have seen you" came with the arrival and again with the
+/// next message, eleven seconds on.)
+pub fn on_login(
+    world: &mut World,
+    actor: &str,
+    citizen: EntityId,
+    room: EntityId,
+) -> Result<(), String> {
+    arrival(world, actor, citizen, room, true)
+}
+
+fn arrival(
+    world: &mut World,
+    actor: &str,
+    citizen: EntityId,
+    room: EntityId,
+    again: bool,
+) -> Result<(), String> {
     // C9: a room of the Drowned Wing starts its water clock on whoever comes in, by
     // any door (a walk, a shove, a waking); any other room stops one.
     super::tide::on_arrival(world, actor, citizen, room)?;
@@ -1124,7 +1147,11 @@ pub fn on_arrival(
             .iter()
             .copied()
             .filter(|c| {
-                !super::mind::shaken(world, *c)
+                !(again
+                    && world.jobs.has(JOB_AMBUSH, |p| {
+                        p["creature"] == c.0 && p["citizen"] == citizen.0
+                    }))
+                    && !super::mind::shaken(world, *c)
                     && !super::mind::keepers(world, *c).iter().any(|k| k == actor)
                     && !super::mind::told_by(world, *c, actor)
                     && !super::errand::did_for(world, *c, actor)

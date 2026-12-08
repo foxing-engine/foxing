@@ -1452,7 +1452,8 @@ pub fn register(world: &mut World) {
                         // Watch 49: before a road, plain `next` said "nothing here is
                         // required" five times to a name the Docent had told it would
                         // "always name one thing worth doing".
-                        if after { "" } else { " Or be walked through a first hour: `tutorial hunt`, `tutorial tell`, `tutorial keep` or `tutorial read`." }
+                        // (Watch 59: "a first hour", to a name at level 50 two hours old.)
+                        if after { "" } else if super::find_citizen(w, &ctx.actor).is_some_and(|f| super::combat::spared(w, f.citizen)) { " Or be walked through a first hour: `tutorial hunt`, `tutorial tell`, `tutorial keep` or `tutorial read`." } else { " The four roads are still there to be walked from their first step: `tutorial hunt`, `tutorial tell`, `tutorial keep` or `tutorial read`." }
                     ),
                     None => format!("{} (`next another`: something else.)", suggestion(w, &ctx.actor)),
                 };

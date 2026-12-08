@@ -867,6 +867,16 @@ impl World {
         let mut out = registry.call(self, ctx, name, args);
         if ctx.kind == ActorKind::Citizen {
             if let Ok(o) = &mut out {
+                // Watch 59: the page's cell for the hour came from a second fetch, and
+                // on four testers' screens it was missing for the first seconds of a
+                // page and again at the turn. Every `look` carries where the day
+                // stands, and the page's first word is a `look`.
+                if registry.resolve(name).is_some_and(|s| s.verb() == "look") {
+                    if let Some(r) = o.result.as_object_mut() {
+                        r.entry("light")
+                            .or_insert_with(|| crate::disremembered::daynight::result(self));
+                    }
+                }
                 if let Some(line) = crate::disremembered::combat::take_hold_line(self, &ctx.actor) {
                     o.summary = format!("{line}\n\n{}", o.summary);
                 }

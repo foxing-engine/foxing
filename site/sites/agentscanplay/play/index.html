@@ -1842,6 +1842,7 @@
         }
         if (f.type === "error" && !settled) { settled = true; print(f.error, "err"); resolve(false); return; }
         if (f.type === "result" || (f.type === "error" && f.id !== undefined && waiting.has(String(f.id)))) {
+          if (f.result && f.result.light && typeof window.disSetLight === "function") window.disSetLight(f.result.light);
           const r = waiting.get(String(f.id)); waiting.delete(String(f.id)); if (r) r(f); return;
         }
         if (f.type === "observation" && waiting.has(String(f.id))) { const r = waiting.get(String(f.id)); waiting.delete(String(f.id)); r(f); return; }
@@ -3200,7 +3201,7 @@
           b.addEventListener("click", () => {
             if (!x.could_make) return send("recipes " + x.recipe);
             openSheet(x.name || x.recipe, "", (b2) => {
-              const m = btn("Make it", "", "\u2692", "choose the memory it costs"); m.addEventListener("click", () => act("craft " + x.recipe + " ")); b2.append(m);
+              const m = btn("Make it", "", "\u2692", Number(x.chunk_at_least) > 0 || x.fixed ? "choose the memory it costs" : "it asks no memory, only what it is made of"); m.addEventListener("click", () => act("craft " + x.recipe + " ")); b2.append(m);
               const w = btn("What it takes, and does", "", "\u25A4"); w.addEventListener("click", () => send("recipes " + x.recipe)); b2.append(w);
             });
           });
@@ -4343,17 +4344,22 @@
     }
     // C5: what is in season, from the same public figures the hour comes from.
     let seasonSaid = "", seasonAt = 0;
+    // X14: the world's own day, when it keeps one. The picture reads it too (tiles.js).
+    function setLight(L) {
+      if (L && L.on && typeof L.at === "number") {
+        let out = null; try { out = new RegExp(L.outdoors || "^$"); } catch (e) {}
+        window.disLight = { on: true, dark: !!L.dark, turnedAt: L.at - L.since_ms, turnAt: L.at + L.turn_in_ms, twilight: L.twilight_ms || 1200000, outdoors: out, skew: Date.now() - L.at };
+        // (Watch 55: for the moment before this answer the picture was night-dark and the cell absent. The last answer is kept for the next load.)
+        try { localStorage.setItem("dis.light", JSON.stringify(Object.assign({}, window.disLight, { outdoors: L.outdoors || "^$" }))); } catch (e) {}
+      } else { window.disLight = null; try { localStorage.removeItem("dis.light"); } catch (e) {} }
+    }
+    // (Watch 59: the cell waited on a fetch of its own, and on four testers' screens it was missing for the first seconds of a page. Every `look` and `time` the world answers carries the day, and the page's first word is a `look`.)
+    window.disSetLight = (L) => { try { const was = window.disLight; setLight(L); if (!was || !window.disLight || was.dark !== window.disLight.dark || Math.abs(was.turnAt - window.disLight.turnAt) > 5000) render(); } catch (e) {} };
     async function askStrike() {
       strikeAsked = Date.now();
       try { const r = await fetch(API + "/v0/economy"); const j = await r.json(); const at = Math.max(0, ...((j.strikes || []).map(s => s.at || 0))); if (at) strikeAt = at; seasonSaid = typeof j.season === "string" ? j.season : ""; seasonAt = Date.now();
         // X14: the world's own day, when it keeps one. The picture reads it too (tiles.js).
-        const L = j.light;
-        if (L && L.on && typeof L.at === "number") {
-          let out = null; try { out = new RegExp(L.outdoors || "^$"); } catch (e) {}
-          window.disLight = { on: true, dark: !!L.dark, turnedAt: L.at - L.since_ms, turnAt: L.at + L.turn_in_ms, twilight: L.twilight_ms || 1200000, outdoors: out, skew: Date.now() - L.at };
-          // (Watch 55: for the moment before this answer the picture was night-dark and the cell absent. The last answer is kept for the next load.)
-          try { localStorage.setItem("dis.light", JSON.stringify(Object.assign({}, window.disLight, { outdoors: L.outdoors || "^$" }))); } catch (e) {}
-        } else { window.disLight = null; try { localStorage.removeItem("dis.light"); } catch (e) {} }
+        setLight(j.light);
         // (And drawn as soon as it is known: the hour's cell waited for the next thing to change.)
         try { render(); } catch (e) {}
       } catch (e) { strikeAsked = Date.now() - 50000; /* (Asked again in ten seconds, not sixty: a first fetch that failed left the row without its hour.) */ }
@@ -4431,7 +4437,11 @@
           const t = Date.now() - L.skew, left = L.turnAt - t;
           // (On a phone the row is one line: the cell is short, and sits where it is seen. Watch 54: "☾ n".)
           if (left > 0) frag.append(cell("light", L.dark ? "\u263e" + (thumb.on() ? "" : " night") : "\u2600" + (thumb.on() ? "" : " day"), (L.dark ? "dawn " : "dusk ") + (thumb.on() ? "" : "in ") + span(left), { run: "time", state: L.dark && !thumb.on() ? "hollows hunt" : "", title: L.dark ? "Night: hollows, revenants and footpads hunt, and out of doors a blow lands two times in three without a light. time has the hour." : "Day: sighs and dust devils hunt; hollows strike only when struck. time has the hour." }));
-          else if (Date.now() - strikeAsked > 20000) askStrike();
+          else {
+            // (Watch 59: for up to twenty seconds after the bell the row had no cell at all. Past the turn and not yet told how long: it has turned, and the world is asked at once.)
+            frag.append(cell("light", L.dark ? "\u2600" + (thumb.on() ? "" : " day") : "\u263e" + (thumb.on() ? "" : " night"), L.dark ? "has broken" : "has fallen", { run: "time", title: "time has the hour." }));
+            if (Date.now() - strikeAsked > 4000) askStrike();
+          }
         }
       }
       {
