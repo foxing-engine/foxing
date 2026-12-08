@@ -229,6 +229,14 @@ pub fn unread(world: &World, actor: &str) -> usize {
     })
 }
 
+/// The first sheet this name has not read (the card, standing in the hall, says its
+/// cabinet).
+pub fn next_unread(world: &World, actor: &str) -> Option<&'static Sheet> {
+    let f = find_citizen(world, actor)?;
+    let done = mine(world, f.citizen).done;
+    SHEETS.iter().find(|s| !done.iter().any(|d| d == s.room))
+}
+
 /// For `look`: the sheet in this cabinet, or the hall's tally.
 pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
     let f = find_citizen(world, actor)?;

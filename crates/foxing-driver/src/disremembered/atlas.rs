@@ -479,6 +479,20 @@ fn roll_of(world: &World, room: EntityId) -> BTreeMap<String, String> {
     out
 }
 
+/// When this name last walked out of a room, within the hour (the card does not
+/// send a name back to one it has just left).
+pub fn left_at(world: &World, citizen: EntityId, room: EntityId) -> Option<i64> {
+    match world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(ATLAS))
+        .and_then(|c| c.fields.get("left"))
+    {
+        Some(Field::Plain(Value::Object(m))) => m.get(&room.0.to_string())?["at"].as_i64(),
+        _ => None,
+    }
+}
+
 /// R173: a citizen walks out of a room; what was in it is kept for the hour a
 /// short arrival lasts, so the short arrival can say what has changed.
 pub fn note_left(world: &mut World, citizen: EntityId, room: EntityId) {

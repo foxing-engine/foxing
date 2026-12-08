@@ -21247,6 +21247,22 @@ fn the_card_keeps_to_the_fight_and_does_not_repeat_a_list() {
             .any(|l| l == "wants" || l == "slips" || l == "recipes"),
         "{after:?}"
     );
+    // Watch 61: with every list read, "never to nothing" put all of them back.
+    // None comes back for having nothing else to say.
+    for l in ["lore", "mine", "satchel", "letters"] {
+        let _ = call(&mut w, "dave", ActorKind::Citizen, l, json!([]));
+    }
+    admin(&mut w, "dave", "bring", json!(["dave", "watch-fire"]));
+    let all_read = lines(&w);
+    assert!(
+        !all_read.is_empty()
+            && !all_read.iter().any(|l| [
+                "wants", "slips", "lore", "recipes", "mine", "satchel", "letters"
+            ]
+            .contains(&l.as_str())),
+        "{all_read:?}"
+    );
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
     // In a fight: the fight, and the way out of it.
     ok(&mut w, "dave", "attack", json!([]));
     let dave = find_citizen(&w, "dave").unwrap().citizen;

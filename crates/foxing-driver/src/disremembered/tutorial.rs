@@ -1001,8 +1001,40 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.push(("read sheet".into(), "A sheet under glass here that you have not read: a word is hidden in how it is set, and finding it is a memory.".into()));
         }
         // (Watch 52: in the Specimen Hall, eight sheets unread, the first card was `recipes`.)
+        // Watch 60 and 61: in the Specimen Hall the card said `read card`, "again
+        // and again", and "never offered a cabinet", the only thing that earns
+        // there. The next sheet unread is a door off this hall.
+        if super::letterform::look_line(world, name, r).is_some() {
+            if let Some((cab, sheet)) = super::letterform::next_unread(world, name)
+                .filter(|s| plain_str(world, r, ROOM, "key") != Some(s.room))
+                .and_then(|s| {
+                    Some((
+                        plain_str(
+                            world,
+                            super::rooms::room_by_key(world, s.room)?,
+                            ROOM,
+                            "name",
+                        )?
+                        .to_string(),
+                        s.name,
+                    ))
+                })
+            {
+                out.push((
+                    format!("travel \"{cab}\""),
+                    format!("{} is under glass in {cab}, a door off the Specimen Hall, and you have not read it: a word is hidden in how it is set, `read sheet` there shows it, and finding the word is a memory.", {
+                        let mut c = sheet.chars();
+                        c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+                    }),
+                ));
+            }
+        }
         if plain_str(world, r, ROOM, "key") == Some(super::letterform::HALL)
             && super::letterform::unread(world, name) > 0
+            && !st["nouns"].as_array().is_some_and(|a| {
+                a.iter()
+                    .any(|k| k.as_str() == Some(super::letterform::HALL))
+            })
         {
             out.push(("read card".into(), "The hall's card says how the cabinets work: each door off this hall has a sheet under glass with a word hidden in how it is set, and a sheet solved is a memory.".into()));
         }
@@ -1413,25 +1445,41 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .map(|l| l.trim_end_matches(" anyway").trim_end_matches('"'))
                 .and_then(|n| super::atlas::room_named(world, n))
                 .filter(|t| own_room(world, name) != Some(*t))
-                .and_then(|t| super::atlas::last_seen_at(world, f.citizen, t))
+                // (When it was walked out of, not when it was last looked at: Watch
+                // 61 was sent back to the Fogbank two minutes after leaving a long
+                // fight there.)
+                .and_then(|t| {
+                    super::atlas::left_at(world, f.citizen, t)
+                        .or_else(|| super::atlas::last_seen_at(world, f.citizen, t))
+                })
                 .is_some_and(|t| now_ms - t < 10 * 60_000)
         };
         // (The test that sends every line the card can offer asks for all of them.)
         let every = EVERY_IDEA.with(|e| e.get());
         let keep = |l: &str| every || (!(LISTS.contains(&l) && lately(l)) && !left_lately(l));
-        // (Never to nothing: a name with little left to do is still told something.)
-        if out.iter().any(|(l, _)| keep(l)) {
-            let mut i = 0usize;
-            let mut dropped_here = 0usize;
-            out.retain(|(l, _)| {
-                let k = keep(l);
-                if !k && i < here_n {
-                    dropped_here += 1;
-                }
-                i += 1;
-                k
-            });
-            here_n -= dropped_here.min(here_n);
+        // Watch 61: with every list read and the one walk just walked, nothing was
+        // left, and "never to nothing" put all of it back: four lists read within
+        // fourteen minutes, offered again. With nothing new, a walk is said before
+        // a list is said twice; and with not even that, the card says so.
+        let unread = |l: &str| !(LISTS.contains(&l) && lately(l));
+        let rule: &dyn Fn(&str) -> bool = if out.iter().any(|(l, _)| keep(l)) {
+            &keep
+        } else {
+            &unread
+        };
+        let mut i = 0usize;
+        let mut dropped_here = 0usize;
+        out.retain(|(l, _)| {
+            let k = rule(l);
+            if !k && i < here_n {
+                dropped_here += 1;
+            }
+            i += 1;
+            k
+        });
+        here_n -= dropped_here.min(here_n);
+        if out.is_empty() {
+            out.push(("look".into(), "Nothing new is to be done from where you stand: the lists the card would name (`wants`, `slips`, `lore`, `recipes`) you have read in the last few minutes, and they stand as you read them. This is the room again; a door is the other thing to try.".into()));
         }
     }
     // One line is offered once (a creature here may be both unmet and wanting).
@@ -1497,8 +1545,18 @@ fn fits(world: &World, f: &super::Found, line: &str) -> bool {
     };
     match verb {
         // A blow needs something to land on.
+        // (Watch 61, the Gallery: `attack`, and "a bare `attack` never picks" an
+        // officer of the house. Something must be here that a bare one would pick.)
         "attack" if arg.is_empty() => {
-            engaged || room.is_some_and(|r| !combat::creatures_in(world, r).is_empty())
+            engaged
+                || room.is_some_and(|r| {
+                    combat::creatures_in(world, r).iter().any(|c| {
+                        super::mind::name(world, c.0).is_none()
+                            && !combat::OFFICERS.contains(&c.1.as_str())
+                            && !super::kindle::born_at(world, c.0)
+                                .is_some_and(|b| world.now().0 - b < super::kindle::GRACE_MS)
+                    })
+                })
         }
         "attack" => engaged || someone(arg),
         // Words are for someone who is here.
@@ -1759,7 +1817,14 @@ pub fn register(world: &mut World) {
             let turn = matches!(args.str("another").unwrap_or("").trim().to_lowercase().as_str(), "another" | "else" | "other");
             // (Watch 50: on a road, `next another` repeated the road's step. Asked for
             // something else, it is something else; the road keeps its place.)
-            if st["path"].as_str().and_then(path).is_none() || turn {
+            // (Watch 61: on a road and in a fight, plain `next` said the road's step,
+            // `chunks`, and the read cost a round. In a fight it is about the fight.)
+            let me_now = find_citizen(w, &name);
+            let fighting = me_now.as_ref().is_some_and(|f| combat::engaged_with(w, f.citizen).is_some());
+            let hurt_now = me_now.as_ref().is_some_and(|f| {
+                combat::hp(w, f.citizen) < combat::max_hp(w, f.citizen) * 0.7
+            });
+            if st["path"].as_str().and_then(path).is_none() || turn || fighting {
                 // Watch 51 (the gate): every plain `next` turned the list, and the
                 // place in it carried from room to room, so "from where you stand"
                 // was luck: six rooms with a creature wanting a story gave `slips`.
@@ -1767,16 +1832,23 @@ pub fn register(world: &mut World) {
                 let here = find_citizen(w, &name).and_then(|f| super::rooms::room_of(w, f.citizen)).map(|r| r.0);
                 let card = args.str("another").is_some_and(|a| a.trim() == "card");
                 let moved = st["idea_at"].as_u64() != here;
-                if moved {
+                // Watch 61: hurt at 15 of 30 the list began at "idea 4 of 11", and
+                // `rest`, its first line, was never the one said. When a fight begins
+                // or ends, or a name becomes hurt or whole, the list starts at its top.
+                let state_now = format!("{}{}", if fighting { "f" } else { "" }, if hurt_now { "h" } else { "" });
+                let changed = st["idea_state"].as_str().unwrap_or("") != state_now;
+                if moved || changed {
                     // (Only when something here is worth it: a suggestion about
                     // elsewhere keeps its place, so the card's own turning after
                     // three rooms still moves it on.)
-                    if ideas_here(w, &name).1 > 0 {
+                    if changed || ideas_here(w, &name).1 > 0 {
                         st["idea"] = json!(0);
                     }
                     st["idea_at"] = json!(here);
+                    st["idea_state"] = json!(state_now);
                     st["idea_said"] = Value::Null;
                 }
+                let moved = moved || changed;
                 if turn {
                     st["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
                 }
@@ -1792,6 +1864,23 @@ pub fn register(world: &mut World) {
                 let now = idea(w, &name, &st);
                 if !card {
                     st["idea_said"] = now["line"].clone();
+                    // "(Offered once a room.)" is kept to: said by a plain `next`, a
+                    // room's own thing to read is not said there again (Watch 61:
+                    // `read water`, each time the list came round).
+                    if now["why"].as_str().is_some_and(|y| y.contains("(Offered once a room.)")) {
+                        if let Some(key) = me_now
+                            .as_ref()
+                            .and_then(|f| super::rooms::room_of(w, f.citizen))
+                            .and_then(|r| plain_str(w, r, ROOM, "key"))
+                            .map(str::to_string)
+                        {
+                            let mut list: Vec<Value> = st["nouns"].as_array().cloned().unwrap_or_default();
+                            if !list.iter().any(|k| k.as_str() == Some(&key)) {
+                                list.push(json!(key));
+                                st["nouns"] = json!(list);
+                            }
+                        }
+                    }
                 }
                 // Watch 60: "travel Mudroom: you keep no room" was the card's answer
                 // five times to a name that did not want a room. A line said three
