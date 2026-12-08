@@ -864,9 +864,40 @@ impl World {
             ));
         }
         crate::disremembered::level_fell(self, ctx);
+        // P5 where there is no button to say it (Watch 60, the gate: `remember` to a
+        // creature "says no level before or after"): a line that spends a memory
+        // says the level it left and the level it leaves, unless the reply has.
+        let spends = ctx.kind == ActorKind::Citizen
+            && registry.resolve(name).is_some_and(|s| {
+                [
+                    "remember",
+                    "dig",
+                    "craft",
+                    "give",
+                    "buy",
+                    "shelve",
+                    "reminisce",
+                ]
+                .contains(&s.verb())
+            });
+        let level_of = |w: &World| {
+            crate::disremembered::find_citizen(w, &ctx.actor)
+                .map(|f| crate::disremembered::memory::level(w, f.window))
+        };
+        let level_before = if spends { level_of(self) } else { None };
         let mut out = registry.call(self, ctx, name, args);
         if ctx.kind == ActorKind::Citizen {
             if let Ok(o) = &mut out {
+                if let (Some(b), Some(a)) = (level_before, level_of(self)) {
+                    if b - a >= (b * 0.01).max(0.5)
+                        && !o.summary.to_lowercase().contains("your level")
+                    {
+                        o.summary = format!(
+                            "{} (Your level was {b:.1} and is {a:.1}: a memory spent is gone whole.)",
+                            o.summary
+                        );
+                    }
+                }
                 // Watch 59: the page's cell for the hour came from a second fetch, and
                 // on four testers' screens it was missing for the first seconds of a
                 // page and again at the turn. Every `look` carries where the day

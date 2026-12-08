@@ -441,6 +441,16 @@ pub fn lit_said(world: &World, actor: &str, room: EntityId) -> Option<String> {
     } else {
         format!("about {:.0} of your blows in a hundred land", hit * 100.0)
     };
+    // (Watch 61: "about 29 of your blows in a hundred land, where two in three
+    // would in the dark": a fall's shaking taken off the one figure and not the
+    // other. Shaken, both are said as they stand.)
+    if let Some((p, _)) = super::combat::shaken(world, f.citizen) {
+        return Some(format!(
+            "It is night, and you see by {by}: shaken as you are from your fall, about {:.0} of your blows in a hundred land, where about {:.0} would in the dark.",
+            hit * 100.0,
+            (HIT_UNLIT - p).clamp(0.05, 1.0) * 100.0
+        ));
+    }
     Some(format!(
         "It is night, and you see by {by}: {lands}, where two in three would in the dark."
     ))

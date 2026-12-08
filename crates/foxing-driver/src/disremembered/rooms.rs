@@ -251,7 +251,7 @@ pub const ROOMS: &[RoomDef] = &[
     RoomDef {
         key: POSTERN,
         name: "The Postern",
-        description: "The back gate: a low door in a garden wall, a lamp on an iron bracket, the Reading Bench under it worn smooth, a boot-scraper nobody has used. It is night here too. Through the door the Lamplighter's Lane runs to the lanterns one way and the Orchard the other, and nothing hunts on it; along the wall the moths come down from the trees, and they are the mildest thing in the world that will give you something to remember. West along the wall from the gate a flight of worn steps goes up under a stone arch with LETHE cut over it and a lamp that is never lit: the Court, which sits when it has a case and keeps its own hours. This is a door of the world, as the Threshold is: a name that wakes here comes back here. Nothing hunts here.",
+        description: "The back gate: a low door in a garden wall, a lamp on an iron bracket, the Reading Bench under it worn smooth, a boot-scraper nobody has used. Through the door the Lamplighter's Lane runs to the lanterns one way and the Orchard the other, and nothing hunts on it; along the wall the moths come down from the trees, and they are the mildest thing in the world that will give you something to remember. West along the wall from the gate a flight of worn steps goes up under a stone arch with LETHE cut over it and a lamp that is never lit: the Court, which sits when it has a case and keeps its own hours. This is a door of the world, as the Threshold is: a name that wakes here comes back here. Nothing hunts here.",
         exits: &[("lane", "lamplighters-lane"), ("wall", "orchard-wall"), ("west", "lost-steps"), ("halt", "halt-postern")],
         spawn: None,
         former: &[],

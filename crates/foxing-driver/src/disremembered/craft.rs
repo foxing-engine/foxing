@@ -2964,7 +2964,30 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             if !whole {
                 let head = if lines.is_empty() {
-                    "You could make nothing just now.".to_string()
+                    // (Watch 60: bare `recipes` "says `You could make nothing just
+                    // now` and not why". The nearest things, and the one thing
+                    // each lacks.)
+                    let near: Vec<String> = list
+                        .iter()
+                        .filter_map(|x| {
+                            let name = x["name"].as_str()?;
+                            let missing = x["missing"].as_array()?;
+                            let asks = x["chunk_at_least"].as_f64().unwrap_or(0.0);
+                            let short = x["fixed"] != json!(true) && best + 1e-9 < asks;
+                            match (missing.len(), short, x["needs_room"] == json!(true)) {
+                                (1, false, false) => Some(format!("{name} (you lack {})", missing[0].as_str()?)),
+                                (0, true, false) => Some(format!("{name} (you lack one memory worth {} or more)", price_said(asks))),
+                                (0, false, true) => Some(format!("{name} (it stands in a room you may build in, and this is not one)")),
+                                _ => None,
+                            }
+                        })
+                        .take(3)
+                        .collect();
+                    if near.is_empty() {
+                        "You could make nothing just now: every recipe lacks two things or more of what you carry and hold.".to_string()
+                    } else {
+                        format!("You could make nothing just now. Nearest: {}.", near.join("; "))
+                    }
                 } else {
                     format!("What you could make now (craft <recipe> [<chunk>]):\n{}", lines.join("\n"))
                 };
@@ -3632,7 +3655,18 @@ pub fn register(world: &mut World, curves: Curves) {
                     return Ok(out);
                 }
             }
-            if !carried && resolve_item(w, &arg, here).is_err() {
+            // Watch 60: `read water`, the Shallows' own, read a flask of hollow water
+            // someone had dropped there. A word that is exactly the room's own thing
+            // is the room's; the thing lying here is still read by its whole name.
+            let rooms_own = {
+                let low = arg.trim().trim_matches('"').to_lowercase();
+                let low = low.trim_start_matches("the ");
+                super::nouns::names_for(w, here).iter().any(|n| n.eq_ignore_ascii_case(low))
+                    // (Not over something that stands here: the Ledger of Fines is
+                    // the Overdue Desk's `ledger`. Over a loose thing on the floor.)
+                    && !resolve_item(w, &arg, here).is_ok_and(|i| is_fixed(w, i))
+            };
+            if rooms_own || (!carried && resolve_item(w, &arg, here).is_err()) {
                 if let Some(out) = super::nouns::read(w, &ctx.actor, here, &arg) {
                     let key = plain_str(w, here, super::ROOM, "key").unwrap_or("").to_string();
                     super::tutorial::noun_read(w, &ctx.actor, &key);

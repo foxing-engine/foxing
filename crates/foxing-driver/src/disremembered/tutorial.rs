@@ -1191,6 +1191,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // Watch 61: the Fogbank's card said "In the Mudroom one memory digs you one";
         // in the Mudroom the card said a walk to the Specimen Hall. "It never offered
         // dig." Where the digging is done, the dig is the thing to do.
+        if key == "mudroom"
+            && own_room(world, name).is_none()
+            && passing
+            && chunks_held(world, name) > 0
+        {
+            // (Watch 62, a gate name: "copper 60 and no room", and the card "never
+            // offered `dig`": a passing name is refused the spade, and was not told.)
+            out.push(("keep".into(), "This is where a room is dug, and yours is a passing name, which is refused the spade. This makes it a kept one, yours until thirty days of silence; then one memory digs you a room here.".into()));
+        }
         if key == "mudroom" && own_room(world, name).is_none() && !passing {
             if let Some((chunk, worth)) = super::memory::least(world, f.window) {
                 let word = super::called::chunk_word(world, chunk);
@@ -1250,8 +1259,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     ""
                 };
                 fight_at = Some(out.len());
+                // (Where more than one kind stands here, the blow is aimed at the
+                // one that was sized up: a bare `attack` takes the weakest.)
+                let kinds: std::collections::BTreeSet<&str> = here_now
+                    .iter()
+                    .filter(|c| super::mind::name(world, c.0).is_none())
+                    .map(|c| c.1.as_str())
+                    .collect();
+                let aim = combat::hardest_kind(world, f.citizen, f.window, r)
+                    .filter(|_| kinds.len() > 1)
+                    .map(|k| format!("attack {k}"))
+                    .unwrap_or_else(|| "attack".to_string());
                 out.push((
-                    "attack".into(),
+                    aim,
                     format!(
                         "{s}. A win is a memory, and the closer the fight the longer it lasts.{dark}"
                     ),
@@ -1396,7 +1416,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         let n = here_n.min(out.len());
         if let Some(i) = out[..n]
             .iter()
-            .position(|(l, _)| l == "attack")
+            .position(|(l, _)| l.starts_with("attack"))
             .filter(|_| !hurt)
         {
             let idea = out.remove(i);

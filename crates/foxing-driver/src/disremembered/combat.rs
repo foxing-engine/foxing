@@ -2421,6 +2421,31 @@ pub fn sized_up(
     ))
 }
 
+/// The kind of the creature `sized_up` speaks of in `room` (the hardest thing there
+/// for this name), when it is one a blow can be aimed at by its kind: unnamed and
+/// itself. The card names it, so the blow lands on what was sized up (Watch 60:
+/// "`attack` sized up a ragpicker and struck a wisp").
+pub fn hardest_kind(
+    world: &World,
+    citizen: EntityId,
+    window: EntityId,
+    room: EntityId,
+) -> Option<String> {
+    creatures_in(world, room)
+        .into_iter()
+        .filter(|c| !super::mind::shaken(world, c.0))
+        .filter(|c| !OFFICERS.contains(&c.1.as_str()) || is_aggressive(world, c.0))
+        .filter(|c| !super::tending::is_resident_kind(&c.1) && !super::antics::is_walker(&c.1))
+        .filter(|c| super::mind::name(world, c.0).is_none() || is_aggressive(world, c.0))
+        .map(|c| {
+            let (r, s) = size_up(world, citizen, window, c.0);
+            (r - s, c)
+        })
+        .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+        .filter(|(_, c)| super::mind::name(world, c.0).is_none())
+        .map(|(_, c)| c.1)
+}
+
 /// The fight you are in, sized up as it stands: what is left of it against what is
 /// left of you.
 pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Option<String> {

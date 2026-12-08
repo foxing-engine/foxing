@@ -213,11 +213,23 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
                     .unwrap_or_else(|| "after the hour".to_string());
                 // R205: "once more" was promised after it had been heard.
                 let once_more = if super::exchange::heard_early_this_hour(world, actor, e.id) {
-                    "and has heard the wanted story once more from you already; nothing more from you until then"
+                    "it has heard that story once more from you already, and hears nothing more from you until then"
                 } else {
-                    "and before then hears the story you told it once more, at plain pay (the one it wanted then, in that want's words, not the new want)"
+                    "before then it hears that same story once more, at plain pay"
                 };
-                format!("a story about {s}{turned} (you told it one this hour; it pays double again {ready}, {once_more})")
+                // (Watch 61: "(a new want: …) (turned: … still counts for 20 more
+                // minutes) (you told it one this hour; …)", three parentheses to a
+                // row: "unreadable". To a name that has told it this hour the row is
+                // one sentence, and the want that turned is said only while a story
+                // about it still counts.)
+                let still = match super::errand::still_counts(world, e.id) {
+                    Some((was, m)) if s != &was => format!(
+                        " (one about {was}, the want before, still counts for {m} more minute{})",
+                        if m == 1 { "" } else { "s" }
+                    ),
+                    _ => String::new(),
+                };
+                format!("a story about {s}{still}: you told it one this hour, so it pays double again {ready}; {once_more}")
             } else if super::exchange::heard_this_hour(world, e.id)
                 >= super::exchange::STORIES_AN_HOUR
             {
