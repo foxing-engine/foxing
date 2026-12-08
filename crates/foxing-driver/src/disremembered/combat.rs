@@ -1120,36 +1120,58 @@ pub fn on_arrival(
         .collect();
     // D96 a: and the room's first line says which of them have seen you.
     if !hunters.is_empty() && !spared(world, citizen) {
-        let mut seen: Vec<String> = hunters
+        let noticing: Vec<EntityId> = hunters
             .iter()
+            .copied()
             .filter(|c| {
-                !super::mind::shaken(world, **c)
-                    && !super::mind::keepers(world, **c).iter().any(|k| k == actor)
-                    && !super::mind::told_by(world, **c, actor)
-                    && !super::errand::did_for(world, **c, actor)
-            })
-            .map(|c| {
-                super::mind::name(world, *c).unwrap_or_else(|| {
-                    format!(
-                        "the {}",
-                        plain_str(world, *c, CREATURE, "name").unwrap_or("creature")
-                    )
-                })
+                !super::mind::shaken(world, *c)
+                    && !super::mind::keepers(world, *c).iter().any(|k| k == actor)
+                    && !super::mind::told_by(world, *c, actor)
+                    && !super::errand::did_for(world, *c, actor)
             })
             .collect();
+        let mut seen: Vec<String> = noticing
+            .iter()
+            .filter_map(|c| super::mind::name(world, *c))
+            .collect();
         seen.sort();
-        seen.dedup();
+        // Watch 58: "Brannock and the hollow have seen you", of Brannock and two
+        // hollows. The unnamed are counted by their kind.
+        let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
+        for c in noticing
+            .iter()
+            .filter(|c| super::mind::name(world, **c).is_none())
+        {
+            *kinds
+                .entry(
+                    plain_str(world, *c, CREATURE, "name")
+                        .unwrap_or("creature")
+                        .to_string(),
+                )
+                .or_default() += 1;
+        }
+        let many = noticing.len() > 1;
+        seen.extend(kinds.into_iter().map(|(k, n)| {
+            if n == 1 {
+                format!("the {k}")
+            } else {
+                format!("{n} {}", plural(&k))
+            }
+        }));
         if !seen.is_empty() {
-            let mut line = seen.join(" and ");
+            let mut line = match seen.len() {
+                1 | 2 => seen.join(" and "),
+                n => format!("{} and {}", seen[..n - 1].join(", "), seen[n - 1]),
+            };
             if let Some(f) = line.get(..1) {
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
             let said = format!(
                 "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or `travel` on before it lands (after it, `retreat` is the way out).",
-                if seen.len() == 1 { "has" } else { "have" },
+                if many { "have" } else { "has" },
                 ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
             )
-            .replace(if seen.len() == 1 { "\u{0}" } else { "Its first blow is" }, "Their first blows are");
+            .replace(if many { "Its first blow is" } else { "\u{0}" }, "Their first blows are");
             // (Watch 47: said after the room's text, it was below the fold of a phone
             // and read after the first blow. A walk takes it and says it first.)
             let held = SEEN.with(|s| {

@@ -154,6 +154,20 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             room_name(world, room)
         };
         let way_said = if unsigned { String::new() } else { way_said };
+        // Watch 57: `wants` twice had a creature where it had been: the named go out
+        // on business a door or two and come back a room at a time. One met away from
+        // its room is said to be, with where it lives.
+        let abroad = super::life::home_of(world, e.id)
+            .filter(|h| Some(*h) != room && world.store.entity(*h).is_some())
+            .filter(|h| !super::plain_bool(world, *h, ROOM, "hidden"))
+            .map(|h| room_name(world, Some(h)));
+        let abroad = abroad.filter(|_| !unsigned);
+        let where_said = match &abroad {
+            Some(home) => format!(
+                "{where_} just now, out on business (it lives in {home} and goes back a room at a time)"
+            ),
+            None => where_.clone(),
+        };
         let errand = super::errand::of(world, e.id);
         let story = errand.as_ref().and_then(|x| x.story.clone());
         let word = errand.as_ref().and_then(|x| x.word.clone());
@@ -273,13 +287,13 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             String::new()
         };
         lines.push(format!(
-            "{name} the {kind}, in {where_}{way_said}, wants {}{}{}{failing}.",
+            "{name} the {kind}, in {where_said}{way_said}, wants {}{}{}{failing}.",
             want_said.join("; and "),
             super::meaning::wants_note(world, actor, e.id),
             if knows_you { "; it knows you" } else { "" }
         ));
         rows.push(json!({
-            "creature": e.id.0, "name": name, "kind": kind, "room": room.map(|r| r.0), "room_name": where_,
+            "creature": e.id.0, "name": name, "kind": kind, "room": room.map(|r| r.0), "room_name": where_, "home_name": abroad,
             "way": way, "door": door.as_ref().map(|(need, name)| json!({"level": need, "room": name})), "story": story, "word": word, "word_wanted": word_wanted, "word_to": word_to, "knows_you": knows_you, "told_this_hour": told,
             "ready_in_ms": if told { super::exchange::ready_in(world, actor, e.id) } else { None },
             "level": level, "failing": level < mind::FAILING_BELOW,

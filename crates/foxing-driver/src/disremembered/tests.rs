@@ -17041,6 +17041,15 @@ fn lore_is_read_where_it_lies_and_opens_what_the_bench_will_make() {
     }));
     // The Folio of Doors, answered from the doors.
     admin(&mut w, "dave", "bring", json!(["dave", "lamp-table"]));
+    // Watch 57: what `read here` lists (the phone's Read sheet is made of it) has the folio.
+    assert!(
+        ok(&mut w, "dave", "read", json!(["here"])).result["readable"]
+            .as_array()
+            .is_some_and(|a| a
+                .iter()
+                .any(|x| x.as_str().is_some_and(|x| x.contains("`study folio`")))),
+        "the folio is among what can be read here"
+    );
     let page = ok(&mut w, "dave", "study", json!(["folio"]));
     assert!(
         page.summary.contains("add the level the door of"),
@@ -21126,6 +21135,68 @@ fn a_fight_with_what_is_gone_is_over() {
         "and gone after a line"
     );
     assert!(!w.jobs.has(combat::JOB_STRIKE, |p| p["citizen"] == dave.0));
+}
+
+/// Watch 57: venom finished a name while its page was shut, and only `deeds` had the
+/// fall. A name back at the page is told first, in the words it missed, once.
+#[test]
+fn a_fall_nobody_watched_is_the_first_thing_said_on_coming_back() {
+    use super::stacks;
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    w.tick();
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    ok(&mut w, "dave", "look", json!([]));
+    let sump = rooms::room_by_key(&w, "pulp-sump").unwrap();
+    let lamprey = combat::creatures_in(&w, sump)[0].0;
+    stacks::trick(&mut w, &curves(), lamprey, dave, "dave").unwrap();
+    combat::commit_hp(&mut w, dave, 1.0).unwrap();
+    for i in 1..=4 {
+        w.fixed_now = Some(t0.plus(Duration::seconds(stacks::VENOM_EVERY_S * i + 1)));
+        w.tick();
+    }
+    assert_eq!(
+        super::death::falls_ever(&w, dave),
+        1,
+        "the venom finished it"
+    );
+    // Back five minutes on, by the page's door.
+    w.fixed_now = Some(t0.plus(Duration::seconds(300)));
+    w.tick();
+    login(&mut w, "dave", "session", PASS).unwrap();
+    let said = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        said.starts_with("You fell ")
+            && said.contains("since you last did anything here")
+            && said.contains("The venom finishes what the")
+            && said.contains("You go down."),
+        "{said}"
+    );
+    let again = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        !again.contains("since you last did anything"),
+        "once: {again}"
+    );
+    // The Gate carries what happened with its next message, and is not told twice.
+    stacks::trick(&mut w, &curves(), lamprey, dave, "dave").unwrap();
+    combat::commit_hp(&mut w, dave, 1.0).unwrap();
+    let t1 = w.now();
+    for i in 1..=4 {
+        w.fixed_now = Some(t1.plus(Duration::seconds(stacks::VENOM_EVERY_S * i + 1)));
+        w.tick();
+    }
+    assert_eq!(super::death::falls_ever(&w, dave), 2);
+    w.fixed_now = Some(t1.plus(Duration::seconds(300)));
+    w.tick();
+    super::login_as(&mut w, "dave", "gate", PASS, false).unwrap();
+    assert!(
+        !ok(&mut w, "dave", "look", json!([]))
+            .summary
+            .contains("since you last did anything"),
+        "the Gate has it already"
+    );
 }
 
 /// Watch 53: the twenty-second step back came with the creature's next blow, so it

@@ -652,7 +652,8 @@ export default function install(m) {
     const t = Date.now() - L.skew;
     // (Past the turn and not yet told: it has turned.)
     const dark = t >= L.turnAt ? !L.dark : L.dark, since = t >= L.turnAt ? t - L.turnAt : t - L.turnedAt;
-    if (!STILL && since >= 0 && since < L.twilight) return dark ? since / L.twilight : 1 - since / L.twilight;
+    // (Watch 58: two minutes past the bell three testers saw no change, and one called the darkening "gradual, not an alert". The turn is quick at first and slow to finish: a fifth of it in the first two minutes, half in six.)
+    if (!STILL && since >= 0 && since < L.twilight) { const p = since / L.twilight, e = 1 - (1 - p) * (1 - p); return dark ? e : 1 - e; }
     return dark ? 1 : 0;
   }
   function shade([r, g, b], k, mix = 0) { const t = (v) => Math.round(Math.max(0, Math.min(255, v * k * (1 - mix) + 236 * mix))); return "rgb(" + t(r) + "," + t(g) + "," + t(b) + ")"; }
@@ -1631,7 +1632,7 @@ export default function install(m) {
     // halfway (Watch 54: "dawn did not read as dawn in the picture at all").
     {
       const k = nightK(scene.key);
-      if (k != null && k > 0 && k < 1) { ctx.fillStyle = "rgba(226,138,70," + (Math.sin(Math.PI * k) * 0.17).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      if (k != null && k > 0 && k < 1) { ctx.fillStyle = "rgba(226,138,70," + (Math.sin(Math.PI * k) * 0.26).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
       // (Watch 55: Lantern Row by day was "still dim, not plainly day": its boards are dark whatever the sheet. Daylight is a pale wash over a room under the sky, gone by night.)
       if (k != null && k < 1) { ctx.globalCompositeOperation = "screen"; ctx.fillStyle = "rgba(150,170,200," + ((1 - k) * 0.16).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = "source-over"; }
     }

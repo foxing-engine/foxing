@@ -1161,6 +1161,10 @@
     #lane::-webkit-scrollbar { display: none; }
     #lane > * { flex: none; }
     #lane > [data-key="strike"], #lane > [data-key="hour"] { order: 9; }
+    /* Watch 58: with the day's cell in the row, hp was cut at the right edge of a phone (two testers). The cells are closer set, and the satchel's count, which has a tab of its own under the thumb, goes after hp: the hour, the level and hp are what the row is read for. */
+    #lane { padding: 4px 6px 3px; gap: 3px 4px; }
+    #lane > span, #lane > a { padding: 1px 7px; }
+    #lane > [data-key="satchel"] { order: 8; }
   }
 </style>
 <header>
@@ -2449,6 +2453,8 @@
       n.append(waySpan(r.way));
       // (Watch 56: the walk stopped at a door that asks a level, and the card had not said one stood on the way.)
       if (r.door && r.door.level) { const d = document.createElement("span"); d.className = "sub"; d.textContent = "past " + r.door.room + "'s door, for level " + Math.round(r.door.level) + " or so"; n.append(d); }
+      // (Watch 57: the card twice had a creature where it had been. One out on business is said to be.)
+      if (r.home_name) { const d = document.createElement("span"); d.className = "sub"; d.textContent = "out on business just now; it lives in " + r.home_name + " and goes back a room at a time"; n.append(d); }
       const wants = [];
       if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : "") + (r.before ? " (turned: a story about " + r.before.story + " still counts for " + r.before.minutes + " more min)" : ""));
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
@@ -3055,6 +3061,8 @@
       [/^petition /, () => ["Petition the Conclave", "Ask for a rule to change, and say why.", 0]],
       [/^dig /, () => ["Name your room", "Two to forty characters: a name, not a description (you describe it once you stand in it). The memory in the line pays for it, and is spent.", 0]],
       [/^solve /, () => ["Your answer", "A word or a few. A wrong answer may cost time.", 0]],
+      [/^welcome /, () => ["Welcome whom?", "A citizen's name, as it is spelled. They may add to this room, a sentence at a time, until you take it back.", 0]],
+      [/^revoke /, () => ["Take back whose welcome?", "A citizen's name, or everyone. `mine` lists who is welcome here.", 0]],
       [/^feedback /, () => ["Tell the operator", "What would you change about this place? It goes on the record under your name.", 0]],
       [/^typeset /, () => ["Set a line in the wall", "4 to 90 characters; it stands a week.", 0]],
     ];
@@ -3179,8 +3187,10 @@
     }
     const recipeAsks = {}, recipeFixed = {};
     async function quiet(verb, args) { try { return await wsCommand(verb, args || [], true); } catch (e) { return null; } }
+    // (Watch 58's making: the first thing asked after the page opens can take four seconds to come back, and a tap on Read or Recipes showed nothing for all of them. The dock dims while a sheet is being fetched.)
+    async function asked(verb, args) { dock.classList.add("busy"); try { return await quiet(verb, args); } finally { clearTimeout(busyT); dock.classList.remove("busy"); } }
     async function recipes() {
-      const r = await quiet("recipes"); const list = (r && r.result && r.result.recipes) || [];
+      const r = await asked("recipes"); const list = (r && r.result && r.result.recipes) || [];
       if (!list.length) return send("recipes");
       for (const x of list) { recipeAsks[x.recipe] = Number(x.chunk_at_least) || 0; recipeFixed[x.recipe] = !!x.fixed; }
       list.sort((a, b) => (b.could_make ? 1 : 0) - (a.could_make ? 1 : 0));
@@ -3201,17 +3211,22 @@
     // (Watch 55: `look <exit>` looks through a door at no cost, and a thumb had no button for it. The doors are read here, with what else can be.)
     let doorsNow = [];
     async function reads() {
-      const r = await quiet("read", ["here"]); const list = (r && r.result && r.result.readable) || [];
+      const r = await asked("read", ["here"]); const list = (r && r.result && r.result.readable) || [];
       const words = list.map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(Boolean);
-      if (!words.length && !doorsNow.length) return send("read here");
+      // (Watch 57: a folio is studied, a slip and a sheet are answered, and a thumb typed all three.)
+      const folio = list.some(x => /`study folio`/.test(String(x)));
+      const asks = words.filter(w => /^(slip|sheet)$/.test(w));
+      if (!words.length && !doorsNow.length && !folio) return send("read here");
       openSheet("Read", doorsNow.length ? "What stands here to be read, and what is behind each door: looking through one costs nothing." : "What stands here to be read.", (body) => {
         for (const w of words) { const b = btn("The " + w, "", "\u25A4"); b.addEventListener("click", () => send("read " + w)); body.append(b); }
+        if (folio) { const f = btn("The folio", "", "\u25A4", "it asks a question of what it teaches, and pays for a right answer"); f.addEventListener("click", () => send("study folio")); body.append(f); }
+        for (const w of asks) { const f = btn("Answer the " + w, "pen", "\u270E\uFE0E", "read it first: a wrong answer shuts it to you a while"); f.addEventListener("click", () => openWrite('solve "')); body.append(f); }
         const b = btn("The room itself", "", "\u25C9"); b.addEventListener("click", () => send("read here")); body.append(b);
         for (const d of doorsNow) { const x = btn("Through " + d, "", "\u2192"); x.addEventListener("click", () => send("look " + d)); body.append(x); }
       });
     }
     async function shop() {
-      const r = await quiet("buy", ["x"]); const said = String((r && (r.error || r.summary)) || "");
+      const r = await asked("buy", ["x"]); const said = String((r && (r.error || r.summary)) || "");
       const at = said.indexOf("On the shelves:"); const items = [];
       if (at >= 0) for (const m of said.slice(at + 15).matchAll(/\s*([^,(]+?) \((\d+(?:\.\d+)?)\)/g)) items.push({ name: m[1].trim(), ticket: Number(m[2]) });
       // (Six embers on the shelf were six rows told apart by price; the world sells the cheapest of a name.)
@@ -3283,11 +3298,19 @@
       ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
       ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
+      ["What I have learned", "lore", "❧"], ["My deeds", "deeds", "✠"],
     ];
     const MORE_WORDS = [["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
     function more() {
       openSheet("More", "", (body) => {
         for (const [label, line, icon] of MORE) { const b = btn(label, "", icon); b.addEventListener("click", () => { if (line === "@recipes") { closeSheet(); recipes(); } else if (line.charAt(0) === "@") { closeSheet(); tab(line.slice(1)); } else send(line); }); body.append(b); }
+        // (Watch 57: a keeper on a phone typed `welcome everyone` and `revoke`, having no button for either.)
+        if (lastSt.mine) {
+          body.append(Object.assign(document.createElement("h3"), { textContent: "this room of yours" }));
+          const o = btn("Open it to every hand", "", "\u2302", "anyone may add a sentence; nobody may rewrite it"); o.addEventListener("click", () => send("welcome all")); body.append(o);
+          const w1 = btn("Welcome one name", "pen", "\u270E\uFE0E", "they may add to it, a sentence at a time"); w1.addEventListener("click", () => { openWrite("welcome "); if (writing) writing.build = (x) => "welcome " + x; }); body.append(w1);
+          const r1 = btn("Take a welcome back", "pen", "\u270E\uFE0E", "a name, or everyone"); r1.addEventListener("click", () => { openWrite("revoke "); if (writing) writing.build = (x) => "revoke " + x; }); body.append(r1);
+        }
         body.append(Object.assign(document.createElement("h3"), { textContent: "in your own words" }));
         for (const [label, fill] of MORE_WORDS) { if (/^note /.test(fill) && !dugRoom) continue; const b = btn(label, "pen", "✎︎"); b.addEventListener("click", () => openWrite(fill)); body.append(b); }
         body.append(Object.assign(document.createElement("h3"), { textContent: "the long way" }));
@@ -4330,7 +4353,7 @@
         } else { window.disLight = null; try { localStorage.removeItem("dis.light"); } catch (e) {} }
         // (And drawn as soon as it is known: the hour's cell waited for the next thing to change.)
         try { render(); } catch (e) {}
-      } catch (e) {}
+      } catch (e) { strikeAsked = Date.now() - 50000; /* (Asked again in ten seconds, not sixty: a first fetch that failed left the row without its hour.) */ }
     }
     function render() {
       if (!actor) { el.hidden = true; return; }

@@ -413,11 +413,24 @@ pub fn lit_said(world: &World, actor: &str, room: EntityId) -> Option<String> {
     if !night_out(world, room) || unlit(world, f.citizen) {
         return None;
     }
+    // (Watch 58: a candle does a lantern's work, and was called "your lantern".
+    // The thing is named by its own name.)
     let by = match CARRIED_LIGHTS
         .iter()
-        .find(|k| super::craft::carries(world, f.citizen, k).is_some())
+        .find_map(|k| super::craft::carries(world, f.citizen, k).map(|i| (k, i)))
     {
-        Some(k) => format!("your {}", k.replace('-', " ")),
+        Some((k, item)) => {
+            let own = plain_str(world, item, super::craft::ITEM, "name").unwrap_or("");
+            let own = own
+                .strip_prefix("a ")
+                .or_else(|| own.strip_prefix("an "))
+                .unwrap_or(own);
+            if own.is_empty() {
+                format!("your {}", k.replace('-', " "))
+            } else {
+                format!("your {own}")
+            }
+        }
         None => "the light that is here".to_string(),
     };
     let hit = super::combat::to_hit(world, f.citizen);
@@ -524,7 +537,9 @@ pub fn fog_said(world: &World, key: &str) -> Option<String> {
         return None;
     }
     if hour(world).dark {
-        return Some("By night the fog is thicker, and holds a wisp more than by day; the wisps are the only light in it.".to_string());
+        // (Watch 58: "The fog is thin this hour" stood beside "By night the fog is
+        // thicker": the hour's weather is about mending, the night's about wisps.)
+        return Some("By night the fog holds a wisp more than by day, and the wisps are the only light in it.".to_string());
     }
     let shallows = super::rooms::room_by_key(world, "shallows")?;
     let mut kinds: Vec<(String, usize)> = Vec::new();

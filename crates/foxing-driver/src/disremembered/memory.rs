@@ -116,6 +116,19 @@ pub fn level(world: &World, window: EntityId) -> f64 {
         .max(0.0)
 }
 
+/// What a window's most valuable single chunk is worth now (a making spends one
+/// memory whole, so the sum of many small ones pays for nothing).
+pub fn best(world: &World, window: EntityId) -> f64 {
+    let now = world.now();
+    world
+        .store
+        .children(window)
+        .filter(|e| e.kind == "chunk")
+        .filter_map(|e| world.store.read_field(e.id, CHUNK, "value", now).ok())
+        .filter_map(|v| v.as_f64())
+        .fold(0.0, f64::max)
+}
+
 /// The query behind `chunks` and `palace`: every chunk in a container, every field.
 pub fn chunks_query(container: EntityId) -> Value {
     json!({

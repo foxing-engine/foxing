@@ -2832,6 +2832,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 .collect();
             let passing = super::is_passing(w, f.citizen);
             let level = super::memory::level(w, f.window);
+            let best = super::memory::best(w, f.window);
             // R76: what you spent on a thing in the last ten minutes is said as spent,
             // not lacked ("You lack rag thread" the moment the thread became a bandage).
             let now = w.now().0;
@@ -2877,7 +2878,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 let asks = r.chunk_at_least * super::economy::rate(w, "price");
                 // R213: a fixture takes any chunk (D12), so it lacks memory only when
                 // there is none at all; the line said "any" and then "you lack".
-                let can = missing.is_empty() && if r.fixed { level > 0.0 } else { level >= asks };
+                // Watch 58: "a lantern: you could make this now", of a name at level 45
+                // whose best memory was worth 9.4 where one of 17.4 is asked: a making
+                // spends ONE memory, and the sum of many pays for nothing.
+                let can = missing.is_empty() && if r.fixed { level > 0.0 } else { best + 1e-9 >= asks };
                 // A key asked for is that recipe alone (`recipes bandage` gave the
                 // surgeon's too); a word of a name finds every name with it.
                 let asked = !which.is_empty() && if by_key { r.key.to_lowercase() == which } else { r.name.to_lowercase().contains(&which) };
@@ -2912,6 +2916,8 @@ pub fn register(world: &mut World, curves: Curves) {
                             },
                         }).collect();
                         format!(" You lack {}.", said.join(" and "))
+                    } else if !r.fixed && best > 0.0 {
+                        format!(" You lack one memory worth {asks:.0}: your best is worth {best:.1}, and a making spends one memory whole.")
                     } else { " You lack the memory to spend.".to_string() };
                 lines.push(if whole {
                     // In full, a row is what it is and what you lack; how it is
@@ -3665,6 +3671,11 @@ pub fn register(world: &mut World, curves: Curves) {
                     {
                         names.push(format!("the {word} (`read {word}`)"));
                     }
+                }
+                // Watch 57: a folio chained in the room is studied, not read, and the
+                // phone's Read sheet (which asks this) had no button for it.
+                if super::lore::look_line(w, here, &ctx.actor).is_some_and(|l| l.contains("`study folio`")) {
+                    names.push("the folio, which asks a question of what it teaches (`study folio`)".to_string());
                 }
                 let name = plain_str(w, here, super::ROOM, "name").unwrap_or("this room").to_string();
                 let text = plain_str(w, here, super::ROOM, "description").unwrap_or("").to_string();
