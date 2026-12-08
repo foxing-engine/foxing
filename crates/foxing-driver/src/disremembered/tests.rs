@@ -15578,7 +15578,8 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     assert!(
         said.contains("The Shallows is for names of about level 50, and you hold 0")
             && said.contains("a hollow, which hunts")
-            && said.contains("Sized up, as you stand now: a hollow falls in about")
+            // (D103 a: two hollows are sized as the room they are.)
+            && said.contains("Sized up, as you stand now: 2 hunt here (2 hollows)")
             && said.contains("`travel north anyway`"),
         "{said}"
     );
@@ -19170,6 +19171,81 @@ fn the_orchard_answers_to_its_short_name_and_a_kind_picks_one_standing() {
     }
 }
 
+/// D102 a and D103 a (David, 12-07): blows hold for fifteen seconds after a login
+/// into a fight; and a room that is not a name's as it stands asks `anyway`.
+#[test]
+fn a_login_into_a_fight_holds_its_blows_and_a_room_not_yours_asks_anyway() {
+    let dir = tempfile::tempdir().unwrap();
+    let t0 = Timestamp(5_000_000);
+    let mut w = open(dir.path(), t0);
+    let f = login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    // Hurt (not under a third, which is another door's warning), two hollows are
+    // more than he can stand: the Shallows asks the word, though its level is met.
+    // (At the door's level, so the door's own warning is not the one in the way.)
+    admin(&mut w, "dave", "earn", json!(["wisp", 60, 0.9]));
+    let whole = combat::max_hp(&w, f.citizen);
+    combat::commit_hp(&mut w, f.citizen, whole * 0.4).unwrap();
+    let sized = combat::sized_up_hunt(
+        &w,
+        f.citizen,
+        f.window,
+        rooms::room_by_key(&w, "shallows").unwrap(),
+    );
+    if let Some((_, _, true)) = sized {
+        let err = call(
+            &mut w,
+            "dave",
+            ActorKind::Citizen,
+            "travel",
+            json!(["north"]),
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(
+            err.contains("is not a room for you as you stand")
+                && err.contains("`travel north anyway`"),
+            "{err}"
+        );
+        ok(&mut w, "dave", "travel", json!(["north", "anyway"]));
+    } else {
+        panic!("two hollows against four tenths of him should not be his: {sized:?}");
+    }
+    w.fixed_now = Some(t0.plus(Duration::seconds(
+        combat::AMBUSH_SECONDS_HIGH + combat::ARRIVAL_GRACE_S,
+    )));
+    w.tick();
+    assert!(combat::engaged_with(&w, f.citizen).is_some(), "ambushed");
+    // He logs in again, into the fight.
+    login(&mut w, "dave", "test", PASS).unwrap();
+    assert!(combat::held(&w, f.citizen));
+    let hp = combat::hp(&w, f.citizen);
+    let t1 = w.now();
+    w.fixed_now = Some(t1.plus(Duration::seconds(12)));
+    w.tick();
+    assert_eq!(
+        combat::hp(&w, f.citizen),
+        hp,
+        "no blow inside the fifteen seconds"
+    );
+    let said = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        said.starts_with("You are back in the middle of a fight."),
+        "{said}"
+    );
+    assert!(
+        !ok(&mut w, "dave", "look", json!([]))
+            .summary
+            .contains("back in the middle of a fight"),
+        "said once"
+    );
+    // A second login straight after is not a second fifteen seconds.
+    w.fixed_now = Some(t1.plus(Duration::seconds(16)));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    assert!(!combat::held(&w, f.citizen));
+}
+
 /// Watch 51: `next` is about the room you stand in, turns only when asked twice in
 /// one place, offers a skipper no road, and its blank is not a story.
 #[test]
@@ -19346,12 +19422,14 @@ fn the_four_decided_on_the_fifth_of_december() {
         "{said}"
     );
     assert!(said.contains("That is the hunter's road"), "{said}");
-    // D62 b: at the edge of a fall `attack` warns once, and `anyway` or a second goes in.
+    // D62 b, D104 b: at the edge of a fall `attack` is refused until `anyway` is
+    // said, once to a fight; after it a plain `attack` goes in.
     combat::commit_hp(&mut w, f.citizen, 1.0).unwrap();
     w.fixed_now = Some(Timestamp(w.now().0 + 120_000));
     w.tick();
     combat::commit_hp(&mut w, f.citizen, 1.0).unwrap();
     let mut warned = 0;
+    let mut fought = true;
     for _ in 0..3 {
         match call(&mut w, "dave", ActorKind::Citizen, "attack", json!([])) {
             Err(e) if e.to_string().contains("its next blow could fell you") => warned += 1,
@@ -19359,13 +19437,39 @@ fn the_four_decided_on_the_fifth_of_december() {
                 if e.to_string().contains("nothing here to fight")
                     || e.to_string().contains("Nothing") =>
             {
-                break
+                fought = false;
+                break;
             }
             Err(e) => panic!("{e}"),
-            Ok(_) => break,
+            Ok(_) => panic!("a plain attack went in at the edge"),
         }
     }
-    assert_eq!(warned, 1, "said once to a fight");
+    if fought {
+        assert_eq!(warned, 3, "asked every time until the word is said");
+        // The word, once; then the fight is his own business.
+        let out = call(
+            &mut w,
+            "dave",
+            ActorKind::Citizen,
+            "attack",
+            json!(["anyway"]),
+        );
+        assert!(
+            !matches!(&out, Err(e) if e.to_string().contains("could fell you")),
+            "anyway strikes"
+        );
+        if out.is_ok()
+            && combat::engaged_with(&w, f.citizen).is_some()
+            && combat::hp(&w, f.citizen) > 0.0
+        {
+            combat::commit_hp(&mut w, f.citizen, 1.0).unwrap();
+            let again = call(&mut w, "dave", ActorKind::Citizen, "attack", json!([]));
+            assert!(
+                !matches!(&again, Err(e) if e.to_string().contains("could fell you")),
+                "said once to a fight"
+            );
+        }
+    }
 }
 
 /// D60 b: a creature another name wore down pays its feller by the feller's share.

@@ -865,6 +865,13 @@ impl World {
         }
         crate::disremembered::level_fell(self, ctx);
         let mut out = registry.call(self, ctx, name, args);
+        if ctx.kind == ActorKind::Citizen {
+            if let Ok(o) = &mut out {
+                if let Some(line) = crate::disremembered::combat::take_hold_line(self, &ctx.actor) {
+                    o.summary = format!("{line}\n\n{}", o.summary);
+                }
+            }
+        }
         if let Some(line) = crate::disremembered::take_returned() {
             match &mut out {
                 Ok(o) => o.summary = format!("{line}\n\n{}", o.summary),

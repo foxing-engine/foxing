@@ -2143,6 +2143,81 @@ pub fn size_up(
     (rounds, stand)
 }
 
+/// D103 a (David, 12-07): a room sized up as a whole. A level door admits by level,
+/// whatever is inside: the Ossuary opens to a figure and holds four revenants, and a
+/// name the door let in was "yours" against each and not against the four (Watches
+/// 49, 52). What hunts here comes one after another without a rest between, so the
+/// sum is: the blows to fell them all, against what they land meanwhile.
+/// `(how many hunt, the line, whether the room is not this name's as it stands)`.
+pub fn sized_up_hunt(
+    world: &World,
+    citizen: EntityId,
+    window: EntityId,
+    room: EntityId,
+) -> Option<(usize, String, bool)> {
+    let hunters: Vec<(EntityId, String)> = creatures_in(world, room)
+        .into_iter()
+        .filter(|c| is_aggressive(world, c.0) && !super::mind::shaken(world, c.0))
+        .map(|c| (c.0, c.1))
+        .collect();
+    if hunters.is_empty() {
+        return None;
+    }
+    let (mut rounds, mut harm, mut worst) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for c in &hunters {
+        let (r, _) = size_up(world, citizen, window, c.0);
+        let its = plain_num(world, c.0, CREATURE, "attack").unwrap_or(1.0) + 1.0;
+        rounds += r;
+        harm += r * its;
+        worst = worst.max(its);
+    }
+    let have = hp(world, citizen);
+    let stand = (have / (harm / rounds.max(1.0)).max(0.1)).ceil().max(1.0);
+    let not_yours = harm > have + worst;
+    let verdict = if harm + worst < have {
+        "yours, taken one after another"
+    } else if !not_yours {
+        "close: a coin would call it as well"
+    } else {
+        "not yours as you stand"
+    };
+    let mut kinds: Vec<(String, usize)> = Vec::new();
+    for c in &hunters {
+        let k = super::mind::name(world, c.0).unwrap_or_else(|| c.1.clone());
+        match kinds.iter_mut().find(|x| x.0 == k) {
+            Some(x) => x.1 += 1,
+            None => kinds.push((k, 1)),
+        }
+    }
+    let said: Vec<String> = kinds
+        .iter()
+        .map(|(k, n)| {
+            if *n > 1 {
+                // ("2 drowneds".)
+                format!(
+                    "{n} {}",
+                    if k.ends_with("ed") {
+                        k.clone()
+                    } else {
+                        plural(k)
+                    }
+                )
+            } else {
+                k.clone()
+            }
+        })
+        .collect();
+    Some((
+        hunters.len(),
+        format!(
+            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict})",
+            hunters.len(),
+            said.join(", ")
+        ),
+        not_yours,
+    ))
+}
+
 /// The same in words, for a door or a room: the hardest thing in `room` for this name.
 pub fn sized_up(
     world: &World,
@@ -2150,6 +2225,12 @@ pub fn sized_up(
     window: EntityId,
     room: EntityId,
 ) -> Option<String> {
+    // D103 a: where two or more hunt, the room is the fight.
+    if let Some((n, line, _)) = sized_up_hunt(world, citizen, window, room) {
+        if n >= 2 {
+            return Some(line);
+        }
+    }
     let worst = creatures_in(world, room)
         .into_iter()
         // The house's officers that keep to themselves are not sized up; the ones that
@@ -3058,7 +3139,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     // and the blows that landed inside the half minute went unsaid.)
                     format!(
                         "No word from you for {}, so you stepped back from {from}, free of charge: no parting blow (what it landed while you were silent stands). {}",
-                        if slow { "three minutes" } else { "half a minute" },
+                        if slow { "three minutes" } else { "twenty seconds" },
                         if super::rooms::room_of(w, citizen).and_then(|r| hunter_in(w, r)).is_some() {
                             "What hunts here lets you be until you move or strike, twenty minutes at most."
                         } else {
@@ -3072,6 +3153,13 @@ pub fn register(world: &mut World, curves: Curves) {
             // R258: nor a name in its leave; the clock keeps running unheard, so
             // the first strike after the leave ends is a clock's.
             if unhurried(w, &actor) {
+                if engaged_with(w, citizen) == Some(creature) {
+                    return schedule_strike(w, &actor, citizen, creature);
+                }
+                return Ok(());
+            }
+            // D102 a: held since a login into this fight; the clock runs on.
+            if held(w, citizen) {
                 if engaged_with(w, citizen) == Some(creature) {
                     return schedule_strike(w, &actor, citizen, creature);
                 }
@@ -3519,16 +3607,23 @@ pub fn register(world: &mut World, curves: Curves) {
             {
                 let reach = plain_num(w, creature, CREATURE, "attack").unwrap_or(0.0) + 2.0;
                 let have = hp(w, f.citizen);
-                if reach > 2.0 && have <= reach && !sure && TELLING.with(|c| c.get()).is_none() {
-                    let since = w.now().0 - 3 * 60 * 1000;
-                    let warned = w.recent_events(300).iter().any(|e| {
-                        e.kind == EDGE_WARNED && e.at.0 >= since && e.payload["actor"] == ctx.actor && e.payload["creature"] == creature.0
+                // D104 b (David, 12-07): and it is asked for, not only said. The
+                // refusal was said once and the next plain `attack` went in, so a
+                // thumb that tapped the same button twice fell at 4 (Watch 52, twice).
+                // At the edge a strike wants the word `anyway`, once to a fight;
+                // after that the fight is the name's own business.
+                if reach > 2.0 && have <= reach && TELLING.with(|c| c.get()).is_none() {
+                    let since = w.now().0 - 10 * 60 * 1000;
+                    let dared = w.recent_events(400).iter().any(|e| {
+                        e.kind == EDGE_WARNED && e.at.0 >= since && e.payload["actor"] == ctx.actor && e.payload["creature"] == creature.0 && e.payload["dared"] == true
                     });
-                    if !warned {
+                    if sure && !dared {
+                        let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0, "dared": true}));
+                    } else if !sure && !dared {
                         let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0}));
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. `attack anyway` strikes all the same (said once to a fight: the next `attack` goes in); `retreat` costs one such blow; `rest` or a bandage, away from it, mends.",
+                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. `attack anyway` strikes all the same (asked once to a fight; after it, `attack` is enough); `retreat` costs one such blow; `rest` or a bandage, away from it, mends.",
                             have.ceil(), reach - 2.0, reach
                         )));
                     }
@@ -4300,10 +4395,59 @@ pub const JOB_AWAY: &str = "disremembered.away";
 pub const STEPPED_BACK: &str = "disremembered.stepped_back";
 pub const AWAY_AFTER_MS: i64 = 30_000;
 /// D98 a: a fight left this long with no word from its name is stepped back from.
-/// (David, 12-06: thirty seconds. At ninety a name was nine blows deep.)
-pub const IDLE_STEPS_BACK_MS: i64 = 30_000;
+/// (David, 12-06: thirty seconds. At ninety a name was nine blows deep. D101 a,
+/// 12-07: twenty. At thirty it was two or three, 15 of 40, where two hunt.)
+pub const IDLE_STEPS_BACK_MS: i64 = 20_000;
 pub const IDLE_UNHURRIED_MS: i64 = 180_000;
 pub const AWAY_LASTS_MS: i64 = 20 * 60_000;
+
+/// D102 a (David, 12-07): a name that logs in to a fight still running was struck
+/// before its first command (Watch 47). The one it is fighting holds its blows for
+/// fifteen seconds from the login, and the first reply says so. Once in five
+/// minutes, so that logging in again is not a way never to be struck.
+pub const LOGIN_HOLD_MS: i64 = 15_000;
+const LOGIN_HOLD_AGAIN_MS: i64 = 5 * 60_000;
+
+pub fn hold_on_login(world: &mut World, citizen: EntityId) {
+    if engaged_with(world, citizen).is_none() {
+        return;
+    }
+    let now = world.now().0;
+    if plain_num(world, citizen, super::CITIZEN, "held_until")
+        .is_some_and(|t| now - (t as i64) < LOGIN_HOLD_AGAIN_MS)
+    {
+        return;
+    }
+    away_set(world, citizen, "held_until", json!(now + LOGIN_HOLD_MS));
+    away_set(world, citizen, "held_said", json!(false));
+}
+
+/// Whether what this name fights is holding its blows since a login.
+pub fn held(world: &World, citizen: EntityId) -> bool {
+    plain_num(world, citizen, super::CITIZEN, "held_until")
+        .is_some_and(|t| (t as i64) > world.now().0)
+}
+
+/// The line that says so, once, before the first reply after that login.
+pub fn take_hold_line(world: &mut World, actor: &str) -> Option<String> {
+    let f = super::find_citizen(world, actor)?;
+    if !held(world, f.citizen) || super::plain_bool(world, f.citizen, super::CITIZEN, "held_said") {
+        return None;
+    }
+    let creature = engaged_with(world, f.citizen)?;
+    away_set(world, f.citizen, "held_said", json!(true));
+    let left = plain_num(world, f.citizen, super::CITIZEN, "held_until")
+        .map(|t| ((t as i64 - world.now().0) / 1000).max(1))
+        .unwrap_or(1);
+    Some(format!(
+        "You are back in the middle of a fight. {} holds its blows for {left} more second{} while you find your feet: `attack`, or `retreat`.",
+        match super::mind::name(world, creature) {
+            Some(_) => super::mind::display(world, creature),
+            None => format!("The {}", super::mind::display(world, creature)),
+        },
+        if left == 1 { "" } else { "s" }
+    ))
+}
 
 fn away_set(world: &mut World, citizen: EntityId, key: &str, v: Value) {
     let mut fields = BTreeMap::new();

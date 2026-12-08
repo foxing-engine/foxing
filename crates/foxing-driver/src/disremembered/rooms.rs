@@ -3662,6 +3662,23 @@ pub fn register(world: &mut World) {
                     )));
                 }
             }
+            // D103 a (David, 12-07): and a room that is not this name's as it stands
+            // asks `anyway`, whatever its door's figure: a level door admits by
+            // level, and the Ossuary's four revenants were behind one. Not for a name
+            // nothing hunts yet, nor one fleeing, nor on the way back out.
+            if !super::combat::sheltered(w, f.citizen) && !super::combat::spared(w, f.citizen) && !said_anyway {
+                if let Some((_, line, true)) = super::combat::sized_up_hunt(w, f.citizen, f.window, to) {
+                    let fleeing = super::combat::hunter_in(w, room).is_some();
+                    let outward = w.came_from(&ctx.actor) == Some(to)
+                        || gate_of(w, to).unwrap_or(0.0) < gate_of(w, room).unwrap_or(0.0);
+                    if !fleeing && !outward {
+                        return Err(foxing_registry::CommandError::precondition(format!(
+                            "{} is not a room for you as you stand. {line}. `travel {exit} anyway` goes in all the same; `rest` first, or come back holding more.",
+                            plain_str(w, to, ROOM, "name").unwrap_or("That room"),
+                        )));
+                    }
+                }
+            }
             // C9: the starfish lies across the way to the Burning Shelf.
             if let Some(said) = super::tide::bars(w, room, to) {
                 return Err(foxing_registry::CommandError::precondition(said));

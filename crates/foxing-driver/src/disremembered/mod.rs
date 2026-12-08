@@ -664,6 +664,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // leaves the name be for it.
             .field("away_at", FieldKind::Plain, Visibility::Owner)
             .field("away_until", FieldKind::Plain, Visibility::Owner)
+            // D102 a: blows held for a moment after a login into a fight.
+            .field("held_until", FieldKind::Plain, Visibility::Owner)
+            .field("held_said", FieldKind::Plain, Visibility::Owner)
             // C6: the kinds this name has felled, for the book's "first of a kind".
             .field("felled_kinds", FieldKind::Plain, Visibility::Owner)
             // D79: the names this one has cotton in its ear for.
@@ -1343,6 +1346,11 @@ fn login_inner(
                 return Err(e);
             }
             world.succeeded_login(actor);
+        }
+        // D102 a (David, 12-07): a name that logs in to a fight still running is
+        // not struck before it has read where it is.
+        if !matches!(origin, "gate" | "mcp") {
+            combat::hold_on_login(world, f.citizen);
         }
         if world
             .store

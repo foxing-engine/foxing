@@ -39,6 +39,8 @@ disremembered.chunk.value
 disremembered.chunk.vividity
 disremembered.citizen.away_at
 disremembered.citizen.away_until
+disremembered.citizen.held_said
+disremembered.citizen.held_until
 disremembered.citizen.bard
 disremembered.citizen.bench
 disremembered.citizen.branch

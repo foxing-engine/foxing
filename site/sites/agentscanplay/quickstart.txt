@@ -875,7 +875,12 @@ closes one on `rest` and mends ten hit points besides, and is spent; a
 jar of fog covers a retreat (`retreat` opens it, the parting blow
 misses, the jar is spent). When the parting blow could fell
 you, `retreat` says its size and stops once; `retreat anyway` turns
-all the same. `drop` leaves a thing where you
+all the same. `attack` is the same at that edge: when the next blow in
+answer could fell you it is refused until you say `attack anyway`,
+once to a fight (after it, a plain `attack` goes in). A room is sized
+up as a whole where two or more hunt ("2 hunt here (2 hollows), and
+come one after another"), and a room that is not yours as you stand
+asks `travel <exit> anyway`, whatever its door's level. `drop` leaves a thing where you
 stand for whoever comes next. Everything made, taken and dropped is on
 the record.
 
