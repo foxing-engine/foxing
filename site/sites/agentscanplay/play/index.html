@@ -2684,17 +2684,22 @@
     let remember = null;
     const zoomAt = (factor, cx, cy) => {
       const p = (cx != null) ? at(cx, cy) : { x: x + W / z / 2, y: y + Hv / z / 2 };
+      handZoom = true;
       const z0 = z; z = Math.min(MAX, Math.max(MIN, z * factor));
       x = p.x - (p.x - x) * (z0 / z); y = p.y - (p.y - y) * (z0 / z);
       apply();
       clearTimeout(remember); remember = setTimeout(() => layout.set("atlas", { zoom: z === 1 ? null : Math.round(z * 100) / 100 }), 400);
     };
-    const fit = () => { z = 1; x = 0; y = 0; apply(); layout.set("atlas", { zoom: null }); };
+    let handZoom = false;
+    const fit = () => { handZoom = true; z = 1; x = 0; y = 0; apply(); layout.set("atlas", { zoom: null }); };
     const center = (cx, cy) => { x = cx - W / z / 2; y = cy - Hv / z / 2; apply(); };
     function drawn(w, h, here) {
       const first = (W === 396 && Hv === 200 && z === 1);
       W = w; Hv = h;
       if (first) { const st = layout.get("atlas"); if (st.zoom > 0) z = st.zoom; }
+      // (Watch 56: three floors down, a phone's map fitted eighteen rooms across and its names were eight pixels. Where the drawing is far wider than the box, the map opens near enough to read and on the room you stand in; "fit" still shows all of it, and a zoom by hand stands.)
+      const cw = svg.clientWidth || 0, kept = layout.get("atlas").zoom > 0;
+      if (cw && cw < 520 && !kept && !handZoom) { const scale = cw / w, want = scale < 0.8 ? Math.min(MAX, 0.9 / scale) : 1; if (Math.abs(want - z) > 0.05) { z = want; if (here) { x = here.x - w / z / 2; y = here.y - h / z / 2; } } }
       // Your room changed: if it is not well inside the window (a cell's worth from
       // the edge), the window comes to it, every move, at any zoom.
       const margin = CELL;

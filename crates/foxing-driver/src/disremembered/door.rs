@@ -398,6 +398,21 @@ fn wall(world: &World, here: EntityId, arg: &str) -> String {
             lined(&doors.into_iter().map(|d| d.1).collect::<Vec<_>>())
         );
     }
+    // Watch 56: "the 20 best remembered", and thirteen of the twenty stood at 0%.
+    // The wall shows what is still remembered (a hundredth and more, five at the
+    // least), and counts the rest.
+    let shown = doors
+        .iter()
+        .filter(|d| d.0 >= 0.01)
+        .count()
+        .clamp(5, WALL_SHOWN);
+    if shown < WALL_SHOWN {
+        let rest = n - shown;
+        return format!(
+            "The Mudroom's wall, {n} doors dug; the {shown} still remembered:\n{}\nAnd {rest} more with under a hundredth left of them, all but gone: `read doors all` is every door, and `read doors <a digger's name>` is that digger's. A door opens by its word (`travel <word>`), and a room nobody visits fades off the wall.",
+            lined(&doors[..shown].iter().map(|d| d.1.clone()).collect::<Vec<_>>()),
+        );
+    }
     let rest = &doors[WALL_SHOWN..];
     let faint = rest.iter().filter(|d| d.0 < 0.1).count();
     format!(
