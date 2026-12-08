@@ -1634,6 +1634,16 @@ pub fn commonplace(world: &mut World, actor: &str, citizen: EntityId, line: &str
     }
 }
 
+/// A price as it is said: whole when it is whole, else to a tenth (Watch 60: a
+/// recipe "worth 8 or more" beside a sheet that said "it asks 7.5").
+pub fn price_said(x: f64) -> String {
+    if (x - x.round()).abs() < 0.05 {
+        format!("{x:.0}")
+    } else {
+        format!("{x:.1}")
+    }
+}
+
 pub fn carries(world: &World, citizen: EntityId, recipe: &str) -> Option<EntityId> {
     let satchel = world
         .store
@@ -2833,6 +2843,8 @@ pub fn register(world: &mut World, curves: Curves) {
             let passing = super::is_passing(w, f.citizen);
             let level = super::memory::level(w, f.window);
             let best = super::memory::best(w, f.window);
+            let may_build = rooms::room_of(w, f.citizen)
+                .is_some_and(|h| super::building::may_edit(w, ctx, h).is_ok());
             // R76: what you spent on a thing in the last ten minutes is said as spent,
             // not lacked ("You lack rag thread" the moment the thread became a bandage).
             let now = w.now().0;
@@ -2881,7 +2893,11 @@ pub fn register(world: &mut World, curves: Curves) {
                 // Watch 58: "a lantern: you could make this now", of a name at level 45
                 // whose best memory was worth 9.4 where one of 17.4 is asked: a making
                 // spends ONE memory, and the sum of many pays for nothing.
-                let can = missing.is_empty() && if r.fixed { level > 0.0 } else { best + 1e-9 >= asks };
+                // Watch 60: "a visitor book: you could make this now", in the Midden;
+                // a fixture stands in a room the name may build in, and the row said
+                // so only after a memory had been chosen for it.
+                let needs_room = r.fixed && !may_build;
+                let can = missing.is_empty() && !needs_room && if r.fixed { level > 0.0 } else { best + 1e-9 >= asks };
                 // A key asked for is that recipe alone (`recipes bandage` gave the
                 // surgeon's too); a word of a name finds every name with it.
                 let asked = !which.is_empty() && if by_key { r.key.to_lowercase() == which } else { r.name.to_lowercase().contains(&which) };
@@ -2902,7 +2918,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         _ => String::new(),
                     };
                 let of = r.of.join(" and ");
-                let chunk = if r.chunk_at_least > 0.0 && r.fixed { format!(" and a chunk (any; one worth {asks:.0} or more makes it last longest){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else if r.chunk_at_least > 0.0 { format!(" and a chunk worth {asks:.0} or more (the whole chunk is spent, whatever it is worth: offer the smallest that will do){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else { String::new() };
+                let chunk = if r.chunk_at_least > 0.0 && r.fixed { format!(" and a chunk (any; one worth {asks:.0} or more makes it last longest){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else if r.chunk_at_least > 0.0 { format!(" and a chunk worth {asks:.0} or more (the whole chunk is spent, whatever it is worth: offer the smallest that will do){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else { " and no memory of yours".to_string() };
                 let does = format!("{}{}", r.does.trim_end_matches('.'), super::daynight::light_note(w, &r.key));
                 // Watch 41: "You could make this now" was said of a lamp to a name
                 // standing in no room of its own, where a fixture is not made.
@@ -2916,8 +2932,10 @@ pub fn register(world: &mut World, curves: Curves) {
                             },
                         }).collect();
                         format!(" You lack {}.", said.join(" and "))
+                    } else if needs_room {
+                        " It stands in a room you may build in (yours, or one you are permitted in), and this is not one.".to_string()
                     } else if !r.fixed && best > 0.0 {
-                        format!(" You lack one memory worth {asks:.0}: your best is worth {best:.1}, and a making spends one memory whole.")
+                        format!(" You lack one memory worth {}: your best is worth {:.1}, and a making spends one memory whole.", price_said(asks), (best * 10.0).floor() / 10.0)
                     } else { " You lack the memory to spend.".to_string() };
                 lines.push(if whole {
                     // In full, a row is what it is and what you lack; how it is
@@ -2934,7 +2952,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 } else {
                     format!("  {:<8} {}{fix}{by}: of {of}{chunk}; {does}.{status}", r.key, r.name)
                 });
-                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "best": (best * 10.0).round() / 10.0, "missing": missing}));
+                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
             }
             if !which.is_empty() && !whole && lines.is_empty() {
                 return Err(foxing_registry::CommandError::precondition(format!(
@@ -3343,8 +3361,8 @@ pub fn register(world: &mut World, curves: Curves) {
                 // session's best fight lights a lamp that lasts an evening.
                 if worth < asks && !r.fixed {
                     return Err(CommandError::precondition(format!(
-                        "Your memory {} is worth {worth:.1}; {} takes one worth {asks:.0} or more at today's prices (`chunks` lists yours).",
-                        super::called::chunk_word(w, chunk), r.name
+                        "Your memory {} is worth {worth:.1}; {} takes one worth {} or more at today's prices (`chunks` lists yours).",
+                        super::called::chunk_word(w, chunk), r.name, price_said(asks)
                     )));
                 }
                 let viv = super::plain_num(w, chunk, super::CHUNK, "vividity").unwrap_or(0.0);
@@ -3820,7 +3838,7 @@ pub fn for_docent(world: &World) -> Vec<String> {
         .iter()
         .filter(|r| r.tier <= 1)
         .map(|r| {
-            let asks = (r.chunk_at_least * price).ceil();
+            let asks = r.chunk_at_least * price;
             format!(
                 "`craft {}{}` makes {}: it needs {}{}",
                 r.key,
@@ -3828,9 +3846,9 @@ pub fn for_docent(world: &World) -> Vec<String> {
                 r.name,
                 if r.of.is_empty() { "nothing carried".to_string() } else { r.of.join(" and ") },
                 if r.chunk_at_least > 0.0 && r.fixed {
-                    format!(", and one memory of ANY worth, spent whole (one worth {asks:.0} or more makes it last longest; it is not needed)")
+                    format!(", and one memory of ANY worth, spent whole (one worth {} or more makes it last longest; it is not needed)", price_said(asks))
                 } else if r.chunk_at_least > 0.0 {
-                    format!(", and one memory worth {asks:.0} or more today, spent whole")
+                    format!(", and one memory worth {} or more today, spent whole", price_said(asks))
                 } else {
                     ", and no memory".to_string()
                 }

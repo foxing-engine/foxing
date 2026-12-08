@@ -111,6 +111,9 @@
   .line .speech { color: #f3eedf; font-style: italic; }
   .line .me { background: rgba(217,181,122,.16); border-radius: 3px; padding: 0 2px; }
   .line .lbl { color: var(--dim); }
+  /* P4 (David, 12-08): what a room means for you now is one paragraph of its own, found by its label; and a rule said once is set apart as a margin note. */
+  .line .nowlbl { color: var(--dust); font-weight: 700; letter-spacing: .01em; }
+  .line .oncelbl { color: var(--dim); font-style: italic; }
   /* A line the world says you can type is a small button: a click puts it in the prompt. */
   /* UnifrakturCook Bold (j. 'mach' wust and Peter Wiegel; SIL Open Font License, the
      license beside it in fonts/): loaded only when a blackletter sheet is on the page. */
@@ -1428,6 +1431,8 @@
     ["room", /(?<=(?:^|\n\n)(?:You (?:go|take) [^.\n]+\. )?)(?!You |There |Nothing |Something )(?:The |An? )?[A-Z][\w' -]{2,40}\.(?= [A-Z])/g],
     ["hit", /[^.\n]{1,40}? (?:hits you for [\d.]+(?:\. You have [\d.]+\/[\d.]+\.|: [\d.]+ \u2192 [\d.]+ of [\d.]+\.)|The venom works: [\d.]+, [\d.]+ \u2192 [\d.]+ of [\d.]+\.|comes at you[^.\n]*\.|surfaces beside you[^.\n]*\.|stands up out of the water[^.\n]*\.|takes hold[^.\n]*\.)|You (?:have )?die[sd]?\b[^.\n]*\.|You wake[^.\n]*\.|Attack it, or retreat\.|Retreat first, or finish it\.|(?<=send `retreat` )\(it gets you out, for one parting blow\), or finish it\.|Its bite stays in you[^.\n]*\.|The venom works[^.\n]*\.|The usher takes your elbow[^.\n]*\.|A ray of forgetfulness[^.\n]*\.|The tipstaff shows you below the bar\.|An engrosser enters chunk-[^.\n]*\./g],
     ["earn", /(?:chunk-\d+|a memory, [a-z]+(?:-\d+)?,) worth [\d.]+ XP(?:, vividity [\d.]+)?(?: \([^)]*\))?|worth double|You remember the carrying[^.\n]*\.|It leaves [^.\n]* behind(?: \([^)]*\))?|has earned its name[^.\n]*\./g],
+    ["nowlbl", /(?<=(?:^|\n))For you, now:/g],
+    ["oncelbl", /(?<=\()Said once(?:, [^:.]*)?(?=[:.])/g],
     ["lbl", /Nothing hunts here\./g],
     // What hunts, and how soon; and a door's level, against yours.
     ["danger", /The [\w' -]{2,40}? hunts? whoever stays: [^.\n]*? seconds in|\bwhich hunts?\b|something hunts (?:in [^:.\n]+|whoever stays|too)|(?:It|the [\w-]+) hunts this room|what hunts, hunts you now/g],
@@ -3079,7 +3084,9 @@
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
-      if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " A right answer climbs a ladder of prizes. A wrong one can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
+      if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A wrong one can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
+      // P6 (David, 12-08): the question stays on the sheet its answer is written on (a slip's or a sheet's was a tap and a scroll away when the answer was asked for).
+      if (/^solve /.test(prefix)) quiet("read", [solveNoun || "slip"]).then((r) => { const q = String((r && r.summary) || "").replace(/\s+/g, " ").split(" Sent in this room")[0].trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = (q.length > 420 ? q.slice(0, 420) + "\u2026" : q) + " (A word or a few; a wrong answer may cost time.)"; }).catch(() => {});
       openings(/^story /.test(prefix));
       veil.classList.add("open"); write.classList.add("open"); requestAnimationFrame(() => ta.focus());
     }
@@ -3199,8 +3206,9 @@
         for (const x of list) {
           // P5 (David, 12-08): every button that spends says what it spends, before the tap.
           const asks = Number(x.chunk_at_least) || 0, best = Number(x.best) || 0;
-          const costs = x.fixed ? "it spends any one memory, which you choose" : asks > 0 ? "it spends one memory worth " + asks.toFixed(0) + " or more, which you choose" : "it spends no memory, only what it is made of";
-          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") : x.fixed ? "a fixture: made standing in a room of your own, with any one memory" : asks ? "you lack one memory worth " + asks.toFixed(0) + (best ? ": your best is worth " + best.toFixed(1) : "") : "tap for what it takes"));
+          const priced = (n) => (Math.abs(n - Math.round(n)) < 0.05 ? n.toFixed(0) : n.toFixed(1));
+          const costs = x.fixed ? "it spends any one memory, which you choose" : asks > 0 ? "it spends one memory worth " + priced(asks) + " or more, which you choose" : "it spends no memory, only what it is made of";
+          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") + "; made, " + costs : x.needs_room || x.fixed ? "it stands in a room of your own, or one you may build in, and this is not one; made there, " + costs : asks ? "you lack one memory worth " + priced(asks) + (best ? ": your best is worth " + best.toFixed(1) : ": you hold none") : "tap for what it takes"));
           b.addEventListener("click", () => {
             if (!x.could_make) return send("recipes " + x.recipe);
             openSheet(x.name || x.recipe, "", (b2) => {
@@ -3213,7 +3221,7 @@
       });
     }
     // (Watch 55: `look <exit>` looks through a door at no cost, and a thumb had no button for it. The doors are read here, with what else can be.)
-    let doorsNow = [];
+    let doorsNow = [], solveNoun = "slip";
     async function reads() {
       const r = await asked("read", ["here"]); const list = (r && r.result && r.result.readable) || [];
       const words = list.map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(Boolean);
@@ -3224,7 +3232,7 @@
       openSheet("Read", doorsNow.length ? "What stands here to be read, and what is behind each door: looking through one costs nothing." : "What stands here to be read.", (body) => {
         for (const w of words) { const b = btn("The " + w, "", "\u25A4"); b.addEventListener("click", () => send("read " + w)); body.append(b); }
         if (folio) { const f = btn("The folio", "", "\u25A4", "it asks a question of what it teaches, and pays for a right answer"); f.addEventListener("click", () => send("study folio")); body.append(f); }
-        for (const w of asks) { const f = btn("Answer the " + w, "pen", "\u270E\uFE0E", "read it first: a wrong answer shuts it to you a while"); f.addEventListener("click", () => openWrite('solve "')); body.append(f); }
+        for (const w of asks) { const f = btn("Answer the " + w, "pen", "\u270E\uFE0E", "its question is shown where you write; a wrong answer shuts it to you a while"); f.addEventListener("click", () => { solveNoun = w; openWrite('solve "'); }); body.append(f); }
         const b = btn("The room itself", "", "\u25C9"); b.addEventListener("click", () => send("read here")); body.append(b);
         for (const d of doorsNow) { const x = btn("Through " + d, "", "\u2192"); x.addEventListener("click", () => send("look " + d)); body.append(x); }
       });
@@ -3293,7 +3301,7 @@
       openSheet(c ? (c.source || "a memory") : "A memory", c ? "Worth " + timed(c.value).toFixed(1) + ". Given away, it is gone from you and your level falls by that much." : "", (body) => {
         const gone = c ? "it spends this memory: your level goes from " + myLevel.toFixed(0) + " to " + Math.max(0, myLevel - timed(c.value)).toFixed(0) : "it spends this memory";
         for (const f of feedable) { const b = btn("Give it to " + f, "", "\u2726", gone); b.addEventListener("click", () => send("remember " + chunkWord(id) + " " + (/ /.test(f) ? '"' + f + '"' : f))); body.append(b); }
-        const r = btn("Put it into this room", "", "\u2302", "a room of yours lasts longer for it; " + gone); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
+        const r = btn("Put it into this room", "", "\u2302", (lastSt.mine ? "this room of yours lasts longer for it; " : "this room is not yours, and is remembered a while longer for it; ") + gone); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
         const k = btn("Keep it", "", "\u00D7"); k.addEventListener("click", () => closeSheet()); body.append(k);
       });
     }
@@ -3475,7 +3483,7 @@
       // goes (rest, give, commend) comes at the end.
       if (!st.fight) { const RANK = { look: 0, read: 1, "the shelves": 2, "dig a room": 3, describe: 4 }; const rank = (e) => (e.label in RANK ? RANK[e.label] : /^rest$/.test(e.label) ? 90 : 50); does.sort((a, b) => rank(a) - rank(b)); }
       for (const e of does) {
-        if (st.fight && e.label === "retreat") continue;
+        if (st.fight && (e.label === "retreat" || e.label === "rest")) continue; // (Watch 60: Rest, in a fight: "Nothing mends in a fight.")
         const wants = /"\s*$/.test(e.fill || "");
         const b = btn(e.label.charAt(0).toUpperCase() + e.label.slice(1), wants ? "pen" : "", { look: "◉", rest: "✚", describe: "▤", petition: "❝", read: "▤" }[e.label] || "");
         b.addEventListener("click", () => e.open ? e.open() : act(e.fill)); r.append(b);
@@ -3719,7 +3727,9 @@
     // gives one thing to do from here, and "something else" turns to another.
     let idea = null, ideaKey = "", ideaTimer = 0, ideaRoom = "", ideaSeen = "", ideaPassed = 0;
     // (Watch 56: a teller who never picked a road was at level 335 with the card still asking "which road?". A name that has found its own way, holding twenty and more, gets what is next from where it stands; the roads are still among what that offers.)
-    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped || myLevel >= 20);
+    // (Watch 60: a name seven hours old, its level faded from 182 to 17, was asked "hunt / tell / keep / read?" with no "do it". Past its first hour a name is shown what is next, whatever it holds.)
+    const pastFirstHour = () => { const me = subs.me && subs.me.root, cz = me && me.components && me.components["disremembered.citizen"]; return !!(cz && cz.named_at && Date.now() - cz.named_at > 3600000); };
+    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped || myLevel >= 20 || pastFirstHour());
     let ideaAskedAt = 0;
     function askIdea(turn) {
       clearTimeout(ideaTimer);
@@ -3886,6 +3896,8 @@
     $("first-skip").addEventListener("click", skip);
     function tick(id) { if (!state.done[id] || state.done[id] === -1) { state.done[id] = Date.now(); save(); render(); if (allDone()) print("That is the loop: fight, remember, spend, and what you spent stays when you go. The rest of the quickstart is ? on an empty line.", "sys"); } }
     function onResult(command, args, body) {
+      // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
+      if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
       if (!body || !body.ok) return;
       const text = String(body.summary || "");
       if (command === "look") tick("look");

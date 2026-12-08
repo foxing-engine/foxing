@@ -421,10 +421,27 @@ fn state(world: &World, name: &str) -> Value {
 /// good way off, says which way it moved and why ("level numbers wandered", of a
 /// level that had only been won up and faded down between two readings).
 pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Option<String> {
-    const SENT: [&str; 12] = [
+    const SENT: [&str; 16] = [
         "look", "travel", "attack", "retreat", "rest", "gather", "story", "tell", "time", "chunks",
-        "hold", "craft",
+        "hold", "craft", "remember", "dig", "describe", "solve",
     ];
+    // P1, second pass: a list just read is not offered again for twenty minutes
+    // (noted here, on every surface's way out; the page's own quiet asking of a
+    // list counts, the list having been put before the player all the same).
+    if [
+        "wants", "slips", "lore", "recipes", "mine", "satchel", "letters",
+    ]
+    .contains(&verb)
+    {
+        let mut st = state(world, name);
+        if st["did"][verb]
+            .as_i64()
+            .map_or(true, |t| world.now().0 - t > 60_000)
+        {
+            st["did"][verb] = json!(world.now().0);
+            let _ = write(world, name, st);
+        }
+    }
     if !SENT.contains(&verb) {
         return None;
     }
@@ -459,12 +476,19 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     } else if !has("spared")
         && young
         && combat::engaged_with(world, f.citizen).is_none()
-        && combat::creatures_in(world, room)
-            .iter()
-            .any(|c| super::mind::name(world, c.0).is_none())
+        // (Watch 60: it came on the first screen, at the Postern beside the census
+        // taker, "when I had not yet thought of striking anything". It waits for a
+        // room where a fight is sized up.)
+        && combat::sized_up(world, f.citizen, f.window, room).is_some()
     {
         first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level 100, a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
     } else if !has("fade") && peak >= 10.0 && level <= peak * 0.8 {
+        // (The higher of what was lately held and what was lately said: Watch 60
+        // read "358 not long ago" three minutes after being told 368.)
+        let peak = st["lv"]["v"]
+            .as_f64()
+            .filter(|_| world.now().0 - st["lv"]["at"].as_i64().unwrap_or(0) < 3_600_000)
+            .map_or(peak, |v| v.max(peak));
         first = Some(("fade", format!(
             "(Said once: your level was {peak:.0} not long ago and is {level:.0}. A level is the sum of the memories you hold, and each is worth less by the minute, the vivid ones slowest; one spent on a making or a room is gone whole. Winning is what holds a level up. `chunks` shows each memory and how long it has.)"
         )));
@@ -896,6 +920,7 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
 fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut here_n = 0usize;
+    let mut fight_at: Option<usize> = None;
     let Some(f) = find_citizen(world, name) else {
         return (out, 0);
     };
@@ -919,6 +944,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         ));
     }
     if let Some(r) = room {
+        // Watch 60: a name stood in the room it had just dug, which said "It would
+        // rise with a description (`describe`)", and the card said `wants`, then a
+        // walk to the Fogbank. In a room of your own, what the room wants is first.
+        if own_room(world, name) == Some(r) && super::tending::standing(world, r) < 3 {
+            if let Some(want) =
+                super::tending::assess(world, r).and_then(|t| t.wants.first().cloned())
+            {
+                out.push((
+                    if want.contains("`describe`") {
+                        "describe \"".to_string()
+                    } else {
+                        "mine".to_string()
+                    },
+                    format!("This room is yours, and it can stand higher: next it wants {want}. A room that stands higher holds longer and draws more to it."),
+                ));
+            }
+        }
         if let Some((k, at)) = super::travelers::present(world) {
             if at == r {
                 let cap = {
@@ -997,12 +1039,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // is a thing to do here (not to the hurt or the shaken, and not where the
         // room's kinds are told at, not struck).
         let told_at = ["proofreader", "lampmoth", "erratum", "shusher", "redactor"];
-        let fightable = !combat::creatures_in(world, r).iter().any(|c| {
-            told_at.contains(&c.1.as_str())
-                || (super::mind::name(world, c.0).is_none()
-                    && super::kindle::born_at(world, c.0)
-                        .is_some_and(|b| world.now().0 - b < super::kindle::GRACE_MS))
-        });
+        // (Watch 60: one wisp of three was newborn, as one usually is where a name
+        // has been hunting, and for that the card "never offered attack with wisps
+        // standing right there". A fight is here if anything here can be struck.)
+        let here_now = combat::creatures_in(world, r);
+        let fightable = !here_now.iter().any(|c| told_at.contains(&c.1.as_str()))
+            && here_now.iter().any(|c| {
+                super::mind::name(world, c.0).is_none()
+                    && !super::kindle::born_at(world, c.0)
+                        .is_some_and(|b| world.now().0 - b < super::kindle::GRACE_MS)
+            });
         if fightable
             && !hurt
             && combat::shaken(world, f.citizen).is_none()
@@ -1018,6 +1064,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 } else {
                     ""
                 };
+                fight_at = Some(out.len());
                 out.push((
                     "attack".into(),
                     format!(
@@ -1043,7 +1090,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // and its price is said at its size.)
         let riddle_open = !super::morphos::standing(world, name)
             .is_some_and(|(right, wrong)| right || wrong >= super::morphos::WRONG_MAX);
-        if super::morphos::present(world) == Some(r) && riddle_open {
+        // (Watch 60: it was the card's first word to a name one minute old, which
+        // obeyed, and met the cloud and the Hand before it had met a wisp.)
+        if super::morphos::present(world) == Some(r)
+            && riddle_open
+            && !combat::sheltered(world, f.citizen)
+        {
             out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A wrong one clouds much of what you hold for twenty minutes, and your level falls until it lifts; saying nothing costs nothing.".into()));
         }
         // And every room of the world's own has one thing in it worth a read (a
@@ -1057,6 +1109,18 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             if !read && !key.is_empty() {
                 out.push((format!("read {noun}"), format!("The {noun} is this room's own: a few lines on what the place is for. (Offered once a room.)")));
             }
+        }
+        // Watch 60: "it never offered attack with wisps standing right there": the
+        // room's slip and its card came first. To a name that fights (it walked the
+        // hunter's road, or holds too little yet to do much else) the fight that is
+        // here and theirs is the first thing said.
+        let fights = done.iter().any(|d| d == "hunt")
+            || st["last"] == json!("hunt")
+            || st["path"] == json!("hunt")
+            || level < 20.0;
+        if let Some(i) = fight_at.filter(|i| fights && *i > 0 && *i < out.len()) {
+            let idea = out.remove(i);
+            out.insert(0, idea);
         }
         here_n = out.len();
     }
@@ -1114,16 +1178,25 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         ));
     }
     if hurt {
-        out.push((
-            "rest".into(),
-            format!("You are hurt ({hp:.0} of {max:.0}). Rest where nothing hunts, and it mends."),
-        ));
+        // (First, of everything: Watch 60's card sent a name at 6 of 30 to a fight.)
+        out.insert(
+            0,
+            (
+                "rest".into(),
+                format!(
+                    "You are hurt ({hp:.0} of {max:.0}). Rest where nothing hunts, and it mends."
+                ),
+            ),
+        );
+        here_n += 1;
     }
     if chunks_held(world, name) == 0 {
         let in_fog = super::rooms::room_of(world, f.citizen)
             .and_then(|r| plain_str(world, r, ROOM, "key"))
             == Some("fogbank");
-        if in_fog {
+        if hurt {
+            // (Watch 60: at 6 of 30 the card said "a wisp in the Fogbank", twice.)
+        } else if in_fog {
             out.push(("attack wisp".into(), "You hold no memory, so you have no level. A wisp here is the smallest fight there is, and a win is a memory.".into()));
         } else {
             out.push(("travel \"The Fogbank\"".into(), "You hold no memory, so you have no level. A wisp in the Fogbank is the smallest fight there is, and a win is a memory.".into()));
@@ -1290,12 +1363,75 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 super::rooms::first_stop(world, f.citizen, f.window, r, &path)
             {
                 line.push_str(" anyway");
-                why.push_str(&if need > 0.0 {
+                why.push_str(&if need < 0.0 {
+                    format!(" (The way goes through {door}, where something hunts and would stop a walk: `anyway` walks on through it, and what hunts there may strike.)")
+                } else if need > 0.0 {
                     format!(" (The way goes by {door}, whose door is for about level {need:.0}: `anyway` is the word that walks it all the same, and what hunts on the way may strike.)")
                 } else {
                     format!(" (The way goes by {door}, which is not a room for you as you stand: `anyway` is the word that walks it all the same, and what hunts there may strike.)")
                 });
             }
+        }
+    }
+    // (What has been said three times this hour and passed by is said last, of what
+    // is not about this room.)
+    {
+        let passed = |l: &str| {
+            st["shown"][l]["n"].as_u64().unwrap_or(0) >= 3
+                && st["shown"][l]["at"]
+                    .as_i64()
+                    .is_some_and(|a| world.now().0 - a < 3_600_000)
+        };
+        let n = here_n.min(out.len());
+        let tail = out.split_off(n);
+        let (late, soon): (Vec<_>, Vec<_>) = tail.into_iter().partition(|(l, _)| passed(l));
+        out.extend(soon);
+        out.extend(late);
+    }
+    // P1, second pass (Watch 60, the first with a ledger: 13 of a newcomer's 23
+    // confusions were the card, none of them a refusal). Three things the card may
+    // not do: turn to reading in the middle of a fight; offer again a list just
+    // read; walk a name back to a room it left minutes ago.
+    let now_ms = world.now().0;
+    if combat::engaged_with(world, f.citizen).is_some() {
+        out.retain(|(l, _)| {
+            l.starts_with("attack") || l.starts_with("story ") || l.starts_with("tell ")
+        });
+        here_n = here_n.min(out.len());
+        out.push(("retreat".into(), "This breaks the fight off, for one parting blow; a name that says nothing for twenty seconds steps back for nothing. Nothing mends in a fight.".into()));
+    } else {
+        const LISTS: [&str; 7] = [
+            "wants", "slips", "lore", "recipes", "mine", "satchel", "letters",
+        ];
+        let lately = |verb: &str| {
+            st["did"][verb]
+                .as_i64()
+                .is_some_and(|t| now_ms - t < 20 * 60_000)
+        };
+        let left_lately = |line: &str| {
+            line.strip_prefix("travel \"")
+                .map(|l| l.trim_end_matches(" anyway").trim_end_matches('"'))
+                .and_then(|n| super::atlas::room_named(world, n))
+                .filter(|t| own_room(world, name) != Some(*t))
+                .and_then(|t| super::atlas::last_seen_at(world, f.citizen, t))
+                .is_some_and(|t| now_ms - t < 10 * 60_000)
+        };
+        // (The test that sends every line the card can offer asks for all of them.)
+        let every = EVERY_IDEA.with(|e| e.get());
+        let keep = |l: &str| every || (!(LISTS.contains(&l) && lately(l)) && !left_lately(l));
+        // (Never to nothing: a name with little left to do is still told something.)
+        if out.iter().any(|(l, _)| keep(l)) {
+            let mut i = 0usize;
+            let mut dropped_here = 0usize;
+            out.retain(|(l, _)| {
+                let k = keep(l);
+                if !k && i < here_n {
+                    dropped_here += 1;
+                }
+                i += 1;
+                k
+            });
+            here_n -= dropped_here.min(here_n);
         }
     }
     // One line is offered once (a creature here may be both unmet and wanting).
@@ -1320,6 +1456,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         keep
     });
     (out, kept_here)
+}
+
+thread_local! {
+    /// Set by the test that walks every room: no idea is held back for having been
+    /// read or left lately, so every line the card can offer is sent.
+    pub static EVERY_IDEA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// P1 (David, 12-08): the card never contradicts the room. Eleven of thirty-seven
@@ -1388,7 +1530,18 @@ fn fits(world: &World, f: &super::Found, line: &str) -> bool {
 /// took `story Ysolde "` as it stood and refused it (Watch 49).
 fn written(line: &str) -> String {
     if line.matches('"').count() % 2 == 1 {
-        format!("{}<your own words, a dozen or more>\"", line.trim_end())
+        // (Watch 60: `tell morphos "<your own words, a dozen or more>"`, of a riddle
+        // that wants a word.)
+        let what = if line.starts_with("tell morphos") {
+            "<your answer, a word or two>"
+        } else if line.starts_with("describe") {
+            "<the room, in a sentence or more of your own>"
+        } else if line.starts_with("story") {
+            "<a story in your own words, a dozen or more>"
+        } else {
+            "<your own words, a dozen or more>"
+        };
+        format!("{}{what}\"", line.trim_end())
     } else {
         line.to_string()
     }
@@ -1639,6 +1792,36 @@ pub fn register(world: &mut World) {
                 let now = idea(w, &name, &st);
                 if !card {
                     st["idea_said"] = now["line"].clone();
+                }
+                // Watch 60: "travel Mudroom: you keep no room" was the card's answer
+                // five times to a name that did not want a room. A line said three
+                // times and not taken goes to the back for an hour.
+                // (Of a plain `next` only: the page's card asks after every statement,
+                // and turning it is its own way of passing a line by.)
+                if let Some(l) = now["line"]
+                    .as_str()
+                    .map(str::to_string)
+                    .filter(|_| !card && !turn)
+                {
+                    let t = w.now().0;
+                    let fresh = st["shown"][&l]["at"]
+                        .as_i64()
+                        .is_some_and(|a| t - a < 3_600_000);
+                    let n = if fresh {
+                        st["shown"][&l]["n"].as_u64().unwrap_or(0)
+                    } else {
+                        0
+                    };
+                    let at = if fresh {
+                        st["shown"][&l]["at"].clone()
+                    } else {
+                        json!(t)
+                    };
+                    st["shown"][&l] = json!({"n": n + 1, "at": at});
+                    // (The map is small: what has aged out is dropped.)
+                    if let Some(m) = st["shown"].as_object_mut() {
+                        m.retain(|_, v| v["at"].as_i64().is_some_and(|a| t - a < 3_600_000));
+                    }
                 }
                 if moved || turn || !card {
                     write(w, &name, st.clone())?;

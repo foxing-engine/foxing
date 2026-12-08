@@ -2008,6 +2008,12 @@ pub fn describe(
     describe_as(world, actor, ctx, room, false)
 }
 
+thread_local! {
+    /// P4: set while `travel` says the room it has walked into for the first time
+    /// this hour: the page is said in its three parts, and `look` has the rest.
+    static ARRIVING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// The room as `look` says it, or short (D25 a): the name, the exits, who and what
 /// is here, what hunts. `travel` says a room short when you stood in it within the
 /// hour (a walker on the back-trail read the Fogbank's page three times); `look`
@@ -2019,6 +2025,18 @@ pub fn describe_as(
     room: EntityId,
     brief: bool,
 ) -> Result<Outcome, foxing_registry::CommandError> {
+    // P4 (David, 12-08): arriving by a door, a room is said in three parts: what it
+    // is (its name and a sentence), what it means for you now (one paragraph: what
+    // hunts and whether it hunts you, the fight sized up, the hour, your light, your
+    // hurts), and what is here and the ways off. The stretches the page folds away
+    // ("more of the room") are left to `look`, which has the whole page as before.
+    // "Long paragraphs", "rule text piles up", "a line buried in a long room
+    // paragraph" and, at the gate, "replies are long": four Watches' Clarity reasons.
+    let arriving = !brief && ARRIVING.with(|a| a.get());
+    let short = brief || arriving;
+    // What this room means for the one looking, just now: gathered as the page is
+    // made, and set down as one paragraph after the room's first sentence.
+    let mut now: Vec<String> = Vec::new();
     // Standing here is remembering it: the mini-map is what you have seen.
     super::atlas::mark_seen(world, actor, room)?;
     // D30: and standing with a giver is having its word.
@@ -2101,6 +2119,9 @@ pub fn describe_as(
             None => String::new(),
         }
     };
+    if desc_says_nothing_hunts {
+        now.push("Nothing hunts here.".to_string());
+    }
     let mut text = if brief {
         // R173: short, a room says what has gone and what has come since.
         match super::find_citizen(world, actor)
@@ -2117,16 +2138,19 @@ pub fn describe_as(
         // says so outside the fold.
         let (first, rest) = super::called::first_sentence(&desc);
         let safe = " Nothing hunts here.";
-        let hunts = if rest.contains(safe) { safe } else { "" };
-        format!(
-            "{name}. {first}{hunts}{}{}",
-            super::called::FOLD,
-            rest.replacen(safe, "", 1)
-        )
+        if arriving {
+            format!("{name}. {first}")
+        } else {
+            format!(
+                "{name}. {first}{}{}",
+                super::called::FOLD,
+                rest.replacen(safe, "", 1)
+            )
+        }
     };
     // Short, the stretches between the kept parts are written and then dropped: the
     // text is cut back to where each began. Whole, each stretch is a fold.
-    let cut_a = if brief {
+    let cut_a = if short {
         text.len()
     } else {
         text.find(super::called::FOLD).unwrap_or(text.len())
@@ -2136,7 +2160,11 @@ pub fn describe_as(
         let key = plain_str(world, room, ROOM, "key")
             .unwrap_or("")
             .to_string();
-        if let Some(d) = district_of(world, room).filter(|d| d.entry == key && !d.blurb.is_empty())
+        // (P4: not while arriving, when this stretch is left to `look`: said once a
+        // session, it would be spent unsaid.)
+        if let Some(d) = district_of(world, room)
+            .filter(|d| d.entry == key && !d.blurb.is_empty())
+            .filter(|_| !arriving)
         {
             if let Some(f) = super::find_citizen(world, actor) {
                 if super::combat::first_this_session(
@@ -2279,11 +2307,28 @@ pub fn describe_as(
             ));
         }
     }
-    if !brief {
+    if !short {
         super::called::fold_close(&mut text, cut_a);
     }
     let keepers_line =
         super::tending::line(world, room, actor).filter(|l| l.starts_with("Your room"));
+    if arriving {
+        text.truncate(cut_a);
+        // What can be done here stays on an arrival: a signpost is read, and the
+        // Bench hears a first story.
+        let key = plain_str(world, room, ROOM, "key")
+            .unwrap_or("")
+            .to_string();
+        if HUBS.contains(&key.as_str()) {
+            text.push_str(" A signpost stands here (`read signpost`).");
+        }
+        if key == POSTERN
+            && super::find_citizen(world, actor)
+                .is_some_and(|f| !super::exchange::bench_heard(world, f.citizen))
+        {
+            text.push_str(" The Reading Bench hears one story from each name, about anything: `story bench \"<a dozen different words>\"` is a first memory without a fight.");
+        }
+    }
     if brief {
         text.truncate(cut_a);
         // Short, a room of your own still says how much of it is left: the builder
@@ -2404,7 +2449,7 @@ pub fn describe_as(
         }
     }
     let cut_b = text.len();
-    if !brief {
+    if !short {
         text.push(super::called::FOLD);
     }
     if !exits.is_empty() {
@@ -2455,7 +2500,7 @@ pub fn describe_as(
             }
         }
     }
-    if brief {
+    if short {
         text.truncate(cut_b);
     } else {
         super::called::fold_close(&mut text, cut_b);
@@ -2478,7 +2523,7 @@ pub fn describe_as(
     // R259: short, a floor of more than three things is counted, not listed (a
     // return to the Threshold scrolled a phone with its whole floor).
     let on_floor = super::craft::things_in(world, room).len();
-    if brief && on_floor > 3 {
+    if short && on_floor > 3 {
         text.push_str(&format!(
             " On the ground: {on_floor} things (`look` lists them)."
         ));
@@ -2487,7 +2532,7 @@ pub fn describe_as(
         text.push_str(&ground);
     }
     let cut_c = text.len();
-    if !brief {
+    if !short {
         text.push(super::called::FOLD);
     }
     // R79: the longsight says whom it is looking at: the last name to arrive
@@ -2658,7 +2703,7 @@ pub fn describe_as(
             ));
         }
     }
-    if brief {
+    if short {
         text.truncate(cut_c);
     } else {
         super::called::fold_close(&mut text, cut_c);
@@ -2850,8 +2895,8 @@ pub fn describe_as(
             // stood seventy seconds in the Shallows and read the line as a lie).
             let new_name = super::find_citizen(world, actor)
                 .is_some_and(|f| super::combat::spared(world, f.citizen));
-            text.push_str(&format!(
-                " The {} hunt{} whoever stays: {} you {} to {} seconds in, unless you have gone{}.",
+            now.push(format!(
+                "The {} hunt{} whoever stays: {} you {} to {} seconds in, unless you have gone{}.",
                 hunters.join(" and "),
                 if hunters.len() == 1 { "s" } else { "" },
                 if hunters.len() == 1 {
@@ -2903,8 +2948,8 @@ pub fn describe_as(
             // (X14: of a kind that turns with the light, the hour's line says it
             // better: "hunt by night and not now ... until dusk in 4h".)
             if super::daynight::room_note(world, room).is_none() {
-                text.push_str(&format!(
-                    " Nothing here hunts; the {} keep to themselves.",
+                now.push(format!(
+                    "Nothing here hunts; the {} keep to themselves.",
                     kinds.join(" and ")
                 ));
             }
@@ -2913,13 +2958,13 @@ pub fn describe_as(
         if let Some(f) = super::find_citizen(world, actor) {
             if super::plain_num(world, f.citizen, super::BODY, "engaged").is_none() {
                 if let Some(s) = super::combat::sized_up(world, f.citizen, f.window, room) {
-                    text.push_str(&format!(" {s}."));
+                    now.push(format!("{s}."));
                 }
             } else if let Some(s) = super::combat::sized_up_fight(world, f.citizen, f.window) {
                 // The Watch of 11-21: the Gallery and the Oubliette fall on a name as
                 // it comes in, so the one line that says how the fight goes never showed
                 // in the two rooms where it matters most.
-                text.push_str(&format!(" {s}."));
+                now.push(format!("{s}."));
             }
         }
         // R254: the Reading Rooms' rule, in the room, before the first blow (one
@@ -2938,7 +2983,7 @@ pub fn describe_as(
             let still_here = super::combat::engaged_with(world, f.citizen)
                 .is_some_and(|c| room_of(world, c) == Some(room));
             if was && !still_here {
-                text.push_str(" What you were fighting is gone: felled by another hand, or drifted off, while you were quiet; `attack` picks another.");
+                now.push("What you were fighting is gone: felled by another hand, or drifted off, while you were quiet; `attack` picks another.".to_string());
             }
         }
         // (The words, second pass: who knows you and what each wants, behind "more".)
@@ -2979,18 +3024,16 @@ pub fn describe_as(
     // X14: what here turns with the light and when, and whether this name has
     // anything to see by. In every look, the short page too.
     if let Some(n) = super::daynight::room_note(world, room) {
-        text.push(' ');
-        text.push_str(&n);
+        now.push(n);
     }
     if super::find_citizen(world, actor).is_some_and(|f| super::daynight::unlit(world, f.citizen)) {
         // (Watch 58: in the Lean Weeks a candle asks no memory, and the line sent a
         // newcomer to the lantern, which asks one worth seventeen.)
-        text.push_str(&format!(" It is night, and you have nothing to see by: two of your blows in three land here, where three in four would (a lantern, a tin lamp or a candle carried mends that: `recipes {}`).", if super::almanac::on(world, super::almanac::LEAN_WEEKS) { "candle` says what the cheapest takes, and it asks no memory these weeks; `recipes lantern" } else { "lantern" }));
+        now.push(format!("It is night, and you have nothing to see by: two of your blows in three land here, where three in four would (a lantern, a tin lamp or a candle carried mends that: `recipes {}`).", if super::almanac::on(world, super::almanac::LEAN_WEEKS) { "candle` says what the cheapest takes, and it asks no memory these weeks; `recipes lantern" } else { "lantern" }));
     } else if let Some(n) = super::daynight::lit_said(world, actor, room) {
         // (Two hunters of Watch 54 carried lanterns from the night before, were never
         // in the dark, and so were never told there was a dark to be in.)
-        text.push(' ');
-        text.push_str(&n);
+        now.push(n);
     }
     // A named creature of this room that went off hurt, to mend.
     for line in super::combat::away_mending(world, room) {
@@ -3255,7 +3298,7 @@ pub fn describe_as(
     }
     // (A page the player's own page asked for, at login, is not one they asked
     // for: the look they then type has the page.)
-    if !brief && !super::tutorial::UNSENT.with(|u| u.get()) {
+    if !short && !super::tutorial::UNSENT.with(|u| u.get()) {
         let mut given = BTreeMap::new();
         given.insert("paged_room".into(), Field::Plain(json!(room.0)));
         given.insert("paged_at".into(), Field::Plain(json!(world.now().0)));
@@ -3263,9 +3306,28 @@ pub fn describe_as(
             let _ = super::set_citizen_fields(world, actor, f.citizen, given);
         }
     }
+    // P4: and your own hurts, which no room said (a name at 12 of 30 read a page that
+    // sized up the fight and never mentioned it was hurt).
+    if let Some(f) = super::find_citizen(world, actor) {
+        let (hp, max) = (
+            super::combat::hp(world, f.citizen),
+            super::combat::max_hp(world, f.citizen),
+        );
+        if hp < max * 0.7 && super::combat::engaged_with(world, f.citizen).is_none() {
+            now.push(format!(
+                "You are hurt ({hp:.0} of {max:.0}): `rest` mends it, where nothing hunts you."
+            ));
+        }
+    }
+    let now_said = now.join(" ");
+    if !now_said.is_empty() && cut_a <= text.len() && text.is_char_boundary(cut_a) {
+        let tail = text.split_off(cut_a);
+        text.push_str(&format!("\n\nFor you, now: {now_said}\n\n"));
+        text.push_str(tail.strip_prefix(' ').unwrap_or(&tail));
+    }
     Ok(Outcome::new(
         text,
-        json!({"room": name, "description": desc, "memory": memory, "dug_by": dug_by, "exits": exits, "creatures": creatures, "citizens": others, "remembered": remembered, "things": super::craft::things_in(world, room), "fixtures": super::craft::fixtures_in(world, room), "stirrings": stirrings, "observation": obs}),
+        json!({"now": now_said, "room": name, "description": desc, "memory": memory, "dug_by": dug_by, "exits": exits, "creatures": creatures, "citizens": others, "remembered": remembered, "things": super::craft::things_in(world, room), "fixtures": super::craft::fixtures_in(world, room), "stirrings": stirrings, "observation": obs}),
     ))
 }
 
@@ -3906,7 +3968,10 @@ pub fn register(world: &mut World) {
             let reaction = reaction(w, &ctx.actor, to, first_time, away);
             // D25 a: a room you stood in within the hour is said short on arrival.
             let brief = super::atlas::last_seen_at(w, f.citizen, to).is_some_and(|t| w.now().0 - t < 3_600_000);
-            let mut out = describe_as(w, &ctx.actor, ctx, to, brief)?;
+            ARRIVING.with(|a| a.set(true));
+            let said = describe_as(w, &ctx.actor, ctx, to, brief);
+            ARRIVING.with(|a| a.set(false));
+            let mut out = said?;
             if brief {
                 out.result["brief"] = json!(true);
             }
@@ -3929,6 +3994,11 @@ pub fn register(world: &mut World) {
                         format!(" The way back is `out`, or `{via}`.")
                     });
                 }
+            }
+            // P4: an arrival is the room in three parts; the page has the rest.
+            if !brief {
+                out.result["arriving"] = json!(true);
+                out.summary.push_str(" (`look` has the rest of the page.)");
             }
             out.summary = if doorless {
                 format!("There is no door here, so you go the way every room was first reached. {}", out.summary)
@@ -3977,7 +4047,7 @@ pub fn first_stop(
     let level = super::memory::level(world, window);
     let passed = gates_passed(world, citizen);
     let mut at = from;
-    for step in path {
+    for (i, step) in path.iter().enumerate() {
         let to = *exits_of(world, at).get(step)?;
         if let Some(need) = gate_of(world, to) {
             let key = plain_str(world, to, ROOM, "key").unwrap_or("").to_string();
@@ -4005,6 +4075,20 @@ pub fn first_stop(
                     .unwrap_or("a room")
                     .to_string(),
                 0.0,
+            ));
+        }
+        // And a room walked through where something hunts stops a walk that was not
+        // said with `anyway` (Watch 60: `travel "The Specimen Hall"`, offered plain,
+        // "and stop: something here has noticed you", in the Undertow).
+        if i + 1 < path.len()
+            && !super::combat::spared(world, citizen)
+            && super::combat::hunter_in(world, to).is_some()
+        {
+            return Some((
+                plain_str(world, to, ROOM, "name")
+                    .unwrap_or("a room")
+                    .to_string(),
+                -1.0,
             ));
         }
         at = to;

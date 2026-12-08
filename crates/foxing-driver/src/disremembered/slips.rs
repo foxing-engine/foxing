@@ -163,6 +163,37 @@ impl Asked {
     }
 }
 
+/// P6 (David, 12-08): a miss says in what way it missed, and never what would have
+/// been right: the kind of answer the slip wants, against the kind it was given.
+/// ("I could not tell what kind of answer was wanted" is its own kind of lost.)
+fn missed(asked: &Asked, answer: &str) -> String {
+    let a = norm(answer);
+    let n = figures(&a).len();
+    if a.is_empty() {
+        return "You gave it nothing it could read.".to_string();
+    }
+    if a.split(' ').count() > ANSWER_WORDS {
+        return format!(
+            "Your answer ran past {ANSWER_WORDS} words, and a slip reads no further: it wants a word or a few."
+        );
+    }
+    if asked.number.is_some() {
+        return match n {
+            0 => "It asks for a figure, and you gave it none.".to_string(),
+            1 => "It asks for a figure; yours is a figure, and not the one.".to_string(),
+            _ => "It asks for one figure, and you gave it several.".to_string(),
+        };
+    }
+    if asked.forbid.iter().any(|f| has(&a, f)) {
+        return "It asks for one of the things it names, and you named more than one, or the wrong one.".to_string();
+    }
+    if asked.choice {
+        return "It asks for one of the things it names, in the words it names them by."
+            .to_string();
+    }
+    "It asks for a word or a few (a name, or a count said plainly, as the question says), and yours is not what the world gives just now.".to_string()
+}
+
 /// An answer or a phrase, flattened for comparing: lower case, letters and figures
 /// and single spaces, no articles; `gift_tax` and `gift-tax` are `gift tax`.
 fn norm(s: &str) -> String {
@@ -651,7 +682,7 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
             super::combat::human(left)
         )
     } else {
-        format!(" Sent in this room, `solve \"<your answer>\"` answers it (in quotes, one word or several; nothing after the answer): a memory worth {SLIP_XP:.0} for a right one, once a day; a wrong one and the slip will not hear you for {} minutes.", if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000)
+        format!(" Sent in this room, `solve \"<your answer>\"` answers it (in quotes, one word or several; nothing after the answer): a memory worth {SLIP_XP:.0} for a right one, once a day; a wrong one and the slip will not hear you for {} minutes{}.", if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000, if super::combat::at_a_keyboard(world, actor) { " (to a name at a keyboard, the day's first miss here is let pass)" } else { "" })
     };
     Some(Outcome::new(
         format!(
@@ -697,7 +728,8 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
         if super::lore::free_miss(world, &ctx.actor, &format!("slip:{}", slip.room)) {
             return Ok(Outcome::new(
                 format!(
-                    "That is not what the world says just now, and a first miss at the keyboard costs nothing: the slip hears you again at once. The next miss today is paid for in time. Where a reader might look: {}.",
+                    "That is not what the world says just now. {} A first miss at the keyboard costs nothing: the slip hears you again at once. The next miss today is paid for in time. Where a reader might look: {}.",
+                    missed(&asked, text),
                     asked.look
                 ),
                 json!({"slip": slip.district, "right": false, "free": true}),
@@ -720,7 +752,8 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
             super::set_citizen_fields(world, &ctx.actor, f.citizen, changes)?;
             return Ok(Outcome::new(
                 format!(
-                    "That is not what the world says just now. You look it up in your primer and the desk lets it pass: the slip hears you again at once, this once today. Where a reader might look: {}.",
+                    "That is not what the world says just now. {} You look it up in your primer and the desk lets it pass: the slip hears you again at once, this once today. Where a reader might look: {}.",
+                    missed(&asked, text),
                     asked.look
                 ),
                 json!({"slip": slip.district, "right": false, "free": true}),
@@ -730,7 +763,8 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
         keep(world, &ctx.actor, f.citizen, &t)?;
         return Ok(Outcome::new(
             format!(
-                "That is not what the world says just now. The desk draws a pencil line through your answer, and the slip will not hear you again for {} minutes. Where a reader might look: {}.",
+                "That is not what the world says just now. {} The desk draws a pencil line through your answer, and the slip will not hear you again for {} minutes. Where a reader might look: {}.",
+                missed(&asked, text),
                 if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000,
                 asked.look
             ),

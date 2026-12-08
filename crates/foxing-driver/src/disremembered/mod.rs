@@ -1606,12 +1606,17 @@ fn login_inner(
     combat::narrate(
         world,
         actor,
-        (if passing {
+        if passing {
             format!("The name {actor} was no one's; it is yours for now, a passing name: the world forgets it an hour after you go quiet, or at once when you `leave`, and nothing done under it is kept. Nothing is asked of you. Everything you do under it is public all the same. `keep` would make it yours for longer.")
         } else {
             format!("The name {actor} was no one's; it is yours now, kept (no `keep` needed), and answers to the passphrase you just gave. Keep that passphrase: nothing recovers it, and only its hash is stored, so a random one is as good as any. Everything you do under it is public, and a name unspoken for thirty days is forgotten.")
-        }) + &hour_said,
+        },
     );
+    // (Watch 60: as the last sentence of that paragraph it was "buried in the fourth
+    // paragraph of the welcome wall". It is a line of its own.)
+    if !hour_said.is_empty() {
+        combat::narrate(world, actor, hour_said.trim().to_string());
+    }
     // The door a name wakes at is on its map from the first, looked at or not (a
     // name that woke at the Postern and walked off had no Postern on its map).
     // (The Threshold is every map's first room already.)

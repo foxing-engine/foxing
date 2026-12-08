@@ -655,8 +655,10 @@ pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
         }
         _ => {}
     }
+    // P6 (David, 12-08): and what kind of answer it wants ("Morphos's riddle left
+    // me guessing": every answer it has is a thing of this world, in a word or two).
     Some(format!(
-        "{NAME} is here, {}. Its riddle: {} It goes in {}.",
+        "{NAME} is here, {}. Its riddle: {} (Its answer is a thing of this world, in a word or two: a place, a creature, a made thing, or a word the world uses of itself.) It goes in {}.",
         LINE.trim_end_matches('.'),
         haiku(r),
         super::combat::human(left)

@@ -2316,8 +2316,10 @@ fn a_remembered_creature_earns_a_name_can_be_robbed_and_forgets_again() {
     let look = ok(&mut w, "tyler", "look", json!([]));
     assert!(
         look.summary.contains(&format!(
-            ", holding 100, one of the world's first names). Nothing here hunts; the ragpickers keep to themselves. {name} the ragpicker knows you."
-        )),
+            ", holding 100, one of the world's first names). {name} the ragpicker knows you."
+        )) && look
+            .summary
+            .contains("For you, now: Nothing here hunts; the ragpickers keep to themselves."),
         "{}",
         look.summary
     );
@@ -9655,11 +9657,21 @@ fn the_door_has_a_signpost_and_the_mudroom_boots_and_a_spade() {
         post.summary
     );
     // H9: a district's door says so once a session. H11: a hub has a post of its own.
+    // (P4: an arrival is the room in three parts, with what can be done here; the
+    // district's line is the page's, and `look` has the page.)
     let fog = ok(&mut w, "dave", "travel", json!(["east"]));
     assert!(
-        fog.summary.contains("The Wilds begin here (7 rooms)"),
+        fog.summary.contains("\n\nFor you, now: Nothing here hunts")
+            && fog.summary.contains("(`look` has the rest of the page.)")
+            && !fog.summary.contains("The Wilds begin here"),
         "{}",
         fog.summary
+    );
+    let page = ok(&mut w, "dave", "look", json!([]));
+    assert!(
+        page.summary.contains("The Wilds begin here (7 rooms)"),
+        "{}",
+        page.summary
     );
     assert!(
         fog.summary.contains("A signpost stands here"),
@@ -9695,6 +9707,7 @@ fn the_door_has_a_signpost_and_the_mudroom_boots_and_a_spade() {
         "{}",
         orchard.summary
     );
+    let orchard = ok(&mut w, "dave", "look", json!([]));
     assert!(
         orchard
             .summary
@@ -11381,7 +11394,6 @@ fn look_tells_a_digger_what_is_left_and_the_door_cap_refusal_points_nearest_firs
     );
     // The dug room, to its owner, says how it is remembered; to another, not (R14).
     ok(&mut w, "dave", "travel", json!(["cellar"]));
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary
@@ -12143,7 +12155,6 @@ fn the_postern_is_a_second_door_and_a_name_wakes_at_its_home() {
     );
     ok(&mut w, "dave", "travel", json!(["gate"]));
     assert_eq!(rooms::room_of(&w, dave), Some(postern));
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary.contains("The Postern.")
@@ -12323,7 +12334,6 @@ fn the_reading_rooms_are_fought_by_telling_and_told_by_what_you_fought() {
     for step in ["north", "north", "up"] {
         ok(&mut w, "dave", "travel", json!([step]));
     }
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let landing = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(landing.contains("You remember no fight"), "{landing}");
     ok(&mut w, "dave", "travel", json!(["north"]));
@@ -12506,7 +12516,6 @@ fn the_almanac_s_seasons_change_the_world_while_they_are_on() {
         "{said}"
     );
     ok(&mut w, "dave", "travel", json!(["east"]));
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(look.contains("It is the Fog Month"), "{look}");
     // The Night of One Story: every named creature wants the one story.
@@ -13996,6 +14005,14 @@ fn a_slip_in_every_district_pays_for_reading() {
     let wrong = ok(&mut w, "dave", "solve", json!(["a wild guess"]));
     assert_eq!(wrong.result["right"], false);
     assert!(wrong.summary.contains("10 minutes"), "{}", wrong.summary);
+    // P6: and the miss says in what way it missed, not what was right.
+    assert!(
+        wrong.summary.contains(
+            "It asks for a word or a few (a name, or a count said plainly, as the question says)"
+        ),
+        "{}",
+        wrong.summary
+    );
     assert_eq!(mind_level(&w, "dave"), before);
     let again = call(
         &mut w,
@@ -16372,7 +16389,6 @@ fn a_room_rises_with_care_draws_residents_pays_a_visit_and_slips_when_forgotten(
         .unwrap();
     // Freshly dug: Bare, and `look` says what would raise it.
     assert_eq!(tending::standing(&w, room), 0);
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary
@@ -21191,10 +21207,59 @@ fn a_rule_is_said_once_where_it_first_bites() {
     assert!(
         heard
             .iter()
-            .any(|t| t.contains("The name erin was no one's")
-                && t.contains("In the world it is night just now, until dawn in 1h 5")),
+            .any(|t| t.starts_with("In the world it is night just now, until dawn in 1h 5")),
         "{heard:?}"
     );
+}
+
+/// P1, second pass (Watch 60): in a fight the card is about the fight; a list just
+/// read is not offered again; and one newborn in a room does not hide a fight there.
+#[test]
+fn the_card_keeps_to_the_fight_and_does_not_repeat_a_list() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    w.tick();
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let lines = |w: &World| -> Vec<String> {
+        super::tutorial::ideas(w, "dave")
+            .into_iter()
+            .map(|(l, _)| l)
+            .collect()
+    };
+    // (A name that holds little is offered the fight that is here first; one that
+    // holds more and has walked no hunter's road, the room's reading.)
+    let before = lines(&w);
+    assert!(before.iter().take(2).any(|l| l == "attack"), "{before:?}");
+    assert!(
+        before.iter().any(|l| l == "wants" || l == "slips"),
+        "{before:?}"
+    );
+    // A list read is not offered again for twenty minutes.
+    for l in ["wants", "slips", "recipes"] {
+        ok(&mut w, "dave", l, json!([]));
+    }
+    let after = lines(&w);
+    assert!(
+        !after
+            .iter()
+            .any(|l| l == "wants" || l == "slips" || l == "recipes"),
+        "{after:?}"
+    );
+    // In a fight: the fight, and the way out of it.
+    ok(&mut w, "dave", "attack", json!([]));
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    if combat::engaged_with(&w, dave).is_some() {
+        let fight = lines(&w);
+        assert!(
+            fight
+                .iter()
+                .all(|l| l.starts_with("attack") || l == "retreat"),
+            "{fight:?}"
+        );
+        assert!(fight.iter().any(|l| l == "retreat"), "{fight:?}");
+    }
 }
 
 /// A line the card offers, as the page's button would send it.
@@ -21253,6 +21318,7 @@ fn the_card_offers_nothing_the_world_then_refuses() {
     assert!(keys.len() > 30, "the world's rooms: {}", keys.len());
     let mut refused: Vec<String> = Vec::new();
     let mut sent = 0usize;
+    super::tutorial::EVERY_IDEA.with(|e| e.set(true));
     for night in [false, true] {
         if night {
             admin(&mut w, "dave", "daynight", json!(["on"]));
