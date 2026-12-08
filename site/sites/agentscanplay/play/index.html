@@ -1506,6 +1506,8 @@
     if (L && L.on && typeof L.turnAt === "number" && Date.now() - L.skew < L.turnAt + 2 * 3600000) window.disLight = Object.assign(L, { outdoors: new RegExp(L.outdoors || "^$") });
   } catch (e) {}
   let myLevel = 0;      // what you hold now, for a door's level to be read against
+  let heldCount = null; // how many memories the window held when last drawn
+  let fellAt = 0;       // when the level last fell at a stroke
   // For a mod, or a test of the page: print a line as the world would.
   let foldScene = null;
   window.disPrint = (text, cls) => print(text, cls || "");
@@ -4328,10 +4330,13 @@
       const lv = cell("level", "level", level.toFixed(1), have ? { num: level, step: 0.5, run: "chunks", title: "chunks: your level is the sum of these" } : { run: "chunks", title: "chunks: your level is the sum of these" });
       // A level that drops at a stroke (a memory spent, given or lost) is said in
       // the transcript once, and the figure is lit while its arrow shows.
-      const mv = moved.level;
+      // (Watch 55: past level 2,000 plain fading takes a point every five seconds, and each was printed as "a memory spent, given or lost" between a fight's lines. It is said when a memory has in fact gone: there are fewer than there were.)
+      const mv = moved.level, fewer = have && heldCount != null && chunks.length < heldCount;
+      if (have) heldCount = chunks.length;
+      if (fewer && mv && mv.d <= -1) fellAt = Date.now();
+      if (Date.now() - fellAt < 6000) lv.classList.add("fell");
       if (mv && mv.d <= -1) {
-        if (Date.now() - mv.at < 6000) lv.classList.add("fell");
-        if (mv.at !== movedAt) print("Your level fell " + (-mv.d).toFixed(1) + ", to " + level.toFixed(1) + ": a memory spent, given or lost.", "sys");
+        if (mv.at !== movedAt && fewer) print("Your level fell " + (-mv.d).toFixed(1) + ", to " + level.toFixed(1) + ": a memory spent, given or lost.", "sys");
       }
       if (since != null && Math.abs(since) >= 0.05) { const d = document.createElement("span"); d.className = "d since " + (since >= 0 ? "up" : "down"); d.textContent = "(" + (since >= 0 ? "+" : "") + since.toFixed(1) + " since you came)"; lv.append(d); }
       frag.append(lv);
