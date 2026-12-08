@@ -219,6 +219,14 @@ pub fn line(world: &World, room: EntityId, actor: &str) -> Option<String> {
             STANDINGS[t.standing],
             t.wants[..t.wants.len().min(2)].join(", or ")
         )
+    } else if mine && t.standing == 3 {
+        // Watch 56: at the top rung the page said nothing of what comes next. Nothing
+        // does: what there is to know is what holds it there.
+        format!(
+            "{whose} is {}{gives}. That is the top rung, and it is held, not won: {}. A visitor counts for a day, and a room half forgotten stands a rung lower; `mine` says how it stands.",
+            STANDINGS[t.standing],
+            t.has.join(", ")
+        )
     } else {
         format!("{whose} is {}{gives}.", STANDINGS[t.standing])
     })

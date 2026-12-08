@@ -2443,6 +2443,8 @@
       const n = document.createElement("div"); n.className = "nm";
       n.textContent = r.name + " the " + r.kind + " · " + (r.room_name || "?");
       n.append(waySpan(r.way));
+      // (Watch 56: the walk stopped at a door that asks a level, and the card had not said one stood on the way.)
+      if (r.door && r.door.level) { const d = document.createElement("span"); d.className = "sub"; d.textContent = "past " + r.door.room + "'s door, for level " + Math.round(r.door.level) + " or so"; n.append(d); }
       const wants = [];
       if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : "") + (r.before ? " (turned: a story about " + r.before.story + " still counts for " + r.before.minutes + " more min)" : ""));
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
@@ -3144,7 +3146,8 @@
       const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
       openSheet(title, sub, (body) => {
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
-        for (const c of chunks) { const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
+        for (const c of chunks) { // (Watch 56: a keeper spent its only memory three times, on the dig, the lamp and the room, and each sheet said "worth 9.7" and not what that does to a level.)
+          const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : ": spent, and your level goes from " + myLevel.toFixed(1) + " to " + Math.max(0, myLevel - c.v).toFixed(1))); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
       });
     }
     function memories(to, target) {
@@ -3639,7 +3642,8 @@
     // Permits is a map of name to its expiry; the room's owner needs none.
     const permits = rc.permits || {};
     const mayDescribe = room.owner === actor || (Array.isArray(permits) ? permits.includes(actor) : Object.prototype.hasOwnProperty.call(permits, actor));
-    if (best && mayDescribe) add("describe", 'describe "');
+    // (Watch 56: a keeper who had spent its one memory on the dig had no Describe button in the room it had just dug. Describing asks no memory.)
+    if (mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
     thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!foeNow, peril, dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
