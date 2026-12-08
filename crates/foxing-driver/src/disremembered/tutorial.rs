@@ -113,7 +113,13 @@ pub const PATHS: &[Path] = &[
             Step {
                 line: "travel north",
                 why: "From the Fogbank. The door north says who it is for, and stops a name under its level once to say so. Reading that is the step: you need not go in (`travel north anyway` does). Past it the hollows hunt whoever stays, within seconds, and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
-                done: |w, n, _, _| matches!(room_key(w, n).as_str(), "shallows" | "watch-fire"),
+                // (Watch 56: a name that had gone through the door before this step was
+                // its own was told "travel north. From the Fogbank" at the Postern, on
+                // the Cistern Stair and three rooms under water, for the whole hour.
+                // A door once walked through has been read.)
+                done: |w, n, _, _| {
+                    matches!(room_key(w, n).as_str(), "shallows" | "watch-fire") || walked(w, n, "shallows")
+                },
             },
         ],
     },
@@ -326,6 +332,18 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
             line = "travel \"The Postern\"".to_string();
             why = format!("The Reading Bench is at the Postern, and a story is told where the listener is: go there first (or fell a wisp in the Fogbank instead, which pays a memory too). Then: {why}");
         }
+        // Watch 56: "travel north" is a line of the Fogbank's, and the card said it at
+        // the Postern ("There is no exit 'north'"). Away from the fog, the step is the
+        // walk back to it. (The steps are numbered from nothing.)
+        ("hunt", 4) if room_key(world, name) != "fogbank" => {
+            line = "travel \"The Fogbank\"".to_string();
+            why = format!("The door this step is about is the Fogbank's north one: go there first. Then `travel north`: {why}");
+        }
+        ("hunt", 2) if room_key(world, name) != "fogbank" => {
+            line = "travel \"The Fogbank\"".to_string();
+            why =
+                format!("The wisps are in the Fogbank: go there first. Then `attack wisp`: {why}");
+        }
         ("keep", 3) => {
             let taken = super::rooms::room_by_key(world, "mudroom")
                 .map(|m| super::rooms::exits_of(world, m))
@@ -496,6 +514,17 @@ thread_local! {
 }
 
 /// Whether the Docent is walking this name down a road just now.
+/// Whether this name has ever stood in the room with this key.
+fn walked(world: &World, name: &str, key: &str) -> bool {
+    match (
+        find_citizen(world, name),
+        super::rooms::room_by_key(world, key),
+    ) {
+        (Some(f), Some(r)) => super::atlas::has_seen(world, f.citizen, r),
+        _ => false,
+    }
+}
+
 pub fn on_road(world: &World, name: &str) -> bool {
     state(world, name)["path"].as_str().and_then(path).is_some()
 }

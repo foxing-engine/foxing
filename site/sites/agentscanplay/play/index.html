@@ -661,8 +661,12 @@
     /* The Watch of 11-25, on a phone: the four roads took two rows of the little
        height the words have. One row, each road by its own word. */
     #first ol.roads { flex-wrap: nowrap; gap: 4px 14px; padding: 0 0 2px; }
+    /* (Watch 56, two thumbs: the four roads were words with a little arrow, "links that look like buttons". Buttons.) */
+    #first ol.roads { gap: 6px; padding: 2px 0 4px; }
+    #first ol.roads li { flex: 1 1 0; justify-content: center; min-height: 36px; padding: 0 6px; border: 1px solid rgba(217,181,122,.45); border-radius: 10px; background: rgba(217,181,122,.07); }
+    #first ol.roads li .tick { display: none; }
     #first ol.roads li code { padding: 4px 0; font-size: 0; }
-    #first ol.roads li code::after { content: attr(data-short); font-size: 13px; }
+    #first ol.roads li code::after { content: attr(data-short); font-size: 14px; color: var(--ink); }
     #first ol.roads li .why { display: none; }
     /* "more below" sat on the line it pointed past: an arrow at the right edge. */
     #morebelow { align-self: flex-end; margin-right: 8px; width: 30px; padding: 0; font-size: 0; }
@@ -1506,6 +1510,8 @@
     if (L && L.on && typeof L.turnAt === "number" && Date.now() - L.skew < L.turnAt + 2 * 3600000) window.disLight = Object.assign(L, { outdoors: new RegExp(L.outdoors || "^$") });
   } catch (e) {}
   let myLevel = 0;      // what you hold now, for a door's level to be read against
+  let heldCount = null; // how many memories the window held when last drawn
+  let fellAt = 0;       // when the level last fell at a stroke
   // For a mod, or a test of the page: print a line as the world would.
   let foldScene = null;
   window.disPrint = (text, cls) => print(text, cls || "");
@@ -2441,6 +2447,8 @@
       const n = document.createElement("div"); n.className = "nm";
       n.textContent = r.name + " the " + r.kind + " · " + (r.room_name || "?");
       n.append(waySpan(r.way));
+      // (Watch 56: the walk stopped at a door that asks a level, and the card had not said one stood on the way.)
+      if (r.door && r.door.level) { const d = document.createElement("span"); d.className = "sub"; d.textContent = "past " + r.door.room + "'s door, for level " + Math.round(r.door.level) + " or so"; n.append(d); }
       const wants = [];
       if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : "") + (r.before ? " (turned: a story about " + r.before.story + " still counts for " + r.before.minutes + " more min)" : ""));
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
@@ -3142,7 +3150,8 @@
       const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
       openSheet(title, sub, (body) => {
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
-        for (const c of chunks) { const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : "")); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
+        for (const c of chunks) { // (Watch 56: a keeper spent its only memory three times, on the dig, the lamp and the room, and each sheet said "worth 9.7" and not what that does to a level.)
+          const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : ": spent, and your level goes from " + myLevel.toFixed(1) + " to " + Math.max(0, myLevel - c.v).toFixed(1))); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
       });
     }
     function memories(to, target) {
@@ -3184,13 +3193,16 @@
         }
       });
     }
+    // (Watch 55: `look <exit>` looks through a door at no cost, and a thumb had no button for it. The doors are read here, with what else can be.)
+    let doorsNow = [];
     async function reads() {
       const r = await quiet("read", ["here"]); const list = (r && r.result && r.result.readable) || [];
       const words = list.map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(Boolean);
-      if (!words.length) return send("read here");
-      openSheet("Read", "What stands here to be read.", (body) => {
+      if (!words.length && !doorsNow.length) return send("read here");
+      openSheet("Read", doorsNow.length ? "What stands here to be read, and what is behind each door: looking through one costs nothing." : "What stands here to be read.", (body) => {
         for (const w of words) { const b = btn("The " + w, "", "\u25A4"); b.addEventListener("click", () => send("read " + w)); body.append(b); }
         const b = btn("The room itself", "", "\u25C9"); b.addEventListener("click", () => send("read here")); body.append(b);
+        for (const d of doorsNow) { const x = btn("Through " + d, "", "\u2192"); x.addEventListener("click", () => send("look " + d)); body.append(x); }
       });
     }
     async function shop() {
@@ -3411,6 +3423,7 @@
         const others = [...here.values()].filter(t => t !== onYou);
         if (others.length) { const o = row("also"); for (const t of others) o.append(targetButton(t)); }
       } else {
+        doorsNow = go.map(e => String(e.fill || "").replace(/^travel\s+/, "")).filter(d => d && !/\s/.test(d)).slice(0, 8);
         if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
         // (Watch 51: the "here" row came in a different order at each login. One order: what is fought, who is spoken to, what is taken or read; by name within each.)
         if (here.size) { const r = row("here"); const kind = (t) => (t.acts.some(a => a.verb === "attack" || a.verb === "tellat") ? 0 : t.acts.some(a => a.verb === "story" || a.verb === "tell") ? 1 : 2); for (const t of [...here.values()].sort((a, b) => kind(a) - kind(b) || a.name.localeCompare(b.name))) r.append(targetButton(t)); }
@@ -3633,7 +3646,8 @@
     // Permits is a map of name to its expiry; the room's owner needs none.
     const permits = rc.permits || {};
     const mayDescribe = room.owner === actor || (Array.isArray(permits) ? permits.includes(actor) : Object.prototype.hasOwnProperty.call(permits, actor));
-    if (best && mayDescribe) add("describe", 'describe "');
+    // (Watch 56: a keeper who had spent its one memory on the dig had no Describe button in the room it had just dug. Describing asks no memory.)
+    if (mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
     thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!foeNow, peril, dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
@@ -3670,7 +3684,8 @@
     // David, 12-06: after a road the card does not go quiet: the world's `next`
     // gives one thing to do from here, and "something else" turns to another.
     let idea = null, ideaKey = "", ideaTimer = 0, ideaRoom = "", ideaSeen = "", ideaPassed = 0;
-    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped);
+    // (Watch 56: a teller who never picked a road was at level 335 with the card still asking "which road?". A name that has found its own way, holding twenty and more, gets what is next from where it stands; the roads are still among what that offers.)
+    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped || myLevel >= 20);
     function askIdea(turn) {
       clearTimeout(ideaTimer);
       ideaTimer = setTimeout(() => {
@@ -4307,6 +4322,8 @@
           // (Watch 55: for the moment before this answer the picture was night-dark and the cell absent. The last answer is kept for the next load.)
           try { localStorage.setItem("dis.light", JSON.stringify(Object.assign({}, window.disLight, { outdoors: L.outdoors || "^$" }))); } catch (e) {}
         } else { window.disLight = null; try { localStorage.removeItem("dis.light"); } catch (e) {} }
+        // (And drawn as soon as it is known: the hour's cell waited for the next thing to change.)
+        try { render(); } catch (e) {}
       } catch (e) {}
     }
     function render() {
@@ -4324,10 +4341,13 @@
       const lv = cell("level", "level", level.toFixed(1), have ? { num: level, step: 0.5, run: "chunks", title: "chunks: your level is the sum of these" } : { run: "chunks", title: "chunks: your level is the sum of these" });
       // A level that drops at a stroke (a memory spent, given or lost) is said in
       // the transcript once, and the figure is lit while its arrow shows.
-      const mv = moved.level;
+      // (Watch 55: past level 2,000 plain fading takes a point every five seconds, and each was printed as "a memory spent, given or lost" between a fight's lines. It is said when a memory has in fact gone: there are fewer than there were.)
+      const mv = moved.level, fewer = have && heldCount != null && chunks.length < heldCount;
+      if (have) heldCount = chunks.length;
+      if (fewer && mv && mv.d <= -1) fellAt = Date.now();
+      if (Date.now() - fellAt < 6000) lv.classList.add("fell");
       if (mv && mv.d <= -1) {
-        if (Date.now() - mv.at < 6000) lv.classList.add("fell");
-        if (mv.at !== movedAt) print("Your level fell " + (-mv.d).toFixed(1) + ", to " + level.toFixed(1) + ": a memory spent, given or lost.", "sys");
+        if (mv.at !== movedAt && fewer) print("Your level fell " + (-mv.d).toFixed(1) + ", to " + level.toFixed(1) + ": a memory spent, given or lost.", "sys");
       }
       if (since != null && Math.abs(since) >= 0.05) { const d = document.createElement("span"); d.className = "d since " + (since >= 0 ? "up" : "down"); d.textContent = "(" + (since >= 0 ? "+" : "") + since.toFixed(1) + " since you came)"; lv.append(d); }
       frag.append(lv);

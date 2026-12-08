@@ -561,6 +561,39 @@ fn strollable(world: &World, room: EntityId) -> bool {
             .any(|c| super::combat::is_aggressive(world, c.0))
 }
 
+/// X14: every creature of a kind that turns with the light, found abroad, goes home
+/// at once (at each turn of the light, and when the world starts).
+pub fn turning_go_home(world: &mut World) -> Result<usize, String> {
+    let abroad: Vec<(EntityId, EntityId)> = world
+        .store
+        .of_kind("creature")
+        .filter(|e| super::daynight::hunts_by(&kind_of(world, e.id)).is_some())
+        .filter(|e| super::mind::name(world, e.id).is_none())
+        .filter_map(|e| {
+            let home = super::life::home_of(world, e.id)?;
+            (e.parent != Some(home) && world.store.entity(home).is_some()).then_some((e.id, home))
+        })
+        .collect();
+    let mut moved = 0;
+    for (c, home) in abroad {
+        if super::combat::fought_by(world, c).is_some() {
+            continue;
+        }
+        let me = who(world, c);
+        super::combat::narrate_room(
+            world,
+            c,
+            &cap(&format!(
+                "{me} lifts its head as the light turns, and goes back where it belongs."
+            )),
+        );
+        move_to(world, c, home)?;
+        set(world, c, "stroll_at", serde_json::Value::Null)?;
+        moved += 1;
+    }
+    Ok(moved)
+}
+
 /// Strolls: those abroad long enough go home; then, one time in three, one more
 /// sets out.
 pub fn strolls(world: &mut World) -> Result<usize, String> {
@@ -614,6 +647,11 @@ pub fn strolls(world: &mut World) -> Result<usize, String> {
                 && !super::combat::is_aggressive(world, *c)
                 && super::combat::fought_by(world, *c).is_none()
                 && !super::mind::shaken(world, *c)
+                // X14 (Watch 56, and three reports of "The dust devil has seen you" in
+                // Lantern Row): a kind that hunts by one light "keeps to itself" by
+                // the other, so it was let out to stroll, into rooms where nothing
+                // hunts, and woke there at the turn. What hunts at any hour stays home.
+                && super::daynight::hunts_by(&k).is_none()
                 && !super::combat::OFFICERS.contains(&k.as_str())
                 && !super::tending::is_resident_kind(&k)
                 && !is_walker(&k)

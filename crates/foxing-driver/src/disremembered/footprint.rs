@@ -26,6 +26,31 @@ fn room_name(world: &World, room: Option<EntityId>) -> String {
         .to_string()
 }
 
+/// The first door on a way that asks more level than this name holds: what it asks,
+/// and the room behind it.
+fn door_on_way(
+    world: &World,
+    window: EntityId,
+    here: EntityId,
+    path: &[String],
+) -> Option<(f64, String)> {
+    let level = super::memory::level(world, window);
+    let mut at = here;
+    for step in path {
+        let to = *super::rooms::exits_of(world, at).get(step)?;
+        if let Some(need) = super::rooms::gate_of(world, to).filter(|n| *n > level) {
+            return Some((
+                need,
+                plain_str(world, to, ROOM, "name")
+                    .unwrap_or("a room")
+                    .to_string(),
+            ));
+        }
+        at = to;
+    }
+    None
+}
+
 fn way_said(
     world: &World,
     citizen: EntityId,
@@ -105,6 +130,19 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             .to_string();
         let room = e.parent;
         let (way, way_said) = way_said(world, f.citizen, here, room, hl);
+        // Watch 56: "tap to walk there, 8 steps" stopped at the Mezzanine's door, which
+        // asks level 50, and the list had not said a door stood on the way.
+        let door = way
+            .as_deref()
+            .and_then(|p| door_on_way(world, f.window, here, p));
+        let way_said = match door.clone() {
+            Some((need, name)) => way_said.replacen(
+                ')',
+                &format!("; past {name}'s door, which is for level {need:.0} or so)"),
+                1,
+            ),
+            None => way_said,
+        };
         // (A room on no sign is not named to one who has no way to it: `wants` put
         // Tacit "in the Flyleaf" for a name that had never heard of the Flyleaf.)
         let unsigned = room
@@ -242,7 +280,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         ));
         rows.push(json!({
             "creature": e.id.0, "name": name, "kind": kind, "room": room.map(|r| r.0), "room_name": where_,
-            "way": way, "story": story, "word": word, "word_wanted": word_wanted, "word_to": word_to, "knows_you": knows_you, "told_this_hour": told,
+            "way": way, "door": door.as_ref().map(|(need, name)| json!({"level": need, "room": name})), "story": story, "word": word, "word_wanted": word_wanted, "word_to": word_to, "knows_you": knows_you, "told_this_hour": told,
             "ready_in_ms": if told { super::exchange::ready_in(world, actor, e.id) } else { None },
             "level": level, "failing": level < mind::FAILING_BELOW,
             "asked": asked.map(|(_, row)| row),
@@ -493,6 +531,27 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
         } else {
             stood
         };
+        // D109 b (by policy, 12-08): a welcome is for good until it is taken back, so
+        // the list of who holds one is said with the room, and how to take it back.
+        let welcomed = super::building::granted_to(world, e.id, "welcomes");
+        let permitted = super::building::granted_to(world, e.id, "permits");
+        let stood = if dug && (!welcomed.is_empty() || !permitted.is_empty()) {
+            let mut said = Vec::new();
+            if !welcomed.is_empty() {
+                said.push(format!("welcome to add to it: {}", welcomed.join(", ")));
+            }
+            if !permitted.is_empty() {
+                said.push(format!("permitted to change it: {}", permitted.join(", ")));
+            }
+            let all = said.join("; ");
+            format!(
+                "{stood} {}{} (standing in it, `revoke <name>` takes one back; `revoke everyone` the open welcome).",
+                all[..1].to_uppercase(),
+                &all[1..]
+            )
+        } else {
+            stood
+        };
         lines.push(format!(
             "{name}{way_said}: {}, {state}{}{}.{stood}{nudge}",
             if dug { "yours" } else { "kept by you" },
@@ -513,7 +572,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
                 String::new()
             }
         ));
-        rooms_out.push(json!({"room": e.id.0, "name": name, "dug": dug, "kept": kept, "memory": memory, "half_life_ms": half_life_ms, "way": way, "fixtures": fixtures, "standing": tend.as_ref().map(|t| t.standing), "points": tend.as_ref().map(|t| t.points), "visitors": tend.as_ref().map(|t| t.visitors.clone())}));
+        rooms_out.push(json!({"room": e.id.0, "name": name, "dug": dug, "kept": kept, "welcomed": welcomed, "permitted": permitted, "memory": memory, "half_life_ms": half_life_ms, "way": way, "fixtures": fixtures, "standing": tend.as_ref().map(|t| t.standing), "points": tend.as_ref().map(|t| t.points), "visitors": tend.as_ref().map(|t| t.visitors.clone())}));
     }
     // L3: a keeper's renown, and what it does.
     let renown = super::tending::renown(world, actor);

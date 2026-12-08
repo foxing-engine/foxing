@@ -611,6 +611,26 @@ fn granted(world: &World, room: EntityId, field: &str, who: &str) -> bool {
     grants.get(who).is_some_and(live) || (field == "welcomes" && grants.get("*").is_some_and(live))
 }
 
+/// Who holds a live grant in a room (`permits` or `welcomes`), by name; "everyone"
+/// for a welcome to every hand. With how long each has left, where it ends.
+pub fn granted_to(world: &World, room: EntityId, field: &str) -> Vec<String> {
+    let now = world.now().0;
+    grants_of(world, room, field)
+        .iter()
+        .filter_map(|(who, until)| {
+            let name = if who == "*" { "everyone" } else { who.as_str() };
+            match until.as_i64() {
+                None if until.is_null() => Some(name.to_string()),
+                Some(t) if t > now => Some(format!(
+                    "{name} (for {} more)",
+                    super::combat::human(t - now)
+                )),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
 /// `all`, `anyone` or `everyone` as a citizen's name, for a welcome to every hand.
 fn everyone(typed: &str) -> bool {
     matches!(

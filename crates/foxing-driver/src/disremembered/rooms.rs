@@ -2865,6 +2865,14 @@ pub fn describe_as(
                     // Watch 50: a name that reached level 100 in this room read "until
                     // it reaches level 100" at 122.
                     "; not you while you stand here: you reached level 100 in this room, and its leave holds until you walk out of it. Come back, and they hunt you like anyone"
+                } else if new_name
+                    && super::tutorial::on_road(world, actor)
+                    && super::find_citizen(world, actor)
+                        .is_some_and(|f| super::memory::level(world, f.window) >= 100.0)
+                {
+                    // Watch 56: read at level 130 to 600 by a name still on its road,
+                    // "until it reaches level 100" was false three rooms running.
+                    "; not you yet: the Docent is walking you down a road, and a name on one is left alone until the road ends or its first hour is out, whatever it holds (`tutorial skip` ends the road, and the leave with it)"
                 } else if new_name {
                     "; not you yet: a new name is left alone until it reaches level 100 or its first hour is out, whichever comes first, and never again after"
                 } else if super::combat::through_the_gate(world, actor) {
@@ -3349,24 +3357,51 @@ fn lives_in(world: &World, room: EntityId) -> String {
         return "Nothing is in it just now, which is not the same as nothing living there"
             .to_string();
     }
-    let mut kinds: Vec<String> = Vec::new();
+    // (Watch 56: "an hourhand, which hunts" beside "2 hunt here (2 hourhands)". The
+    // unnamed are counted by kind.)
+    let mut kinds: Vec<(String, String, usize)> = Vec::new();
+    let mut any_hunts = false;
     for c in &here {
         let hunts = super::combat::is_aggressive(world, c.0);
+        any_hunts |= hunts;
         // (X14: and by which light, for a kind that turns with it.)
+        let clause = super::daynight::door_clause(world, c.0, hunts);
         // (Watch 55: "a hollow" was Brannock, who has a name.)
-        let k = format!(
-            "{}{}",
-            match super::mind::name(world, c.0) {
-                Some(n) => format!("{n} the {}", c.1),
-                None => super::called::an_said(&format!("a {}", c.1)),
-            },
-            super::daynight::door_clause(world, c.0, hunts)
-        );
-        if !kinds.contains(&k) {
-            kinds.push(k);
+        let who = match super::mind::name(world, c.0) {
+            Some(n) => format!("{n} the {}", c.1),
+            None => c.1.clone(),
+        };
+        let named = super::mind::name(world, c.0).is_some();
+        match kinds
+            .iter_mut()
+            .find(|k| !named && k.0 == who && k.1 == clause)
+        {
+            Some(k) => k.2 += 1,
+            None => kinds.push((who, clause, if named { 0 } else { 1 })),
         }
     }
-    format!("In it now: {}", kinds.join("; "))
+    let said: Vec<String> = kinds
+        .into_iter()
+        .map(|(who, clause, n)| match n {
+            0 => format!("{who}{clause}"),
+            1 => format!("{}{clause}", super::called::an_said(&format!("a {who}"))),
+            n => format!(
+                "{n} {}{}",
+                super::combat::plural(&who),
+                clause.replacen(", which hunts", ", which hunt", 1)
+            ),
+        })
+        .collect();
+    format!(
+        "In it now: {}{}",
+        said.join("; "),
+        // (And where nothing does: `look east` at the Lamp Table did not say.)
+        if any_hunts || super::daynight::turning(world, room).is_some() {
+            ""
+        } else {
+            ". Nothing in it hunts"
+        }
+    )
 }
 
 pub fn register(world: &mut World) {

@@ -1520,7 +1520,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // (Watch 51: `where crier`, with the traveler away, pointed at the Hall of
             // Lost Steps' own crier and said nothing of the one the guide describes.)
             let crier_away = if who.eq_ignore_ascii_case("crier") || who.eq_ignore_ascii_case("the crier") {
-                "The crier with the long name, Mnemosthwaite Pfyffe-Xzough, is a traveler, and not in the world now: one comes through at a time, every hour or two. The world has criers of its own as well, a different kind. "
+                "The crier with the long name, Mnemosthwaite Pfyffe-Xzough, is a traveler, and not in the world now: one comes through at a time, every half hour to an hour. The world has criers of its own as well, a different kind. "
             } else {
                 ""
             };
@@ -1701,7 +1701,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     let other = super::travelers::whereabouts(w).map(|s| format!(" ({s} just now.)")).unwrap_or_default();
                     let cap = { let mut c = k.name.to_string(); if let Some(f0) = c.get(..1) { c = format!("{}{}", f0.to_uppercase(), &c[1..]); } c };
                     return Ok(Outcome::new(
-                        format!("{cap} is not in the world now. Travelers come through one at a time, every hour or two, to wherever the most people are, and `news` says when one has.{other}"),
+                        format!("{cap} is not in the world now. Travelers come through one at a time, every half hour to an hour, to wherever the most people are, and `news` says when one has.{other}"),
                         json!({"who": who, "present": false}),
                     ));
                 }

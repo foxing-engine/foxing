@@ -1440,6 +1440,14 @@ fn players_dig_rooms_that_fade_but_stay() {
     .is_err());
     // A welcome is a guest book: tyler may add a line, not rewrite or rename.
     ok(&mut w, "dave", "welcome", json!(["tyler"]));
+    // D109 b (by policy, 12-08): a welcome is for good, and `mine` says who holds one.
+    let mine = ok(&mut w, "dave", "mine", json!([])).summary;
+    assert!(
+        mine.contains(
+            "Welcome to add to it: tyler (standing in it, `revoke <name>` takes one back"
+        ),
+        "{mine}"
+    );
     for (verb, arg) in [("describe", "Mine."), ("name", "Tyler's Stair")] {
         let err = call(&mut w, "tyler", ActorKind::Citizen, verb, json!([arg])).unwrap_err();
         assert!(err.to_string().contains("permission"), "{verb}: {err}");
@@ -15600,7 +15608,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     let said = err.to_string();
     assert!(
         said.contains("The Shallows is for names of about level 50, and you hold 0")
-            && said.contains("a hollow, which hunts")
+            && said.contains("2 hollows, which hunt")
             // (D103 a: two hollows are sized as the room they are.)
             && said.contains("Sized up, as you stand now: 2 hunt here (2 hollows)")
             && said.contains("`travel north anyway`"),
@@ -19319,14 +19327,33 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     w.fixed_now = Some(Timestamp(dusk - 60_000));
     w.tick();
     ok(&mut w, "dave", "look", json!([]));
+    // (Watch 56: a kind that turns with the light strolled out while it was quiet, and
+    // woke in a room where nothing hunts. One found abroad at the turn goes home.)
+    super::life::set_home(&mut w, hollow, shallows).unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: hollow,
+            parent: Some(fogbank),
+        },
+    )
+    .unwrap();
     let head = events(&w);
     w.fixed_now = Some(Timestamp(dusk + 2_000));
     w.tick();
     let said = narrative(&w, "dave", head).join(" ");
-    assert!(said.contains("strikes the first dark hour"), "{said}");
+    assert!(
+        said.contains("Dusk. That stroke was the first dark hour"),
+        "{said}"
+    );
     assert!(
         said.contains("the hollows stand up, one after another"),
         "{said}"
+    );
+    assert_eq!(
+        w.store.entity(hollow).unwrap().parent,
+        Some(shallows),
+        "home at the turn"
     );
     assert!(said.contains("seen you"), "{said}");
     assert!(

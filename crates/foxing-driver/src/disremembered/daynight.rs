@@ -310,7 +310,11 @@ pub fn turning(world: &World, room: EntityId) -> Option<(String, bool)> {
 pub fn without_clause(lives: &str) -> String {
     let mut out = String::new();
     let mut rest = lives;
-    while let Some(i) = rest.find(", which hunts by ") {
+    while let Some(i) = [", which hunts by ", ", which hunt by "]
+        .iter()
+        .filter_map(|p| rest.find(p))
+        .min()
+    {
         out.push_str(&rest[..i]);
         let after = &rest[i..];
         // The clause ends at its closing bracket.
@@ -593,9 +597,9 @@ pub fn turn(world: &mut World) -> Result<(), String> {
     write(world, "said", json!(key))?;
     let until = super::combat::human(h.turn_in_ms);
     let line = if h.dark {
-        format!("The Clocktower strikes the first dark hour of the world's day. What hunts by night is out: hollows in the water, revenants in the Ossuary, footpads on the Hollow Way. The sighs and the dust devils have gone quiet. Out of doors, a light is worth carrying. Dawn in {until}.")
+        format!("Dusk. That stroke was the first dark hour of the world's day. What hunts by night is out: hollows in the water, revenants in the Ossuary, footpads on the Hollow Way. The sighs and the dust devils have gone quiet. Out of doors, a light is worth carrying. Dawn in {until}.")
     } else {
-        format!("The Clocktower strikes the first hour of light. What hunts by night has gone to ground, and strikes only when struck; by day it is the Sighing Meadow's sighs and the Cistern Stair's dust devil that come for you. Dusk in {until}.")
+        format!("Dawn. That stroke was the first hour of light. What hunts by night has gone to ground, and strikes only when struck; by day it is the Sighing Meadow's sighs and the Cistern Stair's dust devil that come for you. Dusk in {until}.")
     };
     tell_world(world, &line);
     world.notice(if h.dark {
@@ -608,6 +612,9 @@ pub fn turn(world: &mut World) -> Result<(), String> {
         TURNED,
         json!({"to": if h.dark { "night" } else { "day" }, "hour": h.index}),
     );
+    // What turns with the light is at home when it turns (none should be abroad:
+    // they no longer stroll; this is for one that was).
+    let _ = super::antics::turning_go_home(world);
     // D120 a: a creature that wakes has to see you first.
     let standing: Vec<(String, EntityId, EntityId)> = world
         .store
@@ -677,6 +684,11 @@ fn schedule(world: &mut World) -> Result<(), String> {
 }
 
 pub fn ensure(world: &mut World) -> Result<(), String> {
+    // (12-08: hollows, revenants and a dust devil had strolled out while they were
+    // quiet. They go home when the world starts.)
+    if on(world) {
+        let _ = super::antics::turning_go_home(world);
+    }
     schedule(world)
 }
 

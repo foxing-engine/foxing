@@ -390,7 +390,7 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
         }
         // The Library: a count nobody gives in one line.
         "namery" => Asked::figure(
-            "A reader asks: some pigeonholes are empty because their slips are being worn. How many creatures in the world wear a name tonight?".to_string(),
+            "A reader asks: some pigeonholes are empty because their slips are being worn. How many creatures in the world wear a name now?".to_string(),
             "the register in the Mintmark Hall under the clock counts them; `wants` names them one by one",
             named_creatures(world).len() as f64,
             // R263: names are given and lost while a reader walks back with the
@@ -418,7 +418,7 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
                 .map(|r| super::rooms::exits_of(world, r).len())
                 .unwrap_or(def.exits.len());
             Asked::figure(
-                format!("A reader asks: the index has a card for every room. How many ways lead off {} tonight?", def.name),
+                format!("A reader asks: the index has a card for every room. How many ways lead off {} now?", def.name),
                 "`index \"<the room's name>\"`, here (the name in quotes); or go and count",
                 ways as f64,
                 0.0,
@@ -501,7 +501,7 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
             // (what it says truly, what it says falsely)
             let all: [(String, String); 4] = [
                 (format!("for \"the Conclave has not sat\" read \"has sat {sat:.0} times\""), format!("for \"the Conclave has not sat\" read \"has sat {:.0} times\"", sat + 3.0)),
-                (format!("for \"no creature wears a name\" read \"{named:.0} do tonight\""), format!("for \"no creature wears a name\" read \"{:.0} do tonight\"", named + 2.0)),
+                (format!("for \"no creature wears a name\" read \"{named:.0} do now\""), format!("for \"no creature wears a name\" read \"{:.0} do now\"", named + 2.0)),
                 (format!("for \"{} is unwritten\" read \"stands at {} in the Book\"", st.name, trim(v)), format!("for \"{} is unwritten\" read \"stands at {} in the Book\"", st.name, trim(if v == 0.0 { 7.0 } else { v * 2.0 }))),
                 (format!("for \"the clock has never struck\" read \"has struck {struck:.0} times\""), format!("for \"the clock has never struck\" read \"has struck {:.0} times\"", struck + 12.0)),
             ];
@@ -697,7 +697,7 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
         if super::lore::free_miss(world, &ctx.actor, &format!("slip:{}", slip.room)) {
             return Ok(Outcome::new(
                 format!(
-                    "That is not what the world says tonight, and a first miss at the keyboard costs nothing: the slip hears you again at once. The next miss today is paid for in time. Where a reader might look: {}.",
+                    "That is not what the world says just now, and a first miss at the keyboard costs nothing: the slip hears you again at once. The next miss today is paid for in time. Where a reader might look: {}.",
                     asked.look
                 ),
                 json!({"slip": slip.district, "right": false, "free": true}),
@@ -720,7 +720,7 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
             super::set_citizen_fields(world, &ctx.actor, f.citizen, changes)?;
             return Ok(Outcome::new(
                 format!(
-                    "That is not what the world says tonight. You look it up in your primer and the desk lets it pass: the slip hears you again at once, this once today. Where a reader might look: {}.",
+                    "That is not what the world says just now. You look it up in your primer and the desk lets it pass: the slip hears you again at once, this once today. Where a reader might look: {}.",
                     asked.look
                 ),
                 json!({"slip": slip.district, "right": false, "free": true}),
@@ -730,7 +730,7 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
         keep(world, &ctx.actor, f.citizen, &t)?;
         return Ok(Outcome::new(
             format!(
-                "That is not what the world says tonight. The desk draws a pencil line through your answer, and the slip will not hear you again for {} minutes. Where a reader might look: {}.",
+                "That is not what the world says just now. The desk draws a pencil line through your answer, and the slip will not hear you again for {} minutes. Where a reader might look: {}.",
                 if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000,
                 asked.look
             ),
@@ -940,7 +940,7 @@ fn index(world: &World, subject: &str) -> Outcome {
         };
         return card(
             format!(
-                "{}. In {}.{} Ways off it, {}: {}. Standing in it tonight: {}.",
+                "{}. In {}.{} Ways off it, {}: {}. Standing in it now: {}.",
                 room_name(world, id),
                 super::rooms::district_of(world, id).map_or("no district", |d| d.name),
                 match &room.owner {

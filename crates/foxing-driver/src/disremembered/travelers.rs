@@ -1,6 +1,6 @@
 //! Travelers (David, 12-06): others who come through as Morphos does.
 //!
-//! One at a time, every hour or two, for half an hour, a traveler stands in whichever
+//! One at a time, every half hour to an hour, for half an hour, a traveler stands in whichever
 //! room has the most people in it (the Threshold when none has). Each is spoken to
 //! with `tell <its handle> "..."`, and each has one thing it does:
 //!
@@ -37,8 +37,10 @@ pub const JOB_GO: &str = "disremembered.traveler_go";
 
 /// How long one stays, and how long between one going and the next coming.
 pub const STAY_MS: i64 = 30 * 60 * 1000;
-pub const COME_LOW_MS: i64 = 60 * 60 * 1000;
-pub const COME_HIGH_MS: i64 = 2 * 60 * 60 * 1000;
+/// D107 a (by policy, 12-08): half an hour to an hour, where it was one to two;
+/// two Watches of fifty minutes met one traveler between them.
+pub const COME_LOW_MS: i64 = 30 * 60 * 1000;
+pub const COME_HIGH_MS: i64 = 60 * 60 * 1000;
 
 pub const CRIER_NAME: &str = "Mnemosthwaite Pfyffe-Xzough";
 
@@ -492,7 +494,7 @@ pub fn heard(
     text: &str,
 ) -> Result<(String, Value), CommandError> {
     let Some((now, at)) = present(world) else {
-        return Err(CommandError::precondition(format!("{} is not in the world now. A traveler comes through every hour or two, to wherever the most people are; `news` says when one has.", cap(k.name))));
+        return Err(CommandError::precondition(format!("{} is not in the world now. A traveler comes through every half hour to an hour, to wherever the most people are; `news` says when one has.", cap(k.name))));
     };
     if now.key != k.key {
         return Err(CommandError::precondition(format!(
