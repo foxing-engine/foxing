@@ -4313,6 +4313,8 @@
           // (Watch 55: for the moment before this answer the picture was night-dark and the cell absent. The last answer is kept for the next load.)
           try { localStorage.setItem("dis.light", JSON.stringify(Object.assign({}, window.disLight, { outdoors: L.outdoors || "^$" }))); } catch (e) {}
         } else { window.disLight = null; try { localStorage.removeItem("dis.light"); } catch (e) {} }
+        // (And drawn as soon as it is known: the hour's cell waited for the next thing to change.)
+        try { render(); } catch (e) {}
       } catch (e) {}
     }
     function render() {
