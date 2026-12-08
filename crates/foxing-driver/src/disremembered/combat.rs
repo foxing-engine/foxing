@@ -3546,8 +3546,10 @@ pub fn register(world: &mut World, curves: Curves) {
                         format!(
                             // (Polish, 12-07: "refills three fifths to eight fifths of 60s"
                             // was the tuning read aloud.)
-                            " Something will drift in within about {}: the room refills when it likes, around every {}, and never on the minute.{}",
+                            // (Watch 55: "around every 3m 20s" beside "within about 4m 18s".)
+                            " Something will drift in within about {}: the room refills when it likes, {} about {}, and never on the minute.{}",
                             human(ms.max(5_000)),
+                            if ms as f64 > every * 1000.0 { "this time slower than its usual" } else { "as a rule in" },
                             human((every * 1000.0) as i64),
                             { let _ = (is_fog, others_fighting); "" }
                         )
