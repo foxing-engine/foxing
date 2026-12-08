@@ -4007,7 +4007,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     String::new()
                 } else {
                     format!(
-                        " {} had struck it before you felled it; the memory is yours, by the share of it your own blows took (never under a quarter): of an ordinary creature the hand that fells it is the one that remembers.",
+                        " {} had struck it before you felled it. The memory is yours alone, since the hand that fells an ordinary creature is the one that remembers; it is as large as the share of it your own blows took, and never under a quarter.",
                         also.join(" and ")
                     )
                 };

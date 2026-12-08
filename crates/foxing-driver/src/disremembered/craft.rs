@@ -3483,6 +3483,10 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             // C10: the slip pinned here, and the Card Catalogue's index.
             if let Some(out) = super::slips::read(w, &ctx.actor, here, &arg) {
+                // (Watch 55: the card said "read slip" on every visit to the Fogbank.
+                // A slip read is not offered again; the room's words still name it.)
+                let key = format!("slip-{}", plain_str(w, here, super::ROOM, "key").unwrap_or(""));
+                super::tutorial::noun_read(w, &ctx.actor, &key);
                 return Ok(out);
             }
             // L4: a folio, or a trail's end, where the room's own nouns have no

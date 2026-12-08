@@ -839,7 +839,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         if key == super::letters::OFFICE && super::letters::waiting(world) > 0 {
             out.push(("letters".into(), "Letters wait in the pigeonholes here, written by names for strangers: this lists them, `reply` answers one, and `carry` takes one to where it is going. Each is paid.".into()));
         }
-        if super::slips::look_line(world, name, r).is_some_and(|l| l.contains("`read slip`")) {
+        let slip_read = st["nouns"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|k| k.as_str() == Some(&format!("slip-{key}"))));
+        if !slip_read
+            && super::slips::look_line(world, name, r).is_some_and(|l| l.contains("`read slip`"))
+        {
             out.push((
                 "read slip".into(),
                 "A reference slip is pinned here: a reader's question the library pays for.".into(),
