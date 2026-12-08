@@ -19692,7 +19692,7 @@ fn a_creature_worn_down_by_another_pays_its_feller_a_share() {
     }
     assert!(line.contains("comes apart"), "{line}");
     assert!(
-        line.contains("by the share of it your own blows took"),
+        line.contains("as large as the share of it your own blows took"),
         "{line}"
     );
 }
