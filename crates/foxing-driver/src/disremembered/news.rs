@@ -171,7 +171,13 @@ pub fn lines(world: &World) -> Vec<String> {
                 "sighs" => "the meadow nearly said a name",
                 "bell" => "a bell was found",
                 "festival" => "the day's thing was left at the door",
-                k => k,
+                // (R320: these four came out as their keys, "season in Lantern Row",
+                // "midden in the Midden", "signpost in the Stile".)
+                "season" => "the season showed itself",
+                "midden" => "the heap gave something up",
+                "signpost" => "the signpost grew an arm",
+                "windfall" => "an hour ripened and fell",
+                _ => "something stirred",
             };
             format!(
                 "{what} in {}, {} ago",

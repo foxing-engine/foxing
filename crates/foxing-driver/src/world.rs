@@ -864,7 +864,13 @@ impl World {
             ));
         }
         crate::disremembered::level_fell(self, ctx);
-        let out = registry.call(self, ctx, name, args);
+        let mut out = registry.call(self, ctx, name, args);
+        if let Some(line) = crate::disremembered::take_returned() {
+            match &mut out {
+                Ok(o) => o.summary = format!("{line}\n\n{}", o.summary),
+                Err(_) => crate::disremembered::combat::narrate(self, &ctx.actor, line),
+            }
+        }
         crate::disremembered::level_kept(self, ctx);
         // A citizen who acted is present; after an absence, that is an arrival. A refused
         // command touches nothing, so a name the world does not know leaves no trace. A

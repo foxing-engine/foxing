@@ -19296,11 +19296,10 @@ fn the_four_decided_on_the_fifth_of_december() {
     w.fixed_now = Some(t.plus(Duration::seconds(16 * 60)));
     w.tick();
     login(&mut w, "dave", "test", PASS).unwrap();
-    let head = events(&w);
-    ok(&mut w, "dave", "look", json!([]));
-    let said = narrative(&w, "dave", head).join(" ");
+    // (It is the first thing the reply says, before the room.)
+    let said = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(
-        said.contains("You were away 16 minutes. Your level was 30 and is 0"),
+        said.starts_with("You were away 16 minutes. Your level was 30 and is 0"),
         "{said}"
     );
     // And with no login between (a page left open): said on the first word back, once.
@@ -19308,15 +19307,11 @@ fn the_four_decided_on_the_fifth_of_december() {
     let t = w.now();
     w.fixed_now = Some(t.plus(Duration::seconds(16 * 60)));
     w.tick();
-    let head = events(&w);
-    ok(&mut w, "dave", "look", json!([]));
-    assert!(narrative(&w, "dave", head)
-        .join(" ")
-        .contains("You were away 16 minutes"));
-    let head = events(&w);
-    ok(&mut w, "dave", "look", json!([]));
-    assert!(!narrative(&w, "dave", head)
-        .join(" ")
+    assert!(ok(&mut w, "dave", "look", json!([]))
+        .summary
+        .starts_with("You were away 16 minutes"));
+    assert!(!ok(&mut w, "dave", "look", json!([]))
+        .summary
         .contains("You were away"));
     // D61 b: the hunter's last step is done by reading the door.
     fn run(w: &mut World, verb: &str, args: Value) -> Outcome {

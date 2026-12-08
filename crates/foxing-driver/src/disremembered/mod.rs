@@ -876,6 +876,16 @@ pub fn end_pto(
     Ok(None)
 }
 
+thread_local! {
+    /// The line for a name come back from away, between `level_fell` and the reply.
+    static RETURNED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The return line, if this command is a name's first back from away.
+pub fn take_returned() -> Option<String> {
+    RETURNED.with(|r| r.borrow_mut().take())
+}
+
 /// A printed blank sent back as the words: `<your own words…>`, `<your answer>`,
 /// `<answer>`, `<a word>`, `<memory>`. Looked for in every argument that is text.
 pub fn blank_sent(args: &serde_json::Value) -> bool {
@@ -957,14 +967,14 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                     )
                 })
                 .unwrap_or_default();
-            combat::narrate(
-                world,
-                &ctx.actor,
-                format!(
+            // (Watch 52: it came after the room, under it. It is the first thing said:
+            // held here, and put before whatever the first command answers.)
+            RETURNED.with(|r| {
+                *r.borrow_mut() = Some(format!(
                     "You were away {}. Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.{room}",
                     if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) }
-                ),
-            );
+                ));
+            });
             level_kept(world, ctx);
             return;
         }
