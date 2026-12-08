@@ -75,10 +75,18 @@ pub fn line(world: &World, key: &str) -> Option<String> {
         }
         "lantern-row" => {
             let hl = rate("half_life");
-            if hl > 1.05 {
-                "The lanterns burn long tonight; what is read here is kept longer."
+            // (X14: by day the Row's lanterns are out, and the line said they burned.)
+            let by_day = super::daynight::on(world) && !night;
+            if hl > 1.05 && by_day {
+                "The lanterns are out by day, and the hooks keep their place; what is read here this hour is kept longer."
+            } else if hl > 1.05 {
+                "The lanterns burn long this hour; what is read here is kept longer."
+            } else if hl < 0.95 && by_day {
+                "The lanterns are out by day, and what is read here this hour fades sooner."
             } else if hl < 0.95 {
                 "The lanterns gutter; what is read here fades sooner."
+            } else if by_day {
+                "The lanterns are out by day, each on its hook, waiting to be meant."
             } else {
                 "The lanterns burn as they always burn."
             }
@@ -86,7 +94,7 @@ pub fn line(world: &World, key: &str) -> Option<String> {
         "threshold" | "mudroom" => {
             let pay = rate("pay");
             if pay > 1.05 {
-                "The air carries sound tonight; a story told here goes further."
+                "The air carries sound this hour; a story told here goes further."
             } else if pay < 0.95 {
                 "The air is dead and close; stories carry less this hour."
             } else if night {
