@@ -672,6 +672,10 @@ pub fn said(world: &World) -> (String, serde_json::Value) {
         "The almanac, {}, a {weekday} (the world keeps UTC).",
         date_said(md)
     )];
+    // X14: the day is the world's own, and the almanac owns up to not knowing why.
+    if let Some(day) = super::daynight::almanac_said(world) {
+        lines.push(day);
+    }
     let mut on_now = Vec::new();
     let mut ahead: Vec<(i64, String, serde_json::Value)> = Vec::new();
     let mut ahead_json: Vec<serde_json::Value> = Vec::new();

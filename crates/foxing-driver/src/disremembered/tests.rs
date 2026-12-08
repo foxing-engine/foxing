@@ -5928,7 +5928,7 @@ fn death_costs_a_share_of_the_window_on_a_curve_of_level() {
     );
     assert!(
         d.said()
-            .contains("The second fall of the night: it takes half the share the first did"),
+            .contains("The second fall today: it takes half the share the first did"),
         "{}",
         d.said()
     );
@@ -6016,7 +6016,7 @@ fn the_killer_keeps_what_you_lost_and_may_learn_from_it() {
     let out = ok(&mut w, "dave", "mine", json!([]));
     assert!(
         out.summary
-            .contains("You have fallen once tonight; the next fall takes half the share of your memory the first did"),
+            .contains("You have fallen once today; the next fall takes half the share of your memory the first did"),
         "{}",
         out.summary
     );
@@ -19324,6 +19324,10 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     w.tick();
     let said = narrative(&w, "dave", head).join(" ");
     assert!(said.contains("strikes the first dark hour"), "{said}");
+    assert!(
+        said.contains("the hollows stand up, one after another"),
+        "{said}"
+    );
     assert!(said.contains("seen you"), "{said}");
     assert!(
         combat::engaged_with(&w, f.citizen).is_none(),
@@ -19688,7 +19692,7 @@ fn a_creature_worn_down_by_another_pays_its_feller_a_share() {
     }
     assert!(line.contains("comes apart"), "{line}");
     assert!(
-        line.contains("by the share of it your own blows took"),
+        line.contains("as large as the share of it your own blows took"),
         "{line}"
     );
 }

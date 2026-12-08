@@ -771,7 +771,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         combat::hp(world, f.citizen),
         combat::max_hp(world, f.citizen),
     );
-    let hurt = hp < max * 0.7;
+    // (Watch 55: at 7 of 33 in a fight the card said to rest, which a fight forbids.)
+    let hurt = hp < max * 0.7 && combat::engaged_with(world, f.citizen).is_none();
     let passing = super::is_passing(world, f.citizen);
     let room = super::rooms::room_of(world, f.citizen);
     // Watch 48 (the gate): "from where you stand" was a fixed list whatever the room.
@@ -838,7 +839,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         if key == super::letters::OFFICE && super::letters::waiting(world) > 0 {
             out.push(("letters".into(), "Letters wait in the pigeonholes here, written by names for strangers: this lists them, `reply` answers one, and `carry` takes one to where it is going. Each is paid.".into()));
         }
-        if super::slips::look_line(world, name, r).is_some_and(|l| l.contains("`read slip`")) {
+        let slip_read = st["nouns"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|k| k.as_str() == Some(&format!("slip-{key}"))));
+        if !slip_read
+            && super::slips::look_line(world, name, r).is_some_and(|l| l.contains("`read slip`"))
+        {
             out.push((
                 "read slip".into(),
                 "A reference slip is pinned here: a reader's question the library pays for.".into(),

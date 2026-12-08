@@ -2903,7 +2903,7 @@ impl Death {
         // something was lost, and the free fall says why it was free.
         if self.fall > 1 && self.lost.is_some() {
             out.push_str(&format!(
-                " The {} fall of the night: it takes {} the first did (a share of what you hold now, so more held is more taken).",
+                " The {} fall today: it takes {} the first did (a share of what you hold now, so more held is more taken).",
                 super::death::ordinal(self.fall),
                 match self.fall {
                     2 => "half the share",
@@ -2914,7 +2914,7 @@ impl Death {
         } else if self.lost.is_none() && self.fall > 1 {
             // `mine` had said half a point; "nothing at yours" read as a level's rule.
             out.push_str(&format!(
-                " The {} fall of the night took no memory: its share came to less than one point, and a share that small takes nothing.",
+                " The {} fall today took no memory: its share came to less than one point, and a share that small takes nothing.",
                 super::death::ordinal(self.fall)
             ));
         } else if self.lost.is_none() {
@@ -2938,7 +2938,7 @@ impl Death {
             human(self.shaken_ms),
             // (D71 b: in a first hour it does not grow, and the line said it did.)
             if self.fall > 1 && self.shaken_ms > SHAKEN_PER_FALL_MS {
-                " (longer with each fall of the night, whatever the memory cost)"
+                " (longer with each fall of the day, whatever the memory cost)"
             } else {
                 ""
             }
@@ -3546,8 +3546,10 @@ pub fn register(world: &mut World, curves: Curves) {
                         format!(
                             // (Polish, 12-07: "refills three fifths to eight fifths of 60s"
                             // was the tuning read aloud.)
-                            " Something will drift in within about {}: the room refills when it likes, around every {}, and never on the minute.{}",
+                            // (Watch 55: "around every 3m 20s" beside "within about 4m 18s".)
+                            " Something will drift in within about {}: the room refills when it likes, {} about {}, and never on the minute.{}",
                             human(ms.max(5_000)),
+                            if ms as f64 > every * 1000.0 { "this time slower than its usual" } else { "as a rule in" },
                             human((every * 1000.0) as i64),
                             { let _ = (is_fog, others_fighting); "" }
                         )
@@ -4007,7 +4009,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     String::new()
                 } else {
                     format!(
-                        " {} had struck it before you felled it; the memory is yours, by the share of it your own blows took (never under a quarter): of an ordinary creature the hand that fells it is the one that remembers.",
+                        " {} had struck it before you felled it. The memory is yours alone, since the hand that fells an ordinary creature is the one that remembers; it is as large as the share of it your own blows took, and never under a quarter.",
                         also.join(" and ")
                     )
                 };
@@ -4221,6 +4223,21 @@ pub fn register(world: &mut World, curves: Curves) {
                     return Err(CommandError::precondition(
                         "It has not reached you yet; `travel` leaves before it does, and there is nothing to retreat from until it lands.",
                     ));
+                }
+                // (Watch 55: said in the same reply as "so you stepped back from
+                // wispwor", it read as a contradiction. A fight just stepped back from
+                // is said to be over, by name.)
+                let since = w.now().0 - 60_000;
+                let stepped = w
+                    .recent_events(40)
+                    .iter()
+                    .rev()
+                    .find(|e| e.kind == STEPPED_BACK && e.payload["by"] == ctx.actor.as_str() && e.at.0 >= since)
+                    .and_then(|e| e.payload["from"].as_str().map(str::to_string));
+                if let Some(from) = stepped {
+                    return Err(CommandError::precondition(format!(
+                        "You have already stepped back from {from}: that fight is over, and nothing holds you here. `travel` on, or `rest`."
+                    )));
                 }
                 return Err(CommandError::precondition("You are not fighting anything, which is the easiest fight to leave. If something here hunts, `travel` on before its first blow."));
             };

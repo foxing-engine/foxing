@@ -276,10 +276,7 @@ pub fn exit_gloss(world: &World, room: EntityId) -> String {
     if !on(world) {
         return String::new();
     }
-    let Some(night) = super::combat::creatures_in(world, room)
-        .iter()
-        .find_map(|c| hunts_by(&c.1))
-    else {
+    let Some((_, night)) = turning(world, room) else {
         return String::new();
     };
     let h = hour(world);
@@ -289,6 +286,41 @@ pub fn exit_gloss(world: &World, room: EntityId) -> String {
         if h.dark { "dawn" } else { "dusk" },
         super::combat::human(h.turn_in_ms)
     )
+}
+
+/// The kind in this room that turns with the light, and whether it is the night's:
+/// by what the room keeps, so the line stands while its hollows are felled and not
+/// yet back, or when only a named one is left standing (Watch 55: with the two
+/// unnamed hollows felled, the Shallows said "Nothing here hunts; the hollows keep
+/// to themselves" beside Brannock, and its door said nothing).
+pub fn turning(world: &World, room: EntityId) -> Option<(String, bool)> {
+    super::combat::kinds_of(world, room)
+        .into_iter()
+        .map(|k| k.0)
+        .chain(
+            super::combat::creatures_in(world, room)
+                .into_iter()
+                .map(|c| c.1),
+        )
+        .find_map(|k| hunts_by(&k).map(|night| (k, night)))
+}
+
+/// A door's "a hollow, which hunts by night and not now (dusk in 4h 14m)" with the
+/// hour's clause taken off, for where the rule is said in full beside it.
+pub fn without_clause(lives: &str) -> String {
+    let mut out = String::new();
+    let mut rest = lives;
+    while let Some(i) = rest.find(", which hunts by ") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i..];
+        // The clause ends at its closing bracket.
+        rest = match after.find(')') {
+            Some(j) => &after[j + 1..],
+            None => "",
+        };
+    }
+    out.push_str(rest);
+    out
 }
 
 /// For `look`: what in this room turns with the light, and when.
@@ -301,15 +333,7 @@ pub fn room_note_at(world: &World, room: EntityId, place: &str) -> Option<String
     if !on(world) {
         return None;
     }
-    let mut kinds: Vec<(String, bool)> = Vec::new();
-    for c in super::combat::creatures_in(world, room) {
-        if let Some(night) = hunts_by(&c.1) {
-            if super::mind::name(world, c.0).is_none() && !kinds.iter().any(|k| k.0 == c.1) {
-                kinds.push((c.1.clone(), night));
-            }
-        }
-    }
-    let (kind, night) = kinds.first()?.clone();
+    let (kind, night) = turning(world, room)?;
     let h = hour(world);
     let many = super::combat::plural(&kind);
     Some(if h.dark == night {
@@ -432,15 +456,30 @@ pub fn time_said(world: &World) -> Option<String> {
     } else {
         let dark_hours = if h.dark { h.of } else { DAY_HOURS - h.of };
         format!(
-            "The world's own day is seven hours long, {} of light and {} of dark, and nobody has said why. It is the {} hour of {}; {} in {}.",
-            DAY_HOURS - dark_hours,
-            dark_hours,
+            "It is the {} hour of {}; {} in {}. (The world's own day is seven hours long, {} of light and {} of dark, and nobody has said why.)",
             ord(h.nth),
             if h.dark { "dark" } else { "light" },
             if h.dark { "dawn" } else { "dusk" },
-            super::combat::human(h.turn_in_ms)
+            super::combat::human(h.turn_in_ms),
+            DAY_HOURS - dark_hours,
+            dark_hours
         )
     })
+}
+
+/// For `almanac`: the day beside the date. A season is a date and a day is seven
+/// strikes, and the two agree on one night of the year.
+pub fn almanac_said(world: &World) -> Option<String> {
+    if !on(world) {
+        return None;
+    }
+    let h = hour(world);
+    Some(format!(
+        "The day is the world's own and not the calendar's: seven hours, five of light and two of dark, so the dark comes three hours earlier each day you keep. Under \"why\" the almanac has a ruled line and nothing written on it. Now: {}, {} in {}. (On the Long Night, 21 December, it is dark from midnight to midnight, whatever the count says; on the Short Night, 21 June, one hour of the seven is dark.)",
+        if h.dark { "night" } else { "day" },
+        if h.dark { "dawn" } else { "dusk" },
+        super::combat::human(h.turn_in_ms)
+    ))
 }
 
 /// For `news`: the last turn.
@@ -577,6 +616,11 @@ pub fn turn(world: &mut World) -> Result<(), String> {
         .filter_map(|e| Some((e.owner.clone()?, e.id, e.parent?)))
         .collect();
     for (actor, citizen, room) in standing {
+        // Watch 54: "dawn passed without a moment". The turn is seen where a name
+        // stands, in a line of the room's own, after the bell.
+        if let Some(line) = turn_seen(plain_str(world, room, ROOM, "key").unwrap_or(""), h.dark) {
+            super::combat::narrate(world, &actor, line.to_string());
+        }
         let wakes = super::combat::creatures_in(world, room)
             .iter()
             .any(|c| hunts_by(&c.1) == Some(h.dark) && super::combat::is_aggressive(world, c.0));
@@ -585,6 +629,41 @@ pub fn turn(world: &mut World) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// What the turn looks like from where a name stands: dusk (`dark`) or dawn. The
+/// rooms under the sky, and the two where what wakes is indoors. (Claude's words,
+/// 12-08; David's to change.)
+pub fn turn_seen(key: &str, dark: bool) -> Option<&'static str> {
+    Some(match (key, dark) {
+        ("threshold", true) => "The stone goes gray and then blue. The moon, which is always up, is all at once the brightest thing there is.",
+        ("threshold", false) => "The sky over the Threshold goes the color of old paper. The moon stays where it is, and looks a little embarrassed.",
+        ("lantern-row", true) => "Down the Row the lanterns come up one at a time, the near one first, as if each were waiting to see whether the last one meant it.",
+        ("lantern-row", false) => "The lanterns of the Row go out together, all of them, like a held breath let go.",
+        ("lamplighters-lane", true) => "The lamps of the Lane come up without anyone seeing who lit them, which is how the lamplighter likes it.",
+        ("lamplighters-lane", false) => "The lamps of the Lane are out, and for a moment the wicks go on glowing, out of habit.",
+        ("fogbank", true) => "The fog thickens until the far bank is gone. One more light is drifting in it than there was.",
+        ("fogbank", false) => "The fog thins, and across the water the Shallows show: the reeds, the black water, and what stands in it.",
+        ("shallows", true) => "Out in the black water the hollows stand up, one after another, and turn their heads.",
+        ("shallows", false) => "The hollows sink to their knees in the water and are still. Something that was about to happen does not.",
+        ("undertow", true) => "The water overhead goes dark, and what is down here with you stops pretending to be a shadow.",
+        ("undertow", false) => "The water overhead goes green with light. What is down here settles, and lets you be.",
+        ("ossuary", true) => "In the niches something shifts its weight. The names on the plaques are harder to read than they were.",
+        ("ossuary", false) => "The niches are still. Whatever was standing in them has remembered that it is dead.",
+        ("midden", true) => "The heap settles for the night with a long soft slide, and the dark over it is complete.",
+        ("midden", false) => "Light comes over the heap and finds everything exactly where it was thrown.",
+        ("orchard" | "orchard-wall", true) => "The hours on the boughs lose their color first, and then their edges.",
+        ("orchard" | "orchard-wall", false) => "Light comes into the Orchard from no side in particular. The hours on the boughs are still not ripe.",
+        ("watch-fire", true) => "The Watch-fire, which was only a fire by day, is the one thing to be seen for a long way.",
+        ("watch-fire", false) => "The Watch-fire goes pale against the morning and burns on anyway.",
+        ("trail-meadow", true) => "The meadow lets its breath go, and the grass is only grass.",
+        ("trail-meadow", false) => "The meadow breathes in. Something in the grass says a name, and it might be yours.",
+        ("trail-hollow-way", true) => "On the Hollow Way two shapes step out of the hedge and fall in behind you, politely.",
+        ("trail-hollow-way", false) => "The Hollow Way is a lane between hedges again, and there is nobody on it who was not there before.",
+        (k, true) if k.starts_with(OUTDOORS_PREFIX) => "The light goes off the Trail from the ground up, and the way ahead is a paler dark than the rest.",
+        (k, false) if k.starts_with(OUTDOORS_PREFIX) => "Light comes back onto the Trail, and it is longer than it looked in the dark.",
+        _ => return None,
+    })
 }
 
 fn schedule(world: &mut World) -> Result<(), String> {

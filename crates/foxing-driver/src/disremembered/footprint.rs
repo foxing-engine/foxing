@@ -791,7 +791,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
     let owns = !lines.is_empty();
     if falls > 0 {
         lines.push(format!(
-            "You have fallen {} tonight; the next fall takes {} the share of your memory the first did (a share of what you carry then, so the figure moves with you).",
+            "You have fallen {} today; the next fall takes {} the share of your memory the first did (a share of what you carry then, so the figure moves with you).",
             match falls {
                 1 => "once".to_string(),
                 2 => "twice".to_string(),
@@ -841,7 +841,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
                 if next < 1.0 { "no memory (its share would come to less than one point, and a share that small takes nothing)".to_string() } else { format!("about {next:.1} XP of the {level:.0} you carry now") },
                 // (D71 b: five, flat, in a name's first hour; `mine` said the old sum.)
                 if young { 5 } else { 5 * (falls + 1) },
-                if young { "no longer for a second fall or a third, in a name's first hour" } else { "five more with each fall of the night, whatever the memory cost" }
+                if young { "no longer for a second fall or a third, in a name's first hour" } else { "five more with each fall of the day, whatever the memory cost" }
             ))
         } else {
             None

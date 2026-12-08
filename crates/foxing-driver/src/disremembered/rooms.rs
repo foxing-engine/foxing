@@ -2181,16 +2181,6 @@ pub fn describe_as(
             }
         }
     }
-    // X14: the Fogbank by the hour. (What here turns with the light, and whether
-    // there is anything to see by, are said lower down, where a short page has them
-    // too: Watch 54's three page testers read mostly short pages and never saw either.)
-    if let Some(n) = super::daynight::fog_said(
-        world,
-        root["components"][ROOM]["key"].as_str().unwrap_or(""),
-    ) {
-        text.push(' ');
-        text.push_str(&n);
-    }
     // R78: the weather, by the Clocktower's rates and the hour.
     if dug_by.is_none() {
         if let Some(wx) = super::weather::line(
@@ -2961,6 +2951,15 @@ pub fn describe_as(
         }
         super::called::fold_close(&mut text, cut_e);
     }
+    // X14: the Fogbank by the hour (in every look: the guide promises that by day its
+    // look names what stands in the Shallows, and two short pages of Watch 55 did not).
+    if let Some(n) = super::daynight::fog_said(
+        world,
+        root["components"][ROOM]["key"].as_str().unwrap_or(""),
+    ) {
+        text.push(' ');
+        text.push_str(&n);
+    }
     // X14: what here turns with the light and when, and whether this name has
     // anything to see by. In every look, the short page too.
     if let Some(n) = super::daynight::room_note(world, room) {
@@ -3354,9 +3353,13 @@ fn lives_in(world: &World, room: EntityId) -> String {
     for c in &here {
         let hunts = super::combat::is_aggressive(world, c.0);
         // (X14: and by which light, for a kind that turns with it.)
+        // (Watch 55: "a hollow" was Brannock, who has a name.)
         let k = format!(
-            "a {}{}",
-            c.1,
+            "{}{}",
+            match super::mind::name(world, c.0) {
+                Some(n) => format!("{n} the {}", c.1),
+                None => super::called::an_said(&format!("a {}", c.1)),
+            },
             super::daynight::door_clause(world, c.0, hunts)
         );
         if !kinds.contains(&k) {
@@ -3370,9 +3373,9 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.look",
-            "Describe where you are: exits, what is here, who is here. Straight after a room's page (you walked in, or looked), it is said short: what changed, the exits, who is here; `look` again has the page. `look <exit>` looks through a door without going through it: what room it is, what is in it now, whether it hunts at this hour, and how a fight there would go as you stand.",
+            "Describe where you are: exits, what is here, who is here. Straight after a room's page (you walked in, or looked), it is said short: what changed, the exits, who is here; `look` again has the page, and `look here` always has it. `look <exit>` looks through a door without going through it: what room it is, what is in it now, whether it hunts at this hour, and how a fight there would go as you stand.",
         )
-        .param("at", ParamType::String, false, "an exit of this room, to look through its door"),
+        .param("at", ParamType::String, false, "an exit of this room, to look through its door; or here, for the whole page"),
         Box::new(|w: &mut World, ctx, args| {
             let f = me(w, ctx)?;
             let room = room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
@@ -3380,6 +3383,10 @@ pub fn register(world: &mut World) {
             // read only by walking to it. A door is looked through from where you
             // stand: nothing is spent and nobody is moved.
             if let Some(at) = args.str("at").map(str::trim).filter(|a| !a.is_empty()) {
+                // `look here` is the whole page, whatever was said a minute ago.
+                if at.eq_ignore_ascii_case("here") {
+                    return describe(w, &ctx.actor, ctx, room);
+                }
                 let exits = exits_of(w, room);
                 let Some((exit, to)) = exits
                     .iter()
@@ -3407,13 +3414,20 @@ pub fn register(world: &mut World) {
                 let sized = super::combat::sized_up(w, f.citizen, f.window, to)
                     .map(|l| format!(" {l}."))
                     .unwrap_or_default();
+                // (Said once: where what lives there carries the hour's clause, the
+                // rule is given in its place and the clause is left out.)
+                let lives = lives_in(w, to);
                 let hour = super::daynight::room_note_at(w, to, "there")
                     .map(|n| format!(" {n}"))
                     .unwrap_or_default();
+                let lives = if hour.is_empty() {
+                    lives
+                } else {
+                    super::daynight::without_clause(&lives)
+                };
                 return Ok(Outcome::new(
                     format!(
-                        "Through {exit}: {name}.{door} {}.{sized}{hour} (Looking costs nothing; `travel {exit}` goes through.)",
-                        lives_in(w, to)
+                        "Through {exit}: {name}.{door} {lives}.{sized}{hour} (Looking costs nothing; `travel {exit}` goes through.)"
                     ),
                     json!({"exit": exit, "to": to.0, "room_name": name}),
                 ));
