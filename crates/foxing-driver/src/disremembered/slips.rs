@@ -651,7 +651,7 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
             super::combat::human(left)
         )
     } else {
-        format!(" `solve \"<your answer>\"` here answers it (in quotes, one word or several): a memory worth {SLIP_XP:.0} for a right one, once a day; a wrong one and the slip will not hear you for {} minutes.", if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000)
+        format!(" Sent in this room, `solve \"<your answer>\"` answers it (in quotes, one word or several; nothing after the answer): a memory worth {SLIP_XP:.0} for a right one, once a day; a wrong one and the slip will not hear you for {} minutes.", if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000)
     };
     Some(Outcome::new(
         format!(

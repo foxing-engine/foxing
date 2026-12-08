@@ -861,6 +861,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // Watch 52 (the gate): the Hellbox with today's sheet on the stone, the Dead
         // Letter Office with letters in its pigeonholes, and `next` said `wants`.
         let key = plain_str(world, r, ROOM, "key").unwrap_or("");
+        // Watch 57: a keeper stood beside the Proof Room's folio, unread, and was offered
+        // `wants` and the slips.
+        if super::lore::look_line(world, r, name).is_some_and(|l| {
+            l.contains("(`study folio`)") && !l.contains("(`study folio`): answered today")
+        }) {
+            out.push(("study folio".into(), "A folio is chained here, and you have not answered it today: it asks about what it teaches, pays a memory for a right answer, and what it teaches is a making only readers have.".into()));
+        }
         if super::letterform::hell_line(world, name, r).is_some_and(|l| l.contains("`read sheet`"))
         {
             out.push(("read sheet".into(), "Today's sheet lies on the stone here, set new each day: the word hidden in it is a memory for whoever finds it.".into()));
