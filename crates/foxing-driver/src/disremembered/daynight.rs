@@ -310,7 +310,11 @@ pub fn turning(world: &World, room: EntityId) -> Option<(String, bool)> {
 pub fn without_clause(lives: &str) -> String {
     let mut out = String::new();
     let mut rest = lives;
-    while let Some(i) = rest.find(", which hunts by ") {
+    while let Some(i) = [", which hunts by ", ", which hunt by "]
+        .iter()
+        .filter_map(|p| rest.find(p))
+        .min()
+    {
         out.push_str(&rest[..i]);
         let after = &rest[i..];
         // The clause ends at its closing bracket.
@@ -608,6 +612,9 @@ pub fn turn(world: &mut World) -> Result<(), String> {
         TURNED,
         json!({"to": if h.dark { "night" } else { "day" }, "hour": h.index}),
     );
+    // What turns with the light is at home when it turns (none should be abroad:
+    // they no longer stroll; this is for one that was).
+    let _ = super::antics::turning_go_home(world);
     // D120 a: a creature that wakes has to see you first.
     let standing: Vec<(String, EntityId, EntityId)> = world
         .store
@@ -677,6 +684,11 @@ fn schedule(world: &mut World) -> Result<(), String> {
 }
 
 pub fn ensure(world: &mut World) -> Result<(), String> {
+    // (12-08: hollows, revenants and a dust devil had strolled out while they were
+    // quiet. They go home when the world starts.)
+    if on(world) {
+        let _ = super::antics::turning_go_home(world);
+    }
     schedule(world)
 }
 

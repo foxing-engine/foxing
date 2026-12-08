@@ -448,7 +448,7 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
                 .as_f64()
                 .unwrap_or(0.0);
             format!(
-                "The dates on the steps, read going down: it is {} UTC; the Clocktower has struck {strikes:.0} times and the Conclave has sat {sittings:.0}; the world opened on the twenty-seventh of October. The last step is blank, for tonight.",
+                "The dates on the steps, read going down: it is {} UTC; the Clocktower has struck {strikes:.0} times and the Conclave has sat {sittings:.0}; the world opened on the twenty-seventh of October. The last step is blank, for today.",
                 super::system::clock(world.now().0)
             )
         }
@@ -480,7 +480,7 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
             // R259: the sum of the figures as shown (it stood two over its parts).
             let total: f64 = rows.iter().map(|r| r.2.round()).sum();
             format!(
-                "The dies in the rack, read in the mirror, one for every coin in circulation tonight ({total:.0} XP in all): {}.",
+                "The dies in the rack, read in the mirror, one for every coin in circulation now ({total:.0} XP in all): {}.",
                 rows.iter().map(|(coin, n, v)| format!("{coin}: {n} struck, {v:.0} XP")).collect::<Vec<_>>().join("; ")
             )
         }
@@ -492,7 +492,7 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
         }
         "assay-office" if named(&["balance", "scale", "touchstone", "sample"]) => {
             // The balance weighs the reader, not the room: the reader is the one who asked.
-            "The balance under its bell weighs whoever stands at it: `chunks` is the reading, each memory at its worth tonight; the Assayer keeps a sample of what it weighs, which is to say the ray. The touchstones are for telling gold from the rest, and they have had little to do.".to_string()
+            "The balance under its bell weighs whoever stands at it: `chunks` is the reading, each memory at its worth now; the Assayer keeps a sample of what it weighs, which is to say the ray. The touchstones are for telling gold from the rest, and they have had little to do.".to_string()
         }
         "mintmark-hall" if named(&["register", "frame", "mark", "record"]) => {
             let mut rows: Vec<String> = Vec::new();

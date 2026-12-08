@@ -661,8 +661,12 @@
     /* The Watch of 11-25, on a phone: the four roads took two rows of the little
        height the words have. One row, each road by its own word. */
     #first ol.roads { flex-wrap: nowrap; gap: 4px 14px; padding: 0 0 2px; }
+    /* (Watch 56, two thumbs: the four roads were words with a little arrow, "links that look like buttons". Buttons.) */
+    #first ol.roads { gap: 6px; padding: 2px 0 4px; }
+    #first ol.roads li { flex: 1 1 0; justify-content: center; min-height: 36px; padding: 0 6px; border: 1px solid rgba(217,181,122,.45); border-radius: 10px; background: rgba(217,181,122,.07); }
+    #first ol.roads li .tick { display: none; }
     #first ol.roads li code { padding: 4px 0; font-size: 0; }
-    #first ol.roads li code::after { content: attr(data-short); font-size: 13px; }
+    #first ol.roads li code::after { content: attr(data-short); font-size: 14px; color: var(--ink); }
     #first ol.roads li .why { display: none; }
     /* "more below" sat on the line it pointed past: an arrow at the right edge. */
     #morebelow { align-self: flex-end; margin-right: 8px; width: 30px; padding: 0; font-size: 0; }
@@ -3680,7 +3684,8 @@
     // David, 12-06: after a road the card does not go quiet: the world's `next`
     // gives one thing to do from here, and "something else" turns to another.
     let idea = null, ideaKey = "", ideaTimer = 0, ideaRoom = "", ideaSeen = "", ideaPassed = 0;
-    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped);
+    // (Watch 56: a teller who never picked a road was at level 335 with the card still asking "which road?". A name that has found its own way, holding twenty and more, gets what is next from where it stands; the roads are still among what that offers.)
+    const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped || myLevel >= 20);
     function askIdea(turn) {
       clearTimeout(ideaTimer);
       ideaTimer = setTimeout(() => {

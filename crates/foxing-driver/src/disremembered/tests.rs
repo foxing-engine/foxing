@@ -15608,7 +15608,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     let said = err.to_string();
     assert!(
         said.contains("The Shallows is for names of about level 50, and you hold 0")
-            && said.contains("a hollow, which hunts")
+            && said.contains("2 hollows, which hunt")
             // (D103 a: two hollows are sized as the room they are.)
             && said.contains("Sized up, as you stand now: 2 hunt here (2 hollows)")
             && said.contains("`travel north anyway`"),
