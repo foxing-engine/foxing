@@ -3666,6 +3666,11 @@ pub fn register(world: &mut World, curves: Curves) {
                         names.push(format!("the {word} (`read {word}`)"));
                     }
                 }
+                // Watch 57: a folio chained in the room is studied, not read, and the
+                // phone's Read sheet (which asks this) had no button for it.
+                if super::lore::look_line(w, here, &ctx.actor).is_some_and(|l| l.contains("`study folio`")) {
+                    names.push("the folio, which asks a question of what it teaches (`study folio`)".to_string());
+                }
                 let name = plain_str(w, here, super::ROOM, "name").unwrap_or("this room").to_string();
                 let text = plain_str(w, here, super::ROOM, "description").unwrap_or("").to_string();
                 let hands = match w.store.entity(here).and_then(|e| e.components.get(super::ROOM)).and_then(|c| c.fields.get("hands")) {

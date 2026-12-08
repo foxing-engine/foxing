@@ -925,6 +925,11 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
     let Some(f) = find_citizen(world, &ctx.actor) else {
         return;
     };
+    // (A page left open and come back to has no login between.)
+    if presence::door_field(world, f.citizen).as_deref() != Some("gate") {
+        let last = world.last_active(&ctx.actor).map(|t| t.0);
+        fall_unseen(world, &ctx.actor, f.citizen, last);
+    }
     let Some(had) = plain_num(world, f.citizen, presence::PRESENCE, "level_last") else {
         return;
     };
@@ -1000,6 +1005,49 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
         ),
     );
     level_kept(world, ctx);
+}
+
+/// Watch 57: venom finished a name while its page was shut, and the fall was only in
+/// `deeds`: the page and the terminal hear what happens from the moment they open,
+/// not before (the Gate carries it with the next message). A fall since the name last
+/// did anything, two minutes and more ago, is the first thing its next reply says.
+fn fall_unseen(world: &mut World, actor: &str, citizen: EntityId, last: Option<i64>) {
+    let Some(last) = last else {
+        return;
+    };
+    let now = world.now().0;
+    if now - last < 120_000 {
+        return;
+    }
+    let Some(at) = death::falls_by(world, citizen)
+        .last()
+        .and_then(|v| v["at"].as_i64())
+        .filter(|at| *at > last)
+    else {
+        return;
+    };
+    let said = world
+        .recent_events(4000)
+        .into_iter()
+        .rev()
+        .find(|e| {
+            e.kind == NARRATIVE
+                && (e.at.0 - at).abs() <= 2_000
+                && combat::addressed(&e.payload, actor)
+                && e.payload["text"]
+                    .as_str()
+                    .is_some_and(|t| t.contains("You go down."))
+        })
+        .and_then(|e| e.payload["text"].as_str().map(str::to_string))
+        .unwrap_or_else(|| "You went down. `deeds` has what it took.".to_string());
+    combat::moved_said(
+        world,
+        citizen,
+        &format!(
+            "You fell {} ago, since you last did anything here. As it was said then: {said}",
+            combat::human(now - at)
+        ),
+    );
 }
 
 /// After a name's command: the level it has now, for the next comparing.
@@ -1417,6 +1465,10 @@ fn login_inner(
         // before a step's rule changed: "travel north" in the Wrack Line, where the
         // road had in fact ended. What the world now sees done is ticked at the door.
         tutorial::after(world, actor, "login", &serde_json::Value::Null);
+        if origin != "gate" {
+            let last = world.last_active(actor).map(|t| t.0);
+            fall_unseen(world, actor, f.citizen, last);
+        }
         world.arrive(actor, origin, false);
         // A known citizen in by a new door (the play page logs in over HTTP, then opens
         // its session): the room should say which.
