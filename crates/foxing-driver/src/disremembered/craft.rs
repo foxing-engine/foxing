@@ -2907,7 +2907,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 if !whole && !asked && !can {
                     short.push(format!("{} ({})", r.key, r.name));
                     short_of.push(family(&r.effect, r.fixed));
-                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "missing": missing}));
+                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
                     continue;
                 }
                 let fix = if r.fixed && passing { " (a fixture: a kept name's to place, so `keep` first)" } else if r.fixed { " (a fixture)" } else { "" };
@@ -3503,6 +3503,19 @@ pub fn register(world: &mut World, curves: Curves) {
                 return Ok(out);
             }
             if let Some(out) = super::letterform::read(w, &ctx.actor, here, &arg) {
+                // (Watch 62: "`read card` offered again after reading". The hall's
+                // card, read, is not the card's word there again.)
+                if plain_str(w, here, super::ROOM, "key") == Some(super::letterform::HALL)
+                    && arg.to_lowercase().contains("card")
+                {
+                    super::tutorial::noun_read(w, &ctx.actor, super::letterform::HALL);
+                }
+                // (And a sheet read is a sheet to answer: Watch 62's card said
+                // `read sheet` again after it was read.)
+                if arg.to_lowercase().contains("sheet") {
+                    let key = format!("sheet-{}", plain_str(w, here, super::ROOM, "key").unwrap_or(""));
+                    super::tutorial::noun_read(w, &ctx.actor, &key);
+                }
                 return Ok(out);
             }
             // C10: the slip pinned here, and the Card Catalogue's index.

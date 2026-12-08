@@ -451,6 +451,16 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
             let _ = write(world, name, st);
         }
     }
+    if verb == "look" {
+        if let Some((k, at)) = super::travelers::present(world) {
+            if find_citizen(world, name).and_then(|f| super::rooms::room_of(world, f.citizen))
+                == Some(at)
+            {
+                let key = format!("traveler-{}-{}", k.key, world.now().0 / 86_400_000);
+                noun_read(world, name, &key);
+            }
+        }
+    }
     if !SENT.contains(&verb) {
         return None;
     }
@@ -966,7 +976,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if let Some(s) = combat::sized_up_fight(world, f.citizen, f.window) {
         out.push((
             "attack".into(),
-            format!("You are in a fight. {s}. `retreat` breaks it off, for one parting blow."),
+            format!(
+                "You are in a fight. {s}. `retreat` breaks it off, for one parting blow.{}{}",
+                // (Watch 62: `attack`, "a coin would call it", at 6 of 41.)
+                match combat::engaged_with(world, f.citizen)
+                    .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
+                {
+                    Some(a) if hp <= a + 2.0 => format!(" Its next blow ({a:.0} to {:.0}) could fell you at {:.0}, and a retreat costs that same one blow; a swing spares you it only if it fells the thing.", a + 2.0, hp.ceil()),
+                    _ => String::new(),
+                },
+                // (And three testers in two Watches lost a third of a fight to
+                // their own asking.)
+                if combat::through_the_gate(world, name) {
+                    " (Through the gate every statement sent in a fight is a round, this `next` among them.)"
+                } else {
+                    ""
+                }
+            ),
         ));
     }
     if let Some(r) = room {
@@ -989,8 +1015,49 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         "recipes",
                         " This lists what can be made, and what each takes.",
                     )
+                } else if want.contains("`invite`") {
+                    // (Watch 62: a Kept room that wanted a creature living in it,
+                    // and three turns of the card "never offered invite".)
+                    ("wants", " This lists the named creatures and where each is: one that knows you (you fed it, or told it what it wanted) comes to live here at `invite <its name>`, sent standing in this room.")
                 } else {
                     ("mine", "")
+                };
+                // (Watch 62: a room that wanted a memory; the card said `chunks`
+                // once, then a walk to a hall left three minutes before, "never
+                // remember". The line that leaves one: the least you hold that
+                // lasts as long as the room asks, with what it spends.)
+                let leave = want.contains("`remember").then(|| {
+                    let asks_h: f64 = if want.contains("eight hours") { 8.0 } else { 2.0 };
+                    let now = world.now();
+                    let mut held: Vec<(bool, f64, i64, foxing_store::EntityId)> = world
+                        .store
+                        .children(f.window)
+                        .filter(|e| e.kind == "chunk")
+                        .filter_map(|e| {
+                            let v = world.store.read_field(e.id, super::CHUNK, "value", now).ok()?.as_f64()?;
+                            let h = super::memory::halving_ms(world, e.id)?;
+                            (v > 0.0).then_some((h as f64 >= asks_h * 3_600_000.0, v, h, e.id))
+                        })
+                        .collect();
+                    // Those that last long enough, the least first; else the longest-lasting.
+                    held.sort_by(|a, b| {
+                        b.0.cmp(&a.0).then(if a.0 {
+                            a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal)
+                        } else {
+                            b.2.cmp(&a.2)
+                        })
+                    });
+                    held.first().map(|(enough, v, h, id)| {
+                        let word = super::called::chunk_word(world, *id);
+                        (
+                            format!("remember {word} here"),
+                            format!(" This line leaves {word} here, and it is spent from you: worth {v:.1} of your {level:.1}, halving every {}{} `chunks` lists the others.", combat::human(*h), if *enough { ", the least you hold that lasts as long as the room asks." } else { ": none you hold lasts as long as the room asks, and this lasts longest, so the room may want more after it." }),
+                        )
+                    })
+                }).flatten();
+                let (line, how) = match &leave {
+                    Some((l, h)) => (l.as_str(), h.as_str()),
+                    None => (line, how),
                 };
                 out.push((
                     line.to_string(),
@@ -999,7 +1066,21 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             }
         }
         if let Some((k, at)) = super::travelers::present(world) {
-            if at == r {
+            // (Watch 62: `tell gleaner "…"`, in the story form, refused ("Name a
+            // thing creatures leave"), then "You carry 0 that will do", and the
+            // line still there after the trade. What a traveler does is said by
+            // `look`, and the card says so once a day for each.)
+            let seen_today = st["nouns"].as_array().is_some_and(|a| {
+                a.iter().any(|x| {
+                    x.as_str()
+                        == Some(&format!(
+                            "traveler-{}-{}",
+                            k.key,
+                            world.now().0 / 86_400_000
+                        ))
+                })
+            });
+            if at == r && !seen_today {
                 let cap = {
                     let mut c = k.name.to_string();
                     if let Some(f0) = c.get(..1) {
@@ -1009,7 +1090,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 };
                 out.push((
                     // (The Pedlar's one thing is its shelves: Watch 50 was told to `tell` it.)
-                    if k.key == "pedlar" { "look".to_string() } else { format!("tell {} \"", k.key) }, format!("{cap} is here, in from the road, and goes within the half hour. `look` says the one thing it does.")));
+                    "look".to_string(), format!("{cap} is here, in from the road, and goes within the half hour. `look` says the one thing it does.")));
             }
         }
         // Watch 50: thirty stories told, and `next` never once said "tell this one".
@@ -1035,7 +1116,31 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         if super::letterform::look_line(world, name, r)
             .is_some_and(|l| l.starts_with("Under glass") && l.contains("`read sheet`"))
         {
-            out.push(("read sheet".into(), "A sheet under glass here that you have not read: a word is hidden in how it is set, and finding it is a memory.".into()));
+            let sheet_read = st["nouns"].as_array().is_some_and(|a| {
+                a.iter().any(|k| {
+                    k.as_str()
+                        == Some(&format!(
+                            "sheet-{}",
+                            plain_str(world, r, ROOM, "key").unwrap_or("")
+                        ))
+                })
+            });
+            if !sheet_read {
+                out.push(("read sheet".into(), "A sheet under glass here that you have not read: a word is hidden in how it is set, and finding it is a memory.".into()));
+            } else if super::letterform::open_to(world, name, r) {
+                out.push(("solve \"".into(), "You have read the sheet under glass here and not yet said its word: the one word hidden in how the sheet is set. Right, it is a memory; wrong, the sheet lies face down a while (`read sheet` shows it again).".into()));
+            }
+        }
+        // (Watch 62: "on first arrival it skipped `read card` and went to the Italic
+        // Cabinet". The hall's card first, once; then the cabinets.)
+        if plain_str(world, r, ROOM, "key") == Some(super::letterform::HALL)
+            && super::letterform::unread(world, name) > 0
+            && !st["nouns"].as_array().is_some_and(|a| {
+                a.iter()
+                    .any(|k| k.as_str() == Some(super::letterform::HALL))
+            })
+        {
+            out.push(("read card".into(), "The hall's card says how the cabinets work: each door off this hall has a sheet under glass with a word hidden in how it is set, and a sheet solved is a memory.".into()));
         }
         // (Watch 52: in the Specimen Hall, eight sheets unread, the first card was `recipes`.)
         // Watch 60 and 61: in the Specimen Hall the card said `read card`, "again
@@ -1059,21 +1164,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             {
                 out.push((
                     format!("travel \"{cab}\""),
-                    format!("{} is under glass in {cab}, a door off the Specimen Hall, and you have not read it: a word is hidden in how it is set, `read sheet` there shows it, and finding the word is a memory.", {
+                    format!("{} is under glass in {cab}, a cabinet of this archive, and you have not read it: a word is hidden in how it is set, `read sheet` there shows it, and finding the word is a memory.", {
                         let mut c = sheet.chars();
                         c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
                     }),
                 ));
             }
-        }
-        if plain_str(world, r, ROOM, "key") == Some(super::letterform::HALL)
-            && super::letterform::unread(world, name) > 0
-            && !st["nouns"].as_array().is_some_and(|a| {
-                a.iter()
-                    .any(|k| k.as_str() == Some(super::letterform::HALL))
-            })
-        {
-            out.push(("read card".into(), "The hall's card says how the cabinets work: each door off this hall has a sheet under glass with a word hidden in how it is set, and a sheet solved is a memory.".into()));
         }
         // Watch 52 (the gate): the Hellbox with today's sheet on the stone, the Dead
         // Letter Office with letters in its pigeonholes, and `next` said `wants`.
@@ -1115,10 +1211,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 "A reference slip is pinned here: a reader's question the library pays for.".into(),
             ));
         } else if slip_read && super::slips::open_to(world, name, r) {
-            // (Watch 61: "after `read slip`: lore, slips, never `solve`".)
-            out.push((
+            // (Watch 61: "after `read slip`: lore, slips, never `solve`". Watch 62:
+            // and with a traveler in the room it was second, behind `tell gleaner`.
+            // A question just read is the thing in hand: first of what is here.)
+            out.insert(0, (
                 "solve \"".into(),
-                "You have read the slip pinned here and not answered it. A right answer is a memory; a wrong one and the slip will not hear you again for a while (`read slip` says its question again, and for how long).".into(),
+                format!("You have read the slip pinned here and not answered it. A right answer is a memory; a wrong one and the slip will not hear you again for a while (`read slip` says its question again, and for how long).{}", super::slips::hint(world, name, r).map(|h| format!(" Where a reader might look first: {h}.")).unwrap_or_default()),
             ));
         }
         // Watch 52: the Midden with a ragpicker in it, the Shallows with two hollows,
@@ -1205,7 +1303,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             || st["last"] == json!("hunt")
             || st["path"] == json!("hunt")
             || level < 20.0;
-        if let Some(i) = fight_at.filter(|i| fights && *i > 0 && *i < out.len()) {
+        // (Not past a slip just read, which is the thing in hand.)
+        if let Some(i) =
+            fight_at.filter(|i| fights && *i > 0 && *i < out.len() && out[0].0 != "solve \"")
+        {
             let idea = out.remove(i);
             out.insert(0, idea);
         }
@@ -1301,35 +1402,48 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             let idea = out.remove(i);
             out.insert(0, idea);
         } else {
-            let mut ways: Vec<(i64, String, String)> = super::rooms::exits_of(world, r)
+            // (The same door a retreat names, "Walk now (`travel down`, to the Wrack
+            // Line, where nothing hunts just now)": Watch 62 read that beside a card
+            // that said `rest`, the only quiet door being a deeper one.)
+            // (A door that would clear its throat at this name is walked with
+            // `anyway`, and comes after one that would not.)
+            let mut ways: Vec<(bool, bool, i64, String, String)> = super::rooms::exits_of(world, r)
                 .into_iter()
                 .filter(|(_, to)| combat::hunter_in(world, *to).is_none())
-                .filter(|(_, to)| super::rooms::gate_of(world, *to).unwrap_or(0.0) <= level)
                 .filter_map(|(dir, to)| {
                     Some((
-                        super::atlas::left_at(world, f.citizen, to).unwrap_or(0),
+                        super::rooms::first_stop(
+                            world,
+                            f.citizen,
+                            f.window,
+                            r,
+                            std::slice::from_ref(&dir),
+                        )
+                        .is_some(),
+                        !super::atlas::has_seen(world, f.citizen, to),
+                        super::rooms::gate_of(world, to).unwrap_or(0.0) as i64,
                         dir,
                         plain_str(world, to, ROOM, "name")?.to_string(),
                     ))
                 })
                 .collect();
-            // (The way it came in by, if that is one of them.)
-            ways.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-            if let Some((_, dir, to)) = ways.into_iter().next() {
+            ways.sort();
+            if let Some((stops, _, gate, dir, to)) = ways.into_iter().next() {
                 let sized = combat::sized_up(world, f.citizen, f.window, r)
                     .map(|s| format!(" {s}."))
                     .unwrap_or_default();
                 out.insert(
                     0,
                     (
-                        format!("travel {dir}"),
+                        format!("travel {dir}{}", if stops { " anyway" } else { "" }),
                         format!(
-                            "Something hunts here, and it comes for whoever stays.{sized} {} is {to}, where nothing hunts{}.",
+                            "{} is {to}, where nothing hunts just now{}{}. Something hunts here, and it comes for whoever stays.{sized}",
                             {
                                 let mut c = dir.chars();
                                 c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
                             },
-                            if hurt { ", and where what you have lost mends" } else { "" }
+                            if hurt { ", and where what you have lost mends" } else { "" },
+                            if stops { format!(" (its door is for about level {gate}, and `anyway` is the word that walks through it all the same: it is the one quiet door here)") } else { String::new() }
                         ),
                     ),
                 );
@@ -1385,6 +1499,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (Not to a name that is hurt: Watch 48 was sent back to the Shallows at 23 of 40.
         // Nor to one just felled: Watch 52 was sent back while still shaken.)
         _ if hurt || combat::shaken(world, f.citizen).is_some() => {}
+        // (Nor to a door whose room, sized as it stands, is not this name's: Watch
+        // 62, at level 65, "the Shallows is the door for that (it asks 50)", three
+        // times, of three hollows that had just thrown it out.)
+        Some((n, _))
+            if super::atlas::room_named(world, n).is_some_and(|d| {
+                matches!(
+                    combat::sized_up_hunt(world, f.citizen, f.window, d),
+                    Some((_, _, true))
+                )
+            }) => {}
         Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("You hold {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
         None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}
@@ -1522,17 +1646,45 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             if let Some((door, need)) =
                 super::rooms::first_stop(world, f.citizen, f.window, r, &path)
             {
-                if !way_out {
+                // (Nor to a name that is hurt, from anywhere: Watch 62, at 10 of 33
+                // in the Undertow, was sent home through the Shallows' three hollows.)
+                // Watch 62, the Wrack Line: `travel "The Specimen Hall" anyway`, "and
+                // the card had only said `may strike`": three blows, 16 of 42. Each
+                // hunter on the way takes its one blow as a name passes: they are
+                // counted and said, and a walk they could end is not offered.
+                let mut at = r;
+                let (mut hunters, mut least, mut most) = (0usize, 0.0f64, 0.0f64);
+                for step in &path {
+                    let Some(to) = super::rooms::exits_of(world, at).get(step).copied() else {
+                        break;
+                    };
+                    for c in combat::creatures_in(world, to) {
+                        if combat::is_aggressive(world, c.0) && !super::mind::shaken(world, c.0) {
+                            let a = super::plain_num(world, c.0, super::CREATURE, "attack")
+                                .unwrap_or(1.0);
+                            hunters += 1;
+                            least += a;
+                            most += a + 2.0;
+                        }
+                    }
+                    at = to;
+                }
+                if !way_out || hurt || most >= hp {
                     unsafe_walks.push(line.clone());
                     continue;
                 }
+                let toll = if hunters > 0 {
+                    format!(" {hunters} hunt{} on the way and each takes its one blow as you pass: {least:.0} to {most:.0} in all, of the {hp:.0} you have.", if hunters == 1 { "s" } else { "" })
+                } else {
+                    String::new()
+                };
                 line.push_str(" anyway");
                 why.push_str(&if need < 0.0 {
-                    format!(" (The way goes through {door}, where something hunts and would stop a walk: `anyway` walks on through it, and what hunts there may strike.)")
+                    format!(" (The way goes through {door}, where something hunts and would stop a walk: `anyway` walks on through it.{toll})")
                 } else if need > 0.0 {
-                    format!(" (The way goes by {door}, whose door is for about level {need:.0}: `anyway` is the word that walks it all the same, and what hunts on the way may strike.)")
+                    format!(" (The way goes by {door}, whose door is for about level {need:.0}: `anyway` is the word that walks it all the same.{toll})")
                 } else {
-                    format!(" (The way goes by {door}, which is not a room for you as you stand: `anyway` is the word that walks it all the same, and what hunts there may strike.)")
+                    format!(" (The way goes by {door}, which is not a room for you as you stand: `anyway` is the word that walks it all the same.{toll})")
                 });
             }
         }
@@ -1567,9 +1719,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // read; walk a name back to a room it left minutes ago.
     let now_ms = world.now().0;
     if combat::engaged_with(world, f.citizen).is_some() {
-        out.retain(|(l, _)| {
-            l.starts_with("attack") || l.starts_with("story ") || l.starts_with("tell ")
-        });
+        // (Watch 62: "with the Gleaner here a fight offered `tell gleaner`".)
+        out.retain(|(l, _)| l.starts_with("attack"));
         here_n = here_n.min(out.len());
         // (Watch 61: "retreat is offered as the way out, and may kill": the blow it
         // costs is said at its size, against what the name has.)
@@ -1583,12 +1734,33 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 }
             })
             .unwrap_or_default();
-        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow{blow}; a name that says nothing for twenty seconds steps back for nothing. Nothing mends in a fight."));
+        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow{blow}.{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { " A name that says nothing for twenty seconds steps back for nothing." } else { "" }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
-        if out
-            .first()
-            .is_some_and(|(l, y)| l == "attack" && y.contains("not yours as you stand"))
+        // (Watch 62, the Shallows: the door said "not yours as you stand", of three
+        // hollows; one blow in, the card sized the one hollow, said `attack`, "the
+        // whole way down". Where two or more hunt, the room is the fight.)
+        let pack = room
+            .and_then(|r| combat::sized_up_hunt(world, f.citizen, f.window, r))
+            .filter(|(n, _, not_yours)| *n >= 2 && *not_yours);
+        if let Some((n, _, _)) = &pack {
+            if let Some((_, y)) = out.iter_mut().find(|(l, _)| l == "attack") {
+                y.push_str(&format!(" But {n} hunt here, and they strike together: sized as a room, this is not yours as you stand."));
+            }
+        }
+        // (Watch 62: at 1 of 38 the card's word was `retreat`, which the world
+        // refuses when its one blow could fell ("`retreat anyway` turns all the
+        // same"), and the hollow struck while that was being read. A retreat that
+        // could fell is offered with its word, and after the blow.)
+        let could_fell = combat::engaged_with(world, f.citizen)
+            .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
+            .is_some_and(|a| hp <= a + 2.0);
+        if could_fell {
+            out.push(("retreat anyway".to_string(), retreat.1));
+        } else if pack.is_some()
+            || out
+                .first()
+                .is_some_and(|(l, y)| l == "attack" && y.contains("not yours as you stand"))
         {
             out.insert(0, retreat);
         } else {
@@ -1602,6 +1774,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             st["did"][verb]
                 .as_i64()
                 .is_some_and(|t| now_ms - t < 20 * 60_000)
+        };
+        // (`recipes candle` is `recipes`: Watch 62 had it back after sixteen minutes.)
+        let listed = |l: &str| {
+            let v = if l.starts_with("recipes ") {
+                "recipes"
+            } else {
+                l
+            };
+            LISTS.contains(&v) && lately(v)
         };
         let left_lately = |line: &str| {
             line.strip_prefix("travel \"")
@@ -1620,12 +1801,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         };
         // (The test that sends every line the card can offer asks for all of them.)
         let every = EVERY_IDEA.with(|e| e.get());
-        let keep = |l: &str| every || (!(LISTS.contains(&l) && lately(l)) && !left_lately(l));
+        let keep = |l: &str| every || (!listed(l) && !left_lately(l));
         // Watch 61: with every list read and the one walk just walked, nothing was
         // left, and "never to nothing" put all of it back: four lists read within
         // fourteen minutes, offered again. With nothing new, a walk is said before
         // a list is said twice; and with not even that, the card says so.
-        let unread = |l: &str| !(LISTS.contains(&l) && lately(l));
+        let unread = |l: &str| !listed(l);
         let rule: &dyn Fn(&str) -> bool = if out.iter().any(|(l, _)| keep(l)) {
             &keep
         } else {
@@ -1732,19 +1913,45 @@ fn fits(world: &World, f: &super::Found, line: &str) -> bool {
         "attack" if arg.is_empty() => {
             engaged
                 || room.is_some_and(|r| {
+                    // (Watch 62, a first `next` at the Threshold: `attack`, of "a
+                    // wispwor", and "Nothing unnamed is here to fight". What a bare
+                    // `attack` picks, to the letter: not the named, the born, the
+                    // shaken, an officer, a room's own, a walker.)
                     combat::creatures_in(world, r).iter().any(|c| {
                         super::mind::name(world, c.0).is_none()
                             && !combat::OFFICERS.contains(&c.1.as_str())
-                            && !super::kindle::born_at(world, c.0)
-                                .is_some_and(|b| world.now().0 - b < super::kindle::GRACE_MS)
+                            && super::kindle::born_at(world, c.0).is_none()
+                            && !super::mind::shaken(world, c.0)
+                            && !super::tending::is_resident_kind(&c.1)
+                            && !super::antics::is_walker(&c.1)
                     })
                 })
         }
-        "attack" => engaged || someone(arg),
+        // (Watch 62: `attack wisp`, three times, the only wisps there being named
+        // or not themselves: "No such creature here.")
+        "attack" => {
+            engaged
+                || room.is_some_and(|r| {
+                    let word = arg.to_lowercase();
+                    combat::creatures_in(world, r).iter().any(|c| {
+                        !super::mind::shaken(world, c.0)
+                            && match super::mind::name(world, c.0) {
+                                Some(n) => n.to_lowercase().split(' ').next() == Some(&word),
+                                None => c.1.to_lowercase() == word,
+                            }
+                    })
+                })
+        }
         // Words are for someone who is here.
         "story" | "tell" => someone(arg.split_whitespace().next().unwrap_or("")),
-        // A fight is left by `retreat`, and by nothing else.
-        "rest" | "tutorial" => !engaged,
+        // A fight is left by `retreat`, and by nothing else; and nothing mends
+        // where something hunts ("Not here, though: the hollow hunts this room").
+        "rest" => {
+            !engaged
+                && (combat::sheltered(world, f.citizen)
+                    || !room.is_some_and(|r| combat::hunter_in(world, r).is_some()))
+        }
+        "tutorial" => !engaged,
         "travel" if engaged => false,
         "travel" if rest.starts_with('"') && !open => {
             let Some(r) = room else {
@@ -1761,7 +1968,10 @@ fn fits(world: &World, f: &super::Found, line: &str) -> bool {
                 .and_then(|t| super::atlas::best_way(world, f.citizen, r, t, hl))
                 .is_some_and(|(p, _)| !p.is_empty())
         }
-        "travel" => room.is_some_and(|r| super::rooms::exits_of(world, r).contains_key(arg)),
+        "travel" => room.is_some_and(|r| {
+            super::rooms::exits_of(world, r)
+                .contains_key(arg.strip_suffix(" anyway").unwrap_or(arg))
+        }),
         _ => true,
     }
 }
@@ -1782,6 +1992,11 @@ fn written(line: &str) -> String {
             "<the room, in a sentence or more of your own>"
         } else if line.starts_with("story") {
             "<a story in your own words, a dozen or more>"
+        } else if line.starts_with("tell gleaner") {
+            // (Watch 62: the story form, "Name a thing creatures leave".)
+            "<a thing creatures leave, by its name: `look` lists what it takes>"
+        } else if line.starts_with("tell ") {
+            "<what it asks of you: `look` says what>"
         } else {
             "<your own words, a dozen or more>"
         };
@@ -2018,7 +2233,8 @@ pub fn register(world: &mut World) {
             let hurt_now = me_now.as_ref().is_some_and(|f| {
                 combat::hp(w, f.citizen) < combat::max_hp(w, f.citizen) * 0.7
             });
-            if st["path"].as_str().and_then(path).is_none() || turn || fighting {
+            // (Watch 62: "a tutorial step overrode `rest` at 7/36".)
+            if st["path"].as_str().and_then(path).is_none() || turn || fighting || hurt_now {
                 // Watch 51 (the gate): every plain `next` turned the list, and the
                 // place in it carried from room to room, so "from where you stand"
                 // was luck: six rooms with a creature wanting a story gave `slips`.
@@ -2038,7 +2254,9 @@ pub fn register(world: &mut World) {
                     // (A fight begun or ended, hurt or whole: what was turned
                     // from in the other state is not held against this one.)
                     if changed {
-                        st["passed"] = json!({});
+                        if let Some(m) = st["passed"].as_object_mut() {
+                            m.retain(|l, _| !["attack", "retreat", "rest"].contains(&l.as_str()));
+                        }
                     }
                 }
                 st["idea"] = json!(0);
@@ -2049,11 +2267,22 @@ pub fn register(world: &mut World) {
                 // "Something else", or plain `next` asked again where it was just
                 // answered and nothing sent since (the gate has no card to turn):
                 // the line now first is passed by, and goes to the back.
-                let first = ideas(w, &name).first().map(|i| i.0.clone());
-                let again = !turn && !card && first.is_some() && first.as_deref() == st["idea_said"].as_str();
+                let listed = ideas(w, &name);
+                let first = listed.first().map(|i| i.0.clone());
+                // (Not in a fight, where the same word twice is the right answer
+                // twice: Watch 62, "a second plain `next` in a fight gives `retreat`".)
+                let again = !turn && !card && !fighting && first.is_some() && first.as_deref() == st["idea_said"].as_str();
                 if turn || again {
                     let t = w.now().0;
-                    if let Some(l) = &first {
+                    // (The line the card last showed, if it is still among them:
+                    // Watch 62, "a turn left the card unchanged", the card on the
+                    // page being a moment older than the list it was turning.)
+                    let shown = st["idea_last"]
+                        .as_str()
+                        .filter(|l| turn && listed.iter().any(|i| i.0 == *l))
+                        .map(str::to_string)
+                        .or(first.clone());
+                    if let Some(l) = &shown {
                         st["passed"][l] = json!(t);
                     }
                     if let Some(m) = st["passed"].as_object_mut() {
@@ -2068,6 +2297,10 @@ pub fn register(world: &mut World) {
                     }
                 }
                 let now = idea(w, &name, &st);
+                if now["line"].is_string() && now["line"] != st["idea_last"] {
+                    st["idea_last"] = now["line"].clone();
+                    write(w, &name, st.clone())?;
+                }
                 if !card {
                     st["idea_said"] = now["line"].clone();
                     // "(Offered once a room.)" is kept to: said by a plain `next`, a

@@ -258,6 +258,20 @@ pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
     })
 }
 
+/// Whether the sheet under glass in `room` would hear this name's answer now: not
+/// read to its end by this name, and not face down after a wrong one.
+pub fn open_to(world: &World, actor: &str, room: EntityId) -> bool {
+    let (Some((_, s)), Some(f)) = (sheet_in(world, room), find_citizen(world, actor)) else {
+        return false;
+    };
+    let m = mine(world, f.citizen);
+    !m.done.iter().any(|d| d == s.room)
+        && !m
+            .tried
+            .get(s.room)
+            .is_some_and(|(at, _)| at + RETRY_MS > world.now().0)
+}
+
 /// `read sheet` in a cabinet, `read card` in the hall.
 pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Outcome> {
     let a = arg.trim().trim_matches('"').to_lowercase();

@@ -21271,10 +21271,10 @@ fn the_card_keeps_to_the_fight_and_does_not_repeat_a_list() {
         assert!(
             fight
                 .iter()
-                .all(|l| l.starts_with("attack") || l == "retreat"),
+                .all(|l| l.starts_with("attack") || l.starts_with("retreat")),
             "{fight:?}"
         );
-        assert!(fight.iter().any(|l| l == "retreat"), "{fight:?}");
+        assert!(fight.iter().any(|l| l.starts_with("retreat")), "{fight:?}");
     }
 }
 
@@ -21305,7 +21305,12 @@ fn the_card_reads_the_room_and_the_body_before_any_list() {
     assert!(mud.iter().any(|(l, _)| l == "read slip"), "{mud:?}");
     ok(&mut w, "dave", "read", json!(["slip"]));
     let read = ideas(&w);
-    assert!(read.iter().any(|(l, _)| l == "solve \""), "{read:?}");
+    // (First of what is here: a question just read is the thing in hand.)
+    assert_eq!(
+        read.first().map(|i| i.0.as_str()),
+        Some("solve \""),
+        "{read:?}"
+    );
     assert!(!read.iter().any(|(l, _)| l == "read slip"), "{read:?}");
     let _ = call(
         &mut w,
@@ -21331,6 +21336,7 @@ fn the_card_reads_the_room_and_the_body_before_any_list() {
     }
     let whole = combat::max_hp(&w, dave);
     combat::commit_hp(&mut w, dave, whole).unwrap();
+    w.tick();
     // Where something hunts, the first word is the fight or a door with nothing
     // hunting behind it.
     admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
@@ -21342,6 +21348,22 @@ fn the_card_reads_the_room_and_the_body_before_any_list() {
             first == "attack" || (first.starts_with("travel ") && !first.contains('"')),
             "{hunted:?}"
         );
+        // Hurt there, the card does not say `rest` (the world refuses it where
+        // something hunts), and offers no walk past what would stop a name.
+        combat::commit_hp(&mut w, dave, 5.0).unwrap();
+        let hurt = ideas(&w);
+        assert!(
+            hurt.first()
+                .is_some_and(|i| i.0.starts_with("travel ") && !i.0.contains('"')),
+            "{hurt:?}"
+        );
+        assert!(
+            !hurt
+                .iter()
+                .any(|(l, _)| l == "rest" || (l.contains('"') && l.ends_with(" anyway"))),
+            "{hurt:?}"
+        );
+        combat::commit_hp(&mut w, dave, whole).unwrap();
         if first != "attack" {
             send_line(&mut w, "dave", &first).unwrap();
             let away = super::rooms::room_of(&w, dave).unwrap();

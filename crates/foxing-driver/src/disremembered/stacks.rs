@@ -378,6 +378,12 @@ fn play(
                 None => (to, false),
             };
             super::combat::leave_fight(world, actor, citizen)?;
+            // (A name put out of a room has left it, as much as one that walked:
+            // Watch 62's card sent a name back to the Shallows "three minutes after
+            // being thrown out".)
+            if let Some(from) = world.store.entity(citizen).and_then(|c| c.parent) {
+                super::atlas::note_left(world, citizen, from);
+            }
             world
                 .record(
                     Actor::Driver,
@@ -688,6 +694,12 @@ fn play(
                 return Ok((None, false));
             }
             super::combat::leave_fight(world, actor, citizen)?;
+            // (A name put out of a room has left it, as much as one that walked:
+            // Watch 62's card sent a name back to the Shallows "three minutes after
+            // being thrown out".)
+            if let Some(from) = world.store.entity(citizen).and_then(|c| c.parent) {
+                super::atlas::note_left(world, citizen, from);
+            }
             world
                 .record(
                     Actor::Driver,
@@ -762,6 +774,12 @@ fn play(
                 return Ok((None, false));
             };
             super::combat::leave_fight(world, actor, citizen)?;
+            // (A name put out of a room has left it, as much as one that walked:
+            // Watch 62's card sent a name back to the Shallows "three minutes after
+            // being thrown out".)
+            if let Some(from) = world.store.entity(citizen).and_then(|c| c.parent) {
+                super::atlas::note_left(world, citizen, from);
+            }
             world
                 .record(
                     Actor::Driver,

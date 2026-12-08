@@ -2399,8 +2399,16 @@ pub fn describe_as(
                                     && looker_level.is_some_and(|l| l < need * 2.0) =>
                             {
                                 let l = looker_level.unwrap_or(0.0);
+                                // (Watch 62: "for level 120 or so, and you hold 120:
+                                // short of it", of 119.6.)
+                                let held = if l < need && format!("{l:.0}") == format!("{need:.0}")
+                                {
+                                    format!("{:.1}", (l * 10.0).floor() / 10.0)
+                                } else {
+                                    format!("{l:.0}")
+                                };
                                 format!(
-                                    "; for level {need:.0} or so, and you hold {l:.0}: {}",
+                                    "; for level {need:.0} or so, and you hold {held}: {}",
                                     measured(l, need)
                                 )
                             }

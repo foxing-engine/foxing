@@ -634,6 +634,12 @@ fn waits_for(world: &World, actor: &str, t: &Today, slip: &Slip, choice: bool) -
     (left > 0).then_some(left)
 }
 
+/// Where a reader might look for the answer to the slip pinned in `room`.
+pub fn hint(world: &World, actor: &str, room: EntityId) -> Option<&'static str> {
+    let f = find_citizen(world, actor)?;
+    Some(ask(world, actor, &f, slip_in(world, room)?, room).look)
+}
+
 /// Whether the slip pinned in `room` would hear this name now: not answered today,
 /// and not shut by a wrong answer (the card offers `solve` only then).
 pub fn open_to(world: &World, actor: &str, room: EntityId) -> bool {

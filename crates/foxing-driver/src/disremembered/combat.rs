@@ -4425,6 +4425,15 @@ pub fn register(world: &mut World, curves: Curves) {
                     .unwrap_or_default()
                     .into_iter()
                     .map(|(via, to)| {
+                        // (Watch 62: "Walk now (`travel down`, to the Wrack Line…)",
+                        // and the door refused it for a level. The word that walks a
+                        // door that would stop this name is in the line.)
+                        let via = match super::rooms::room_of(w, f.citizen).and_then(|r| {
+                            super::rooms::first_stop(w, f.citizen, f.window, r, std::slice::from_ref(&via))
+                        }) {
+                            Some(_) => format!("{via} anyway"),
+                            None => via,
+                        };
                         (
                             hunter_in(w, to).is_some(),
                             !super::atlas::has_seen(w, f.citizen, to),
