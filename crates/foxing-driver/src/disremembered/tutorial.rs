@@ -977,6 +977,27 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}
     }
+    // X14: when the world keeps a day, the door says whether what lives behind it
+    // hunts at this hour.
+    if let Some(d) = door.as_mut() {
+        let hour = [
+            "shallows",
+            "undertow",
+            "ossuary",
+            "gallery",
+            "oubliette",
+            "fogbank",
+        ]
+        .iter()
+        .filter_map(|k| super::rooms::room_by_key(world, k))
+        .find(|r| {
+            plain_str(world, *r, ROOM, "name").is_some_and(|n| d.0 == format!("travel \"{n}\""))
+        })
+        .and_then(|r| super::daynight::room_note(world, r));
+        if let Some(h) = hour {
+            d.1 = format!("{} {h}", d.1);
+        }
+    }
     if hunter {
         if let Some(d) = door.take() {
             out.push(d);

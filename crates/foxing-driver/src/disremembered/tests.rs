@@ -19203,6 +19203,16 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
             && said.contains("first hour of dark; dawn in 1h 30m"),
         "{said}"
     );
+    // The fog holds a wisp more by night (D119 a), and a sigh is a day thing (D116 a).
+    let fogbank = rooms::room_by_key(&w, "fogbank").unwrap();
+    let by_night = combat::kinds_of(&w, fogbank)[0].1;
+    assert_eq!(daynight::hunts_by("sigh"), Some(false));
+    assert!(!daynight::hunting(&w, "sigh", false));
+    assert!(!daynight::hunting(&w, "dust devil", true));
+    assert!(
+        !daynight::hunting(&w, "wisp", false),
+        "the table's word for the rest"
+    );
     // The Threshold is under the sky, and he carries no light.
     assert!((combat::to_hit(&w, f.citizen) - daynight::HIT_UNLIT).abs() < 1e-9);
     assert!(ok(&mut w, "dave", "look", json!([]))
@@ -19212,10 +19222,24 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     ok(&mut w, "dave", "travel", json!(["north"]));
     assert!((combat::to_hit(&w, f.citizen) - combat::HIT_BASE).abs() < 1e-9);
     ok(&mut w, "dave", "travel", json!(["south"]));
+    // A memory won out of doors by night is a quarter more vivid (D118 b).
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    ok(&mut w, "dave", "attack", json!(["wisp"]));
+    let won = fight(&mut w, "dave");
+    if won.result["killed"] == json!(true) {
+        assert!(
+            won.summary.contains("Won out of doors by night"),
+            "{}",
+            won.summary
+        );
+    }
+    admin(&mut w, "dave", "bring", json!(["dave", "threshold"]));
     // By day: the hollow strikes only when struck, and the Fogbank shows the far bank.
     w.fixed_now = Some(Timestamp(t0.0 + 2 * HOUR));
     w.tick();
     assert!(!daynight::dark(&w));
+    assert_eq!(combat::kinds_of(&w, fogbank)[0].1 + 1, by_night);
+    assert!(daynight::hunting(&w, "sigh", false) && daynight::hunting(&w, "dust devil", true));
     assert!(!combat::is_aggressive(&w, hollow), "and not by day");
     assert!((combat::to_hit(&w, f.citizen) - combat::HIT_BASE).abs() < 1e-9);
     let fog = ok(&mut w, "dave", "travel", json!(["east"])).summary;
@@ -20983,6 +21007,42 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
         assert!(combat::engaged_with(&w, dave).is_none());
         assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "fogbank"));
     }
+}
+
+/// Watch 53: the twenty-second step back came with the creature's next blow, so it
+/// was anywhere from twenty to thirty-five seconds. It keeps its own clock: twenty
+/// seconds from the name's last word, whenever that word was.
+#[test]
+fn the_step_back_is_twenty_seconds_from_the_last_word_to_the_second() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    super::grown(&mut w, "dave");
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    ok(&mut w, "dave", "attack", json!(["hollow"]));
+    if combat::engaged_with(&w, dave).is_none() {
+        return; // one blow was enough
+    }
+    // A word six seconds in (not a blow): the clock runs from it.
+    w.fixed_now = Some(Timestamp(t0.0 + 6_000));
+    w.tick();
+    ok(&mut w, "dave", "time", json!([]));
+    w.fixed_now = Some(Timestamp(t0.0 + 6_000 + combat::IDLE_STEPS_BACK_MS - 500));
+    w.tick();
+    if combat::engaged_with(&w, dave).is_none() {
+        return; // the hollow fell to nothing of his, or he to it
+    }
+    w.fixed_now = Some(Timestamp(t0.0 + 6_000 + combat::IDLE_STEPS_BACK_MS + 500));
+    w.tick();
+    assert!(
+        combat::engaged_with(&w, dave).is_none(),
+        "twenty seconds on"
+    );
+    assert!(w
+        .recent_events(60)
+        .iter()
+        .any(|e| e.kind == combat::STEPPED_BACK && e.payload["idle"] == true));
 }
 
 /// D93 b (David, 12-06): a page that goes dark says `away`; a name that says nothing

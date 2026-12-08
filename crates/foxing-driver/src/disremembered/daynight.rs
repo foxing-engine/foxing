@@ -199,19 +199,22 @@ pub fn dark(world: &World) -> bool {
 /// The rooms under the sky. (Not the Mudroom, a low room off the Threshold, where
 /// the digging starts.)
 pub fn outdoors(key: &str) -> bool {
-    matches!(
-        key,
-        "threshold"
-            | "fogbank"
-            | "shallows"
-            | "orchard"
-            | "orchard-wall"
-            | "midden"
-            | "lantern-row"
-            | "lamplighters-lane"
-            | "watch-fire"
-    ) || key.starts_with("trail-")
+    OUTDOORS.contains(&key) || key.starts_with(OUTDOORS_PREFIX)
 }
+
+/// The rooms under the sky: these, and every room of the trail.
+pub const OUTDOORS: &[&str] = &[
+    "threshold",
+    "fogbank",
+    "shallows",
+    "orchard",
+    "orchard-wall",
+    "midden",
+    "lantern-row",
+    "lamplighters-lane",
+    "watch-fire",
+];
+pub const OUTDOORS_PREFIX: &str = "trail-";
 
 /// D116 a: the kinds that hunt by the hour. `Some(true)`: by night; `Some(false)`: by day.
 pub fn hunts_by(kind: &str) -> Option<bool> {
@@ -399,6 +402,9 @@ pub fn result(world: &World) -> Value {
         "turn_in_ms": h.turn_in_ms,
         "twilight_ms": TWILIGHT_MS,
         "at": world.now().0,
+        // The rooms under the sky, as a pattern a page can hold a room's key to: its
+        // picture darkens by the hour only there.
+        "outdoors": format!("^({}|{}.*)$", OUTDOORS.join("|"), OUTDOORS_PREFIX),
     })
 }
 

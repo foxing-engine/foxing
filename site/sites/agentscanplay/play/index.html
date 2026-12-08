@@ -4278,7 +4278,14 @@
     let seasonSaid = "", seasonAt = 0;
     async function askStrike() {
       strikeAsked = Date.now();
-      try { const r = await fetch(API + "/v0/economy"); const j = await r.json(); const at = Math.max(0, ...((j.strikes || []).map(s => s.at || 0))); if (at) strikeAt = at; seasonSaid = typeof j.season === "string" ? j.season : ""; seasonAt = Date.now(); } catch (e) {}
+      try { const r = await fetch(API + "/v0/economy"); const j = await r.json(); const at = Math.max(0, ...((j.strikes || []).map(s => s.at || 0))); if (at) strikeAt = at; seasonSaid = typeof j.season === "string" ? j.season : ""; seasonAt = Date.now();
+        // X14: the world's own day, when it keeps one. The picture reads it too (tiles.js).
+        const L = j.light;
+        if (L && L.on && typeof L.at === "number") {
+          let out = null; try { out = new RegExp(L.outdoors || "^$"); } catch (e) {}
+          window.disLight = { on: true, dark: !!L.dark, turnedAt: L.at - L.since_ms, turnAt: L.at + L.turn_in_ms, twilight: L.twilight_ms || 1200000, outdoors: out, skew: Date.now() - L.at };
+        } else window.disLight = null;
+      } catch (e) {}
     }
     function render() {
       if (!actor) { el.hidden = true; return; }
@@ -4342,6 +4349,15 @@
         const next = strikeAt + 3600 * 1000 - now;
         frag.append(cell("strike", "the hour", next > 0 ? "strikes in " + span(next) : "about to strike", { run: "time", title: "time: the Clocktower's figures" }));
         if (next < -60000 && Date.now() - strikeAsked > 60000) askStrike();
+      }
+      // X14: day or night, and how long until it turns. Asked again once it has.
+      {
+        const L = window.disLight;
+        if (L && L.on) {
+          const t = Date.now() - L.skew, left = L.turnAt - t;
+          if (left > 0) frag.append(cell("light", L.dark ? "\u263e night" : "\u2600 day", (L.dark ? "dawn in " : "dusk in ") + span(left), { run: "time", state: L.dark ? "hollows hunt" : "", title: L.dark ? "Night: hollows, revenants and footpads hunt, and out of doors a blow lands two times in three without a light. time has the hour." : "Day: sighs and dust devils hunt; hollows strike only when struck. time has the hour." }));
+          else if (Date.now() - strikeAsked > 20000) askStrike();
+        }
       }
       {
         const m = /^In season: ([^;.]+)/.exec(seasonSaid);

@@ -3196,11 +3196,25 @@ pub fn register(world: &mut World, curves: Curves) {
             let creature = EntityId(job.payload["creature"].as_u64().unwrap_or(0));
             let citizen = EntityId(job.payload["citizen"].as_u64().unwrap_or(0));
             let actor = job.payload["actor"].as_str().unwrap_or("").to_string();
-            // Only if nothing has been said since this clock was set.
-            if w.last_active(&actor).map(|t| t.0) == job.payload["at"].as_i64()
-                && !through_the_gate(w, &actor)
-            {
+            if through_the_gate(w, &actor) || engaged_with(w, citizen) != Some(creature) {
+                return Ok(());
+            }
+            // Only if nothing has been said since this clock was set; a word since
+            // sets it again from that word, so it is twenty seconds whichever of the
+            // two spoke last.
+            let last = w.last_active(&actor).map(|t| t.0);
+            if last == job.payload["at"].as_i64() {
                 idle_steps_back(w, &actor, citizen, creature)?;
+            } else if let Some(t) = last {
+                let due = foxing_time::Timestamp(t + idle_after(w, &actor) + 250);
+                if due.0 > w.now().0 {
+                    w.schedule_once(
+                        JOB_IDLE,
+                        due,
+                        json!({"creature": creature.0, "citizen": citizen.0, "actor": actor, "at": t}),
+                        |p| p["citizen"] == citizen.0 && p["at"] == t,
+                    )?;
+                }
             }
             Ok(())
         }),

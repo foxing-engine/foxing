@@ -1562,7 +1562,23 @@ export default function install(m) {
     const dg = shade2.getContext("2d");
     dg.globalCompositeOperation = "source-over"; dg.clearRect(0, 0, shade2.width, shade2.height);
     // (A lived-in room with its lamps lit is not a cellar: the Kept House, the shop and the Wickmaker's Bench were near black, Watches 28 and 29.)
-    dg.fillStyle = "rgba(9,13,20," + (/^vellum-/.test(scene.key || "") ? 0.14 : scene.motif === "lees" ? 0.34 : /^kept-|^souvenir-shop$|wickmaker/.test(scene.key || "") ? 0.28 : scene.motif === "lanterns" ? 0.46 : 0.6) + ")"; dg.fillRect(0, 0, shade2.width, shade2.height);
+    let depth = /^vellum-/.test(scene.key || "") ? 0.14 : scene.motif === "lees" ? 0.34 : /^kept-|^souvenir-shop$|wickmaker/.test(scene.key || "") ? 0.28 : scene.motif === "lanterns" ? 0.46 : 0.6;
+    // X14: under the sky the sheet is as deep as the hour. Thin by day, deep by night,
+    // and sliding between over the twenty minutes of dusk and of dawn (at once, for a
+    // reader who has asked for stillness). The page sets disLight when the world keeps a day.
+    {
+      const L = window.disLight;
+      if (L && L.on && L.outdoors && L.outdoors.test(scene.key || "")) {
+        const t = Date.now() - L.skew;
+        // (Past the turn and not yet told: it has turned.)
+        const dark = t >= L.turnAt ? !L.dark : L.dark, since = t >= L.turnAt ? t - L.turnAt : t - L.turnedAt;
+        let k = dark ? 1 : 0;
+        if (!STILL && since >= 0 && since < L.twilight) k = dark ? since / L.twilight : 1 - since / L.twilight;
+        const day = Math.min(depth, 0.35), night = scene.motif === "lanterns" ? 0.58 : scene.key === "fogbank" ? 0.82 : 0.75;
+        depth = day + (night - day) * k;
+      }
+    }
+    dg.fillStyle = "rgba(9,13,20," + depth.toFixed(3) + ")"; dg.fillRect(0, 0, shade2.width, shade2.height);
     dg.globalCompositeOperation = "destination-out";
     const flick = (l) => l.seed == null || STILL ? 1 : 1 + 0.06 * Math.sin(now / 170 + l.seed) + 0.035 * Math.sin(now / 61 + l.seed * 3);
     for (const l of lights) {
