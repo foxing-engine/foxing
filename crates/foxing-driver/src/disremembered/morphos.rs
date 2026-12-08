@@ -518,7 +518,7 @@ pub fn come(world: &mut World) -> Result<(), String> {
         world,
         me,
         &format!(
-            "Someone is standing where no one stood: {NAME}, in a coat the color of moths. It says, {} Answer it: tell morphos \"<answer>\". It stays forty minutes; a wrong answer, or none, clouds the mind.",
+            "Someone is standing where no one stood: {NAME}, in a coat the color of moths. It says, {} Answer it: tell morphos \"<answer>\". It stays forty minutes; a wrong answer clouds the mind, and saying nothing costs nothing.",
             haiku(r)
         ),
     );
