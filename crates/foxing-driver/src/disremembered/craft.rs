@@ -3719,7 +3719,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 // What the room's own text offers to `read`: its signpost, the slip
                 // pinned here, the boots, a chart (three of the Watch of 11-19 were
                 // promised "what else here can be read" and shown none of these).
-                for word in ["signpost", "slip", "boots"].into_iter().chain(super::nouns::names_for(w, here)) {
+                // (Watch 62: a slip in the Mudroom said to read the wall, and a phone
+                // had "no way to read the wall".)
+                for word in ["signpost", "slip", "boots", "wall"].into_iter().chain(super::nouns::names_for(w, here)) {
                     let answers = super::slips::read(w, &ctx.actor, here, word).is_some()
                         || super::door::read(w, here, word).is_some()
                         || super::trail::read(w, &ctx.actor, here, word).is_some()

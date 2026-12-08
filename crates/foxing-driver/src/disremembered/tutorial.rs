@@ -957,6 +957,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut here_n = 0usize;
     let mut fight_at: Option<usize> = None;
+    let mut fight_easy = false;
     let Some(f) = find_citizen(world, name) else {
         return (out, 0);
     };
@@ -1259,6 +1260,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     ""
                 };
                 fight_at = Some(out.len());
+                fight_easy = s.contains("falls in about 1 of your blows");
                 // (Where more than one kind stands here, the blow is aimed at the
                 // one that was sized up: a bare `attack` takes the weakest.)
                 let kinds: std::collections::BTreeSet<&str> = here_now
@@ -1273,7 +1275,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 out.push((
                     aim,
                     format!(
-                        "{s}. A win is a memory, and the closer the fight the longer it lasts.{dark}"
+                        "{s}. {}{dark}",
+                        // (Watch 62, at level 100 in the Fogbank: `attack`, "a wisp
+                        // falls in about 2 of your blows", and the world called the
+                        // win "no fight". What falls to one blow is said as that.)
+                        if fight_easy {
+                            "At your level this is hardly a fight: a win that costs you nothing is a faint memory, and it will not keep."
+                        } else {
+                            "A win is a memory, and the closer the fight the longer it lasts."
+                        }
                     ),
                 ));
             }
@@ -1324,8 +1334,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             || st["path"] == json!("hunt")
             || level < 20.0;
         // (Not past a slip just read, which is the thing in hand.)
-        if let Some(i) =
-            fight_at.filter(|i| fights && *i > 0 && *i < out.len() && out[0].0 != "solve \"")
+        if let Some(i) = fight_at
+            .filter(|i| fights && !fight_easy && *i > 0 && *i < out.len() && out[0].0 != "solve \"")
         {
             let idea = out.remove(i);
             out.insert(0, idea);
@@ -1844,7 +1854,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         });
         here_n -= dropped_here.min(here_n);
         if out.is_empty() {
-            out.push(("look".into(), "Nothing new is to be done from where you stand: the lists the card would name (`wants`, `slips`, `lore`, `recipes`) you have read in the last few minutes, and they stand as you read them. This is the room again; a door is the other thing to try.".into()));
+            out.push(("look".into(), "Nothing new is to be done from where you stand: the lists the card would name (`wants`, `slips`, `lore`, `recipes`) you have read in the last few minutes, and they stand as you read them. This is the room again, with its doors.".into()));
         }
     }
     // Watch 61, on a phone: the card was turned once in a fight, to see what else

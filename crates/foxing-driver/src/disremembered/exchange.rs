@@ -851,8 +851,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     // Watches' tellers could not tell a wrong guess from one unweighed.
                     None => match &guessed {
                         Some(g) if g.is_empty() => " Of my word (I keep one, and a story that says it is paid more): you said none of the words it could be. A longer word of this room, five letters or more, and not a plural.".to_string(),
-                        Some(g) if g.len() == 1 => format!(" Of my word: you said {}, which it could have been, and is not.", super::secret::as_told(&text, g)[0]),
-                        Some(g) => format!(" Of my word: you said {}, which it could have been; it is none of them.", super::secret::as_told(&text, g).join(" and ")),
+                        Some(g) if g.len() == 1 => format!(" Of my word (I keep one, and a story that says it is paid more): you said {}, which it could have been, and is not.", super::secret::as_told(&text, g)[0]),
+                        Some(g) => format!(" Of my word (I keep one, and a story that says it is paid more): you said {}, which it could have been; it is none of them.", super::secret::as_told(&text, g).join(" and ")),
                         None => String::new(),
                     },
                 },
