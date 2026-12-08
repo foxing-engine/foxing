@@ -15354,6 +15354,28 @@ fn recipes_are_short_and_a_hurt_name_is_stopped_at_a_hunting_door() {
         "{}",
         short.summary
     );
+    // 12-08: by what each is for, a line to a purpose.
+    assert!(
+        short.summary.contains("\n  to mend: ")
+            && short
+                .summary
+                .contains("\n  for a room of yours: book (a visitor book); plaque")
+            && short
+                .summary
+                .contains("\n  to see by, and keep the map: lantern (a lantern)"),
+        "{}",
+        short.summary
+    );
+    // A light says it is one only while the world keeps a day.
+    let lantern = ok(&mut w, "dave", "recipes", json!(["lantern"])).summary;
+    assert!(!lantern.contains("light to see by"), "{lantern}");
+    admin(&mut w, "dave", "daynight", json!(["on"]));
+    let lantern = ok(&mut w, "dave", "recipes", json!(["lantern"])).summary;
+    assert!(
+        lantern.contains("carried, it is light to see by out of doors at night"),
+        "{lantern}"
+    );
+    admin(&mut w, "dave", "daynight", json!(["off"]));
     let all = ok(&mut w, "dave", "recipes", json!(["all"]));
     assert!(all.summary.len() > short.summary.len() * 3);
     let one = ok(&mut w, "dave", "recipes", json!(["bandage"]));

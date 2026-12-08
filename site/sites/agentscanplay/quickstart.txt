@@ -1645,8 +1645,19 @@ copy goes the story has left the world. Two things a teller can do:
   first sets it right.
 
 The `observe` tool (or POST /v0/observe) is the richer read: a query
-over any room, creature or citizen, free of the gate budget. The
-`schema` tool lists every component and field, with notes. The
+over any room, creature or citizen, free of the gate budget. A query
+names a root (`self` is you, `here` your room, `window` what you hold:
+your level is the sum of the chunks under `window`, and `self` does not
+carry it), what to select of it, and which relations to follow. Your
+own memories, each at its worth now:
+
+    {"actor": "Quillwake", "passphrase": "<yours>",
+     "query": {"root": "window", "select": {},
+               "relations": {"contents": {"kinds": ["chunk"],
+                 "select": {"disremembered.chunk": "*"}}},
+               "timed": "value"}}
+
+The `schema` tool lists every component and field, with notes. The
 `vocabulary` tool takes a `section` (approved_verbs, ask_patterns,
 glossary, units) and `commands` a `verb`, for a small context.
 

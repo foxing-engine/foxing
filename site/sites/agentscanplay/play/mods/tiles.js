@@ -643,7 +643,12 @@ export default function install(m) {
   // over dusk and dawn; null where the world keeps no day or the room has a roof.
   function nightK(key) {
     const L = window.disLight;
-    if (!L || !L.on || !L.outdoors || !L.outdoors.test(key || "")) return null;
+    return L && L.outdoors && L.outdoors.test(key || "") ? darkK() : null;
+  }
+  // The same, of the sky itself: what a window shows, whatever the room.
+  function darkK() {
+    const L = window.disLight;
+    if (!L || !L.on) return null;
     const t = Date.now() - L.skew;
     // (Past the turn and not yet told: it has turned.)
     const dark = t >= L.turnAt ? !L.dark : L.dark, since = t >= L.turnAt ? t - L.turnAt : t - L.turnedAt;
@@ -1404,10 +1409,14 @@ export default function install(m) {
     }
     if (scene.tend >= 3) {
       const wx = 12 * T, wy = 0;
-      px(wx, wy + 3, 24, 12, "#3a3028"); px(wx + 2, wy + 5, 20, 8, "#16233a"); px(wx + 11, wy + 5, 2, 8, "#3a3028"); px(wx + 2, wy + 8, 20, 1, "#3a3028");
-      px(wx + 15, wy + 6, 3, 3, "#ece5d3"); px(wx + 16, wy + 6, 2, 1, "#fffbe8"); px(wx + 5, wy + 6, 1, 1, "#ece5d3"); px(wx + 8, wy + 10, 1, 1, "#ece5d3"); px(wx + 19, wy + 11, 1, 1, "#ece5d3");
+      // X14: the window shows the hour. By day the pane is pale and the stars are
+      // gone; the moon stays, as it does over the Threshold.
+      const dk = darkK(), byDay = dk != null && dk < 0.5;
+      px(wx, wy + 3, 24, 12, "#3a3028"); px(wx + 2, wy + 5, 20, 8, byDay ? "#5f7f9e" : "#16233a"); px(wx + 11, wy + 5, 2, 8, "#3a3028"); px(wx + 2, wy + 8, 20, 1, "#3a3028");
+      px(wx + 15, wy + 6, 3, 3, byDay ? "#dfe6ea" : "#ece5d3"); px(wx + 16, wy + 6, 2, 1, "#fffbe8");
+      if (!byDay) { px(wx + 5, wy + 6, 1, 1, "#ece5d3"); px(wx + 8, wy + 10, 1, 1, "#ece5d3"); px(wx + 19, wy + 11, 1, 1, "#ece5d3"); }
       px(wx - 1, wy + 15, 26, 1, "#5a4a30");
-      lights.push({ x: wx + 12, y: wy + 12, r: 30, k: 0.5 });
+      lights.push({ x: wx + 12, y: wy + 12, r: byDay ? 44 : 30, k: byDay ? 0.7 : 0.5 });
     }
     for (const t of things) {
       let [x, y] = t.tile;
