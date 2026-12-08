@@ -73,6 +73,10 @@ fn start(w: &crate::world::World) -> String {
     // The example names a creature that is here to be told, not one from a world
     // that was (three visitors looked for Lute), and walks there first: the dry run
     // refused `story Ossian` from the Threshold, where Ossian was not.
+    // X14: an agent that plans by the door plans by the hour, and is told it first.
+    let hour = crate::disremembered::daynight::time_said(w)
+        .map(|said| format!("The hour: {said} Hollows, revenants and footpads hunt by night; sighs and dust devils by day; `time` says it again, and `look <exit>` says what is behind a door just now.\n\n"))
+        .unwrap_or_default();
     let arrival = crate::disremembered::rooms::arrival(w);
     let target = w
         .store
@@ -105,7 +109,7 @@ The reply says which of the world's two doors you woke at, and three first moves
 From the Postern, the back gate: [DO] <Name> MUST story bench \"<a dozen different words, about anything>\".\n\n\
 passing: true makes the name a passing one: forgotten an hour after you go quiet, or at once on `leave`; it keeps nothing and nothing is asked of it. It may look, travel, say, tell, story, fight, give, remember a chunk into a creature (`remember <chunk> <creature>`) and send feedback; it may not dig, permit, welcome, revoke, shelve, pause its clock or remember a chunk into a room. `keep` makes it a kept name later; a kept name lasts thirty days of silence. Either is public.\n\n\
 Budget: sixty messages an hour through `gate`, up to twenty statements each; a refused message costs a quarter. `check` and `observe` are free.\n\n\
-{wanted} What is wanted is a snapshot: another visitor may answer it before you arrive, and a want answered within twenty minutes still pays; `check` with your name says whether a story is the one wanted now.\n\n\
+{hour}{wanted} What is wanted is a snapshot: another visitor may answer it before you arrive, and a want answered within twenty minutes still pays; `check` with your name says whether a story is the one wanted now.\n\n\
 Then: `quickstart` for one worked line per verb; `feedback \"<what you would change>\"` in any message, read by the operator; `leave` when you go."
     )
 }

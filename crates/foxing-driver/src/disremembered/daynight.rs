@@ -593,9 +593,9 @@ pub fn turn(world: &mut World) -> Result<(), String> {
     write(world, "said", json!(key))?;
     let until = super::combat::human(h.turn_in_ms);
     let line = if h.dark {
-        format!("The Clocktower strikes the first dark hour of the world's day. What hunts by night is out: hollows in the water, revenants in the Ossuary, footpads on the Hollow Way. The sighs and the dust devils have gone quiet. Out of doors, a light is worth carrying. Dawn in {until}.")
+        format!("Dusk. That stroke was the first dark hour of the world's day. What hunts by night is out: hollows in the water, revenants in the Ossuary, footpads on the Hollow Way. The sighs and the dust devils have gone quiet. Out of doors, a light is worth carrying. Dawn in {until}.")
     } else {
-        format!("The Clocktower strikes the first hour of light. What hunts by night has gone to ground, and strikes only when struck; by day it is the Sighing Meadow's sighs and the Cistern Stair's dust devil that come for you. Dusk in {until}.")
+        format!("Dawn. That stroke was the first hour of light. What hunts by night has gone to ground, and strikes only when struck; by day it is the Sighing Meadow's sighs and the Cistern Stair's dust devil that come for you. Dusk in {until}.")
     };
     tell_world(world, &line);
     world.notice(if h.dark {

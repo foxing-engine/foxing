@@ -19323,7 +19323,10 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     w.fixed_now = Some(Timestamp(dusk + 2_000));
     w.tick();
     let said = narrative(&w, "dave", head).join(" ");
-    assert!(said.contains("strikes the first dark hour"), "{said}");
+    assert!(
+        said.contains("Dusk. That stroke was the first dark hour"),
+        "{said}"
+    );
     assert!(
         said.contains("the hollows stand up, one after another"),
         "{said}"
