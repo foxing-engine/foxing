@@ -335,9 +335,21 @@ pub fn unlit(world: &World, citizen: EntityId) -> bool {
     if !outdoors(plain_str(world, room, ROOM, "key").unwrap_or("")) || lit(world, room) {
         return false;
     }
-    !["lantern", "night-lantern", "tin-lamp", "candle"]
+    !CARRIED_LIGHTS
         .iter()
         .any(|k| super::craft::carries(world, citizen, k).is_some())
+}
+
+/// What a name can carry to see by.
+pub const CARRIED_LIGHTS: &[&str] = &["lantern", "night-lantern", "tin-lamp", "candle"];
+
+/// For `recipes <key>`: said of a thing that is a light, while the world keeps a day.
+pub fn light_note(world: &World, key: &str) -> &'static str {
+    if on(world) && CARRIED_LIGHTS.contains(&key) {
+        "; carried, it is light to see by out of doors at night (three blows in four land, where two in three would)"
+    } else {
+        ""
+    }
 }
 
 /// D118 b: out of doors, by night.

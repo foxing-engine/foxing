@@ -2872,7 +2872,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     };
                 let of = r.of.join(" and ");
                 let chunk = if r.chunk_at_least > 0.0 && r.fixed { format!(" and a chunk (any; one worth {asks:.0} or more makes it last longest){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else if r.chunk_at_least > 0.0 { format!(" and a chunk worth {asks:.0} or more (the whole chunk is spent, whatever it is worth: offer the smallest that will do){}", if r.vividity_at_least > 0.0 { format!(" at vividity {:.1} or more (a fight you nearly lost)", r.vividity_at_least) } else { String::new() }) } else { String::new() };
-                let does = r.does.trim_end_matches('.');
+                let does = format!("{}{}", r.does.trim_end_matches('.'), super::daynight::light_note(w, &r.key));
                 // Watch 41: "You could make this now" was said of a lamp to a name
                 // standing in no room of its own, where a fixture is not made.
                 let in_own_room = rooms::room_of(w, f.citizen).and_then(|r| w.store.entity(r)).and_then(|e| e.owner.clone()).is_some_and(|o| o == ctx.actor);
