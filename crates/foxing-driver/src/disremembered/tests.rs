@@ -14005,6 +14005,14 @@ fn a_slip_in_every_district_pays_for_reading() {
     let wrong = ok(&mut w, "dave", "solve", json!(["a wild guess"]));
     assert_eq!(wrong.result["right"], false);
     assert!(wrong.summary.contains("10 minutes"), "{}", wrong.summary);
+    // P6: and the miss says in what way it missed, not what was right.
+    assert!(
+        wrong.summary.contains(
+            "It asks for a word or a few (a name, or a count said plainly, as the question says)"
+        ),
+        "{}",
+        wrong.summary
+    );
     assert_eq!(mind_level(&w, "dave"), before);
     let again = call(
         &mut w,

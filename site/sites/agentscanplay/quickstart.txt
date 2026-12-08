@@ -88,9 +88,15 @@ way to anything it names.
 by a word, the pale wisp, the ragged wisp, which each keeps from room
 to room; a named one is "Lute the wisp") and citizens. (Lute, Marrow and
 Cairn in these lines are example names: `wants` and `look` say who is
-in the world tonight.) A `look` sent as the very next thing after a
-room's page (you walked in, or looked) is said short: what changed,
-the exits, who is here; `look` once more has the page. The
+in the world tonight.) Walking into a room says it in three parts: its
+name and a sentence; a paragraph that begins "For you, now:" (what
+hunts there and whether it hunts you, the fight sized up as you stand,
+the hour where the hour matters, your light, your hurts); and what is
+here, with the ways off. `look` has the whole page. A `look` sent as
+the very next thing after a whole page is said short: what changed,
+the exits, who is here; `look` once more has the page. A paragraph in
+brackets that begins "(Said once" is a rule told the first time it
+matters to you, and not again. The
 `travel east` above is from the Threshold; read `look`'s exits before
 you travel. `travel back` is the way you came, whatever the exit is
 called, and it retraces your trail: a second `back` in a row takes you

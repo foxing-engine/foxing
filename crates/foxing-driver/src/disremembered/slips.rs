@@ -188,12 +188,10 @@ fn missed(asked: &Asked, answer: &str) -> String {
         return "It asks for one of the things it names, and you named more than one, or the wrong one.".to_string();
     }
     if asked.choice {
-        return "It asks for one of the things it names, in the words it names them by.".to_string();
+        return "It asks for one of the things it names, in the words it names them by."
+            .to_string();
     }
-    if n > 0 && a.chars().all(|c| c.is_ascii_digit() || c == ' ' || c == '.') {
-        return "It asks for a name, and you gave it a figure.".to_string();
-    }
-    "It asks for a name (a room's, a creature's or a thing's, as the question says), and yours is not the one the world gives just now.".to_string()
+    "It asks for a word or a few (a name, or a count said plainly, as the question says), and yours is not what the world gives just now.".to_string()
 }
 
 /// An answer or a phrase, flattened for comparing: lower case, letters and figures
