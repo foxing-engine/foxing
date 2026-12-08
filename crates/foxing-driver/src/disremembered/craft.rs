@@ -2907,7 +2907,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 if !whole && !asked && !can {
                     short.push(format!("{} ({})", r.key, r.name));
                     short_of.push(family(&r.effect, r.fixed));
-                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "missing": missing}));
+                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
                     continue;
                 }
                 let fix = if r.fixed && passing { " (a fixture: a kept name's to place, so `keep` first)" } else if r.fixed { " (a fixture)" } else { "" };
