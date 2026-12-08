@@ -363,9 +363,9 @@ says each turn to everyone present. (An operator can switch it off; `time`
 then says nothing of it.)
 
     > time
-    ... The world's own day is seven hours long, 5 of light and 2 of
-    dark, and nobody has said why. It is the first hour of dark; dawn
-    in 1h 30m.
+    07:30 UTC. It is the first hour of dark; dawn in 1h 30m. (The
+    world's own day is seven hours long, 5 of light and 2 of dark, and
+    nobody has said why.) The Clocktower has struck ...
 
 By night hollows, revenants and footpads hunt; by day they strike only
 when struck. Sighs and dust devils hunt by day. A room's `look` says

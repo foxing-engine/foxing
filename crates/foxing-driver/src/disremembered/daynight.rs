@@ -291,6 +291,24 @@ pub fn exit_gloss(world: &World, room: EntityId) -> String {
     )
 }
 
+/// A door's "a hollow, which hunts by night and not now (dusk in 4h 14m)" with the
+/// hour's clause taken off, for where the rule is said in full beside it.
+pub fn without_clause(lives: &str) -> String {
+    let mut out = String::new();
+    let mut rest = lives;
+    while let Some(i) = rest.find(", which hunts by ") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i..];
+        // The clause ends at its closing bracket.
+        rest = match after.find(')') {
+            Some(j) => &after[j + 1..],
+            None => "",
+        };
+    }
+    out.push_str(rest);
+    out
+}
+
 /// For `look`: what in this room turns with the light, and when.
 pub fn room_note(world: &World, room: EntityId) -> Option<String> {
     room_note_at(world, room, "here")
@@ -432,13 +450,13 @@ pub fn time_said(world: &World) -> Option<String> {
     } else {
         let dark_hours = if h.dark { h.of } else { DAY_HOURS - h.of };
         format!(
-            "The world's own day is seven hours long, {} of light and {} of dark, and nobody has said why. It is the {} hour of {}; {} in {}.",
-            DAY_HOURS - dark_hours,
-            dark_hours,
+            "It is the {} hour of {}; {} in {}. (The world's own day is seven hours long, {} of light and {} of dark, and nobody has said why.)",
             ord(h.nth),
             if h.dark { "dark" } else { "light" },
             if h.dark { "dawn" } else { "dusk" },
-            super::combat::human(h.turn_in_ms)
+            super::combat::human(h.turn_in_ms),
+            DAY_HOURS - dark_hours,
+            dark_hours
         )
     })
 }

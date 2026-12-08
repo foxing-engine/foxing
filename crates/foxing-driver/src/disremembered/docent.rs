@@ -1789,6 +1789,22 @@ fn by_heart(world: &World, question: &str) -> Option<(String, String)> {
     ]
     .iter()
     .any(|p| q.contains(p));
+    // Watch 54: asked "what is the day here", the Docent gave the date. A question
+    // about the dark, the light or the turn is answered with where the day stands.
+    if [
+        "night", "dusk", "dawn", "dark", "daylight", "the day", "sunrise", "sunset", "moon",
+        "by day",
+    ]
+    .iter()
+    .any(|p| q.contains(p))
+    {
+        if let Some(said) = super::daynight::time_said(world) {
+            return Some((
+                "time".to_string(),
+                format!("{said} Hollows, revenants and footpads hunt by night, and by day strike only when struck; sighs and dust devils hunt by day. Out of doors by night, with nothing to see by, two of your blows in three land: a lantern, a tin lamp or a candle carried is light, and so is a wisp in the room, Lantern Row or the Watch-fire. `look <exit>` says what is behind a door at this hour."),
+            ));
+        }
+    }
     let mut best: Option<(usize, String, String)> = None;
     for spec in world.commands_for(foxing_registry::ActorKind::Citizen) {
         if what_now && spec.verb() == "next" {

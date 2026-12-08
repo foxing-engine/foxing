@@ -1016,9 +1016,10 @@ fn register_rest(world: &mut World) {
                 Some(l) => format!("{next} {l}"),
                 None => next,
             };
-            // X14: where the world's own day stands.
+            // X14: where the world's own day stands, said first (it stood fifth, under
+            // two bells and a season, and is the one of them a name plans by).
             let next = match super::daynight::time_said(w) {
-                Some(l) => format!("{next} {l}"),
+                Some(l) => format!(" {l}{next}"),
                 None => next,
             };
             Ok(Outcome::new(
