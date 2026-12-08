@@ -567,6 +567,10 @@ pub fn happen(world: &mut World) -> Result<(), String> {
     if super::almanac::on(world, super::almanac::FOG_MONTH) && fog(world)? {
         return wind_happening(world);
     }
+    // X14 (D119 a): by night the fog gives up its shapes twice as often.
+    if super::daynight::dark(world) && world.roll(2) == 0 && fog(world)? {
+        return wind_happening(world);
+    }
     // C5: and one thing of the season's own, a third of the time it is on.
     if world.roll(3) == 0 && super::almanac::happening(world)? {
         return wind_happening(world);

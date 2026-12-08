@@ -2181,6 +2181,21 @@ pub fn describe_as(
             }
         }
     }
+    // X14: what here turns with the light, and the Fogbank by the hour.
+    if let Some(n) = super::daynight::room_note(world, room) {
+        text.push(' ');
+        text.push_str(&n);
+    }
+    if let Some(n) = super::daynight::fog_said(
+        world,
+        root["components"][ROOM]["key"].as_str().unwrap_or(""),
+    ) {
+        text.push(' ');
+        text.push_str(&n);
+    }
+    if super::find_citizen(world, actor).is_some_and(|f| super::daynight::unlit(world, f.citizen)) {
+        text.push_str(" It is night, and you have nothing to see by: two of your blows in three land here, where three in four would (a lantern, a lamp or a candle carried mends that).");
+    }
     // R78: the weather, by the Clocktower's rates and the hour.
     if dug_by.is_none() {
         if let Some(wx) = super::weather::line(
@@ -3320,7 +3335,12 @@ fn lives_in(world: &World, room: EntityId) -> String {
     let mut kinds: Vec<String> = Vec::new();
     for c in &here {
         let hunts = super::combat::is_aggressive(world, c.0);
-        let k = format!("a {}{}", c.1, if hunts { ", which hunts" } else { "" });
+        // (X14: and by which light, for a kind that turns with it.)
+        let k = format!(
+            "a {}{}",
+            c.1,
+            super::daynight::door_clause(world, c.0, hunts)
+        );
         if !kinds.contains(&k) {
             kinds.push(k);
         }

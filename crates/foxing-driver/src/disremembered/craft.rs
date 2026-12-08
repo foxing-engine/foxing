@@ -1202,6 +1202,9 @@ pub fn leave_behind(
         rounds * 4
     } else if super::reading::is_told(kind) {
         rounds * 2
+    } else if kind == "wisp" && super::daynight::night_out(world, room) {
+        // X14 (D119 a): a wisp felled by night leaves its ember more often.
+        rounds * 2
     } else {
         rounds
     };

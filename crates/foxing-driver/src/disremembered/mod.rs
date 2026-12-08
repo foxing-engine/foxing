@@ -26,6 +26,7 @@ pub mod conclave;
 pub mod court;
 pub mod courthouse;
 pub mod craft;
+pub mod daynight;
 pub mod death;
 pub mod docent;
 pub mod door;
@@ -538,6 +539,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("cried", FieldKind::Plain, Visibility::Admin)
             .field("told", FieldKind::Plain, Visibility::Admin)
             .field("lines", FieldKind::Plain, Visibility::Public),
+        // X14: the switch for day and night, and the last turn said.
+        ComponentSchema::new(daynight::DAYNIGHT, 1)
+            .field("on", FieldKind::Plain, Visibility::Public)
+            .field("said", FieldKind::Plain, Visibility::Admin),
         // The Namery: the pool of names not yet dealt, what was drawn, the stockings.
         ComponentSchema::new(namery::NAMERY, 1)
             .field("pool", FieldKind::Plain, Visibility::Admin)
@@ -1187,6 +1192,7 @@ pub fn ensure_world(world: &mut World) -> Result<(), String> {
     combat::ensure_regen(world)?;
     morphos::ensure(world)?;
     travelers::ensure(world)?;
+    daynight::ensure(world)?;
     trail::ensure(world)?;
     tide::ensure(world)?;
     life::ensure(world)?;
@@ -1790,6 +1796,7 @@ pub fn register(world: &mut World, curves: Curves) {
     combat::register_mend(world);
     morphos::register(world);
     travelers::register(world);
+    daynight::register(world);
     trail::register(world);
     tide::register(world);
     life::register(world);

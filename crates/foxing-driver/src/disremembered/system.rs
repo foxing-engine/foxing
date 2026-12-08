@@ -579,6 +579,35 @@ pub fn register(world: &mut World) {
 
     world.register(
         CommandSpec::new(
+            "disremembered.daynight",
+            "Admin: X14's switch. `daynight on` and the world keeps a seven-hour day (who hunts by the hour, light, the fog, the bell); `daynight off` and it is as it was; bare, says which and the hour.",
+        )
+        .param("to", ParamType::String, false, "on or off; bare, where it stands")
+        .allowed(&[ActorKind::Admin]),
+        Box::new(|w: &mut World, _, args: &Args| {
+            match args.str("to").map(|s| s.trim().to_lowercase()).as_deref() {
+                Some("on") => super::daynight::set_on(w, true).map_err(CommandError::precondition)?,
+                Some("off") => super::daynight::set_on(w, false).map_err(CommandError::precondition)?,
+                Some("") | None => {}
+                Some(other) => return Err(CommandError::precondition(format!("`daynight on` or `daynight off`, not {other}."))),
+            }
+            let h = super::daynight::hour(w);
+            Ok(Outcome::new(
+                format!(
+                    "Day and night are {}. By the count it is {} ({} of {}), turning in {}.",
+                    if super::daynight::on(w) { "on" } else { "off" },
+                    if h.dark { "dark" } else { "light" },
+                    h.nth,
+                    h.of,
+                    super::combat::human(h.turn_in_ms)
+                ),
+                json!({"light": super::daynight::result(w)}),
+            ))
+        }),
+    );
+
+    world.register(
+        CommandSpec::new(
             "disremembered.raze",
             "Admin: remove a dug room by its key, with its creatures, and every exit that led to it. Refused while a citizen is in it, and for a seed room. Rooms dug off it stay, reachable by their own exits if they have any.",
         )
@@ -987,6 +1016,11 @@ fn register_rest(world: &mut World) {
                 Some(l) => format!("{next} {l}"),
                 None => next,
             };
+            // X14: where the world's own day stands.
+            let next = match super::daynight::time_said(w) {
+                Some(l) => format!("{next} {l}"),
+                None => next,
+            };
             Ok(Outcome::new(
                 format!(
                     // R143: the rates and the last read were printed here as a row of
@@ -999,7 +1033,7 @@ fn register_rest(world: &mut World) {
                     if world_paused { "frozen" } else { "running" },
                     if mine_paused { "paused (PTO)" } else { "running" },
                 ),
-                json!({"now": now.0, "world_frozen": world_paused, "on_pto": mine_paused, "uptime_seconds": up, "rates": rates, "rates_line": super::economy::rates_line(&rates), "last_read": super::economy::last_read_line(w)}),
+                json!({"now": now.0, "world_frozen": world_paused, "on_pto": mine_paused, "uptime_seconds": up, "rates": rates, "rates_line": super::economy::rates_line(&rates), "last_read": super::economy::last_read_line(w), "light": super::daynight::result(w)}),
             ))
         }),
     );
