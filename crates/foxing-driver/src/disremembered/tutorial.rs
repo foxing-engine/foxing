@@ -886,7 +886,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (Watch 51: Morphos was the Mudroom's first suggestion to a newcomer, who
         // lost thirty levels to one guess. It is offered after what else is here,
         // and its price is said at its size.)
-        if super::morphos::present(world) == Some(r) {
+        let riddle_open = !super::morphos::standing(world, name)
+            .is_some_and(|(right, wrong)| right || wrong >= super::morphos::WRONG_MAX);
+        if super::morphos::present(world) == Some(r) && riddle_open {
             out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A wrong one clouds much of what you hold for twenty minutes, and your level falls until it lifts; saying nothing costs nothing.".into()));
         }
         // And every room of the world's own has one thing in it worth a read (a

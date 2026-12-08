@@ -19224,6 +19224,21 @@ fn next_is_where_you_stand_and_its_blank_is_not_a_story() {
     .unwrap_err()
     .to_string();
     assert!(e.contains("That is the blank"), "{e}");
+    // Any verb, any blank.
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "solve",
+        json!(["<your answer>"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("That is the blank"), "{e}");
+    assert!(!super::blank_sent(&json!([
+        "wisp",
+        "a story of my own, with <no> blank in it"
+    ])));
 }
 
 /// David, 12-05 (D58 b, D60 b, D61 b, D62 b).
@@ -20295,6 +20310,10 @@ fn an_article_before_a_vowel_is_an() {
     assert_eq!(
         an_said("felled by a hourhand in the Clocktower"),
         "felled by an hourhand in the Clocktower"
+    );
+    assert_eq!(
+        an_said("Today:\nA hourhand fell (a erratum saw it)."),
+        "Today:\nAn hourhand fell (an erratum saw it)."
     );
     assert_eq!(
         an_said("A erratum and a usher met a wisp."),

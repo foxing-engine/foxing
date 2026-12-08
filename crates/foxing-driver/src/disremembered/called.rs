@@ -346,15 +346,33 @@ pub fn humanize(world: &World, text: &str) -> String {
 /// {kind}" in two hundred places, and a kind or its word may open on a vowel
 /// (Watch 42, 43). Mended on the way out, where every line passes.
 pub fn an_said(text: &str) -> String {
-    if !text.contains(" a ") && !text.starts_with("A ") && !text.contains(" A ") {
+    if !text.contains("a ") && !text.contains("A ") {
         return text.to_string();
     }
     // A space before it, so an opening "A " is found as the rest are.
     let padded = format!(" {text}");
     let mut out = String::with_capacity(padded.len() + 8);
     let mut rest = padded.as_str();
-    while let Some(at) = [" a ", " A "].iter().filter_map(|p| rest.find(p)).min() {
-        let after = &rest[at + 3..];
+    // (Watch 48: "A hourhand" opened a line of the Hellbox's sheet, after a line
+    // break and not a space; and an article opens a bracket or a quotation too.)
+    const BEFORE: [&str; 10] = [
+        " a ",
+        " A ",
+        "\na ",
+        "\nA ",
+        "(a ",
+        "(A ",
+        "\u{201c}a ",
+        "\u{201c}A ",
+        "\"a ",
+        "\"A ",
+    ];
+    while let Some((at, len)) = BEFORE
+        .iter()
+        .filter_map(|p| rest.find(p).map(|at| (at, p.len())))
+        .min()
+    {
+        let after = &rest[at + len..];
         let low: String = after.chars().take(5).collect::<String>().to_lowercase();
         let vowel = (low.starts_with(['a', 'e', 'i', 'o'])
             && !low.starts_with("one")
@@ -366,7 +384,7 @@ pub fn an_said(text: &str) -> String {
             || low.starts_with("umb");
         // A lone letter or a mark is not a word ("a a", "a {i|e}").
         let word = after.chars().take_while(|c| c.is_alphabetic()).count() >= 2;
-        out.push_str(&rest[..at + 2]);
+        out.push_str(&rest[..at + len - 1]);
         if vowel && word {
             out.push('n');
         }

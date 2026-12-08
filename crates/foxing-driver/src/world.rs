@@ -855,6 +855,14 @@ impl World {
         if let Some(spec) = registry.resolve(name) {
             crate::disremembered::check_pto(self, ctx, spec.verb())?;
         }
+        // Watch 51 and the reader's road (`solve "<your answer>"`): a line the world
+        // prints with a blank in it, sent as it stood, was taken as the words. Any
+        // verb, any blank: refused, and nothing spent.
+        if ctx.kind == ActorKind::Citizen && crate::disremembered::blank_sent(args) {
+            return Err(CommandError::precondition(
+                "That is the blank, sent as it stood. Put words of your own where the angle brackets are, and nothing is spent until you do.",
+            ));
+        }
         crate::disremembered::level_fell(self, ctx);
         let out = registry.call(self, ctx, name, args);
         crate::disremembered::level_kept(self, ctx);

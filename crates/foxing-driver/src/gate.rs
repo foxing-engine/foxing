@@ -1186,7 +1186,11 @@ fn pass_whole(
         .filter(|l| !l.trim().is_empty())
         .filter(|l| {
             !report.lines.iter().any(|r| match r {
-                Line::Quote { text, .. } => text.trim() == l.trim(),
+                // (Watches 48 and 52: `messages`, sent in the same message, listed
+                // the verdicts that "Meanwhile" then said again under it.)
+                Line::Quote { text, .. } => {
+                    text.trim() == l.trim() || (l.trim().len() >= 24 && text.contains(l.trim()))
+                }
                 Line::Fact { .. } => false,
             })
         })

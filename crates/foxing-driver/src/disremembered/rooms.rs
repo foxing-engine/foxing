@@ -2955,7 +2955,7 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&d);
     }
-    if let Some(m) = super::morphos::look_line(world, room) {
+    if let Some(m) = super::morphos::look_line(world, room, actor) {
         text.push(' ');
         text.push_str(&m);
     }

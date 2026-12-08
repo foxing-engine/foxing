@@ -876,6 +876,26 @@ pub fn end_pto(
     Ok(None)
 }
 
+/// A printed blank sent back as the words: `<your own words…>`, `<your answer>`,
+/// `<answer>`, `<a word>`, `<memory>`. Looked for in every argument that is text.
+pub fn blank_sent(args: &serde_json::Value) -> bool {
+    fn blank(s: &str) -> bool {
+        let t = s.trim();
+        let whole = t.len() <= 60
+            && t.starts_with('<')
+            && t.ends_with('>')
+            && t.matches('<').count() == 1
+            && t.matches('>').count() == 1;
+        t.contains("<your ") || whole
+    }
+    match args {
+        serde_json::Value::String(s) => blank(s),
+        serde_json::Value::Array(a) => a.iter().any(blank_sent),
+        serde_json::Value::Object(o) => o.values().any(blank_sent),
+        _ => false,
+    }
+}
+
 /// D58 b (David, 12-05): level 114 fell to 74 in half an hour of quiet and nothing
 /// said so. Before a name's command runs: when it holds a quarter less than it did
 /// when it last acted, one line says what it had, what it has, and what keeps a memory.

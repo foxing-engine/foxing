@@ -3054,7 +3054,17 @@ pub fn register(world: &mut World, curves: Curves) {
                 narrate(
                     w,
                     &actor,
-                    format!("No word from you for {}, so you stepped back from {from}, free of charge: no parting blow. What hunts lets you be until you move or strike, twenty minutes at most.", if slow { "three minutes" } else { "half a minute" }),
+                    // (Watch 52: "What hunts lets you be" of a moth that hunts nothing;
+                    // and the blows that landed inside the half minute went unsaid.)
+                    format!(
+                        "No word from you for {}, so you stepped back from {from}, free of charge: no parting blow (what it landed while you were silent stands). {}",
+                        if slow { "three minutes" } else { "half a minute" },
+                        if super::rooms::room_of(w, citizen).and_then(|r| hunter_in(w, r)).is_some() {
+                            "What hunts here lets you be until you move or strike, twenty minutes at most."
+                        } else {
+                            "Nothing here comes after you: strike again or walk on when you like."
+                        }
+                    ),
                 );
                 let _ = w.note(Actor::Driver, STEPPED_BACK, json!({"by": actor, "from": from, "idle": true}));
                 return Ok(());

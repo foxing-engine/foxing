@@ -630,18 +630,46 @@ pub fn on_arrival(world: &mut World, actor: &str, room: EntityId) -> Result<(), 
 }
 
 /// One line for `look`, when it stands here.
-pub fn look_line(world: &World, room: EntityId) -> Option<String> {
+pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
     if present(world) != Some(room) {
         return None;
     }
     let r = current_riddle(world)?;
     let until = field(world, "until").and_then(|v| v.as_i64()).unwrap_or(0);
     let left = (until - world.now().0).max(0);
+    // Watch 50: the riddle stood in every `look` after it was answered, as if it
+    // were still to do. To a name that has answered, or that it has stopped hearing,
+    // the line says so and keeps the riddle to itself.
+    match standing(world, actor) {
+        Some((true, _)) => {
+            return Some(format!(
+                "{NAME} is here, in a coat the color of moths. You have answered its riddle; it asks another when it comes again. It goes in {}.",
+                super::combat::human(left)
+            ))
+        }
+        Some((false, wrong)) if wrong >= WRONG_MAX => {
+            return Some(format!(
+                "{NAME} is here, in a coat the color of moths. It has stopped listening to you until it comes again. It goes in {}.",
+                super::combat::human(left)
+            ))
+        }
+        _ => {}
+    }
     Some(format!(
         "{NAME} is here, {}. Its riddle: {} It goes in {}.",
         LINE.trim_end_matches('.'),
         haiku(r),
         super::combat::human(left)
+    ))
+}
+
+/// How a name stands with the riddle of this visit: answered it, and how many wrong.
+pub fn standing(world: &World, actor: &str) -> Option<(bool, u64)> {
+    let asked = field(world, "asked")?;
+    let mine = asked.get(actor)?;
+    Some((
+        mine["state"] == "right",
+        mine["wrong"].as_u64().unwrap_or(0),
     ))
 }
 
