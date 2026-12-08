@@ -524,7 +524,9 @@ pub fn fog_said(world: &World, key: &str) -> Option<String> {
         return None;
     }
     if hour(world).dark {
-        return Some("By night the fog is thicker, and holds a wisp more than by day; the wisps are the only light in it.".to_string());
+        // (Watch 58: "The fog is thin this hour" stood beside "By night the fog is
+        // thicker": the hour's weather is about mending, the night's about wisps.)
+        return Some("By night the fog holds a wisp more than by day, and the wisps are the only light in it.".to_string());
     }
     let shallows = super::rooms::room_by_key(world, "shallows")?;
     let mut kinds: Vec<(String, usize)> = Vec::new();
