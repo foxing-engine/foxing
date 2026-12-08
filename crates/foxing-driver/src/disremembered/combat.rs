@@ -4222,6 +4222,21 @@ pub fn register(world: &mut World, curves: Curves) {
                         "It has not reached you yet; `travel` leaves before it does, and there is nothing to retreat from until it lands.",
                     ));
                 }
+                // (Watch 55: said in the same reply as "so you stepped back from
+                // wispwor", it read as a contradiction. A fight just stepped back from
+                // is said to be over, by name.)
+                let since = w.now().0 - 60_000;
+                let stepped = w
+                    .recent_events(40)
+                    .iter()
+                    .rev()
+                    .find(|e| e.kind == STEPPED_BACK && e.payload["by"] == ctx.actor.as_str() && e.at.0 >= since)
+                    .and_then(|e| e.payload["from"].as_str().map(str::to_string));
+                if let Some(from) = stepped {
+                    return Err(CommandError::precondition(format!(
+                        "You have already stepped back from {from}: that fight is over, and nothing holds you here. `travel` on, or `rest`."
+                    )));
+                }
                 return Err(CommandError::precondition("You are not fighting anything, which is the easiest fight to leave. If something here hunts, `travel` on before its first blow."));
             };
             let cname = plain_str(w, creature, CREATURE, "name").unwrap_or("?").to_string();
