@@ -43,7 +43,7 @@ pub const BUILT_IN: &[&str] = &[
     "{killer} has the last ten seconds of you. You don't. Mind the stairs.",
     "Down, in {room}. The water is starting to recognize you, which is more than you can say.",
     "You lost {lost} of what you were carrying; {killer} is a better conversationalist for it.",
-    "The {fall} fall of the night. The Threshold has stopped asking your name.",
+    "The {fall} fall of the day. The Threshold has stopped asking your name.",
     "Nothing kept is lost. Only what you carried thins, and it thinned by {lost}.",
     "{name} went down in {room}, which will remember it longer than {name} will.",
     "{killer} keeps what you dropped. Felling it is the only way to ask for it back.",

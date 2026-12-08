@@ -1249,7 +1249,7 @@
     <div class="row"><button type="button" id="intro-skip">skip</button><button type="button" id="intro-next" class="primary">next</button></div>
   </div>
   <div id="grave" hidden role="dialog" aria-label="You went down">
-    <div class="yard"><svg id="stones" viewBox="0 0 600 150" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Your falls tonight"></svg></div>
+    <div class="yard"><svg id="stones" viewBox="0 0 600 150" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Your falls today"></svg></div>
     <div class="epitaph" id="grave-epitaph"></div>
     <div class="ledger" id="grave-ledger"></div>
     <div class="kept" id="grave-kept"></div>
@@ -1499,6 +1499,12 @@
     }
     return frag;
   }
+  // X14: the light as this browser last heard it, until the world says again. Good
+  // for the phase it was heard in and the one after; older than that, it is not used.
+  try {
+    const L = JSON.parse(localStorage.getItem("dis.light") || "null");
+    if (L && L.on && typeof L.turnAt === "number" && Date.now() - L.skew < L.turnAt + 2 * 3600000) window.disLight = Object.assign(L, { outdoors: new RegExp(L.outdoors || "^$") });
+  } catch (e) {}
   let myLevel = 0;      // what you hold now, for a door's level to be read against
   // For a mod, or a test of the page: print a line as the world would.
   let foldScene = null;
@@ -2969,7 +2975,7 @@
       const shk = shakenNow(b);
       if (shk) chip("shaken: " + Math.round(shk.hit * 4) + " swings in 4 land, steady in " + span(shk.left), true, "Shaken from a fall: " + Math.round(shk.hit * 100) + "% of your swings land now, steadying on a parabola to 75% in " + span(shk.left) + " (five minutes a fall of the night, thirty at most). `rest` says the same.");
       const falls = Array.isArray(cz.falls) ? cz.falls.filter(t => now - t < 12 * 3600 * 1000).length : 0;
-      if (falls) chip(falls + " fall" + (falls === 1 ? "" : "s") + " tonight", false, "Falls in the last twelve hours: each halves what the next one costs.");
+      if (falls) chip(falls + " fall" + (falls === 1 ? "" : "s") + " today", false, "Falls in the last twelve hours: each halves what the next one costs.");
       if (!b.engaged && !bleeding && hp < max - 0.05 && rate > 0) chip("mending", false, "Hit points mend on their own out of a fight.");
       if (chips.children.length) card.append(chips);
       you.append(card);
@@ -4297,7 +4303,9 @@
         if (L && L.on && typeof L.at === "number") {
           let out = null; try { out = new RegExp(L.outdoors || "^$"); } catch (e) {}
           window.disLight = { on: true, dark: !!L.dark, turnedAt: L.at - L.since_ms, turnAt: L.at + L.turn_in_ms, twilight: L.twilight_ms || 1200000, outdoors: out, skew: Date.now() - L.at };
-        } else window.disLight = null;
+          // (Watch 55: for the moment before this answer the picture was night-dark and the cell absent. The last answer is kept for the next load.)
+          try { localStorage.setItem("dis.light", JSON.stringify(Object.assign({}, window.disLight, { outdoors: L.outdoors || "^$" }))); } catch (e) {}
+        } else { window.disLight = null; try { localStorage.removeItem("dis.light"); } catch (e) {} }
       } catch (e) {}
     }
     function render() {
@@ -4354,7 +4362,7 @@
       }
       frag.append(cell("chunks", "chunks", String(chunks.length), { num: chunks.length, step: 1, fix: 0, run: "chunks" }));
       const falls = Array.isArray(cz.falls) ? cz.falls.filter(t => now - t < 12 * 3600 * 1000).length : 0;
-      frag.append(cell("falls", "falls tonight", String(falls), { num: falls, step: 1, fix: 0 }));
+      frag.append(cell("falls", "falls today", String(falls), { num: falls, step: 1, fix: 0 }));
       if (cz.session_at) frag.append(cell("here", "here", span(Math.max(0, now - cz.session_at)), { run: "session", title: "session: what has happened since you arrived" }));
       // (The hour can come by another road; the season comes only by this one, and is asked again each hour.)
       if ((!strikeAt || Date.now() - seasonAt > 3600 * 1000) && Date.now() - strikeAsked > 60000) askStrike();

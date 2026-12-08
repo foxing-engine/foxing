@@ -771,7 +771,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         combat::hp(world, f.citizen),
         combat::max_hp(world, f.citizen),
     );
-    let hurt = hp < max * 0.7;
+    // (Watch 55: at 7 of 33 in a fight the card said to rest, which a fight forbids.)
+    let hurt = hp < max * 0.7 && combat::engaged_with(world, f.citizen).is_none();
     let passing = super::is_passing(world, f.citizen);
     let room = super::rooms::room_of(world, f.citizen);
     // Watch 48 (the gate): "from where you stand" was a fixed list whatever the room.

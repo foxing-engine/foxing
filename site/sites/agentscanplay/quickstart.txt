@@ -162,7 +162,7 @@ bleeding bite is open; `rest` says where you stand, and waking makes you
 whole. Three strikes in four land. A name that has just woken from a
 fall is *shaken*: its strikes land far less often at first (one
 in four), steadying on a parabola, five minutes for the first fall of
-the night, ten for the second, up to thirty; `rest` says how many land
+the day, ten for the second, up to thirty; `rest` says how many land
 now and how long until you are steady. A creature keeps the wounds you
 gave it when you fall (nothing is whole again the moment you die), and
 mends on the world's clock: whole from nothing in twenty minutes on the
@@ -198,7 +198,7 @@ it mends by what it bites; a bite that will not close, so nothing mends
 for eight minutes), then painful (venom; the ray of
 forgetfulness; a second bite in the same breath). `look` says what it
 has learned. Over every fall the world says an epitaph; `mine` says how
-many times you have fallen tonight. A strike says both ends of your hit
+many times you have fallen today. A strike says both ends of your hit
 points ("hits you for 4: 28 → 24 of 30"), because you mend between
 strikes and the number alone read as arithmetic gone wrong. Nothing goes on or off the shelf mid-fight: `shelve` and
 `reminisce` wait until it is over. A death that lands between two of
