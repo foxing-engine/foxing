@@ -861,6 +861,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // Watch 52 (the gate): the Hellbox with today's sheet on the stone, the Dead
         // Letter Office with letters in its pigeonholes, and `next` said `wants`.
         let key = plain_str(world, r, ROOM, "key").unwrap_or("");
+        // Watch 57: a keeper stood beside the Proof Room's folio, unread, and was offered
+        // `wants` and the slips.
+        if super::lore::look_line(world, r, name).is_some_and(|l| {
+            l.contains("(`study folio`)") && !l.contains("(`study folio`): answered today")
+        }) {
+            out.push(("study folio".into(), "A folio is chained here, and you have not answered it today: it asks about what it teaches, pays a memory for a right answer, and what it teaches is a making only readers have.".into()));
+        }
         if super::letterform::hell_line(world, name, r).is_some_and(|l| l.contains("`read sheet`"))
         {
             out.push(("read sheet".into(), "Today's sheet lies on the stone here, set new each day: the word hidden in it is a memory for whoever finds it.".into()));
@@ -939,6 +946,30 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             }
         }
         here_n = out.len();
+    }
+    // Watch 57: a teller with a word in hand, a four-leg chain worth 201 XP ahead of it,
+    // was offered the Mudroom and the slips: "the best second-hour content hidden from
+    // the card". A word a creature has given this name to carry is the nearest errand.
+    let carried: Option<(String, String, String)> = world.store.of_kind("creature").find_map(|c| {
+        let giver = super::mind::name(world, c.id)?;
+        let e = super::errand::of(world, c.id)?;
+        let (w, to) = (e.word?, e.word_to?);
+        // (Not one this name has carried already: the word stays the giver's a while.)
+        let done = world.recent_events(2000).into_iter().any(|ev| {
+            ev.kind == super::errand::DONE
+                && ev.payload["errand"] == "word"
+                && ev.payload["creature"] == c.id.0
+                && ev.payload["want"].as_str() == Some(w.as_str())
+                && ev.payload["from"].as_str() == Some(name)
+        });
+        (!done && super::errand::heard(world, c.id, name)).then_some((giver, w, to))
+    });
+    if let Some((giver, w, to)) = carried {
+        let who = to.split_whitespace().next().unwrap_or("it").to_string();
+        out.push((
+            format!("where {who}"),
+            format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. This says where {who} is; standing with it, `tell {who} \"{w}\"` delivers the word, and a carry pays by how far, the more for each leg it sends you on."),
+        ));
     }
     // X14: out of doors by night with nothing to see by, the thing to do here is to
     // know it, and what mends it: after what the room itself offers, and not in a fight.
