@@ -1902,7 +1902,19 @@ pub(crate) fn resolve_item(
                 ),
                 // The Watch of 11-25 tried `take hollow water` in three rooms: a room's
                 // own makings are gathered, not taken.
-                None => CommandError::precondition(format!("There is no {bare} here to pick up or read. (A making the room gives of itself is gathered, not taken: `gather` here, once an hour, where `recipes` says a making is found.)")),
+                // (Polish, 12-07: the gathering note followed every miss, a spade and
+                // a pair of boots among them. It is said of a making, and of nothing else.)
+                None => {
+                    let low = bare.to_lowercase();
+                    let a_making = GATHERABLE.iter().any(|(_, m)| {
+                        let m = m.trim_start_matches("a ").trim_start_matches("an ");
+                        m.contains(low.as_str()) || low.contains(m)
+                    });
+                    CommandError::precondition(format!(
+                        "No {bare} here to pick up or read.{}",
+                        if a_making { " A room's own makings are gathered, not taken: `gather`, once an hour, where `recipes` says one is found." } else { " `read here` lists what this room has." }
+                    ))
+                }
             }
         })
 }
@@ -3217,7 +3229,15 @@ pub fn register(world: &mut World, curves: Curves) {
                             super::called::capital(&r.name),
                             lacking.join(" and "),
                             if lacking.len() > 1 { " of them" } else { "" },
-                            if r.chunk_at_least > 0.0 {
+                            if r.fixed {
+                                // (A fixture takes any memory: "worth 30 or more" was
+                                // said of a lamp that an 8 made.)
+                                format!(
+                                    " It also takes one memory of any worth, spent whole: `craft {} <a memory's word>` ({:.0} or more makes it last longest).",
+                                    r.key,
+                                    (r.chunk_at_least * super::economy::rate(w, "price")).max(1.0)
+                                )
+                            } else if r.chunk_at_least > 0.0 {
                                 format!(
                                     " It is also made with a memory: `craft {}` and the word of one worth {:.0} or more{} (`chunks` lists yours).",
                                     r.key,

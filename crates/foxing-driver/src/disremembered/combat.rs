@@ -3361,7 +3361,9 @@ pub fn register(world: &mut World, curves: Curves) {
                             .any(|e| engaged_with(w, e.id).is_some());
                         let is_fog = plain_str(w, room, super::ROOM, "key") == Some("fogbank");
                         format!(
-                            " Something will drift in within about {}; this room refills three fifths to eight fifths of {} after it empties, never on the minute.{}",
+                            // (Polish, 12-07: "refills three fifths to eight fifths of 60s"
+                            // was the tuning read aloud.)
+                            " Something will drift in within about {}: the room refills when it likes, around every {}, and never on the minute.{}",
                             human(ms.max(5_000)),
                             human((every * 1000.0) as i64),
                             { let _ = (is_fog, others_fighting); "" }
@@ -4012,7 +4014,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         "It has not reached you yet; `travel` leaves before it does, and there is nothing to retreat from until it lands.",
                     ));
                 }
-                return Err(CommandError::precondition("You are not fighting anything. If something here hunts, `travel` on is the way out, before its first blow."));
+                return Err(CommandError::precondition("You are not fighting anything, which is the easiest fight to leave. If something here hunts, `travel` on before its first blow."));
             };
             let cname = plain_str(w, creature, CREATURE, "name").unwrap_or("?").to_string();
             // D27: a jar of fog, opened as you turn: no parting blow, and the jar is
@@ -4115,7 +4117,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 let in_me_whole = (max_hp(w, f.citizen) / its).floor();
                 if chp > 0.0 {
                     format!(
-                        " Again now: about {rounds_now:.0} round{}{} to fell it, and {}. Once you are whole: about {rounds_then:.0} round{} (it will have {chp_then:.0} hit points by then), and you could stand about {in_me_whole:.0} blows{}{}.",
+                        " Again now: about {rounds_now:.0} round{}{} to fell it, and {}. After a rest: about {rounds_then:.0} round{} (it will be back to {chp_then:.0}) against the {in_me_whole:.0} blows you could stand{}{}.",
                         if rounds_now == 1.0 { "" } else { "s" },
                         // The rounds count misses: a shaken hand at one in four lands
                         // reads as "3 rounds for 10 hp with a hit of 7" (the Watch of 11-07).
@@ -4124,12 +4126,12 @@ pub fn register(world: &mut World, curves: Curves) {
                         if in_me_now < 1.0 { "its next blow could fell you".to_string() } else { format!("you could stand about {in_me_now:.0} of its blows") },
                         if rounds_then == 1.0 { "" } else { "s" },
                         // R94: the level fades while you rest, and a point of attack with it.
-                        if me_whole_in_ms > 3 * 60_000 { " (a round more, maybe, as your level fades while you rest)" } else { "" },
+                        if me_whole_in_ms > 3 * 60_000 { " (a round more, maybe: your level fades while you rest)" } else { "" },
                         if in_me_whole < rounds_then {
-                            "; not a fight for one name at this level. `rest`, then something milder (`where mothwing`), or come back holding more, or with company"
+                            ": not a fight for one name at this level. `rest`, then something milder (`where mothwing`), or come back holding more, or with company"
                         } else {
                             // D38: said of a thing that is whole before you are.
-                            if c_whole_in_ms < me_whole_in_ms { " (misses counted). It will be whole before you are, so waiting buys nothing" } else { " (misses counted). `rest` where nothing hunts, then stand again" }
+                            if c_whole_in_ms < me_whole_in_ms { ", misses counted. It will be whole before you are, so waiting buys nothing" } else { ", misses counted. `rest` where nothing hunts, then stand again" }
                         }
                     )
                 } else {

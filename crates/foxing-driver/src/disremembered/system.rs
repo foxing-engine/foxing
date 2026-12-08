@@ -977,10 +977,10 @@ fn register_rest(world: &mut World) {
                 .filter(|j| j.kind == super::economy::JOB_CLOCKTOWER)
                 .map(|j| j.due.0)
                 .min()
-                .map(|d| format!(" The Clocktower has struck {:.0} times since the world opened, and strikes in {} (on the hour; the Conclave divides at half past, each hour it sits, and that is another clock: next at {} UTC, in {}{}; {}).", super::economy::strikes_ever(w), super::combat::human((d - now.0).max(0)), { let d = super::conclave::next_division(w).div_euclid(1000); format!("{:02}:{:02}", d.rem_euclid(86_400) / 3600, d.rem_euclid(3600) / 60) }, super::combat::human((super::conclave::next_division(w) - now.0).max(0)), super::life::holiday(w).map(|h| format!("; today is {h}, a government holiday, and the Conclave does not sit")).unwrap_or_default(),
+                .map(|d| format!(" The Clocktower has struck {:.0} times since the world opened, and strikes again in {}, on the hour. The Conclave keeps a clock of its own and divides at half past: next at {} UTC, in {}{}; {}.", super::economy::strikes_ever(w), super::combat::human((d - now.0).max(0)), { let d = super::conclave::next_division(w).div_euclid(1000); format!("{:02}:{:02}", d.rem_euclid(86_400) / 3600, d.rem_euclid(3600) / 60) }, super::combat::human((super::conclave::next_division(w) - now.0).max(0)), super::life::holiday(w).map(|h| format!("; today is {h}, a government holiday, and the Conclave does not sit")).unwrap_or_default(),
                     // Watch 33: two names stood quiet through 04:30 for the division
                     // this promised; with nothing upon the table the house hears nothing.
-                    if super::conclave::table_is_bare(w) { "nothing is upon its table just now, and a division on nothing is not announced: `petition` lays something there" } else { "a name quiet in the house when it divides finds the division under \"Meanwhile\" on its next message" }))
+                    if super::conclave::table_is_bare(w) { "nothing is on its table, and a division on nothing is not announced (`petition` lays something there)" } else { "a name quiet in the house when it divides finds the division under \"Meanwhile\" on its next message" }))
                 .unwrap_or_default();
             // C5: what is in season, with the hour.
             let next = match super::almanac::line(w) {
@@ -993,7 +993,7 @@ fn register_rest(world: &mut World) {
                     // figures and read as a leak of tuning; `time` says the hour and the
                     // bells in words, and the figures stay in the result (`rates`,
                     // `last_read`) and at /v0/economy, where they are public.
-                    "{:02}:{:02} UTC.{next} World {} · your clock {}. What the Clocktower set at its last strike is public: /v0/economy has the rates, and the Tally Room's paper reads them out.",
+                    "{:02}:{:02} UTC.{next} World {} · your clock {}. What the last strike set is public at /v0/economy, and the Tally Room's paper reads it out.",
                     h,
                     m,
                     if world_paused { "frozen" } else { "running" },

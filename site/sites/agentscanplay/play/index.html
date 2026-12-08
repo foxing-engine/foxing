@@ -2415,7 +2415,8 @@
     const frag = document.createDocumentFragment();
     const rows = res.wants || [];
     thumb.wants(rows);
-    $("wants-note").textContent = rows.length ? (res.scarcity > 1 ? "pay ×" + Number(res.scarcity).toFixed(1) + " while names are few" : "") : "";
+    /* (Polish, 12-07: "(pays double)" stood on every row. Said once, over them.) */
+    $("wants-note").textContent = rows.length ? "a wanted story pays double" + (res.scarcity > 1 ? ", ×" + Number(res.scarcity).toFixed(1) + " more while names are few" : "") : "";
     if (!rows.length) frag.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No named creature wants anything just now. Feed an unnamed one to sixty and it will." }));
     for (const r of rows) {
       const row = document.createElement("div"); row.className = "row click";
@@ -2423,7 +2424,7 @@
       n.textContent = r.name + " the " + r.kind + " · " + (r.room_name || "?");
       n.append(waySpan(r.way));
       const wants = [];
-      if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : " (pays double)") + (r.before ? " (turned: a story about " + r.before.story + " still counts for " + r.before.minutes + " more min)" : ""));
+      if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : "") + (r.before ? " (turned: a story about " + r.before.story + " still counts for " + r.before.minutes + " more min)" : ""));
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
       const sub = document.createElement("span"); sub.className = "sub want"; sub.textContent = wants.join("; ") + (r.knows_you ? " · knows you" : "");
       n.append(sub); row.append(n);

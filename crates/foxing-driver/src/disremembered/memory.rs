@@ -417,7 +417,7 @@ pub fn register(world: &mut World, curves: Curves) {
             } else {
                 format!(
                     "Level {level:.2}, attack {attack:.0}{}\n{}\n{}",
-                    super::called::folded(" (your level is the sum of these chunks' current values, so it falls as they fade and when you spend one; attack is two plus six tenths of the square root of level, rounded down)"),
+                    super::called::folded(" (your level is these memories added up as they stand, so it falls as they fade and when you spend one; attack is two, plus six tenths of the square root of level, rounded down)"),
                     rows_text(&rows).join("\n"),
                     super::called::folded(&rate)
                 )

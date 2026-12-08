@@ -5587,7 +5587,7 @@ fn the_lower_stacks_lie_under_the_archive_and_their_creatures_have_tricks() {
         out.summary
             .contains("It mends on the world's clock, whole in")
             && out.summary.contains("Again now: about")
-            && out.summary.contains("Once you are whole: about"),
+            && out.summary.contains("After a rest: about"),
         "{}",
         out.summary
     );
@@ -6547,7 +6547,7 @@ fn a_made_thing_can_be_named_once_it_holds_sixty_and_a_fixture_stands_in_a_room_
         json!(["a sonnet"]),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("no sonnet here"), "{err}");
+    assert!(err.to_string().contains("No sonnet here"), "{err}");
     let err = call(
         &mut w,
         "dave",
@@ -7413,7 +7413,7 @@ fn wants_lists_the_named_with_the_way_and_mine_says_what_remembers_you() {
     );
     let out = ok(&mut w, "dave", "wants", json!([]));
     assert!(
-        out.summary.contains(&format!("{given} the ragpicker, in The Midden (here), wants a story about a lantern left burning (pays double")),
+        out.summary.contains(&format!("{given} the ragpicker, in The Midden (here), wants a story about a lantern left burning")),
         "{}",
         out.summary
     );
@@ -17427,7 +17427,7 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     let wants = meaning::wants_note(&w, "tyler", a);
     assert!(
         // D69 b: the first, told on the faintest hint, is free: the next is weighed now.
-        wants.contains("it keeps a meaning, and weighs the next story you tell it against it"),
+        wants == "; it keeps a meaning",
         "{wants}"
     );
     assert_eq!(pend[0]["meaning"], meaning::kept(&w, a).unwrap().meaning);

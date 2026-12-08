@@ -881,7 +881,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             .find(|e| e.kind == "satchel")
             .is_some_and(|s| world.store.children(s.id).next().is_some());
         if at_counter && carries {
-            out.push(("satchel".into(), "You carry things, and this is the counter: `appraise <thing>` asks what one would fetch (the second of a kind in a day fetches half), and `sell <thing>` cashes it in for a memory. This lists what you carry.".into()));
+            out.push(("satchel".into(), "You carry things, and this is a counter: `appraise <thing>` asks what one would fetch, and `sell <thing>` takes a memory for it. This lists what you carry.".into()));
         }
         // (Watch 51: Morphos was the Mudroom's first suggestion to a newcomer, who
         // lost thirty levels to one guess. It is offered after what else is here,
@@ -900,7 +900,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .as_array()
                 .is_some_and(|a| a.iter().any(|k| k.as_str() == Some(key)));
             if !read && !key.is_empty() {
-                out.push((format!("read {noun}"), format!("The {noun} here is this room's own: a few lines on what the place is and what is done in it. (Said once for each room.)")));
+                out.push((format!("read {noun}"), format!("The {noun} is this room's own: a few lines on what the place is for. (Offered once a room.)")));
             }
         }
         here_n = out.len();

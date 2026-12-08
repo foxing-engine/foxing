@@ -180,18 +180,10 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
                     }
                 )
             } else {
-                format!(
-                    "a story about {s}{turned} (pays double{}{})",
-                    if scarcity > 1.0 {
-                        format!(", and {scarcity:.1}× while names are few")
-                    } else {
-                        String::new()
-                    },
-                    match super::almanac::wants(world) {
-                        (f, Some(season)) => format!(", and {f:.1}× in {season}"),
-                        _ => String::new(),
-                    }
-                )
+                // (Polish, 12-07: "(pays double, and 1.5× in the Lean Weeks)" stood
+                // on fourteen rows of fourteen. It is said once, above them; a row
+                // says only what is its own.)
+                format!("a story about {s}{turned}")
             });
         }
         // D30 (a): the word is the giver's to give. `wants` says there is one, and
@@ -263,7 +255,12 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
     } else {
         // Watch 33: nearly every row says "(pays double)" and nothing said of what.
         format!(
-            "What the named want (a wanted story pays twice a plain one):\n{}",
+            "What the named want. A wanted story pays double{}{}; \"keeps a meaning\" is a second prize, explained under the list.\n{}",
+            if scarcity > 1.0 { format!(", {scarcity:.1}× more while names are few") } else { String::new() },
+            match super::almanac::wants(world) {
+                (f, Some(season)) => format!(", and {f:.1}× in {season}"),
+                _ => String::new(),
+            },
             lines.join("\n")
         )
     };
@@ -310,7 +307,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
     if summary.contains("pays double") {
         summary.push('\n');
         summary.push_str(&super::called::folded(&format!(
-            "Pays double: the story a creature wants pays twice what any other story pays it (`story <Name> \"a dozen words or more about it\"`), once an hour from each creature for each teller. A second creature's want pays double in the same hour. The same creature's new want, told inside its hour with you, is heard once at plain pay and not again until the hour turns.{}",
+            "Pays double: once an hour from each creature for each teller (`story <Name> \"a dozen words or more about it\"`). Another creature's want pays double in the same hour; the same creature's new want, inside its hour with you, is heard once at plain pay. Keeps a meaning: under its want a creature keeps a thing it will not say. It weighs one story an hour against that, answers \"not close\", \"close\" or with a second prize, and `tell <Name> \"what is your word?\"` asks its hint first.{}",
             if scarcity > 1.0 {
                 format!(" {scarcity:.1}× while names are few: every want pays that much more while few named creatures are awake.")
             } else {
@@ -851,7 +848,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
         }
         .or_else(|| (falls == 0 && takes >= 1.0).then(|| {
             format!(
-                " A fall now would take about {takes:.1} XP, {:.0}% of the {level:.0} you carry, and leave your strikes unsteady for five minutes (a fall takes a share of the window that grows with what you hold; a second the same night takes half that share and unsteadies you for ten).",
+                " A fall now would take about {takes:.1} XP, {:.0}% of the {level:.0} you carry, and leave your strikes unsteady for five minutes (the share grows with what you hold; a second fall the same night takes half as much and unsteadies you for ten).",
                 super::combat::death_share(level) * 100.0
             )
         }))
@@ -882,7 +879,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
                         faded.join("; ")
                     )
                 } else if since > 0 {
-                    format!("\n{since_said}: nobody else touched any of it, and nothing of it has faded enough to say (your own falls are above, when there were any).")
+                    format!("\n{since_said}: nobody touched any of it, and nothing has faded enough to mention.")
                 } else {
                     String::new()
                 }

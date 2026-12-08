@@ -914,7 +914,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 || !exit.chars().all(|c| c.is_ascii_lowercase() || c == '-')
             {
                 return Err(CommandError::precondition(
-                    "An exit is one lowercase word, up to 16 letters (hyphens allowed).",
+                    "A door's word is one lowercase word, up to 16 letters (hyphens allowed), as in `dig loft <a memory's word>`. The room's proper name comes after, with `name`.",
                 ));
             }
             if exit == "back" {
@@ -1140,7 +1140,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
             super::craft::commonplace(w, &ctx.actor, f.citizen, &format!("{} dug {name}, {exit} of {}, with the memory of {source}.", ctx.actor, super::plain_str(w, here, super::ROOM, "name").unwrap_or("somewhere")));
             Ok(Outcome::new(
                 format!(
-                    "You dig {exit} with the memory of {source}. {name} opens: undescribed, yours, remembered for now. You still stand in {here_name}; `travel {exit}` goes in, and the way back is {}. Its memory halves every {} unless someone visits: the memory's own pace (vividity {viv:.2} stretches an hour's fading up to three times, no further); a visit remembers it whole, and `remember <chunk>` inside it is what makes a room last.",
+                    "You dig {exit} with the memory of {source}. {name} opens: bare walls, yours, remembered for now. You still stand in {here_name}; `travel {exit}` goes in, and the way back is {}. Left alone it is half forgotten every {} (the pace of the memory that dug it, vividity {viv:.2}); a visit remembers it whole, and a memory given to it inside (`remember <a memory's word> here`) is what makes a room last.",
                     opposite(&exit),
                     humane(hl),
                     viv = viv,
@@ -1768,7 +1768,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 || super::tales::holds_of(w, creature, &ctx.actor);
             if !knows {
                 return Err(CommandError::precondition(format!(
-                    "{given} does not know you. Feed it a memory, tell it a story, or do what it wants, and ask again."
+                    "{given} does not know you, and does not move house for a stranger. Feed it a memory, tell it a story, or do what it wants, then ask again."
                 )));
             }
             if from == Some(here) {

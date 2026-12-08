@@ -555,7 +555,12 @@ pub fn said(world: &World, citizen: EntityId) -> (String, Value) {
         })
         .map(|i| name_of(world, *i))
         .collect();
-    let mut text = format!("At work: {}.", parts.join("; "));
+    // (Polish, 12-07: five places, each "nothing", read as a form left blank.)
+    let mut text = if data.values().all(Value::is_null) {
+        "At work: nothing. Hand, other arm, neck, pocket and light are all free.".to_string()
+    } else {
+        format!("At work: {}.", parts.join("; "))
+    };
     if !idle.is_empty() {
         let mut holds: Vec<String> = idle
             .iter()

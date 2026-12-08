@@ -560,14 +560,14 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
             })
             .collect();
         format!(
-            "On the shelves, each with its ticket: {}{}. `appraise <thing>` says what one on a shelf is and where it came from; `buy <thing> <chunk>` takes the cheapest of a name down for a memory worth its ticket or more, or two or three that add to it (`buy <thing> <chunk> at <ticket>` takes the one with that ticket); the shopkeep gives change, a new memory worth what is left over less a tenth.",
+            "On the shelves, each with its ticket: {}{}. To buy: `buy <thing> <memory>`, up to three memories to one ticket (`at <ticket>` picks among twins; `appraise <thing>` says where a thing came from). Overpay and the difference comes back as a new memory, less a tenth for the shopkeep's trouble.",
             shown.join(", "),
             if groups.len() > 12 { format!(", and {} more kinds behind", groups.len() - 12) } else { String::new() }
         )
     };
     let (worth, _) = jar_of(world);
     let jar = if worth >= 1.0 {
-        format!(" The jar by the door holds {worth:.1}: a name walking in is given up to {JAR_TAKE:.0} of it, once a day, unless they helped fill it.")
+        format!(" The jar by the door holds {worth:.1}, and gives a name walking in up to {JAR_TAKE:.0} of it, once a day (not to those who filled it).")
     } else {
         " The jar by the door is empty.".to_string()
     };
@@ -589,7 +589,7 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
     };
     had.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     let glut = if had.is_empty() {
-        format!(" Nothing has been sold here yet today: the first of a kind fetches its full price, and each one after it half the one before, down to {LEAST:.1}.")
+        format!(" The shop tires of a thing quickly: the first of a kind in a day fetches full price, each one after it half the last, down to {LEAST:.1}. Nothing has been sold here yet today.")
     } else {
         let list: Vec<String> = had
             .iter()
@@ -603,13 +603,13 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
             })
             .collect();
         format!(
-            " Sold here already today, by anyone: {}{}. Each more of a kind fetches half the one before, down to {LEAST:.1}; `appraise` says what yours would.",
+            " The shop tires of a thing quickly: each more of a kind in a day fetches half the last, down to {LEAST:.1}. It has already had, today: {}{}.",
             list.join(", "),
             if had.len() > 8 { ", and more" } else { "" }
         )
     };
     Some(format!(
-        "{shelves}{jar} `appraise <thing>` asks what a thing of yours would fetch; `sell <thing>` cashes it in for a memory of your own, `sell <thing> world` for the jar, at half as much again.{glut}"
+        "{shelves}{jar} To sell: `appraise <thing>` asks first, `sell <thing>` takes a memory of your own for it, and `sell <thing> world` feeds the jar instead, at half as much again.{glut}"
     ))
 }
 

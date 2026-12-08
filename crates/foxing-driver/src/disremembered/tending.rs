@@ -102,16 +102,16 @@ pub fn assess(world: &World, room: EntityId) -> Option<Tend> {
         points += 1;
         has.push("it holds two hours and more".to_string());
         wants.push(
-            "more memory put into it, to hold eight hours (standing in it, `remember` and the word of a memory of yours: `chunks` lists them)".to_string(),
+            "more memory, enough to hold eight hours (standing in it: `remember <a memory's word> here`)".to_string(),
         );
     } else {
-        wants.push("memory put into it, to hold two hours (standing in it, `remember` and the word of a memory of yours: `chunks` lists them)".to_string());
+        wants.push("a memory, enough to hold two hours (standing in it: `remember <a memory's word> here`)".to_string());
     }
     if !super::craft::fixtures_in(world, room).is_empty() {
         points += 1;
         has.push("something stands in it".to_string());
     } else {
-        wants.push("a thing standing in it (a visitor book, a basin: `recipes`)".to_string());
+        wants.push("something standing in it (a lamp, a visitor book: `recipes`)".to_string());
     }
     // Watch 51: an invited creature "comes at once and stays", and the room fell a
     // rung, unannounced, each time it walked out on an errand. It lives here while
