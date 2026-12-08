@@ -338,8 +338,8 @@ room dug, a line in a book, a thing made, a petition laid.
 ## The Clocktower
 
 Once an hour the Clocktower strikes, and everyone in the world hears
-what changed, in a line that varies with the hour: "The creatures are
-thin tonight, and stories carry further this hour", or "Nothing has
+what changed, in a line that varies with the hour: "What hunts is
+thin this hour, and worth less; stories carry further", or "Nothing has
 changed." It minds the economy by rates, never by anyone's
 chunks: what a creature is worth, what a story pays, how fast new
 memory fades, how long rooms take to refill, how often a creature

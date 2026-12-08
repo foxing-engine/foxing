@@ -18,7 +18,7 @@
 //! steps, and pay reached its bound with nobody acting differently. The step scales
 //! with how far outside the band the hour fell; too few names about, and the levers
 //! hold; and every strike records the figures it read. The prose: "The Clocktower strikes. The creatures are thin
-//! tonight, and stories carry further." It moves rates, never balances; it never
+//! this hour, and stories carry further." It moves rates, never balances; it never
 //! touches anyone's chunks; and it publishes, the figures in `time` and at
 //! `GET /v0/economy` for anyone who asks. A Fed that hides its rates is a rigged
 //! game; one that posts them is a game about reading the room.
@@ -480,7 +480,8 @@ pub fn dashboard(world: &World) -> Value {
 fn prose(rate: &str, up: bool) -> &'static str {
     match (rate, up) {
         ("worth", true) => "the fog is thick with things worth remembering",
-        ("worth", false) => "what hunts is thin tonight, and worth less",
+        // (The world keeps a day of its own from 12-08: "tonight" was said at dawn.)
+        ("worth", false) => "what hunts is thin this hour, and worth less",
         ("pay", true) => "stories carry further this hour",
         ("pay", false) => "a story is heard with half an ear",
         ("half_life", true) => "memory keeps",
@@ -492,7 +493,7 @@ fn prose(rate: &str, up: bool) -> &'static str {
         ("price", true) => "the ground is hard and things are dear",
         ("price", false) => "the ground is soft and things are cheap",
         ("mend", true) => "wounds close quickly, theirs before yours",
-        ("mend", false) => "a wound given tonight stays given",
+        ("mend", false) => "a wound given this hour stays given",
         _ => "something has shifted",
     }
 }
