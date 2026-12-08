@@ -1211,7 +1211,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             || st["last"] == json!("hunt")
             || st["path"] == json!("hunt")
             || level < 20.0;
-        if let Some(i) = fight_at.filter(|i| fights && *i > 0 && *i < out.len()) {
+        // (Not past a slip just read, which is the thing in hand.)
+        if let Some(i) = fight_at
+            .filter(|i| fights && *i > 0 && *i < out.len() && out[0].0 != "solve \"")
+        {
             let idea = out.remove(i);
             out.insert(0, idea);
         }
@@ -1405,6 +1408,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (Not to a name that is hurt: Watch 48 was sent back to the Shallows at 23 of 40.
         // Nor to one just felled: Watch 52 was sent back while still shaken.)
         _ if hurt || combat::shaken(world, f.citizen).is_some() => {}
+        // (Nor to a door whose room, sized as it stands, is not this name's: Watch
+        // 62, at level 65, "the Shallows is the door for that (it asks 50)", three
+        // times, of three hollows that had just thrown it out.)
+        Some((n, _))
+            if super::atlas::room_named(world, n).is_some_and(|d| {
+                matches!(
+                    combat::sized_up_hunt(world, f.citizen, f.window, d),
+                    Some((_, _, true))
+                )
+            }) => {}
         Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("You hold {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
         None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}
@@ -1589,9 +1602,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // read; walk a name back to a room it left minutes ago.
     let now_ms = world.now().0;
     if combat::engaged_with(world, f.citizen).is_some() {
-        out.retain(|(l, _)| {
-            l.starts_with("attack") || l.starts_with("story ") || l.starts_with("tell ")
-        });
+        // (Watch 62: "with the Gleaner here a fight offered `tell gleaner`".)
+        out.retain(|(l, _)| l.starts_with("attack"));
         here_n = here_n.min(out.len());
         // (Watch 61: "retreat is offered as the way out, and may kill": the blow it
         // costs is said at its size, against what the name has.)
@@ -1605,7 +1617,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 }
             })
             .unwrap_or_default();
-        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow{blow}; a name that says nothing for twenty seconds steps back for nothing. Nothing mends in a fight."));
+        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow{blow}.{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { " A name that says nothing for twenty seconds steps back for nothing." } else { "" }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
         // (Watch 62, the Shallows: the door said "not yours as you stand", of three
@@ -2096,7 +2108,9 @@ pub fn register(world: &mut World) {
                 // the line now first is passed by, and goes to the back.
                 let listed = ideas(w, &name);
                 let first = listed.first().map(|i| i.0.clone());
-                let again = !turn && !card && first.is_some() && first.as_deref() == st["idea_said"].as_str();
+                // (Not in a fight, where the same word twice is the right answer
+                // twice: Watch 62, "a second plain `next` in a fight gives `retreat`".)
+                let again = !turn && !card && !fighting && first.is_some() && first.as_deref() == st["idea_said"].as_str();
                 if turn || again {
                     let t = w.now().0;
                     // (The line the card last showed, if it is still among them:

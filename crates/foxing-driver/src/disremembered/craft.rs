@@ -3503,6 +3503,13 @@ pub fn register(world: &mut World, curves: Curves) {
                 return Ok(out);
             }
             if let Some(out) = super::letterform::read(w, &ctx.actor, here, &arg) {
+                // (Watch 62: "`read card` offered again after reading". The hall's
+                // card, read, is not the card's word there again.)
+                if plain_str(w, here, super::ROOM, "key") == Some(super::letterform::HALL)
+                    && arg.to_lowercase().contains("card")
+                {
+                    super::tutorial::noun_read(w, &ctx.actor, super::letterform::HALL);
+                }
                 return Ok(out);
             }
             // C10: the slip pinned here, and the Card Catalogue's index.
