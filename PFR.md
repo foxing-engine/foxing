@@ -49,6 +49,16 @@ What a reply says
 - **D112 · The words get two fifths of a phone's screen** (S). The picture keeps its height while a long reply is read (Watches 45, 46). (a) The picture folds to its strip when a reply runs past the window, and comes back at a tap or a new room. (b) Leave it. Lean (a).
 - **D114 · The second prize is never won** (M; **waits**). A wanted story is also weighed against the meaning its creature keeps; in Watch 52 one agent told 24 stories to 11 creatures, all "successful" on the want and all "not close" on the meaning, and nobody in Watches 51 or 52 found one (the hints were made plainer on 12-05: D69, D70). Two testers read the pair of verdicts as a contradiction. (a) Leave it rare, and say "not close" only on a first miss (after that, silence unless it is close). (b) Each miss narrows the hint, so a third story can find it. (c) Leave it. Lean (a).
 
+Day and night (X14; the brief is `design/day-and-night.md`, written 12-07, and reads as if each lean were taken; nothing is built)
+
+- **D115 · How long the world's day is** (**waits**: everything else hangs on it). (a) Seven hours, five of light and two of dark, counted from the Clocktower's strikes: seven does not divide twenty-four, so the dark moves three hours a day and a name that plays at a fixed hour meets all of it in a week; the Long Night (21 December) is dark all day and the Short Night has one dark hour. (b) The real day, dark from 18:00 to 06:00 UTC: simplest, and each player sees the same half for ever. (c) Five hours, three and two. Lean (a).
+- **D116 · Who hunts when** (**waits**). (a) Five kinds take a column: hollows, revenants and footpads hunt by night, sighs and dust devils by day; the other fourteen hunters as now. Off its hours a creature is what a wisp is: it strikes when struck. (b) Hollows and sighs only, as X14 was first written. (c) Nobody: the dark is light and weather, and no rule. Lean (a).
+- **D117 · Light as a rule** (**waits**). (a) Outdoors at night with nothing to see by, two blows in three land where three in four do; any light (a lantern, a lamp, a lit room) restores it, and a fine lantern is nine in ten as now. (b) Light is the picture only. Lean (a), in the third phase.
+- **D118 · What a night pays** (S). (a) Nothing more: a fight nearer the edge already makes a memory that lasts longer. (b) A quarter more vividity on a memory won outdoors by night. Lean (a).
+- **D119 · The Fogbank's fog by the hour** (S). (a) By night one more wisp, shapes twice as often, embers more often, the deepest dark in the picture; by day the far bank shows and the Fogbank's `look` names what stands in the Shallows. The room stays safe at every hour. (b) The picture and the weather line only. Lean (a).
+- **D120 · A creature that wakes at the bell** (S). (a) It must see you first: a name standing in the room when its creatures begin to hunt gets the "has seen you" line and the twelve seconds, as if it had just walked in. (b) It hunts at once, and the bell is the warning. Lean (a).
+- **D121 · The order of building** (**waits**). (a) Three pieces, each an evening: the clock, the bell and the page's light first and alone (nothing hunts differently, and the day's length can be lived in); then who hunts when, with a Watch across a dusk; then light as a rule and the fog. (b) All at once behind a switch. Lean (a).
+
 Decisions that live under their own ids, listed here so this section is the whole of what waits on you: **H5** (the front door's next step: `H5 go` or `H5 brief`); **S2b** (a command as one unit of the log: built, off); **S15** (five hundred names: a read-write lock, dedicated cores, or neither; after alpha); **C9 b** (the Drowned Wing: an axolotl is too much near level 50, and a fall is cheaper than a rest); **C18** (the Vale of Grief: what the world before was, and where the Vale opens from); **R274 a** (the Vellum Way's five calls stand unless you change them); **R273 c** (the hidden-word hint leaks: left as it is at your word, 11-26). Not yours, but dated: **D87 a** (wire the Clocktower's three levers) waits on a week of the new dashboard rows, which is 12-13.
 
 ## Ready to ship (R): all ship on the Night's Watch by policy, in Claude's batches
@@ -368,8 +378,10 @@ that others can see (Hunter, Teller, Keeper, Reader), so a new person can pick a
 
 - **X13 · A world that is lived in.** Happenings, named creatures' business and the
   Conclave's holidays are live. The rest, by complexity and policy:
-  - **X14** (XL, brief wanted) Day and night: which creatures hunt by the hour (hollows
-    by night, sighs by day), the page's light, the Fogbank's fog by the hour.
+  - **X14** (XL; **the brief is written, 12-07**: `design/day-and-night.md`, with D115 to
+    D121) Day and night: which creatures hunt by the hour (hollows by night, sighs by
+    day), the page's light, the Fogbank's fog by the hour. Proposed: a seven-hour day,
+    five kinds that turn, three pieces of an evening each, the clock first.
   - **X15** (XL, brief wanted) A travelling market: the Exergue's tapster walks a circuit
     of the ground floor, the slate with it, trade where it stands.
   - **X16** (M, **shipped 11-18**, seen live 11-19; what is left) Stories travel and
