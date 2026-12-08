@@ -21348,23 +21348,59 @@ fn the_card_reads_the_room_and_the_body_before_any_list() {
             assert!(away != room && combat::hunter_in(&w, away).is_none());
         }
     }
+    // A turn is "not this one": the line turned from goes to the back, and stays
+    // there whatever is sent next.
+    let said = |o: &Outcome| o.result["idea"]["line"].as_str().unwrap_or("").to_string();
+    admin(&mut w, "dave", "bring", json!(["dave", "watch-fire"]));
+    let one = said(&ok(&mut w, "dave", "next", json!(["card"])));
+    let two = said(&ok(&mut w, "dave", "next", json!(["another"])));
+    assert!(!one.is_empty() && one != two, "{one} / {two}");
+    ok(&mut w, "dave", "look", json!([]));
+    let three = said(&ok(&mut w, "dave", "next", json!(["card"])));
+    assert_eq!(
+        two, three,
+        "a line turned from came back at the next thing sent"
+    );
+    assert_ne!(ideas(&w).first().map(|i| i.0.clone()), Some(one.clone()));
+    assert_eq!(ideas(&w).last().map(|i| i.0.clone()), Some(one));
     // A blow taken, and plain `next` asked again: it is still the blow.
     admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
-    let said = |o: &Outcome| o.result["idea"]["line"].as_str().unwrap_or("").to_string();
+    let fog = super::rooms::room_of(&w, dave).unwrap();
+    let wisp = combat::creatures_in(&w, fog)
+        .into_iter()
+        .find(|c| c.1 == "wisp")
+        .expect("a wisp in the Fogbank")
+        .0;
+    // (A wisp that will not fall in three blows, so the fight is still on.)
+    combat::set_creature_hp(&mut w, wisp, 400.0).unwrap();
+    combat::set_engaged(&mut w, "dave", dave, Some(wisp)).unwrap();
+    let a = said(&ok(&mut w, "dave", "next", json!([])));
+    assert!(a == "attack" || a == "retreat", "{a}");
+    let top = a.clone();
     ok(&mut w, "dave", "attack", json!([]));
-    if combat::engaged_with(&w, dave).is_some() {
-        let a = said(&ok(&mut w, "dave", "next", json!([])));
-        assert_eq!(a, "attack");
-        ok(&mut w, "dave", "attack", json!([]));
-        if combat::engaged_with(&w, dave).is_some() {
-            let b = said(&ok(&mut w, "dave", "next", json!([])));
-            assert_eq!(b, "attack", "a blow taken turned the card");
-            // The way out says what it costs.
-            let fight = ideas(&w);
-            let out = fight.iter().find(|(l, _)| l == "retreat").unwrap();
-            assert!(out.1.contains("its blow is"), "{}", out.1);
-        }
-    }
+    assert!(combat::engaged_with(&w, dave).is_some());
+    combat::commit_hp(&mut w, dave, whole).unwrap();
+    let b = said(&ok(&mut w, "dave", "next", json!([])));
+    assert_eq!(b, top, "a blow taken turned the card");
+    // The card turned in a fight ("what else is there?") says the other word; a
+    // blow sent after, and it is the first word again.
+    let turned = said(&ok(&mut w, "dave", "next", json!(["another"])));
+    assert!(
+        turned != top && (turned == "attack" || turned == "retreat"),
+        "{turned}"
+    );
+    ok(&mut w, "dave", "attack", json!([]));
+    assert!(combat::engaged_with(&w, dave).is_some());
+    let c = said(&ok(&mut w, "dave", "next", json!(["card"])));
+    assert_eq!(c, top, "a turn in a fight stuck");
+    // The way out says what it costs.
+    let fight = ideas(&w);
+    let out = fight.iter().find(|(l, _)| l == "retreat").unwrap();
+    assert!(out.1.contains("its blow is"), "{}", out.1);
+    assert!(
+        fight.iter().all(|(l, _)| l == "attack" || l == "retreat"),
+        "{fight:?}"
+    );
 }
 
 fn send_line(w: &mut World, actor: &str, line: &str) -> Result<Outcome, String> {

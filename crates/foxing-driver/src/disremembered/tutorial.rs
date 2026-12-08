@@ -427,8 +427,13 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
             .as_str()
             .and_then(|l| l.split_whitespace().next())
             .map(str::to_string);
-        if said_verb.is_some_and(|v| v != verb || verb == "attack") {
+        let fought = (verb == "attack" || verb == "retreat")
+            && st["passed"].as_object().is_some_and(|m| !m.is_empty());
+        if said_verb.is_some_and(|v| v != verb || verb == "attack") || fought {
             st["idea_said"] = Value::Null;
+            if fought {
+                st["passed"] = json!({});
+            }
             let _ = write(world, name, st);
         }
     }
@@ -1641,16 +1646,31 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.push(("look".into(), "Nothing new is to be done from where you stand: the lists the card would name (`wants`, `slips`, `lore`, `recipes`) you have read in the last few minutes, and they stand as you read them. This is the room again; a door is the other thing to try.".into()));
         }
     }
+    // Watch 61, on a phone: the card was turned once in a fight, to see what else
+    // there was, and said `retreat` for the rest of it: a turn moved a place in the
+    // list, and the place was kept. A turn is "not this one": the line turned from
+    // goes to the back for twenty minutes, and the card is always the first of what
+    // is left, whatever was done since.
+    let here_lines: Vec<String> = out[..here_n.min(out.len())]
+        .iter()
+        .map(|(l, _)| l.clone())
+        .collect();
+    if !EVERY_IDEA.with(|e| e.get()) {
+        let passed_at = |l: &str| st["passed"][l].as_i64().filter(|t| now_ms - t < PASSED_MS);
+        let (mut late, soon): (Vec<_>, Vec<_>) =
+            out.drain(..).partition(|(l, _)| passed_at(l).is_some());
+        late.sort_by_key(|(l, _)| passed_at(l).unwrap_or(0));
+        out.extend(soon);
+        out.extend(late);
+    }
     // One line is offered once (a creature here may be both unmet and wanting).
     let mut seen: Vec<String> = Vec::new();
     // P1 (David, 12-08): and every one of them passes one gate at the moment it is
     // shown: what it names is here, the way to it is known, and the world would not
     // refuse it as this name stands.
     let mut kept_here = 0usize;
-    let mut i = 0usize;
     out.retain(|(l, _)| {
-        let first = i < here_n;
-        i += 1;
+        let first = here_lines.contains(l);
         let keep = if seen.contains(l) {
             false
         } else {
@@ -1664,6 +1684,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     });
     (out, kept_here)
 }
+
+/// How long a line turned away from stays at the back of the card.
+const PASSED_MS: i64 = 20 * 60_000;
 
 thread_local! {
     /// Set by the test that walks every room: no idea is held back for having been
@@ -1774,8 +1797,16 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     if all.is_empty() {
         return Value::Null;
     }
-    let i = (st["idea"].as_u64().unwrap_or(0) as usize) % all.len();
-    json!({"line": all[i].0, "why": all[i].1, "n": i + 1, "of": all.len()})
+    let now = world.now().0;
+    let turned = all
+        .iter()
+        .filter(|(l, _)| {
+            st["passed"][l]
+                .as_i64()
+                .is_some_and(|t| now - t < PASSED_MS)
+        })
+        .count();
+    json!({"line": all[0].0, "why": all[0].1, "n": turned % all.len() + 1, "of": all.len()})
 }
 
 /// One sensible thing to do, out of a path: what the road this name last walked
@@ -2001,27 +2032,39 @@ pub fn register(world: &mut World) {
                 let state_now = format!("{}{}", if fighting { "f" } else { "" }, if hurt_now { "h" } else { "" });
                 let changed = st["idea_state"].as_str().unwrap_or("") != state_now;
                 if moved || changed {
-                    // (Only when something here is worth it: a suggestion about
-                    // elsewhere keeps its place, so the card's own turning after
-                    // three rooms still moves it on.)
-                    if changed || ideas_here(w, &name).1 > 0 {
-                        st["idea"] = json!(0);
-                    }
                     st["idea_at"] = json!(here);
                     st["idea_state"] = json!(state_now);
                     st["idea_said"] = Value::Null;
+                    // (A fight begun or ended, hurt or whole: what was turned
+                    // from in the other state is not held against this one.)
+                    if changed {
+                        st["passed"] = json!({});
+                    }
                 }
+                st["idea"] = json!(0);
                 let moved = moved || changed;
-                if turn {
-                    st["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
+                if moved {
+                    write(w, &name, st.clone())?;
                 }
-                // Plain `next`, asked again where it was just answered, and the
-                // answer would be the same line: it moves on by one (the gate has no
-                // card to turn itself: `slips`, taken, was `next`'s answer again).
-                if !turn && !card {
-                    let would = idea(w, &name, &st);
-                    if would["line"].is_string() && would["line"] == st["idea_said"] {
-                        st["idea"] = json!(st["idea"].as_u64().unwrap_or(0) + 1);
+                // "Something else", or plain `next` asked again where it was just
+                // answered and nothing sent since (the gate has no card to turn):
+                // the line now first is passed by, and goes to the back.
+                let first = ideas(w, &name).first().map(|i| i.0.clone());
+                let again = !turn && !card && first.is_some() && first.as_deref() == st["idea_said"].as_str();
+                if turn || again {
+                    let t = w.now().0;
+                    if let Some(l) = &first {
+                        st["passed"][l] = json!(t);
+                    }
+                    if let Some(m) = st["passed"].as_object_mut() {
+                        m.retain(|_, v| v.as_i64().is_some_and(|a| t - a < PASSED_MS));
+                    }
+                    write(w, &name, st.clone())?;
+                    // Every one of them turned from: the card starts again at its top.
+                    let all = ideas(w, &name);
+                    if !all.is_empty() && all.iter().all(|(l, _)| st["passed"][l].is_i64()) {
+                        st["passed"] = json!({});
+                        write(w, &name, st.clone())?;
                     }
                 }
                 let now = idea(w, &name, &st);
