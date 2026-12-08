@@ -2369,7 +2369,8 @@
   // A room's name on its cell: whole, on up to two lines, when the cell is wide
   // enough for it; else the short of it.
   function cellLabel(name, cell) {
-    if (cell < 80) return [shortName(name)];
+    // (A small cell is 38 px wide and a letter 5.4: eight ran into the next cell's name.)
+    if (cell < 80) return [shortName(name, 7)];
     const words = name.replace(/^The /, "").split(/\s+/);
     const lines = [""];
     for (const w of words) {
@@ -2476,9 +2477,9 @@
   }
   // The short of a room's name, for a label that fits a cell: "Lantern Row" ->
   // "Lantern", "The Parlor Behind the Fourth Door" -> "Parlor".
-  function shortName(name) {
-    const w = String(name || "").replace(/^(The|An?) /, "").split(/\s+/)[0] || "?";
-    return w.length > 8 ? w.slice(0, 7) + "\u2026" : w;
+  function shortName(name, max) {
+    const w = String(name || "").replace(/^(The|An?) /, "").split(/\s+/)[0] || "?", m = max || 8;
+    return w.length > m ? w.slice(0, m - 1) + "\u2026" : w;
   }
   // The way from here to a remembered room, over the exits the map knows: a list of
   // exit names, or null. Breadth-first, so the fewest doors.

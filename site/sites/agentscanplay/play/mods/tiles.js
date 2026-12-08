@@ -639,6 +639,17 @@ export default function install(m) {
   // for stillness (then nothing drifts or flickers).
   let shade2 = null;
   const STILL = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // X14: how far into the night a room under the sky is, 0 (day) to 1 (night), sliding
+  // over dusk and dawn; null where the world keeps no day or the room has a roof.
+  function nightK(key) {
+    const L = window.disLight;
+    if (!L || !L.on || !L.outdoors || !L.outdoors.test(key || "")) return null;
+    const t = Date.now() - L.skew;
+    // (Past the turn and not yet told: it has turned.)
+    const dark = t >= L.turnAt ? !L.dark : L.dark, since = t >= L.turnAt ? t - L.turnAt : t - L.turnedAt;
+    if (!STILL && since >= 0 && since < L.twilight) return dark ? since / L.twilight : 1 - since / L.twilight;
+    return dark ? 1 : 0;
+  }
   function shade([r, g, b], k, mix = 0) { const t = (v) => Math.round(Math.max(0, Math.min(255, v * k * (1 - mix) + 236 * mix))); return "rgb(" + t(r) + "," + t(g) + "," + t(b) + ")"; }
   function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rnd(seed, i) { return (hash(seed + ":" + i) % 1000) / 1000; }
@@ -1216,10 +1227,15 @@ export default function install(m) {
       for (let x = 2; x < COLS - 2; x += 3) { px(x * T + 5, 4, 6, 12, "#1a1016"); px(x * T + 7, 4, 2, 3, "#8b1f2d"); }
     } else if (motif === "lanterns") {
       // Lantern posts that glow; a clock face on the wall.
-      for (const lx of [3, COLS - 4]) {
+      // X14: under the sky (Lantern Row, the Lamplighters' Lane) the posts are dark by
+      // day and come up at dusk one at a time: the first with the bell, the second
+      // halfway through the twenty minutes. Indoors they burn at every hour.
+      const nk = nightK(scene.key);
+      [3, COLS - 4].forEach((lx, i) => {
+        const lit = nk == null || nk > (i === 0 ? 0.02 : 0.5);
         px(lx * T + 7, (WALL_TOP + 1) * T, 2, 28, "#3a3028");
-        px(lx * T + 4, (WALL_TOP + 1) * T - 6, 8, 8, "#d9b57a"); px(lx * T + 6, (WALL_TOP + 1) * T - 4, 4, 4, "#ffe6a0");
-      }
+        px(lx * T + 4, (WALL_TOP + 1) * T - 6, 8, 8, lit ? "#d9b57a" : "#4a4238"); px(lx * T + 6, (WALL_TOP + 1) * T - 4, 4, 4, lit ? "#ffe6a0" : "#5c5448");
+      });
       const cx = DOORS.north[0] * T + 8 - 5 * T, cy = 15;
       ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx * SCALE, cy * SCALE, 9 * SCALE, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = NIGHT; ctx.beginPath(); ctx.arc(cx * SCALE, cy * SCALE, 7.5 * SCALE, 0, Math.PI * 2); ctx.fill();
@@ -1562,19 +1578,19 @@ export default function install(m) {
     const dg = shade2.getContext("2d");
     dg.globalCompositeOperation = "source-over"; dg.clearRect(0, 0, shade2.width, shade2.height);
     // (A lived-in room with its lamps lit is not a cellar: the Kept House, the shop and the Wickmaker's Bench were near black, Watches 28 and 29.)
+    // X14: a lit post is a light on the sheet, where the world keeps a day.
+    if (scene.motif === "lanterns") {
+      const nk = nightK(scene.key);
+      if (nk != null) [3, COLS - 4].forEach((lx, i) => { if (nk > (i === 0 ? 0.02 : 0.5)) lights.push({ x: lx * T + 8, y: (WALL_TOP + 1) * T - 2, r: 58, k: 0.9, warm: 0.16 }); });
+    }
     let depth = /^vellum-/.test(scene.key || "") ? 0.14 : scene.motif === "lees" ? 0.34 : /^kept-|^souvenir-shop$|wickmaker/.test(scene.key || "") ? 0.28 : scene.motif === "lanterns" ? 0.46 : 0.6;
     // X14: under the sky the sheet is as deep as the hour. Thin by day, deep by night,
     // and sliding between over the twenty minutes of dusk and of dawn (at once, for a
     // reader who has asked for stillness). The page sets disLight when the world keeps a day.
     {
-      const L = window.disLight;
-      if (L && L.on && L.outdoors && L.outdoors.test(scene.key || "")) {
-        const t = Date.now() - L.skew;
-        // (Past the turn and not yet told: it has turned.)
-        const dark = t >= L.turnAt ? !L.dark : L.dark, since = t >= L.turnAt ? t - L.turnAt : t - L.turnedAt;
-        let k = dark ? 1 : 0;
-        if (!STILL && since >= 0 && since < L.twilight) k = dark ? since / L.twilight : 1 - since / L.twilight;
-        const day = Math.min(depth, 0.35), night = scene.motif === "lanterns" ? 0.58 : scene.key === "fogbank" ? 0.82 : 0.75;
+      const k = nightK(scene.key);
+      if (k != null) {
+        const day = Math.min(depth, 0.35), night = scene.motif === "lanterns" ? 0.62 : scene.key === "fogbank" ? 0.82 : 0.75;
         depth = day + (night - day) * k;
       }
     }
