@@ -3737,6 +3737,19 @@ pub fn register(world: &mut World, curves: Curves) {
                         names.push(format!("the {word} (`read {word}`)"));
                     }
                 }
+                // Watch 61: "a slip already answered still offered `Answer the slip`".
+                // What is answered says so here, and the phone's sheet offers no
+                // answer to it.
+                if super::slips::look_line(w, &ctx.actor, here).is_some_and(|l| l.contains("you answered it today")) {
+                    for n in names.iter_mut().filter(|n| n.contains("`read slip`")) {
+                        *n = "the slip, answered today (`read slip`)".to_string();
+                    }
+                }
+                if super::letterform::look_line(w, &ctx.actor, here).is_some_and(|l| l.contains("which you have read")) {
+                    for n in names.iter_mut().filter(|n| n.contains("`read sheet`")) {
+                        *n = "the sheet, which you have read (`read sheet`)".to_string();
+                    }
+                }
                 // Watch 57: a folio chained in the room is studied, not read, and the
                 // phone's Read sheet (which asks this) had no button for it.
                 if super::lore::look_line(w, here, &ctx.actor).is_some_and(|l| l.contains("`study folio`")) {

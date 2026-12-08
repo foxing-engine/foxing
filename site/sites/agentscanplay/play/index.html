@@ -512,6 +512,8 @@
   #now-strip { display: none; }
   body.thumb #now-strip:not([hidden]) { display: block; flex: none; padding: 6px 14px; font-size: 12.5px; line-height: 1.38; color: var(--ink); background: rgba(217,181,122,.07); border-bottom: 1px solid var(--line); max-height: 4.3em; overflow: hidden; cursor: pointer; }
   body.thumb #now-strip.open { max-height: none; }
+  /* (Watch 62: "it truncates a long paragraph, and my tap on it showed nothing more": nothing said there was more. Cut, it fades at its foot.) */
+  body.thumb #now-strip.cut:not(.open) { -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
   #now-strip b { color: var(--dust); font-weight: 700; }
   #first[hidden] { display: none; }
   #first .fh-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
@@ -2551,6 +2553,22 @@
       print("No way there that you remember or the signs give. Walk nearer, and `where` says more.", "sys"); return;
     }
     const name = (atlas && atlas.rooms.find(r => r.id === target) || {}).name || called || "there";
+    // (Watch 61: "walking by the Map prints five full pages in a row", and "can stop early or overshoot": the page walked it a door at a time, each door an arrival. The world walks a named room in one line and one arrival, and stops where it would stop anyone; the page walks it door by door only when the world remembers no way.)
+    const named = (atlas && atlas.rooms.find(r => r.id === target) || {}).name || called || "";
+    if (named && steps.length > 1) {
+      chain = after(async () => {
+        const r = await run("travel", [named]);
+        if (r && r.ok) return;
+        if (!(r && r.error && /remember no way/i.test(String(r.error)))) return;
+        print("Walking to " + name + ": " + steps.join(", ") + ".", "sys");
+        for (const via of steps) {
+          const r2 = await run("travel", [via]);
+          if (!r2 || !r2.ok) { print("The walk stopped" + (r2 && r2.error ? ": " + r2.error : "."), "err"); return; }
+          await new Promise(res => setTimeout(res, 250));
+        }
+      });
+      return;
+    }
     print("Walking to " + name + ": " + steps.join(", ") + ".", "sys");
     chain = after(async () => {
       for (const via of steps) {
@@ -3243,7 +3261,8 @@
       const words = list.map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(Boolean);
       // (Watch 57: a folio is studied, a slip and a sheet are answered, and a thumb typed all three.)
       const folio = list.some(x => /`study folio`/.test(String(x)));
-      const asks = words.filter(w => /^(slip|sheet)$/.test(w));
+      // (Watch 61: "a slip already answered still offered `Answer the slip`".)
+      const asks = list.filter(x => !/answered today|which you have read/.test(String(x))).map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(w => /^(slip|sheet)$/.test(w || ""));
       if (!words.length && !doorsNow.length && !folio) return send("read here");
       openSheet("Read", doorsNow.length ? "What stands here to be read, and what is behind each door: looking through one costs nothing." : "What stands here to be read.", (body) => {
         for (const w of words) { const b = btn("The " + w, "", "\u25A4"); b.addEventListener("click", () => send("read " + w)); body.append(b); }
@@ -3924,6 +3943,7 @@
       if (!text) { el.hidden = true; el.classList.remove("open"); return; }
       const b = document.createElement("b"); b.textContent = (label || "For you, now") + ": ";
       el.replaceChildren(b, document.createTextNode(text)); el.hidden = false; el.classList.remove("open");
+      requestAnimationFrame(() => { try { el.classList.toggle("cut", el.scrollHeight > el.clientHeight + 2); } catch (e) {} });
     }
     $("now-strip").addEventListener("click", () => $("now-strip").classList.toggle("open"));
     function onResult(command, args, body) {
