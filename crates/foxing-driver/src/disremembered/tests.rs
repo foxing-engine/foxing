@@ -2316,8 +2316,10 @@ fn a_remembered_creature_earns_a_name_can_be_robbed_and_forgets_again() {
     let look = ok(&mut w, "tyler", "look", json!([]));
     assert!(
         look.summary.contains(&format!(
-            ", holding 100, one of the world's first names). Nothing here hunts; the ragpickers keep to themselves. {name} the ragpicker knows you."
-        )),
+            ", holding 100, one of the world's first names). {name} the ragpicker knows you."
+        )) && look
+            .summary
+            .contains("For you, now: Nothing here hunts; the ragpickers keep to themselves."),
         "{}",
         look.summary
     );
@@ -9655,11 +9657,21 @@ fn the_door_has_a_signpost_and_the_mudroom_boots_and_a_spade() {
         post.summary
     );
     // H9: a district's door says so once a session. H11: a hub has a post of its own.
+    // (P4: an arrival is the room in three parts, with what can be done here; the
+    // district's line is the page's, and `look` has the page.)
     let fog = ok(&mut w, "dave", "travel", json!(["east"]));
     assert!(
-        fog.summary.contains("The Wilds begin here (7 rooms)"),
+        fog.summary.contains("\n\nFor you, now: Nothing here hunts")
+            && fog.summary.contains("(`look` has the rest of the page.)")
+            && !fog.summary.contains("The Wilds begin here"),
         "{}",
         fog.summary
+    );
+    let page = ok(&mut w, "dave", "look", json!([]));
+    assert!(
+        page.summary.contains("The Wilds begin here (7 rooms)"),
+        "{}",
+        page.summary
     );
     assert!(
         fog.summary.contains("A signpost stands here"),
@@ -9695,6 +9707,7 @@ fn the_door_has_a_signpost_and_the_mudroom_boots_and_a_spade() {
         "{}",
         orchard.summary
     );
+    let orchard = ok(&mut w, "dave", "look", json!([]));
     assert!(
         orchard
             .summary
@@ -11381,7 +11394,6 @@ fn look_tells_a_digger_what_is_left_and_the_door_cap_refusal_points_nearest_firs
     );
     // The dug room, to its owner, says how it is remembered; to another, not (R14).
     ok(&mut w, "dave", "travel", json!(["cellar"]));
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary
@@ -12143,7 +12155,6 @@ fn the_postern_is_a_second_door_and_a_name_wakes_at_its_home() {
     );
     ok(&mut w, "dave", "travel", json!(["gate"]));
     assert_eq!(rooms::room_of(&w, dave), Some(postern));
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary.contains("The Postern.")
@@ -12323,7 +12334,6 @@ fn the_reading_rooms_are_fought_by_telling_and_told_by_what_you_fought() {
     for step in ["north", "north", "up"] {
         ok(&mut w, "dave", "travel", json!([step]));
     }
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let landing = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(landing.contains("You remember no fight"), "{landing}");
     ok(&mut w, "dave", "travel", json!(["north"]));
@@ -12506,7 +12516,6 @@ fn the_almanac_s_seasons_change_the_world_while_they_are_on() {
         "{said}"
     );
     ok(&mut w, "dave", "travel", json!(["east"]));
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(look.contains("It is the Fog Month"), "{look}");
     // The Night of One Story: every named creature wants the one story.
@@ -16372,7 +16381,6 @@ fn a_room_rises_with_care_draws_residents_pays_a_visit_and_slips_when_forgotten(
         .unwrap();
     // Freshly dug: Bare, and `look` says what would raise it.
     assert_eq!(tending::standing(&w, room), 0);
-    ok(&mut w, "dave", "look", json!([])); // short, straight after the page; the next has it
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary
