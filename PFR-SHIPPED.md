@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R349 the quickstart says the shove, caught asleep, the carried light and the deep tables as decided
 R348 the card says asleep and worth half; lore's nearest four; the card's count
 R347 (a line after) the learned-shove line says a door you could have walked
 R347 D123 a, D125 c, D124 a, D122 a, D105 a, D108 b built; D106 c closed (David 12-08)

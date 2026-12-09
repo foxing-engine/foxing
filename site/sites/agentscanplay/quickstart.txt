@@ -195,9 +195,12 @@ own (`look` says "one of them yours"; a creature fed enough falls earns a
 name; fell it to take it back), and a creature whose kind has no trick
 may learn one from a kill, one time in three, worse with each kill: first
 something irritating (it says your name back wrong; it shoves you through
-a door, one blow in two, which ends the fight and leaves you in whatever
-room the door opens on, never one that hunts while your name is in its
-first hour and has not yet reached level 100: the world's leave ends at
+a door, one blow in two, which ends the fight and leaves you in the
+room the door opens on: only ever a door `travel` would have opened for
+you without `anyway`, so never past a door that asks more than your
+level nor into a room that is not yours as you stand (with no such door
+you hold the frame and the fight goes on), and never one that hunts
+while your name is in its first hour and has not yet reached level 100: the world's leave ends at
 whichever comes first, and for good; level 100 does not end it while the
 Docent is walking you down a `tutorial` road), then worse (a numbing bite that halves your strikes for a while;
 it mends by what it bites; a bite that will not close, so nothing mends
@@ -374,12 +377,17 @@ then says nothing of it.)
     nobody has said why.) The Clocktower has struck ...
 
 By night hollows, revenants and footpads hunt; by day they strike only
-when struck. Sighs and dust devils hunt by day. A room's `look` says
+when struck. Sighs and dust devils hunt by day. One of these felled off
+its hours was caught asleep, and its memory is worth half (the room's
+list says "worth 30 asleep, 60 awake"): the dark is the better hunt and
+the dearer one. A room's `look` says
 which, and when it turns; its door says "hunts until dawn, 21m" or "quiet
 until dusk, 4h"; and `look <exit>` looks through a door without going in. Out of doors by night with no
 light, a blow lands two times in three (three in four otherwise): a lamp
 set down in the room, a wisp, Lantern Row's lanterns or the Watch-fire
-is light. A memory won out of doors by night is a quarter more vivid.
+is light. A light you carry (a candle, a lantern, a tin lamp) does one
+thing more: by it the first blow of every fight lands. A memory won out
+of doors by night is a quarter more vivid.
 What wakes at dusk or dawn has to see you first, as any hunter does:
 you have the same seconds to strike or walk on.
 
@@ -505,7 +513,11 @@ somewhere milder, never on the way back out.
 - The Wilds, the fighter's road, one way east of the Threshold: the
   Fogbank (any name), the Shallows 50, the Watch-fire (no door: nothing hunts there
   or comes in, and a body mends four times as fast), the Ossuary 250, the Gallery 300,
-  the Oubliette 500. The Midden, off the fog, is mild.
+  the Oubliette 500. The Midden, off the fog, is mild. Each deeper door's
+  room refills fast enough to pay more than the one before it: by their
+  tables, hunted without a pause, the Shallows 3,600 XP an hour, the
+  Undertow 4,320, the Ossuary 4,800, the Gallery 5,400, the Oubliette
+  6,000 (a kill pays at most your level plus sixty, and half asleep).
 - The Wistful Trail: the Stile 75, the Hollow Way 125.
 - The water: the Cistern Stair 50, the Cistern and the Undertow 120, the
   Drowned Wing 150 at the Wrack Line to 400 at the Starfish Court.
