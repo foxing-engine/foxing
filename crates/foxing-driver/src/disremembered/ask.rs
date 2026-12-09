@@ -213,14 +213,12 @@ impl AskBinding for Asks {
                 Some((path, signed)) => {
                     report.fact(
                         format!(
-                            "The way to {whom} is {} step{} {} as of {at}",
+                            "The way to {whom} is {} step{}{} as of {at}",
                             path.len(),
                             if path.len() == 1 { "" } else { "s" },
-                            if signed {
-                                "by the signs"
-                            } else {
-                                "as remembered"
-                            },
+                            // (The way of a dug room is its digger's door, neither
+                            // remembered nor signed: no claim is made of the rest.)
+                            if signed { " by the signs" } else { "" },
                         ),
                         "gate",
                     );

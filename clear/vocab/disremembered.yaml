@@ -152,7 +152,7 @@ approved_verbs:
   raze: {params: [{name: room, type: string, required: true}]}
   entrust: {params: [{name: creature, type: entity, required: true}, {name: chunk, type: entity, required: true}, {name: line, type: text, required: false}, {name: to, type: entity, required: false}]}
   deeds: {params: []}
-  lore: {params: []}
+  lore: {params: [{name: which, type: string, required: false}]}
   erase: {params: [{name: words, type: text, required: true}]}
   next: {params: [{name: another, type: string, required: false}]}
   tutorial: {params: [{name: road, type: string, required: false}]}

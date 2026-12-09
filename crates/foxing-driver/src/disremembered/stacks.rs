@@ -810,7 +810,7 @@ fn play(
                     let level = super::memory::level(world, f.window);
                     if level < need {
                         format!(
-                            " It is for names of about level {need:.0}, and you hold {level:.0}: `look` sizes up what is here, and the way you came is the way out."
+                            " It is for names of about level {need:.0}, and yours is {level:.0}: `look` sizes up what is here, and the way you came is the way out."
                         )
                     } else {
                         String::new()

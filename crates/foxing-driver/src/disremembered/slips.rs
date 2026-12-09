@@ -193,7 +193,7 @@ fn missed(asked: &Asked, answer: &str) -> String {
     }
     // (Watch 61: "zebra", then "banana", and the same sentence twice: "never says
     // how it missed". It missed by being wrong, and not by its shape; that is said.)
-    "Yours is the kind of answer it asks for (a word or a few), and not the one the world gives just now: nothing was wrong with how you said it. The slip says where a reader might look.".to_string()
+    "Yours is the kind of answer it asks for (a word or a few), and not the one the world gives just now: nothing was wrong with how you said it.".to_string()
 }
 
 /// An answer or a phrase, flattened for comparing: lower case, letters and figures

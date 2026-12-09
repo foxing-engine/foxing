@@ -1820,7 +1820,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     let level = super::find_citizen(w, &ctx.actor)
                         .map_or(0.0, |f| super::memory::level(w, f.window));
                     format!(
-                        "{said} It is for names of about level {need:.0}, and you hold {level:.0}: {}.",
+                        "{said} It is for names of about level {need:.0}, and yours is {level:.0}: {}.",
                         super::rooms::measured(level, need)
                     )
                 }

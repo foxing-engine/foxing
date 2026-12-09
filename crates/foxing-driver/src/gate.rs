@@ -2462,8 +2462,7 @@ mod tests {
         assert!(p.reply.contains("lantern-7 is in "), "{}", p.reply);
         assert!(!p.reply.contains("refused at the door"), "{}", p.reply);
         assert!(
-            p.reply
-                .contains("The way to the Fogbank is 1 step as remembered as of ")
+            p.reply.contains("The way to the Fogbank is 1 step")
                 && p.reply.contains("The steps of that way, in order: east."),
             "{}",
             p.reply

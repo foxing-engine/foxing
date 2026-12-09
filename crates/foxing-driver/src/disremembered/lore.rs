@@ -979,10 +979,12 @@ pub fn register(world: &mut World) {
             "disremembered.lore",
             "What you know that the bench will make for you, and how long you will know it; what there is still to read, and where it is said to be; and your standing as a reader (Browser, Reader, Scholar, Antiquary), counted from the last day. Knowledge is earned by reading (`study`) and stays with the name that read it: it cannot be given, sold or told. A read.",
         )
+        .param("which", ParamType::String, false, "`all`, for every thing still to be read: bare, it tells the first four")
         .allowed(&[ActorKind::Citizen]),
-        Box::new(|w: &mut World, ctx, _args: &Args| {
+        Box::new(|w: &mut World, ctx, args: &Args| {
             super::me(w, ctx)?;
             let name = ctx.actor.clone();
+            let all = args.str("which").is_some_and(|x| x.trim().eq_ignore_ascii_case("all"));
             let mine: Vec<String> = SOURCES
                 .iter()
                 .filter_map(|s| {
@@ -1045,7 +1047,19 @@ pub fn register(world: &mut World) {
                     if unread.is_empty() {
                         "There is nothing left to read that you have not.".to_string()
                     } else {
-                        format!("Still to be read, as it is told:\n- {}", unread.join("\n- "))
+                        // (Four Watches in a row logged this list as a page to get
+                        // lost in: "an 11-bullet list", "0 usable". Bare, the first
+                        // four and a count; `lore all` is every one.)
+                        const SHOWN: usize = 4;
+                        if all || unread.len() <= SHOWN + 1 {
+                            format!("Still to be read, as it is told:\n- {}", unread.join("\n- "))
+                        } else {
+                            format!(
+                                "Still to be read, as it is told ({} things; these four first, and `lore all` is every one):\n- {}",
+                                unread.len(),
+                                unread[..SHOWN].join("\n- ")
+                            )
+                        }
                     },
                     if said.is_empty() {
                         "Nothing counts toward it yet: a slip answered and two things known would be two.".to_string()

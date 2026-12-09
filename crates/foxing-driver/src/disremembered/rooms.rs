@@ -2407,9 +2407,31 @@ pub fn describe_as(
                                 } else {
                                     format!("{l:.0}")
                                 };
+                                // (Watch 62: "level, hold and XP name one number":
+                                // the door says level twice and no other word. And
+                                // "you hold 61: enough" stood on a door that then
+                                // refused the walk: enough by level, and what hunts
+                                // behind it not this name's, is said as both.)
+                                let hunted = l >= need
+                                    && to.is_some_and(|to| {
+                                        super::find_citizen(world, actor).is_some_and(|f| {
+                                            !super::combat::sheltered(world, f.citizen)
+                                                && matches!(
+                                                    super::combat::sized_up_hunt(
+                                                        world, f.citizen, f.window, to
+                                                    ),
+                                                    Some((_, _, true))
+                                                )
+                                        })
+                                    });
                                 format!(
-                                    "; for level {need:.0} or so, and you hold {held}: {}",
-                                    measured(l, need)
+                                    "; for level {need:.0} or so, and yours is {held}: {}{}",
+                                    measured(l, need),
+                                    if hunted {
+                                        ", though what hunts there is not yours as you stand"
+                                    } else {
+                                        ""
+                                    }
                                 )
                             }
                             _ => gloss.to_string(),
@@ -3523,7 +3545,7 @@ pub fn register(world: &mut World) {
                 }
                 let level = super::memory::level(w, f.window);
                 let door = match gate_of(w, to) {
-                    Some(need) if need > 0.0 => format!(" Its door is for names of about level {need:.0}, and you hold {level:.0}: {}.", measured(level, need)),
+                    Some(need) if need > 0.0 => format!(" Its door is for names of about level {need:.0}, and yours is {level:.0}: {}.", measured(level, need)),
                     _ => String::new(),
                 };
                 let sized = super::combat::sized_up(w, f.citizen, f.window, to)
@@ -3828,7 +3850,7 @@ pub fn register(world: &mut World) {
                     if !anyway {
                         super::tutorial::door_warned(w, &ctx.actor, &tkey);
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "{} is for names of about level {need:.0}, and you hold {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway` goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
+                            "{} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway` goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
                             plain_str(w, to, ROOM, "name").unwrap_or("That room"),
                             lives_in(w, to),
                             super::combat::sized_up(w, f.citizen, f.window, to)

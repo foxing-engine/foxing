@@ -891,13 +891,13 @@ fn onward(world: &World, name: &str, key: &str) -> Option<String> {
             let shut = doors.iter().find(|(_, asks)| *asks > level);
             Some(match (open, shut) {
                 (Some((n, asks)), Some((m, more))) => format!(
-                    "You hold {level:.0}. The door for you is {n} (it asks {asks:.0}): `travel \"{n}\"`, and `look` there sizes up the fight first. The next, {m}, asks {more:.0}."
+                    "Your level is {level:.0}. The door for you is {n} (it asks {asks:.0}): `travel \"{n}\"`, and `look` there sizes up the fight first. The next, {m}, asks {more:.0}."
                 ),
                 (Some((n, asks)), None) => format!(
-                    "You hold {level:.0}, and every door on the hunter's road is yours: {n} (it asks {asks:.0}) is the deepest, `travel \"{n}\"`."
+                    "Your level is {level:.0}, and every door on the hunter's road is yours: {n} (it asks {asks:.0}) is the deepest, `travel \"{n}\"`."
                 ),
                 (None, Some((m, more))) => format!(
-                    "You hold {level:.0}. The Fogbank's wisps are your size: `travel \"The Fogbank\"` and `attack wisp`. The first door, {m}, asks {more:.0}."
+                    "Your level is {level:.0}. The Fogbank's wisps are your size: `travel \"The Fogbank\"` and `attack wisp`. The first door, {m}, asks {more:.0}."
                 ),
                 (None, None) => return None,
             })
@@ -1539,8 +1539,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     Some((_, _, true))
                 )
             }) => {}
-        Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("You hold {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
-        None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("You hold {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
+        Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("Your level is {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
+        None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("Your level is {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}
     }
     // X14: when the world keeps a day, the door says whether what lives behind it

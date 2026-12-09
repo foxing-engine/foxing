@@ -15609,7 +15609,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     let look = call(&mut w, "dave", ActorKind::Citizen, "look", json!([])).unwrap();
     assert!(
         look.summary
-            .contains("north (Shallows; for level 50 or so, and you hold 0: well short of it)"),
+            .contains("north (Shallows; for level 50 or so, and yours is 0: well short of it)"),
         "{}",
         look.summary
     );
@@ -15624,7 +15624,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     .unwrap_err();
     let said = err.to_string();
     assert!(
-        said.contains("The Shallows is for names of about level 50, and you hold 0")
+        said.contains("The Shallows is for names of about level 50, and yours is 0")
             && said.contains("2 hollows, which hunt")
             // (D103 a: two hollows are sized as the room they are.)
             && said.contains("Sized up, as you stand now: 2 hunt here (2 hollows)")
@@ -15695,7 +15695,7 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
     let look = call(&mut w, "tyler", ActorKind::Citizen, "look", json!([])).unwrap();
     assert!(
         look.summary
-            .contains("north (Shallows; for level 50 or so, and you hold 60: enough)"),
+            .contains("north (Shallows; for level 50 or so, and yours is 60: enough"),
         "{}",
         look.summary
     );
