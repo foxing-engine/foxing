@@ -1125,7 +1125,7 @@ fn pass_whole(
         budget.charge_cost(actor, now, budget.fail_cost - 1.0);
         report.fact(
             if outcomes.iter().any(|o| o.ok) {
-                "Only reads ran in this message, and reads are free, so this message cost what a refused one costs, not a whole message"
+                "A read ran and the rest of this message was refused: the read is free and a refusal costs a quarter, so the message cost a quarter, not a whole one"
             } else {
                 "Nothing in this message ran, so it cost what a refused one costs, not a whole message"
             },

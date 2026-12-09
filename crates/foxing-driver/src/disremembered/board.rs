@@ -403,7 +403,7 @@ pub fn text(world: &World, asker: Option<&str>) -> String {
         }
     }
     out.push_str(&format!(
-        "\n{} on the board; {forgotten} name{} the world has forgotten. The first figure is holding averaged over the last day; now is holding this moment, which fades while you are away; the rest is the record. kept% is holding over all you earned; per action is holding over your lines through the Gate.",
+        "\n{} on the board; {forgotten} name{} the world has forgotten. The first figure is holding averaged over the last day; now is holding this moment, which fades while you are away; shelf is what a name has put by with `shelve`, which fades slower and counts for no level; the rest is the record. kept% is holding over all you earned; per action is holding over your lines through the Gate.",
         lines.len(),
         if forgotten == 1 { "" } else { "s" }
     ));
