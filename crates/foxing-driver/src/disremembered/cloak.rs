@@ -335,7 +335,10 @@ pub fn register(world: &mut World) {
                 ));
             }
             // D127 a (David: "a,c", the leaving first): what is waiting, said at the door.
+            // (Watch 65, a phone: the page reads `session` and then leaves, and
+            // "leave printed What is waiting TWICE in a row". Said once.)
             let waiting = super::tomorrow::said(w, &ctx.actor)
+                .filter(|_| !super::tutorial::did_lately(w, &ctx.actor, "session", 20_000))
                 .map(|s| format!(" {s}"))
                 .unwrap_or_default();
             Ok(Outcome::new(

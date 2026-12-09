@@ -22171,6 +22171,15 @@ fn a_name_is_asked_to_keep_itself_and_a_fall_is_a_debt() {
     assert!(!before.contains("under a passing name"), "{before}");
     super::memory::earn_chunk(&mut w, "Gossamer", g.window, "moth", 40.0, 0.5, &curves()).unwrap();
     w.tick();
+    // (Watch 65: what level 100 ends is said first, from level 30, and the word
+    // about the name on the line after.)
+    let first = ok(&mut w, "Gossamer", "look", json!(["here"])).summary;
+    assert!(
+        first.contains(
+            "(Said once: you hold level 40. Until level 100 a new name is not struck first"
+        ),
+        "{first}"
+    );
     let told = ok(&mut w, "Gossamer", "look", json!(["here"])).summary;
     assert!(
         told.contains("(Said once: you hold level 40, and under a passing name.")
@@ -22259,6 +22268,8 @@ fn what_is_waiting_is_said_with_its_hours() {
         "{since}"
     );
     assert!(super::tomorrow::since(&w, "dave", 60_000).map_or(true, |s| !s.contains("slips")));
+    // (Straight after `session`, which says it, the door does not say it again.)
+    w.fixed_now = Some(t0.plus(Duration::seconds(120)));
     let gone = ok(&mut w, "dave", "leave", json!([])).summary;
     assert!(
         gone.starts_with("You go.") && gone.contains("What is waiting for you: "),
