@@ -261,7 +261,10 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
         .find(|e| e.owner.as_deref() == Some(actor))
     {
         keeps.push(format!(
-            "{}, your room",
+            // (Watch 67: "dig says the room is half forgotten every 37 minutes;
+            // `waiting` says it does not fade overnight". The room stays; how it
+            // stands is what slips.)
+            "{}, your room (the room stays; how high it stands is what slips, left alone)",
             plain_str(world, r.id, ROOM, "name").unwrap_or("a room")
         ));
     }
@@ -285,17 +288,20 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
             if known == 1 { "" } else { "s" }
         ));
     }
+    // (Watch 67, a first text game on a phone: "'What does not fade overnight'
+    // comes after four other topics in one wall of text". It is the first thing
+    // said, and what fades the last.)
     let kept_said = if keeps.is_empty() || has < 5.0 {
         String::new()
     } else {
         format!(
-            " What does not fade overnight: {}.",
+            "What does not fade overnight: {}. ",
             super::called::listed(&keeps.iter().map(String::as_str).collect::<Vec<_>>())
         )
     };
     let fades = if has >= 5.0 {
         format!(
-            "{kept_said} What does: your level, {has:.0} now and about {then:.0} at this hour tomorrow, left alone; it is what an evening wins back.{shelved}"
+            " What does fade: your level, {has:.0} now and about {then:.0} at this hour tomorrow, left alone; it is what an evening wins back.{shelved}"
         )
     } else {
         shelved
@@ -306,7 +312,7 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
         ""
     };
     Some(format!(
-        "What is waiting for you: {}.{fades}{passing}",
+        "{kept_said}What is waiting for you: {}.{fades}{passing}",
         lines.join(". ")
     ))
 }

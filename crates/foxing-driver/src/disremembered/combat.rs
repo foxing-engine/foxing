@@ -2301,8 +2301,25 @@ pub fn size_up(
         .ok()
         .and_then(|v| v.as_f64())
         .unwrap_or(1.0);
-    let rounds = (chp / (mine * to_hit(world, citizen))).ceil().max(1.0);
-    let stand = (hp(world, citizen) / its).ceil().max(1.0);
+    // (Watch 67, a keyboard: a picnicker sized "yours" at 4 blows to 7 was a fall,
+    // twice: its bite puts the arm to sleep one time in two, for most of a minute,
+    // and a strike does half meanwhile. The count has it; and a kind that bites
+    // twice in a breath lands half as much again.)
+    let trick = super::stacks::trick_of(world, creature);
+    let numb = if matches!(trick, Some(super::stacks::Trick::Numb)) {
+        1.75
+    } else {
+        1.0
+    };
+    let maw = if matches!(trick, Some(super::stacks::Trick::Maw)) {
+        1.5
+    } else {
+        1.0
+    };
+    let rounds = (chp / (mine * to_hit(world, citizen)) * numb)
+        .ceil()
+        .max(1.0);
+    let stand = (hp(world, citizen) / (its * maw)).ceil().max(1.0);
     (rounds, stand)
 }
 
@@ -2327,11 +2344,13 @@ pub fn blows_each(world: &World, citizen: EntityId, creature: EntityId) -> (f64,
     (1.0 + (4.0 / secs as f64).min(1.0), Some(secs))
 }
 
-/// "…, and it lands one when struck and one every 8 seconds besides".
+/// "…, and once a fight is on it lands one when struck and one every 8 seconds besides".
 fn clock_said(each: (f64, Option<u64>)) -> String {
     match each.1 {
         Some(secs) => {
-            format!(", and it lands one when struck and one every {secs} seconds besides")
+            // (Watch 67, a phone: "the wisps keep to themselves" beside "one every 12
+            // seconds besides". The clock is the fight's, once there is one.)
+            format!(", and once a fight is on it lands one when struck and one every {secs} seconds besides")
         }
         None => String::new(),
     }
@@ -2455,7 +2474,11 @@ pub fn sized_up(
             c.1
         ),
     };
-    let verdict = if rounds * each.0 + 1.0 < stand {
+    // (Watch 67: "a fight sized 'yours' that I lost at full health", three blows
+    // to seven with a clock running: two misses decided it. Where a clock strikes
+    // between swings, "yours" wants a round to spare.)
+    let spare = if each.1.is_some() { 1.0 } else { 0.0 };
+    let verdict = if (rounds + spare) * each.0 + 1.0 < stand {
         "yours, unless something joins in"
     } else if rounds * each.0 <= stand + 1.0 {
         "close: a coin would call it as well"
@@ -2512,7 +2535,11 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
             plain_str(world, c, CREATURE, "name").unwrap_or("thing")
         ),
     };
-    let verdict = if rounds * each.0 + 1.0 < stand {
+    // (Watch 67: "a fight sized 'yours' that I lost at full health", three blows
+    // to seven with a clock running: two misses decided it. Where a clock strikes
+    // between swings, "yours" wants a round to spare.)
+    let spare = if each.1.is_some() { 1.0 } else { 0.0 };
+    let verdict = if (rounds + spare) * each.0 + 1.0 < stand {
         "yours, unless something joins in"
     } else if rounds * each.0 <= stand + 1.0 {
         "close: a coin would call it as well"
@@ -3860,7 +3887,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0}));
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. `attack anyway` strikes all the same (asked once to a fight; after it, `attack` is enough); `retreat` costs one such blow; `rest` or a bandage, away from it, mends.",
+                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and the thing does not wait while you decide. `retreat` costs one such blow; `rest` or a bandage, away from it, mends.",
                             have.ceil(), reach - 2.0, reach
                         )));
                     }

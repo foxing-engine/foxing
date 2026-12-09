@@ -1530,6 +1530,9 @@ fn rejection(result: &CheckResult, report: &mut Report) {
             ("wield", "satchel"),
             // (Watch 65: `shelf`, to see the shelf, refused a whole message.)
             ("shelf", "palace"),
+            // (Watch 67: `ask picnicker what do you hold`. A creature is asked by
+            // telling it the question.)
+            ("ask", "tell"),
             ("equip", "satchel"),
             ("up", "travel up"),
             ("down", "travel down"),

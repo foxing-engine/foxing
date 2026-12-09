@@ -1132,6 +1132,10 @@
   /* (Watches 64 and 65: "the pager sits over the last words". On a phone it has a row of its own under the words, and takes no room when there is nothing to turn.) */
   body.thumb #pager { margin: 2px 8px 4px 0; }
   body.thumb #pager:not(:has(button:not([hidden]))) { display: none; }
+  /* (Watch 67: "the page opened on 2 / 9 with the pager over the last line of words". The window ends where it ends, part way down a line: while there is more below, the last line fades out and is not cut.) */
+  body.thumb #log:has(~ #pager #morebelow:not([hidden])) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
+  /* (Watch 67: from the Map tab "the settings tap showed no menu", and leave could not be reached. A tab fills the screen over the header's menus; the header stands over a tab.) */
+  body.thumb[data-tab] header { position: relative; z-index: 62; }
   .tb.said { border-style: dashed; font-family: ui-monospace, monospace; font-size: 13px; }
   #thumb-write .tw-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #thumb-write .tw-count { flex: 1; color: var(--dim); font-size: 12.5px; }
@@ -3400,7 +3404,7 @@
       ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
       ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["What is waiting?", "waiting", "⧗"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
-      ["What I have learned", "lore", "❧"], ["My deeds", "deeds", "✠"],
+      ["What I have learned", "lore", "❧"], ["Deeds and falls", "deeds", "✠"], ["My standing", "repute", "❧"],
     ];
     const MORE_WORDS = [["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
     function more() {
@@ -4814,7 +4818,7 @@
       const common = (n) => ["look", "travel", "attack", "story", "rest", "chunks", "map", "help", "read", "take", "gather", "tell", "say", "retreat", "wants", "remember", "dig", "craft"].includes(n) ? 1 : 0;
       const near = w.length > 1 ? names.map(n => [editDistance(w, n), n]).filter(p => p[0] <= (w.length > 4 ? 2 : 1)).sort((a, b) => a[0] - b[0] || common(b[1]) - common(a[1]))[0] : null;
       // The Watch of 11-22 evening: `make` was offered `take`, `learn` was offered `earn`.
-      const meant = { use: "satchel", wield: "satchel", equip: "satchel", shelf: "palace", make: "craft", build: "craft", learn: "lore", unlock: "lore", know: "lore", knowledge: "lore", answer: "study", open: "study", examine: "read", inspect: "read", inv: "satchel", inventory: "satchel", bag: "satchel", go: "travel", walk: "travel", move: "travel", talk: "tell", speak: "tell", fight: "attack", hit: "attack", kill: "attack", flee: "retreat", run: "retreat", heal: "rest", sleep: "rest", stats: "chunks", status: "chunks", level: "chunks", quests: "wants", quest: "wants", start: "tutorial", play: "tutorial", begin: "tutorial", guide: "tutorial", hunt: "tutorial hunt", hint: "next", todo: "next", now: "next" }[w];
+      const meant = { use: "satchel", wield: "satchel", equip: "satchel", shelf: "palace", ask: "tell", make: "craft", build: "craft", learn: "lore", unlock: "lore", know: "lore", knowledge: "lore", answer: "study", open: "study", examine: "read", inspect: "read", inv: "satchel", inventory: "satchel", bag: "satchel", go: "travel", walk: "travel", move: "travel", talk: "tell", speak: "tell", fight: "attack", hit: "attack", kill: "attack", flee: "retreat", run: "retreat", heal: "rest", sleep: "rest", stats: "chunks", status: "chunks", level: "chunks", quests: "wants", quest: "wants", start: "tutorial", play: "tutorial", begin: "tutorial", guide: "tutorial", hunt: "tutorial hunt", hint: "next", todo: "next", now: "next" }[w];
       if (meant) return "The world does not run `" + w + "`; the nearest it has is `" + meant + "` (`help " + meant.split(" ")[0] + "` shows a worked line).";
       if (near) return "The world does not run `" + w + "`. Did you mean `" + near[1] + "`?";
       if (/^(what|how|where|who|why|can|help|please|i)$/.test(w)) return "The world takes one verb at a time, not a question. `next` names one thing worth doing from where you stand; `help` gives a worked line for each verb; the buttons under the transcript are what you can do right here.";

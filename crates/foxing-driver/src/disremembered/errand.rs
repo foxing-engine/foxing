@@ -423,16 +423,29 @@ pub fn stem(w: &str) -> String {
 }
 
 fn touches(keys: &[String], told: &[String]) -> bool {
+    hits(keys, told).is_some()
+}
+
+/// How many of a want's words a story has, when it has enough of them to be heard
+/// as that want.
+fn hits(keys: &[String], told: &[String]) -> Option<usize> {
     // Both sides are met on their stems, or "hangs" would never meet "hangs" and
     // "lighting" never "lit the lantern".
     let told: Vec<String> = told.iter().map(|t| stem(t)).collect();
     let hits = keys.iter().filter(|k| told.contains(&stem(k))).count();
     let need = match keys.len() {
-        0 => return false,
+        0 => return None,
         1 => 1,
         n => (n / 2).clamp(1, 2),
     };
-    hits >= need
+    (hits >= need).then_some(hits)
+}
+
+/// Whether a story that has `a` of one want's `of_a` words is more that want's
+/// than one it has `b` of `of_b` of: more of its words, or as many and a larger
+/// part of them.
+fn more_of(a: usize, of_a: usize, b: usize, of_b: usize) -> bool {
+    a > b || (a == b && a * of_b > b * of_a)
 }
 
 pub fn clear_word(world: &mut World, creature: EntityId) -> Result<(), CommandError> {
@@ -690,11 +703,19 @@ pub fn want_met(world: &World, creature: EntityId, text: &str) -> Option<String>
         return of(world, creature).and_then(|e| e.story);
     }
     let told = keywords_all(text);
-    recent_prevs(world, creature)
-        .into_iter()
-        .find(|(_, k)| touches(k, &told))
-        .map(|(s, _)| s)
-        .filter(|s| !s.is_empty())
+    // The one the story has most of, the latest first among equals.
+    let mut best: Option<(usize, usize, String)> = None;
+    for (s, k) in recent_prevs(world, creature) {
+        if let Some(h) = hits(&k, &told).filter(|_| !s.is_empty()) {
+            if best
+                .as_ref()
+                .map_or(true, |b| more_of(h, k.len(), b.0, b.1))
+            {
+                best = Some((h, k.len(), s));
+            }
+        }
+    }
+    best.map(|b| b.2)
 }
 
 /// Why a story missed the want that stands now: the words the creature listens
@@ -756,9 +777,22 @@ pub fn why_missed(world: &World, creature: EntityId, text: &str) -> Option<Strin
 /// answered, which still pays).
 pub fn wants_story_now(world: &World, creature: EntityId, text: &str) -> bool {
     let told = keywords_all(text);
-    of(world, creature)
+    let Some((now, of_now)) = of(world, creature)
         .filter(|e| e.story.is_some())
-        .is_some_and(|e| touches(&e.keywords, &told))
+        .and_then(|e| hits(&e.keywords, &told).map(|h| (h, e.keywords.len())))
+    else {
+        return false;
+    };
+    // (Watch 67, the gate: a housekeeper wanted "a letter that arrived after its
+    // writer"; a phone told it one, and the want turned to "fog that learned a
+    // word". Seconds later the agent's letter story, written for the want it had
+    // read at the door, was heard as the fog one, for the one word "words" in it:
+    // "close… the doubling is for one that is about fog that learned a word", a
+    // want it had never been shown, and the fog want was spent on it. A want
+    // answered within the grace that the story has more of is the one it answers.)
+    !recent_prevs(world, creature).iter().any(|(s, k)| {
+        !s.is_empty() && hits(k, &told).is_some_and(|h| more_of(h, k.len(), now, of_now))
+    })
 }
 
 fn keywords_all(text: &str) -> Vec<String> {

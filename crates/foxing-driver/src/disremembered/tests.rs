@@ -4188,6 +4188,21 @@ fn a_want_just_answered_still_pays_for_a_while_and_the_next_stands() {
         errand::of(&w, rag).and_then(|e| e.story),
         Some(next.clone())
     );
+    // (Watch 67.) A story written for the want just answered, with one stray word
+    // of the one that stands in it, is still the old want's: it is not read against
+    // a want its teller never saw, and the standing want is not spent on it.
+    let stray =
+        "There was a lantern that would not go out, and it stood by the midden's door all winter.";
+    assert!(!errand::wants_story_now(&w, rag, stray));
+    assert_eq!(
+        errand::want_met(&w, rag, stray).as_deref(),
+        Some("a lantern that would not go out")
+    );
+    assert!(errand::wants_story_now(
+        &w,
+        rag,
+        "Somebody left the door open and the whole night came in."
+    ));
     // Half an hour on, the old want no longer pays.
     w.fixed_now = Some(t0.plus(Duration::seconds(errand::GRACE_MS / 1000 + 3700)));
     let c = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
@@ -5312,6 +5327,10 @@ fn the_clocktower_strikes_the_hour_and_moves_the_rates_in_prose() {
     );
     assert_eq!(k2["strikes"][1], k["strikes"][0]);
     assert_eq!(k2["strikes"], economy::to_json(&w)["strikes"]);
+    // The day kept as it went reads the same as the day read afresh from the log.
+    let kept = economy::dashboard(&w);
+    w.folds.lock().unwrap().remove("economy.day");
+    assert_eq!(kept, economy::dashboard(&w));
 }
 
 #[test]
@@ -22267,14 +22286,15 @@ fn what_is_waiting_is_said_with_its_hours() {
     w.tick();
     let t = ok(&mut w, "dave", "waiting", json!([]));
     assert!(
-        t.summary.starts_with("What is waiting for you: ")
+        t.summary
+            .starts_with("What does not fade overnight: your name. What is waiting for you: ")
             && t.summary.contains("At midnight UTC, in ")
             && t.summary.contains("twelve new slips are pinned")
             && t.summary.contains(
                 "The door of The Shallows is for level 50 or so, and you are 10 short of it"
             )
             && t.summary
-                .contains("What does: your level, 40 now and about "),
+                .contains("What does fade: your level, 40 now and about "),
         "{}",
         t.summary
     );
