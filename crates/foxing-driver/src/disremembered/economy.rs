@@ -186,6 +186,79 @@ fn wind(world: &mut World) -> Result<(), String> {
 }
 
 /// The dashboard: what the Clocktower reads before it moves anything.
+/// The day's events that the dashboard and the list of strikes are read from, kept
+/// as the day goes (in this process; a restart reads the day once). The Clocktower
+/// read the whole day's log at every strike, and `GET /v0/economy` twice at every
+/// asking, under the world's lock: after a night of Watches that was four seconds
+/// a reading, in which the world answered nobody.
+#[derive(Default)]
+struct DayFold {
+    begun: bool,
+    after: u64,
+    events: std::collections::VecDeque<foxing_log::Event>,
+}
+
+/// Whether the dashboard's reading, or the strikes', looks at this event at all.
+fn day_wanted(e: &foxing_log::Event) -> bool {
+    let k = e.kind.as_str();
+    k == "gate.message"
+        || k == CLOCKTOWER
+        || k == super::board::CENSUS
+        || DEEDS.contains(&k)
+        || k == super::building::REMEMBERED
+        || k == super::building::DUG
+        || k == super::exchange::GIVEN
+        || k == super::craft::MADE
+        || (k == "store.entity_created" && e.payload["kind"] == "chunk")
+        || (k == "store.component_set" && e.payload["component"] == CHUNK)
+}
+
+/// The last day's wanted events, oldest first, brought up to the log's head.
+fn with_day<R>(
+    world: &World,
+    day_ago: i64,
+    f: impl FnOnce(&std::collections::VecDeque<foxing_log::Event>) -> R,
+) -> R {
+    const PAGE: usize = 5_000;
+    let mut folds = world.folds.lock().unwrap_or_else(|e| e.into_inner());
+    let fold = folds
+        .entry("economy.day")
+        .or_insert_with(|| Box::new(DayFold::default()))
+        .downcast_mut::<DayFold>()
+        .expect("one type to a fold's name");
+    if !fold.begun {
+        fold.after = world.cursor_at(day_ago).after;
+        fold.begun = true;
+    }
+    loop {
+        let page = world
+            .log
+            .read(&world.id, foxing_log::Cursor { after: fold.after }, PAGE)
+            .unwrap_or_default();
+        let Some(last) = page.last() else {
+            break;
+        };
+        let (n, head) = (page.len(), last.seq.0);
+        if head <= fold.after {
+            break;
+        }
+        fold.after = head;
+        fold.events.extend(page.into_iter().filter(day_wanted));
+        if n < PAGE {
+            break;
+        }
+    }
+    while fold.events.front().is_some_and(|e| e.at.0 < day_ago) {
+        fold.events.pop_front();
+    }
+    f(&fold.events)
+}
+
+/// Read the day once, before the first player asks (at boot).
+pub fn warm(world: &World) {
+    with_day(world, world.now().0 - 86_400_000, |_| ());
+}
+
 pub fn dashboard(world: &World) -> Value {
     let now = world.now();
     let day_ago = now.0 - 86_400_000;
@@ -252,98 +325,98 @@ pub fn dashboard(world: &World) -> Value {
     let mut chunk_owner: std::collections::HashMap<u64, String> = Default::default();
     // The day's tail only: this read the whole log from its first event on every
     // call, under the world's lock (seven seconds at a quarter of a million events).
-    for e in world
-        .log
-        .read_all(&world.id, world.cursor_at(day_ago))
-        .unwrap_or_default()
-    {
-        if e.at.0 < day_ago {
-            continue;
-        }
-        let p = &e.payload;
-        // A deed, by the name that did it (a story that missed its want is not one).
-        if DEEDS.contains(&e.kind.as_str()) && p["missed"] != true {
-            if let Some(who) = p["from"].as_str().or(p["by"].as_str()) {
-                *deeds_today.entry(who.to_string()).or_default() += 1;
+    // (12-09: and then the day's tail alone was four seconds, after a night of
+    // Watches. The day is kept as it goes, `with_day`, and only what is new is read.)
+    with_day(world, day_ago, |events| {
+        for e in events {
+            if e.at.0 < day_ago {
+                continue;
             }
-        }
-        let n = if e.kind == "gate.message" {
-            if p["compiled"] == true {
-                1
+            let p = &e.payload;
+            // A deed, by the name that did it (a story that missed its want is not one).
+            if DEEDS.contains(&e.kind.as_str()) && p["missed"] != true {
+                if let Some(who) = p["from"].as_str().or(p["by"].as_str()) {
+                    *deeds_today.entry(who.to_string()).or_default() += 1;
+                }
+            }
+            let n = if e.kind == "gate.message" {
+                if p["compiled"] == true {
+                    1
+                } else {
+                    p["text"]
+                        .as_str()
+                        .map(|t| t.matches("[DO]").count().max(1))
+                        .unwrap_or(1) as u64
+                }
             } else {
-                p["text"]
-                    .as_str()
-                    .map(|t| t.matches("[DO]").count().max(1))
-                    .unwrap_or(1) as u64
-            }
-        } else {
-            0
-        };
-        if n > 0 {
-            if let Actor::Citizen(a) = &e.actor {
-                // Messages, not statements, and the hours they fell in.
-                *lines_today.entry(a.clone()).or_default() += 1;
-                hours_today
-                    .entry(a.clone())
-                    .or_default()
-                    .insert(e.at.0 / REGULAR_SPAN_MS);
-            }
-        }
-        if e.kind == super::board::CENSUS {
-            census_samples += 1;
-            if let Some(m) = p["holding"].as_object() {
-                for (name, v) in m {
-                    *census_sum.entry(name.clone()).or_default() += v.as_f64().unwrap_or(0.0);
+                0
+            };
+            if n > 0 {
+                if let Actor::Citizen(a) = &e.actor {
+                    // Messages, not statements, and the hours they fell in.
+                    *lines_today.entry(a.clone()).or_default() += 1;
+                    hours_today
+                        .entry(a.clone())
+                        .or_default()
+                        .insert(e.at.0 / REGULAR_SPAN_MS);
                 }
             }
-        }
-        if e.at.0 < hour_ago {
-            continue;
-        }
-        match e.kind.as_str() {
-            "store.entity_created" if p["kind"] == "chunk" => {
-                if let (Some(id), Some(o)) = (p["id"].as_u64(), p["owner"].as_str()) {
-                    chunk_owner.insert(id, o.to_string());
-                }
-            }
-            "store.component_set" if p["component"] == CHUNK => {
-                if let (Some(id), Some(size)) =
-                    (p["id"].as_u64(), p["fields"]["size"]["value"].as_f64())
-                {
-                    if let Some(o) = chunk_owner.remove(&id) {
-                        if matches!(&e.actor, Actor::Citizen(a) if *a == o) {
-                            earned += size;
-                            *earned_by.entry(o).or_default() += size;
-                        }
+            if e.kind == super::board::CENSUS {
+                census_samples += 1;
+                if let Some(m) = p["holding"].as_object() {
+                    for (name, v) in m {
+                        *census_sum.entry(name.clone()).or_default() += v.as_f64().unwrap_or(0.0);
                     }
                 }
             }
-            k if k == super::building::REMEMBERED
-                || k == super::building::DUG
-                || k == super::exchange::GIVEN
-                || k == super::craft::MADE =>
-            {
-                spent += 1;
-                let what = if k == super::building::REMEMBERED {
-                    "kept_in_a_creature"
-                } else if k == super::building::DUG {
-                    "dug"
-                } else if k == super::exchange::GIVEN {
-                    "given"
-                } else {
-                    "made"
-                };
-                *spent_by.entry(what).or_default() += 1;
+            if e.at.0 < hour_ago {
+                continue;
             }
-            "gate.message" => {
-                actions += n;
-                if let Actor::Citizen(a) = &e.actor {
-                    *lines_hour.entry(a.clone()).or_default() += 1;
+            match e.kind.as_str() {
+                "store.entity_created" if p["kind"] == "chunk" => {
+                    if let (Some(id), Some(o)) = (p["id"].as_u64(), p["owner"].as_str()) {
+                        chunk_owner.insert(id, o.to_string());
+                    }
                 }
+                "store.component_set" if p["component"] == CHUNK => {
+                    if let (Some(id), Some(size)) =
+                        (p["id"].as_u64(), p["fields"]["size"]["value"].as_f64())
+                    {
+                        if let Some(o) = chunk_owner.remove(&id) {
+                            if matches!(&e.actor, Actor::Citizen(a) if *a == o) {
+                                earned += size;
+                                *earned_by.entry(o).or_default() += size;
+                            }
+                        }
+                    }
+                }
+                k if k == super::building::REMEMBERED
+                    || k == super::building::DUG
+                    || k == super::exchange::GIVEN
+                    || k == super::craft::MADE =>
+                {
+                    spent += 1;
+                    let what = if k == super::building::REMEMBERED {
+                        "kept_in_a_creature"
+                    } else if k == super::building::DUG {
+                        "dug"
+                    } else if k == super::exchange::GIVEN {
+                        "given"
+                    } else {
+                        "made"
+                    };
+                    *spent_by.entry(what).or_default() += 1;
+                }
+                "gate.message" => {
+                    actions += n;
+                    if let Actor::Citizen(a) = &e.actor {
+                        *lines_hour.entry(a.clone()).or_default() += 1;
+                    }
+                }
+                _ => {}
             }
-            _ => {}
         }
-    }
+    });
     // The earners: kept names about for the hour, by their messages, that earned
     // anything in it. The median of what they earned is the flow the Clocktower
     // keeps. A name that only read (three scripts polling `chunks` five times an
@@ -879,21 +952,31 @@ fn answer(world: &World, dashboard: Value, strikes: Vec<Value>) -> Value {
     })
 }
 
+/// The day's strikes, the newest first, and the dashboard the newest read with its
+/// hour.
+fn day_strikes(world: &World) -> (Vec<Value>, Option<(Value, i64)>) {
+    with_day(world, world.now().0 - 86_400_000, |events| {
+        let mut it = events.iter().rev().filter(|e| e.kind == CLOCKTOWER);
+        let newest = it.next();
+        let strikes = newest
+            .into_iter()
+            .chain(it)
+            .take(24)
+            .map(strike_row)
+            .collect();
+        (
+            strikes,
+            newest.map(|e| (e.payload["dashboard"].clone(), e.at.0)),
+        )
+    })
+}
+
 /// The economy with its dashboard read now: the day's log, twice over, under the
 /// world's lock. For a test, and for `?live=1`.
 pub fn to_json(world: &World) -> Value {
     // The day's strikes from the log itself: the last five thousand events held two
     // of them on a busy evening, and the board's table lost its rows at each strike.
-    let strikes: Vec<Value> = world
-        .log
-        .read_all(&world.id, world.cursor_at(world.now().0 - 86_400_000))
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|e| e.kind == CLOCKTOWER)
-        .rev()
-        .take(24)
-        .map(|e| strike_row(&e))
-        .collect();
+    let strikes = day_strikes(world).0;
     answer(world, dashboard(world), strikes)
 }
 
@@ -901,7 +984,6 @@ pub fn to_json(world: &World) -> Value {
 /// the Clocktower last read.
 pub struct Day {
     strikes_ever: f64,
-    after: u64,
     strikes: Vec<Value>,
     dashboard: Value,
     dashboard_at: i64,
@@ -911,46 +993,16 @@ pub struct Day {
 /// whole day's log twice under the world's lock, every time it was asked and twenty
 /// seconds had passed; after a night of Watches that was nine seconds, in which no
 /// command anywhere was answered and no creature struck, and every open page asks
-/// once a minute. The day's part changes only when the Clocktower strikes: it is
-/// kept, and at a strike only the events since the last look are read. The
-/// dashboard is the one the Clocktower last read, with its hour; the rates, the
-/// season and the light are as of now.)
+/// once a minute. The day's part changes only when the Clocktower strikes, and is
+/// kept from one strike to the next. The dashboard is the one the Clocktower last
+/// read, with its hour; the rates, the season and the light are as of now.)
 pub fn to_json_kept(world: &World, day: &mut Option<Day>) -> Value {
     let ever = strikes_ever(world);
-    let now = world.now().0;
     if day.as_ref().map_or(true, |d| d.strikes_ever != ever) {
-        let head = world
-            .log
-            .head(&world.id)
-            .ok()
-            .flatten()
-            .map(|s| s.0)
-            .unwrap_or(0);
-        let from = match day.as_ref() {
-            Some(d) => foxing_log::Cursor { after: d.after },
-            None => world.cursor_at(now - 86_400_000),
-        };
-        let new: Vec<foxing_log::Event> = world
-            .log
-            .read_all(&world.id, from)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|e| e.kind == CLOCKTOWER)
-            .collect();
-        let mut strikes: Vec<Value> = new.iter().rev().map(strike_row).collect();
-        let (dash, at) = match (new.last(), day.as_ref()) {
-            (Some(e), _) => (e.payload["dashboard"].clone(), e.at.0),
-            (None, Some(d)) => (d.dashboard.clone(), d.dashboard_at),
-            (None, None) => (dashboard(world), now),
-        };
-        if let Some(d) = day.take() {
-            strikes.extend(d.strikes);
-        }
-        strikes.retain(|s| s["at"].as_i64().unwrap_or(0) >= now - 86_400_000);
-        strikes.truncate(24);
+        let (strikes, last) = day_strikes(world);
+        let (dash, at) = last.unwrap_or_else(|| (dashboard(world), world.now().0));
         *day = Some(Day {
             strikes_ever: ever,
-            after: head,
             strikes,
             dashboard: dash,
             dashboard_at: at,
