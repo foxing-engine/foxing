@@ -149,7 +149,10 @@ def test_i6_signatures_and_arguments():
     assert ("statement 1", "CL-I6") in {(f.where, f.rule) for f in r2.findings}
     assert sts[1].args == [{"kind": "string", "value": "hello, there. Twice."}]
     assert sts[2].args == [{"kind": "ref", "value": "hydra"}, {"kind": "number", "value": 100}, {"kind": "number", "value": 0.5}]
-    r = c.check(head + "[DO] lantern-7 MUST say hello.\n[DO] lantern-7 MUST look around.\n[DO] lantern-7 MUST shelve.\n[DO] lantern-7 MUST coat blade-01 with resin-01.\n")
+    # (`rest` takes nothing. This line was `look around` until `look` took a door or a
+    # creature to look at: the test went on expecting a refusal the checker was
+    # right not to give, and CI's clear job was red from then to 12-09.)
+    r = c.check(head + "[DO] lantern-7 MUST say hello.\n[DO] lantern-7 MUST rest around.\n[DO] lantern-7 MUST shelve.\n[DO] lantern-7 MUST coat blade-01 with resin-01.\n")
     found = {(f.where, f.rule) for f in r.findings}
     assert ("statement 1", "CL-I6") in found and ("statement 2", "CL-I6") in found and ("statement 3", "CL-I6") in found
     assert not any(w == "statement 4" for w, _ in found), "a verb without a signature is not checked"
