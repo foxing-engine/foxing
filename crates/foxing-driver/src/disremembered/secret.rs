@@ -440,8 +440,7 @@ pub fn next_guess_in(world: &World, actor: &str, creature: EntityId) -> Option<i
         return None;
     }
     let now = world.now();
-    world
-        .recent_events(4000)
+    super::lately::all(world)
         .iter()
         .rev()
         .take_while(|e| now.since(e.at).0 < GUESS_EVERY_MS)
@@ -507,7 +506,7 @@ pub fn declined(
     let carried = carried_of_pool(world, creature, text);
     let said = said(text);
     {
-        let events = world.recent_events(4000);
+        let events = super::lately::all(world);
         let last_struck = events
             .iter()
             .rposition(|e| e.kind == STRUCK && e.payload["creature"] == creature.0);
@@ -544,7 +543,7 @@ pub fn tries(world: &World, actor: &str, creature: EntityId) -> usize {
 }
 
 fn misses(world: &World, actor: &str, creature: EntityId) -> usize {
-    let events = world.recent_events(4000);
+    let events = super::lately::all(world);
     let last_struck = events
         .iter()
         .rposition(|e| e.kind == STRUCK && e.payload["creature"] == creature.0);
@@ -569,7 +568,7 @@ fn misses(world: &World, actor: &str, creature: EntityId) -> usize {
 /// The pool words `actor` has guessed at this creature since its word was last
 /// struck, in refused stories: not it, and struck from the pool the hint shows.
 fn tried(world: &World, actor: &str, creature: EntityId) -> Vec<String> {
-    let events = world.recent_events(4000);
+    let events = super::lately::all(world);
     let last_struck = events
         .iter()
         .rposition(|e| e.kind == STRUCK && e.payload["creature"] == creature.0);

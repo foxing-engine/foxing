@@ -1215,11 +1215,34 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     (None, Some((_, h))) => format!("This room is yours, and it can stand higher: next it wants {want}.{h}"),
                     (None, None) => format!("This room is yours, and it can stand higher: next it wants {want}. A room that stands higher holds longer and draws more to it.{how}"),
                 };
-                let line = match (&leave, &ask) {
-                    (Some((l, _)), _) | (None, Some((l, _))) => l.as_str(),
-                    (None, None) => line,
+                // (Watch 68, a phone, in a Tended room that wanted a creature living
+                // in it: "turning the card four times gave lore, slips and the
+                // Specimen Hall, never 'invite a creature'": no creature knew the
+                // name yet, the line was `wants`, and `wants` had been read. The line
+                // is the next step toward one that does: the nearest that would hear
+                // a story.)
+                let toward = (leave.is_none() && ask.is_none() && want.contains("`invite`"))
+                    .then(|| listener(world, name))
+                    .flatten()
+                    .map(|(word, who, place, here)| {
+                        (
+                            if here {
+                                format!("story {word} \"")
+                            } else {
+                                format!("travel \"{place}\"")
+                            },
+                            format!(
+                                "This room of yours wants a named creature living in it next, and none knows you yet. {who}{} would hear a story: told one it wants, it knows you, and `invite {word}`, sent standing in your room, brings it to live there.",
+                                if here { String::new() } else { format!(", in {place},") }
+                            ),
+                        )
+                    });
+                let (line, said) = match (&leave, &ask, toward) {
+                    (Some((l, _)), _, _) | (None, Some((l, _)), _) => (l.to_string(), said),
+                    (None, None, Some((l, why))) => (l, why),
+                    (None, None, None) => (line.to_string(), said),
                 };
-                out.push((line.to_string(), said));
+                out.push((line, said));
             }
         }
         if let Some((k, at)) = super::travelers::present(world) {

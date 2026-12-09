@@ -25,9 +25,26 @@ use crate::World;
 /// How long a thing is kept: a day, which is the longest any rule here asks about.
 pub const SPAN_MS: i64 = 86_400_000;
 
-/// The sorts kept: a story told, and a holder that came up for a name (D131 a).
+/// Every kept sort together, for a rule that reads several in the order they
+/// happened (a creature's word: the stories, the guesses refused, the strikes).
+const ALL: &str = "*";
+
+/// The sorts kept: a story told; a holder that came up for a name (D131 a); an
+/// errand done for a creature, by which it knows a name; and a creature's word
+/// struck or guessed at (R364: the ladder of three words forgot a teller's misses
+/// and its hints narrowed by them, twenty busy minutes after they were made).
 fn kept(kind: &str) -> bool {
-    kind == super::exchange::STORY || kind == super::death::CAME_UP
+    kind == ALL
+        || kind == super::exchange::STORY
+        || kind == super::death::CAME_UP
+        || kind == super::errand::DONE
+        || kind == super::secret::STRUCK
+        || kind == super::secret::DECLINED
+}
+
+/// Every kept sort of the last day, in the order they happened.
+pub fn all(world: &World) -> Arc<Vec<Arc<Event>>> {
+    events(world, ALL)
 }
 
 #[derive(Default)]
@@ -74,7 +91,7 @@ pub fn events(world: &World, kind: &'static str) -> Arc<Vec<Arc<Event>>> {
             break;
         }
         fold.after = last.seq.0;
-        for e in page.into_iter().filter(|e| kept(&e.kind)) {
+        for e in page.into_iter().filter(|e| e.kind != ALL && kept(&e.kind)) {
             fold.events.push_back(Arc::new(e));
             changed = true;
         }
@@ -87,11 +104,14 @@ pub fn events(world: &World, kind: &'static str) -> Arc<Vec<Arc<Event>>> {
         fold.shared.clear();
     }
     let all = &fold.events;
-    Arc::clone(
-        fold.shared
-            .entry(kind)
-            .or_insert_with(|| Arc::new(all.iter().filter(|e| e.kind == kind).cloned().collect())),
-    )
+    Arc::clone(fold.shared.entry(kind).or_insert_with(|| {
+        Arc::new(
+            all.iter()
+                .filter(|e| kind == ALL || e.kind == kind)
+                .cloned()
+                .collect(),
+        )
+    }))
 }
 
 /// Read the day once, before the first player asks (at boot).

@@ -3531,11 +3531,15 @@
         t.acts = t.acts.filter(x => x.verb !== "remember");
       }
       const hereAt = does.findIndex(e => e.label === "remember here");
-      if (feed.length || hereAt >= 0) {
-        const room = hereAt >= 0 ? does.splice(hereAt, 1)[0] : null;
-        does.push({ label: "give a memory", open: () => openSheet("Give a memory", "To a creature, and it may earn a name; to a room of yours, and it lasts longer.", (body) => {
+      const into = does.filter(e => /^remember into /.test(e.label));
+      for (const e of into) does.splice(does.indexOf(e), 1);
+      if (feed.length || hereAt >= 0 || into.length) {
+        const hereNow = does.findIndex(e => e.label === "remember here");
+        const room = hereNow >= 0 ? does.splice(hereNow, 1)[0] : null;
+        does.push({ label: "give a memory", open: () => openSheet("Give a memory", "To a creature, and it may earn a name; to a room of yours or a thing you made that stands in it, and it lasts longer.", (body) => {
           for (const f of feed) { const b = btn("To the " + f.name, "", "\u2726"); b.addEventListener("click", () => act(f.fill, "the " + f.name)); body.append(b); }
           if (room) { const b = btn("To this room", "", "\u2302"); b.addEventListener("click", () => act(room.fill)); body.append(b); }
+          for (const e of into) { const nm = e.label.replace(/^remember into /, ""); const b = btn("To " + (/^(a|an|the) /i.test(nm) ? nm.replace(/^(a|an) /i, "the ") : "the " + nm), "", "\u2736", "it stands here, and a memory left in it holds it longer"); b.addEventListener("click", () => act(e.fill, nm)); body.append(b); }
         }) });
       }
       feedable = [...here.values()].filter(t => t.acts.some(x => /^(attack|story|remember)$/.test(x.verb))).map(t => t.name).slice(0, 6);
@@ -3778,6 +3782,8 @@
         // (Watch 52: "Write in a lamp" opened "Write in the book", and the line went into the room's description. A book or a plaque is written in; any other fixture is read.)
         else if (it.fixed && /book|plaque/i.test(it.name || "")) add("append " + (it.given_name || it.name), 'append "');
         else if (it.fixed) add("read " + (it.given_name || it.name), "read item-" + n.id);
+        // (Watch 68, a phone: a lamp stood in a room of one's own, the reply said a memory left in it holds it longer, and "Give a memory offers only 'To this room'". A thing of your making that stands here takes one too.)
+        if (it.fixed && it.made_by === actor && cheapest) add("remember into " + (it.given_name || it.name), "remember " + chunkWord(cheapest.id) + " " + String(it.given_name || it.name).replace(/^(a|an|the) /i, "").split(" ").pop());
         else add("take " + (it.given_name || it.name), "take item-" + n.id);
       } else if (n.kind === "citizen") {
         const cz = n.components["disremembered.citizen"] || {}, p = n.components["disremembered.presence"];
@@ -3997,7 +4003,11 @@
         $("first-now").dataset.whole = whole ? "1" : "0";
       }
     }
+    // (Watch 68, a phone: "the card turned under my thumb": read as a way out, tapped as `attack`, with a fight begun in between. A line that has just changed is shown to have, and takes no tap for a moment.)
+    let cardWas = "", cardChangedAt = 0;
+    new MutationObserver(() => { const now = $("first-code").textContent; if (now !== cardWas) { cardWas = now; cardChangedAt = Date.now(); const f = $("first"); f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash"); } }).observe($("first-code"), { childList: true, characterData: true, subtree: true });
     function doNow() {
+      if (Date.now() - cardChangedAt < 800) return;
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
       // (Watch 48: a thing just done was offered again, and the card was made to turn once it was taken. Watch 61: so `attack`, taken, turned the card to `retreat` "at 22/31 against a wisp with 1 left", and it cost a blow for nothing. The world drops what is done from what it offers; the card is asked again after every reply and shows what is first.)
       if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }

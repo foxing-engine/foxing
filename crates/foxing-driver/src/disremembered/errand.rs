@@ -1195,7 +1195,9 @@ fn done(
 /// or brought one to it.
 pub fn did_for(world: &World, creature: EntityId, actor: &str) -> bool {
     let name = mind::name(world, creature);
-    world.recent_events(2000).iter().any(|e| {
+    // (R364: for a day, as a story told is; it was for as long as two thousand
+    // events of every sort lasted.)
+    super::lately::events(world, DONE).iter().any(|e| {
         e.kind == DONE
             && e.payload["from"] == actor
             && (e.payload["creature"] == creature.0

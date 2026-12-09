@@ -146,7 +146,7 @@ fn settle(
                     super::errand::meet_story(world, &from, creature)?;
                 }
                 format!(
-                    "{name} has thought about your story (\"{gist}\"). The story is successful: {} The other half of a wanted story's pay is yours: a memory, {}, worth {held:.1} XP.",
+                    "{name} has thought about your story (\"{gist}\"). The story is successful: {} The rest of a wanted story's pay is yours: a memory, {}, worth {held:.1} XP.",
                     if by_words { format!("it was the one it wanted, a story about {want}.") } else { format!("it had none of the words, and it was about {want} all the same: the one it wanted.") },
                     super::called::chunk_word(world, c)
                 )

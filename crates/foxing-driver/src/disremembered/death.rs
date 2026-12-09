@@ -325,6 +325,35 @@ pub fn debts(world: &World, actor: &str) -> Vec<(EntityId, f64, bool)> {
     out
 }
 
+/// How many falls of this name's a creature still holds a memory of, and what the
+/// others are worth together beside the one worth most (Watch 68: "the 36 the
+/// picnicker holds of mine" was 32, 30, 23 and 20 in one visit, with two more falls
+/// to it and a felling that gave one back: each fall is a memory of its own, each
+/// fades, and a felling gives back the one worth most).
+fn debt_others(world: &World, actor: &str, creature: EntityId) -> (usize, f64) {
+    let want = format!("felling {actor}");
+    let now = world.now();
+    let Some(w) = super::mind::window_of(world, creature) else {
+        return (0, 0.0);
+    };
+    let mut vs: Vec<f64> = world
+        .store
+        .children(w)
+        .filter(|e| e.kind == "chunk")
+        .filter(|e| plain_str(world, e.id, super::CHUNK, "source") == Some(want.as_str()))
+        .filter_map(|e| {
+            world
+                .store
+                .read_field(e.id, super::CHUNK, "value", now)
+                .ok()
+                .and_then(|v| v.as_f64())
+        })
+        .filter(|v| *v >= 1.0)
+        .collect();
+    vs.sort_by(|a, b| b.total_cmp(a));
+    (vs.len().saturating_sub(1), vs.iter().skip(1).sum())
+}
+
 /// D131 a (David, 12-09): what fells a name comes up for it. A holder that has come
 /// up: `{creature, name, for, from, to, room_name, until, holds}`. Public.
 pub const CAME_UP: &str = "disremembered.debt.came_up";
@@ -520,14 +549,14 @@ pub fn debt_said(world: &World, actor: &str) -> Option<String> {
                     let level = super::memory::level(world, f.window);
                     match super::rooms::gate_of(world, at) {
                         Some(need) if need > level => Some(format!(
-                            ". That room's door is for level {need:.0} or so and you hold {level:.0}: not your fight as you stand, and what it holds of yours fades as a memory does, so it is a debt to collect soon or to let go"
+                            ". That room's door is for level {need:.0} or so and you hold {level:.0}: not your fight as you stand, so it is a debt to collect soon or to let go"
                         )),
                         _ if matches!(
                             super::combat::sized_up_hunt(world, f.citizen, f.window, at),
                             Some((_, _, true))
                         ) =>
                         {
-                            Some(". Sized up as you stand, that room is not your fight yet; what it holds of yours fades as a memory does".to_string())
+                            Some(". Sized up as you stand, that room is not your fight yet".to_string())
                         }
                         _ => None,
                     }
@@ -541,8 +570,15 @@ pub fn debt_said(world: &World, actor: &str) -> Option<String> {
                 ),
                 _ => room,
             };
+            // (Watch 68: one figure, and what moves it.)
+            let (others, rest) = debt_others(world, actor, c);
+            let more = match others {
+                0 => String::new(),
+                1 => format!(" at one fall, and {rest:.0} more from another"),
+                n => format!(" at one fall, and {rest:.0} more from {n} others"),
+            };
             format!(
-                "{} holds {v:.0} of what it took from you, in {room}: felled, it gives {}{reach}",
+                "{} holds {v:.0} of what it took from you{more}, in {room}: felled, it gives {} (what it holds fades as any memory does, so the figure falls by the hour; a felling gives back one fall's memory, the one worth most){reach}",
                 killer_said(world, c),
                 if most {
                     "that back"

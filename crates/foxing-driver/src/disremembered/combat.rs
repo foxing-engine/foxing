@@ -2320,7 +2320,11 @@ pub fn size_up(
     } else {
         1.0
     };
-    let rounds = (chp / (mine * to_hit(world, citizen)) * numb)
+    // (Watch 68: and counted too darkly against one already hurt, "12 blows" that
+    // were 7: the arm is not asleep for the first blows of a fight. The numbing
+    // lengthens what is left after two.)
+    let clean = chp / (mine * to_hit(world, citizen));
+    let rounds = (clean + (numb - 1.0) * (clean - 2.0).max(0.0))
         .ceil()
         .max(1.0);
     let stand = (hp(world, citizen) / (its * maw)).ceil().max(1.0);
@@ -2448,6 +2452,20 @@ pub fn sized_up(
             return Some(line);
         }
     }
+    // (Watch 68: "the named Teague has no 'Sized up' line in look, room or door. I
+    // fought blind": a creature with a name that holds what it took from this name
+    // is one it has reason to fight, and is sized as a fight.)
+    let owed: Vec<EntityId> = world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.owner.clone())
+        .map(|actor| {
+            super::death::debts(world, &actor)
+                .into_iter()
+                .map(|d| d.0)
+                .collect()
+        })
+        .unwrap_or_default();
     let worst = creatures_in(world, room)
         .into_iter()
         // The house's officers that keep to themselves are not sized up; the ones that
@@ -2458,7 +2476,11 @@ pub fn sized_up(
         // Nor what is not fought at all: a room's residents, the walkers.
         .filter(|c| !super::tending::is_resident_kind(&c.1) && !super::antics::is_walker(&c.1))
         // Not a named creature that keeps to itself: those are told, not fought.
-        .filter(|c| super::mind::name(world, c.0).is_none() || is_aggressive(world, c.0))
+        .filter(|c| {
+            super::mind::name(world, c.0).is_none()
+                || is_aggressive(world, c.0)
+                || owed.contains(&c.0)
+        })
         .map(|c| {
             let (r, s) = size_up(world, citizen, window, c.0);
             (r - s, r, s, c)
