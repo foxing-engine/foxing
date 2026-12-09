@@ -1139,7 +1139,8 @@
   #thumb-write .tw-send { font: inherit; font-size: 16px; font-weight: 600; color: #10151c; background: var(--dust); border: 0; border-radius: 10px; padding: 10px 22px; min-height: 46px; }
   #thumb-write .tw-send[disabled] { opacity: .45; }
   /* A tab's sheet is the page's own panel (the satchel, yourself, the map), shown whole. */
-  body.thumb[data-tab] #scene { display: block !important; position: fixed; left: 0; right: 0; top: 44px; bottom: 0; border-bottom: 64px solid var(--night); max-height: none !important; height: auto !important; z-index: 60; overflow-y: auto; background: var(--night); padding: 6px 4px 20px; }
+  body.thumb[data-tab] #scene { display: block !important; position: fixed; left: 0; right: 0; top: 44px; bottom: 0; border-bottom: 64px solid var(--night); max-height: none !important; height: auto !important; z-index: 60; overflow-y: auto !important; -webkit-overflow-scrolling: touch; background: var(--night); padding: 6px 4px 20px; }
+  /* (Watches 65 and 66, two phones: "the wants list does not scroll". The strip's rule for the picture, overflow hidden, outweighed the tab's, and a tab longer than the screen could not be dragged: six creatures' wants of thirty were all a thumb ever saw.) */
   body.thumb[data-tab] #scene > section { display: none !important; }
   body.thumb[data-tab="bag"] #scene > section[data-panel="satchel"], body.thumb[data-tab="you"] #scene > section[data-panel="you"], body.thumb[data-tab="you"] #scene > section[data-panel="mine"], body.thumb[data-tab="wants"] #scene > section[data-panel="wants"], body.thumb[data-tab="map"] #scene > section[data-panel="map"], body.thumb[data-tab="map"] #scene > section[data-panel="atlas"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; }
   body.thumb[data-tab] #split, body.thumb[data-tab] #thumb-dock { display: none !important; }
