@@ -163,10 +163,12 @@ disremembered.docent.answered
 disremembered.docent.asked
 disremembered.docent.book
 disremembered.docent.desk
+disremembered.docent.founts
 disremembered.docent.greeted
 disremembered.docent.line
 disremembered.docent.name
 disremembered.docent.places_from
+disremembered.docent.purse
 disremembered.docent.round
 disremembered.docent.seen
 disremembered.docent.sense

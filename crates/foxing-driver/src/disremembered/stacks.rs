@@ -47,8 +47,7 @@ pub const MINUTED_MS: i64 = 5 * 60 * 1000;
 /// [`MINUTED_MS`]; None when it is free to reminisce.
 pub fn minuted_for(world: &World, chunk: EntityId) -> Option<i64> {
     let now = world.now();
-    world
-        .recent_events(3000)
+    super::lately::events(world, TRICK)
         .iter()
         .rev()
         .find(|e| {

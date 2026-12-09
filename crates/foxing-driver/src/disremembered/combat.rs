@@ -4301,8 +4301,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // kill pays a memory half the size until the hour has turned.
                 let kill_cap = super::conclave::statute(w, "kill_cap") as usize;
                 let now_ms = w.now().0;
-                let kills_this_hour = w
-                    .recent_events(4000)
+                let kills_this_hour = super::lately::events(w, FELLED)
                     .iter()
                     .filter(|e| e.kind == FELLED && e.payload["by"] == ctx.actor && now_ms - e.at.0 < 3_600_000)
                     .count();

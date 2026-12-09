@@ -220,15 +220,51 @@ pub fn bar_story(
     ))
 }
 
+/// The Purse's takings of the last week, the oldest first: `(when, by, worth)`.
+/// (R367: they were asked of the last eight thousand events, which is three quarters
+/// of an hour of a busy evening: the Purse then "has never been taken", fills at
+/// once, and its next taking is at the plain figure. They are written down.)
+fn takings(world: &World) -> Vec<(i64, String, f64)> {
+    let week_ago = world.now().0 - 7 * 86_400_000;
+    takings_kept(world)
+        .into_iter()
+        .filter(|t| t.0 >= week_ago)
+        .collect()
+}
+
+/// Every taking the record holds (the last dozen), the oldest first.
+fn takings_kept(world: &World) -> Vec<(i64, String, f64)> {
+    match super::docent::field(world, "purse").and_then(|v| v.as_array().cloned()) {
+        Some(l) => l
+            .iter()
+            .filter_map(|j| {
+                Some((
+                    j["at"].as_i64()?,
+                    j["by"].as_str().unwrap_or("?").to_string(),
+                    j["worth"].as_f64().unwrap_or(0.0),
+                ))
+            })
+            .collect(),
+        // Before the record was kept: what the near memory has.
+        None => world
+            .recent_events(8000)
+            .iter()
+            .filter(|e| e.kind == PURSE_TAKEN)
+            .map(|e| {
+                (
+                    e.at.0,
+                    e.payload["by"].as_str().unwrap_or("?").to_string(),
+                    e.payload["worth"].as_f64().unwrap_or(0.0),
+                )
+            })
+            .collect::<Vec<_>>(),
+    }
+}
+
 /// What the Purse holds now: a share of all memory held in the world, floored; nothing
 /// for an hour after it was taken.
 pub fn purse_holds(world: &World) -> (f64, Option<i64>) {
-    let taken_at = world
-        .recent_events(8000)
-        .iter()
-        .rev()
-        .find(|e| e.kind == PURSE_TAKEN)
-        .map(|e| e.at.0);
+    let taken_at = takings(world).last().map(|t| t.0);
     if let Some(at) = taken_at {
         // R75: as long empty as the Wardens are away, which is longer each taking.
         let refill = (PURSE_REFILL_MS as f64 * taking_stretch(world)) as i64;
@@ -250,13 +286,7 @@ pub fn purse_holds(world: &World) -> (f64, Option<i64>) {
 /// the Purse was taken in the last week (six at most: about eleven times), and the
 /// Purse stays empty as much longer, so it is never taken past no one.
 pub fn taking_stretch(world: &World) -> f64 {
-    let week_ago = world.now().0 - 7 * 86_400_000;
-    let takings = world
-        .recent_events(8000)
-        .iter()
-        .filter(|e| e.kind == PURSE_TAKEN && e.at.0 >= week_ago)
-        .count()
-        .min(6);
+    let takings = takings(world).len().min(6);
     // The first taking is at the plain figure.
     1.5f64.powi(takings.saturating_sub(1) as i32)
 }
@@ -362,6 +392,20 @@ pub fn take_purse(
         PURSE_TAKEN,
         json!({"by": ctx.actor, "worth": worth, "held": holds, "purse": purse.0, "room": room.0}),
     );
+    {
+        let mut l: Vec<serde_json::Value> = takings_kept(world)
+            .into_iter()
+            .filter(|t| t.0 < world.now().0)
+            .map(|(at, by, worth)| json!({"at": at, "by": by, "worth": worth}))
+            .collect();
+        l.push(json!({"at": world.now().0, "by": ctx.actor, "worth": worth}));
+        if l.len() > 12 {
+            l.drain(..l.len() - 12);
+        }
+        let mut changes = std::collections::BTreeMap::new();
+        changes.insert("purse".to_string(), json!(l));
+        let _ = super::docent::write(world, changes);
+    }
     super::combat::narrate_others(
         world,
         f.citizen,
@@ -454,8 +498,7 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
         }
         "counting-bar" if named(&["slate", "bar", "chalk", "figure"]) => {
             let day_ago = world.now().0 - 86_400_000;
-            let rows: Vec<String> = world
-                .recent_events(6000)
+            let rows: Vec<String> = super::lately::events(world, WEIGHED)
                 .iter()
                 .filter(|e| e.kind == WEIGHED && e.at.0 >= day_ago)
                 .rev()
@@ -537,17 +580,12 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
         "purse-room" if named(&["purse", "plinth", "ledger", "sack"]) => {
             let (holds, refills) = purse_holds(world);
             let standing = wardens_standing(world, room);
-            let last = world
-                .recent_events(8000)
-                .iter()
-                .rev()
-                .find(|e| e.kind == PURSE_TAKEN)
-                .map(|e| {
+            let last = takings_kept(world)
+                .last()
+                .map(|(at, by, worth)| {
                     format!(
-                        " Last taken by {}, {} ago, for {:.0}.",
-                        e.payload["by"].as_str().unwrap_or("?"),
-                        super::combat::human((world.now().0 - e.at.0).max(0)),
-                        e.payload["worth"].as_f64().unwrap_or(0.0)
+                        " Last taken by {by}, {} ago, for {worth:.0}.",
+                        super::combat::human((world.now().0 - at).max(0)),
                     )
                 })
                 .unwrap_or_else(|| " It has never been taken.".to_string());

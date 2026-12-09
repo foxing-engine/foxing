@@ -515,6 +515,11 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("weighing", FieldKind::Plain, Visibility::Admin)
             // D51 c: the stories being read against a want.
             .field("wanting", FieldKind::Plain, Visibility::Admin)
+            // R367: two records the world keeps for longer than its near memory:
+            // when the Purse was taken (it stays empty by them, a week), and whose
+            // founts are made whole (the Archive's ledger, for good).
+            .field("purse", FieldKind::Plain, Visibility::Public)
+            .field("founts", FieldKind::Plain, Visibility::Public)
             // The greeting book, stocked nightly: {first: [...], welcome: [...]}.
             .field("book", FieldKind::Plain, Visibility::Public),
         // Morphos: whether it stands, where, the riddle, who was asked, the ladders.

@@ -273,24 +273,38 @@ pub fn open_to(world: &World, actor: &str, room: EntityId) -> bool {
             .is_some_and(|(at, _)| at + RETRY_MS > world.now().0)
 }
 
+/// The names in the hall's ledger, the first to finish first. (R367: the ledger was
+/// read off the last twenty thousand events, two hours of a busy evening, and then
+/// "has no name in it yet". It is written down, and what the near memory still has
+/// from before it was is read in with it.)
+fn founts(world: &World) -> Vec<String> {
+    let mut names: Vec<String> = super::docent::field(world, "founts")
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|n| n.as_str().map(str::to_string))
+        .collect();
+    for e in world
+        .recent_events(20000)
+        .iter()
+        .filter(|e| e.kind == FOUNT)
+    {
+        if let Some(n) = e.payload["by"].as_str() {
+            if !names.iter().any(|x| x == n) {
+                names.push(n.to_string());
+            }
+        }
+    }
+    names
+}
+
 /// `read sheet` in a cabinet, `read card` in the hall.
 pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Outcome> {
     let a = arg.trim().trim_matches('"').to_lowercase();
     let first = a.split_whitespace().next().unwrap_or("");
     if plain_str(world, room, ROOM, "key") == Some(HALL) && first == "ledger" {
         // Watch 42: "the hall's ledger has your name", and `read ledger` read the card.
-        let mut names: Vec<String> = Vec::new();
-        for e in world
-            .recent_events(20000)
-            .iter()
-            .filter(|e| e.kind == FOUNT)
-        {
-            if let Some(n) = e.payload["by"].as_str() {
-                if !names.iter().any(|x| x == n) {
-                    names.push(n.to_string());
-                }
-            }
-        }
+        let names = founts(world);
         let said = if names.is_empty() {
             "The ledger on the hall table is ruled and headed FOUNTS MADE WHOLE, and has no name in it yet. All eight sheets read puts one there.".to_string()
         } else {
@@ -498,6 +512,12 @@ fn solve(
             FOUNT,
             json!({"by": ctx.actor}),
         );
+        {
+            let names = founts(world);
+            let mut changes = std::collections::BTreeMap::new();
+            changes.insert("founts".to_string(), json!(names));
+            let _ = super::docent::write(world, changes);
+        }
         world.notice(format!(
             "**{}** has read all eight sheets of the LetterForm Archive.",
             ctx.actor

@@ -970,8 +970,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
         "have you killed",
         "who did you fell",
     ]) {
-        let mut names: Vec<String> = world
-            .recent_events(6000)
+        let mut names: Vec<String> = super::lately::events(world, super::combat::DIED)
             .iter()
             .filter(|e| e.kind == super::combat::DIED && e.payload["killer"] == creature.0)
             .filter_map(|e| e.payload["citizen"].as_str().map(str::to_string))
@@ -1132,8 +1131,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
             display.eq_ignore_ascii_case(to)
                 || mind::name(world, creature).is_some_and(|n| n.eq_ignore_ascii_case(to))
         };
-        let told: Vec<(String, String)> = world
-            .recent_events(4000)
+        let told: Vec<(String, String)> = super::lately::events(world, SAY)
             .iter()
             .filter(|e| {
                 e.kind == SAY
@@ -1220,8 +1218,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
             v.as_str()
                 .is_some_and(|t| t.eq_ignore_ascii_case(&name) || t.eq_ignore_ascii_case(&display))
         };
-        let carried: Vec<String> = world
-            .recent_events(6000)
+        let carried: Vec<String> = super::lately::events(world, super::errand::DONE)
             .iter()
             .filter(|e| e.kind == super::errand::DONE && e.payload["errand"] == "word")
             .filter_map(|e| {
@@ -1246,8 +1243,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
         // The words under the others said to it are carries too, to the one who
         // said them: "none" right after three of them read as a contradiction
         // (the Watch of 11-06).
-        let struck: Vec<String> = world
-            .recent_events(6000)
+        let struck: Vec<String> = super::lately::events(world, super::secret::STRUCK)
             .iter()
             .filter(|e| {
                 e.kind == super::secret::STRUCK

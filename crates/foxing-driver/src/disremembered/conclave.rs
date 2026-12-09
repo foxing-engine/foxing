@@ -749,8 +749,7 @@ pub fn hoard_factor(world: &World, actor: &str) -> f64 {
 /// What `actor` has given away in the last day, by the record's `disremembered.given`.
 pub fn given_today(world: &World, actor: &str) -> f64 {
     let day_ago = world.now().0 - 86_400_000;
-    world
-        .recent_events(5000)
+    super::lately::events(world, super::exchange::GIVEN)
         .iter()
         .filter(|e| e.kind == super::exchange::GIVEN && e.at.0 >= day_ago)
         .filter(|e| e.payload["from"] == actor)
@@ -761,8 +760,7 @@ pub fn given_today(world: &World, actor: &str) -> f64 {
 /// What `actor` has received in gifts in the last day, by the same record.
 pub fn received_today(world: &World, actor: &str) -> f64 {
     let day_ago = world.now().0 - 86_400_000;
-    world
-        .recent_events(5000)
+    super::lately::events(world, super::exchange::GIVEN)
         .iter()
         .filter(|e| e.kind == super::exchange::GIVEN && e.at.0 >= day_ago)
         .filter(|e| e.payload["to"] == actor)

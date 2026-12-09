@@ -56,6 +56,17 @@ pub struct Kind {
     pub line: &'static str,
 }
 
+/// What a traveler looks like and what to say to it, as the day stands: the Pedlar
+/// keeps the shop's days, and on one it does not trade says so.
+fn line_of(world: &World, k: &Kind) -> String {
+    match super::life::holiday(world) {
+        Some(h) if k.key == "pedlar" => format!(
+            "a pedlar under a frame of other people's things, roped shut today: it keeps the Souvenir Shop's days, and the shop does not trade on {h}. `buy` and `sell` work here when the day turns"
+        ),
+        _ => k.line.to_string(),
+    }
+}
+
 pub const KINDS: &[Kind] = &[
     Kind { key: "crier", name: "the crier", handles: &["crier", "mnemosthwaite", "town crier"], season: None,
         line: "a town crier with a bell and a name nobody can say, Mnemosthwaite Pfyffe-Xzough. It cries the news and one thing for you to do. Say its name back to it, spelled right, and it tips you (`tell crier \"...\"`)" },
@@ -310,7 +321,7 @@ pub fn come(world: &mut World, which: Option<&str>) -> Result<(), String> {
     let _ = world.note(Actor::Driver, CAME, json!({"kind": k.key, "name": k.name, "room": room.0, "room_name": room_name, "until": now + STAY_MS}));
     let mut said = format!(
         "Someone has come in from the road: {}. It stays half an hour.",
-        k.line
+        line_of(world, k)
     );
     if k.key == "vigil" {
         let lines = carried(world);
@@ -433,7 +444,7 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     }
     Some(format!(
         "{c} is here: {}. It goes in {}.",
-        k.line,
+        line_of(world, k),
         super::combat::human((until - world.now().0).max(0))
     ))
 }
@@ -554,6 +565,7 @@ pub fn heard(
                 _ => ("The Tallyman looks you up. \"Nothing of yours has faded by as much as two. Come back poorer.\" It has not used up your turn.".to_string(), json!({"to": "tallyman", "paid": 0})),
             }
         }
+        "pedlar" if super::life::holiday(world).is_some() => (format!("The Pedlar taps the rope across the frame. \"Not on {}. Same days as the shop, same tickets, same change: come when the day has turned.\"", super::life::holiday(world).unwrap_or("a holiday")), json!({"to": "pedlar", "shut": true})),
         "pedlar" => ("The Pedlar turns so the frame faces you. \"Same tickets as the shop, same change. `buy` a thing with a memory or three; `sell` me what you carry.\"".to_string(), json!({"to": "pedlar"})),
         "apprentice" => {
             once(world)?;

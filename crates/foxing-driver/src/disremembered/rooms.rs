@@ -2699,8 +2699,7 @@ pub fn describe_as(
     // F17: a creature invited away leaves a trace here for two hours.
     {
         let now = world.now().0;
-        let gone: Vec<String> = world
-            .recent_events(3000)
+        let gone: Vec<String> = super::lately::events(world, super::building::INVITED)
             .iter()
             .filter(|e| e.kind == super::building::INVITED && e.payload["from"] == room.0)
             .filter(|e| now - e.at.0 < 2 * 3_600_000)
@@ -2731,8 +2730,7 @@ pub fn describe_as(
         // Taken from here, or set down here: the latest of either, so the clock does
         // not say "42m ago" at the moment the Docent sets something down (the Watch
         // of 11-07).
-        let touched: Vec<(i64, String, &str)> = world
-            .recent_events(3000)
+        let touched: Vec<(i64, String, &str)> = super::lately::events(world, super::docent::TIDIED)
             .iter()
             .filter(|e| e.kind == super::docent::TIDIED)
             .filter(|e| now - e.at.0 < 2 * 3_600_000)
@@ -3408,8 +3406,7 @@ pub fn describe_as(
     // every room, not only the dug).
     {
         let day_ago = world.now().0 - 24 * 3_600_000;
-        let said: Vec<String> = world
-            .recent_events(3000)
+        let said: Vec<String> = super::lately::events(world, super::speech::SAY)
             .iter()
             .rev()
             .filter(|e| {

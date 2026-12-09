@@ -9182,6 +9182,28 @@ fn the_exergue_weighs_money_stories_mirrors_the_coinage_and_guards_the_purse() {
         "{}",
         again.summary
     );
+    // R367: and it is still empty when nine thousand other things have happened
+    // (it was asked of the last eight thousand events, and then "has never been
+    // taken" and filled at once).
+    for i in 0..9_000 {
+        let _ = w.note(
+            foxing_log::Actor::Driver,
+            super::combat::NARRATIVE,
+            json!({"to": "nobody", "text": format!("filler {i}")}),
+        );
+    }
+    let again = ok(&mut w, "dave", "take", json!(["purse"]));
+    assert!(
+        again.summary.contains("The Purse is empty"),
+        "{}",
+        again.summary
+    );
+    let read = ok(&mut w, "dave", "read", json!(["purse"]));
+    assert!(
+        read.summary.contains("Last taken by dave"),
+        "{}",
+        read.summary
+    );
     // A bare attack at the plinth never picks a Warden.
     admin(
         &mut w,

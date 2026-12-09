@@ -883,12 +883,8 @@ pub fn strike(world: &mut World) -> Result<(), String> {
 /// What the last strike read, as a line for `time`: "last read: median wage 12 among
 /// 4 earners (poor), step 0.065".
 pub fn last_read_line(world: &World) -> String {
-    let Some(e) = world
-        .recent_events(5000)
-        .into_iter()
-        .rev()
-        .find(|e| e.kind == CLOCKTOWER)
-    else {
+    let struck = super::lately::events(world, CLOCKTOWER);
+    let Some(e) = struck.last() else {
         return "the Clocktower has not struck yet".to_string();
     };
     let i = &e.payload["inputs"];

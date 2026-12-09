@@ -540,6 +540,14 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
         return None;
     }
     if let Some(shut) = closed(world) {
+        // (Watch 64: "the Pedlar says `buy` and `sell` work beside a shop shut for
+        // the Sabbath", and where it stood the room had the shop's blind and door.)
+        if Some(room_id) != room(world) {
+            return Some(format!(
+                "The Pedlar's frame is roped shut: it keeps the Souvenir Shop's days, and the shop does not trade on {}. Things keep; `buy` and `sell` work again when the day turns (UTC).",
+                super::life::holiday(world).unwrap_or("a holiday")
+            ));
+        }
         return Some(shut);
     }
     let all = shelf(world);

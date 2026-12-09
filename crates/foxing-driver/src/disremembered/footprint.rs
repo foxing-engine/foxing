@@ -903,8 +903,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
         if falls > 0 {
             let factor = (0.5f64.powi(falls as i32)).max(super::combat::FALL_FLOOR);
             // R209: and what the last one took, and from what.
-            let last = world
-                .recent_events(6000)
+            let last = super::lately::events(world, super::combat::DIED)
                 .iter()
                 .rev()
                 .find(|e| e.kind == super::combat::DIED && e.payload["citizen"] == actor)

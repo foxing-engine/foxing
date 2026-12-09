@@ -413,9 +413,8 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
         // The Wilds: the record of who it took.
         "fogbank" => {
             let since = world.now().0 - DAY_MS;
-            let last = world
-                .recent_events(6000)
-                .into_iter()
+            let last = super::lately::events(world, super::combat::DIED)
+                .iter()
                 .rev()
                 .find(|e| e.kind == super::combat::DIED && e.at.0 >= since)
                 .and_then(|e| e.payload["citizen"].as_str().map(str::to_string));

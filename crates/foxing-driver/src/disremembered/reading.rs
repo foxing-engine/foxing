@@ -522,8 +522,7 @@ pub fn vigil_why_not(w: &World, actor: &str, f: &Found, chunk: EntityId) -> Opti
         ));
     }
     let now = w.now();
-    let last = w
-        .recent_events(4000)
+    let last = super::lately::events(w, VIGIL)
         .iter()
         .rev()
         .find(|e| e.kind == VIGIL && e.payload["by"] == actor)

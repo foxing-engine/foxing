@@ -595,8 +595,7 @@ pub fn ask(
         && !low.contains("word")
     {
         let now = world.now().0;
-        let carried: Vec<String> = world
-            .recent_events(4000)
+        let carried: Vec<String> = super::lately::events(world, TIDIED)
             .iter()
             .filter(|e| {
                 e.kind == TIDIED && e.payload["item"].is_u64() && e.payload["swept"] != true
@@ -1570,7 +1569,7 @@ pub fn report(world: &World) -> Value {
                 "homes": super::rooms::homes(),
                 "record": record,
                 // Watch 43: "The record shows no fall of yours", 82 seconds after one.
-                "last_fall": world.recent_events(4000).into_iter().rev().find(|e| e.kind == super::combat::DIED && e.payload["citizen"] == from).map(|e| json!({
+                "last_fall": super::lately::events(world, super::combat::DIED).iter().rev().find(|e| e.kind == super::combat::DIED && e.payload["citizen"] == from).map(|e| json!({
                     "ago_s": (now - e.at.0) / 1000,
                     "room": e.payload["room_name"],
                     "felled_by": e.payload["killer_name"].as_str().or(e.payload["killer_kind"].as_str()),

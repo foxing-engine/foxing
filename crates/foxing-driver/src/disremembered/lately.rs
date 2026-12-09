@@ -48,6 +48,25 @@ fn kept(kind: &str) -> bool {
         || kind == super::errand::CARRIED_TOO
         || kind == super::meaning::WEIGHED
         || kind == super::life::HAPPENED
+        // R367, the rest of the audit. Rules with a clock that were asked of the
+        // last few thousand events: a hunter's kills this hour (the statute's cap),
+        // what a name has given and been given today (the gift caps), a vigil an
+        // hour, a memory held five minutes in the minutes. And what the world says
+        // it remembers for a day: the deeds and the falls, what was said in a room,
+        // a creature invited away, a thing the Docent moved, the counting bar.
+        || kind == super::combat::FELLED
+        || kind == super::combat::DIED
+        || kind == super::exchange::GIVEN
+        || kind == super::reading::VIGIL
+        || kind == super::stacks::TRICK
+        || kind == super::speech::SAY
+        || kind == super::building::INVITED
+        || kind == super::docent::TIDIED
+        || kind == super::exergue::WEIGHED
+        // (And the Clocktower's last strike, which `time` said "has not struck
+        // yet" of when five thousand things had happened since: under an hour of
+        // a busy evening, and it strikes by the hour.)
+        || kind == super::economy::CLOCKTOWER
 }
 
 /// Every kept sort of the last day, in the order they happened.
@@ -87,6 +106,7 @@ pub fn events(world: &World, kind: &'static str) -> Arc<Vec<Arc<Event>>> {
         .map(|s| s.0)
         .unwrap_or(0);
     let mut changed = false;
+    let mut aged = false;
     while fold.after < head {
         let page = world
             .log
@@ -100,15 +120,20 @@ pub fn events(world: &World, kind: &'static str) -> Arc<Vec<Arc<Event>>> {
         }
         fold.after = last.seq.0;
         for e in page.into_iter().filter(|e| e.kind != ALL && kept(&e.kind)) {
+            // (R367: more sorts are kept, and some are common. A new event unmakes
+            // the shared list of its own sort and of all sorts together, not every
+            // sort's: a creature's stories are not listed again for each thing said.)
+            fold.shared.retain(|k, _| *k != ALL && *k != e.kind);
             fold.events.push_back(Arc::new(e));
             changed = true;
         }
     }
     while fold.events.front().is_some_and(|e| e.at.0 < since) {
         fold.events.pop_front();
-        changed = true;
+        aged = true;
     }
-    if changed {
+    let _ = changed;
+    if aged {
         fold.shared.clear();
     }
     let all = &fold.events;

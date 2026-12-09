@@ -425,7 +425,15 @@ pub struct Deed {
 pub fn deeds(world: &World) -> Vec<Deed> {
     let now = world.now().0;
     let mut out: Vec<Deed> = Vec::new();
-    for e in world.recent_events(8000).iter().rev() {
+    // (R367: the last day, as it says; it was the last eight thousand events,
+    // three quarters of an hour of a busy evening, and a deed sung at dusk was not
+    // there to be sung by the next hour.)
+    let felled = super::lately::events(world, combat::FELLED);
+    let died = super::lately::events(world, combat::DIED);
+    let mut both: Vec<&std::sync::Arc<foxing_log::Event>> =
+        felled.iter().chain(died.iter()).collect();
+    both.sort_by_key(|e| std::cmp::Reverse(e.seq.0));
+    for e in both {
         if now - e.at.0 > DAY_MS {
             break;
         }
