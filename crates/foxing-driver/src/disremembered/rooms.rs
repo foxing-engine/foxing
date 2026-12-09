@@ -3056,13 +3056,31 @@ pub fn describe_as(
             text.push(' ');
             text.push_str(r);
         }
-        for e in creatures
+        for (id, e) in creatures
             .iter()
             .filter_map(|c| c["id"].as_u64())
-            .filter_map(|id| super::errand::describe(world, EntityId(id)))
+            .filter_map(|id| Some((id, super::errand::describe(world, EntityId(id))?)))
         {
             text.push(' ');
             text.push_str(&e);
+            // (Watch 63, the gate: a creature's new want, told inside its hour with
+            // the teller, was heard at plain pay, and only the reply said so: "the
+            // room line did not say it pays plain now; learned after telling". The
+            // room says it before the telling, as `wants` does.)
+            let c = EntityId(id);
+            if super::errand::of(world, c).is_some_and(|x| x.story.is_some())
+                && super::exchange::told_this_hour(world, actor, c)
+                && !super::meaning::free_follow_up(world, actor, c)
+            {
+                let ready = super::exchange::ready_in(world, actor, c)
+                    .map(|ms| format!("in {}", super::combat::human(ms)))
+                    .unwrap_or_else(|| "when its hour turns".to_string());
+                text.push_str(&if super::exchange::heard_early_this_hour(world, actor, c) {
+                    format!(" (You told it one this hour and one more at plain pay: it hears nothing more from you until its hour with you turns, {ready}.)")
+                } else {
+                    format!(" (You told it one this hour: from you that story is plain pay now, once, and double again {ready}.)")
+                });
+            }
         }
         // C7: and the want a player left with one of them.
         for e in creatures

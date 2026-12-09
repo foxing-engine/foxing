@@ -290,7 +290,15 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     String::new()
                 };
                 // D88 b: one of the six goes on thinking about it.
-                let voiced = super::voiced::heard(w, creature, &ctx.actor, &text, &answer)?.unwrap_or_default();
+                // (Watch 63, the gate: asked "what is your word?", Sallow gave the
+                // hint, and seventy seconds on, having thought, said "I keep no word
+                // I would hand across a counter… ask the Docent". The rule is the
+                // world's to say, and it has said it: nothing is thought over.)
+                let voiced = if asks_word(&text.to_lowercase()) {
+                    String::new()
+                } else {
+                    super::voiced::heard(w, creature, &ctx.actor, &text, &answer)?.unwrap_or_default()
+                };
                 return Ok(Outcome::new(
                     format!("You say to {name}, \"{text}\" {name} says, \"{answer}\"{nudge}{voiced}"),
                     json!({"to": name, "text": text, "answered": true, "reply": answer}),
@@ -848,6 +856,21 @@ pub fn greet(world: &mut World, actor: &str, room: EntityId) {
 
 /// What a named creature says back: facts, from the log and the store, in its voice.
 /// `None` when it has no name to answer with.
+/// Whether what was said (lowercased) asks a creature for the word it keeps: the
+/// world answers that itself, with the hint for the level the word is at.
+fn asks_word(t: &str) -> bool {
+    [
+        "your word",
+        "the word under",
+        "secret",
+        "third word",
+        "hidden word",
+        "word you keep",
+    ]
+    .iter()
+    .any(|w| t.contains(w))
+}
+
 pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Option<String> {
     let name = mind::name(world, creature)?;
     let kind = plain_str(world, creature, super::CREATURE, "name")
@@ -937,14 +960,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
         ));
     }
     // The word under the others: a hint for the level it is at, never the word.
-    if has(&[
-        "your word",
-        "the word under",
-        "secret",
-        "third word",
-        "hidden word",
-        "word you keep",
-    ]) {
+    if asks_word(&t) {
         return super::secret::hint(world, actor, creature);
     }
     // R291 (was B24): asked who it has felled, it says, from the record.

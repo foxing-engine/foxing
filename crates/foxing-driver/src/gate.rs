@@ -1991,6 +1991,9 @@ fn run_query(
         );
         return;
     }
+    // (Watch 63, the gate: "Where am I?" was told it "matched no question pattern",
+    // and not what a question here may be. Said once a message, after the answers.)
+    let mut unanswered = false;
     for st in questions {
         if st.pattern.is_none() {
             report.fact(
@@ -2000,6 +2003,7 @@ fn run_query(
                 ),
                 "clear_check",
             );
+            unanswered = true;
             continue;
         }
         if !asks.answer(world, actor, st, report) {
@@ -2010,12 +2014,15 @@ fn run_query(
                 ),
                 "gate",
             );
-            report.fact(
-                "The world answers: where is X; what is the level, hit points, attack or room of X; a count of creatures, citizens or chunks",
-                "gate",
-            );
-            report.fact("The world also answers what is the way to X", "gate");
+            unanswered = true;
         }
+    }
+    if unanswered {
+        report.fact(
+            "The world answers: where is X; what is the level, hit points, attack or room of X; a count of creatures, citizens or chunks",
+            "gate",
+        );
+        report.fact("The world also answers what is the way to X", "gate");
     }
 }
 

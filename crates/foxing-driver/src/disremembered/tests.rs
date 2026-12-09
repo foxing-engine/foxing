@@ -22061,3 +22061,61 @@ fn a_name_whose_page_goes_dark_steps_back_from_its_fight() {
         assert!(!combat::away(&w, dave));
     }
 }
+
+/// Watch 63, the gate: `next another` from `read drawers` (offered once a room, and
+/// so gone from the list the moment it was said) passed by the line then first,
+/// which had never been shown, and the card came round to its first idea again.
+#[test]
+fn a_turn_from_a_line_since_gone_shows_what_is_now_first() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 30.0, 0.5, &curves()).unwrap();
+    w.tick();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let once = |w: &World| {
+        super::tutorial::ideas(w, "dave")
+            .into_iter()
+            .find(|(_, why)| why.contains("(Offered once a room.)"))
+            .map(|(l, _)| l)
+    };
+    let room = ["mezzanine", "sidings", "proof-room", "threshold"]
+        .into_iter()
+        .find(|k| {
+            admin(&mut w, "dave", "bring", json!(["dave", k]));
+            once(&w).is_some()
+        })
+        .expect("a room with a thing of its own to read");
+    let read = once(&w).unwrap();
+    let mut seen: Vec<String> = Vec::new();
+    let mut line = ok(&mut w, "dave", "next", json!([])).result["idea"]["line"]
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    for _ in 0..40 {
+        if line == read {
+            break;
+        }
+        seen.push(line.clone());
+        line = ok(&mut w, "dave", "next", json!(["another"])).result["idea"]["line"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+    }
+    assert_eq!(line, read, "in {room}: {seen:?}");
+    // Said, it is gone from the list; what is first now has not been shown.
+    let listed = super::tutorial::ideas(&w, "dave");
+    assert!(!listed.iter().any(|(l, _)| *l == read), "{listed:?}");
+    let first = listed[0].0.clone();
+    if !seen.contains(&first) {
+        let o = ok(&mut w, "dave", "next", json!(["another"]));
+        assert_eq!(o.result["idea"]["line"], json!(first), "{}", o.summary);
+    }
+    // One idea is not said to turn to a next.
+    assert!(
+        super::tutorial::counted_for_test(1, 1).contains("The one idea")
+            && super::tutorial::counted_for_test(2, 3).contains("idea 2 of 3"),
+    );
+}

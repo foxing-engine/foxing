@@ -397,7 +397,15 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
                         any.push(d.1.clone());
                         any.push(d.2.clone());
                     }
-                    Asked::named(text, "`read wall`, here", any)
+                    // (Watch 63, the gate: "the plain `read wall` shows 1% as lowest,
+                    // which is the wrong answer": thirty doors under a hundredth are
+                    // folded off it.)
+                    let look = if doors.iter().filter(|d| d.0 < 0.01).count() > 0 {
+                        "`read doors all`, here (the wall leaves off the doors that are all but gone)"
+                    } else {
+                        "`read wall`, here"
+                    };
+                    Asked::named(text, look, any)
                 }
                 None => Asked::named(text, "`read wall`, here (and if no door is dug, say none)", vec!["none".to_string(), "no door".to_string(), "nobody".to_string()]),
             }

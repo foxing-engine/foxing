@@ -501,6 +501,13 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         && combat::sized_up(world, f.citizen, f.window, room).is_some()
     {
         first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level 100, a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
+    } else if !has("near100") && young && (60.0..100.0).contains(&level) {
+        // (Watch 63, the gate: eight sheets solved, and "You have reached level 100…
+        // creatures that hunt will attack you first, now and for good": "nothing
+        // warned me beforehand that sheet rewards would end my grace".)
+        first = Some(("near100", format!(
+            "(Said once: you hold level {level:.0}, and at level 100 the leave a new name is given ends for good: from then, what hunts strikes first in its own room. Any memory can carry you past it, a sheet or a slip or a story as much as a fight; each room's `look` and each door says what hunts there.)"
+        )));
     } else if !has("fade") && peak >= 10.0 && level <= peak * 0.8 {
         // (The higher of what was lately held and what was lately said: Watch 60
         // read "358 not long ago" three minutes after being told 368.)
@@ -1334,7 +1341,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .as_array()
                 .is_some_and(|a| a.iter().any(|k| k.as_str() == Some(key)));
             if !read && !key.is_empty() {
-                out.push((format!("read {noun}"), format!("The {noun} is this room's own: a few lines on what the place is for. (Offered once a room.)")));
+                out.push((format!("read {noun}"), format!("This room's own thing to read: a few lines on what the place is for. (Offered once a room.)")));
             }
         }
         // Watch 60: "it never offered attack with wisps standing right there": the
@@ -1637,7 +1644,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if known < all {
         out.push(("lore".into(), format!("You have read {known} of {all} things that teach a making. This says where the rest are said to be.")));
     }
-    out.push(("recipes".into(), "What can be made of what creatures leave behind, plus one memory; and which you could make this minute.".into()));
+    // (Watch 63, the gate: `recipes`, to a name that carried nothing, was "You could
+    // make nothing just now". The list is offered to a name with something to make of.)
+    let carried = world
+        .store
+        .children(f.citizen)
+        .find(|e| e.kind == "satchel")
+        .map_or(0, |s| world.store.children(s.id).count());
+    if carried > 0 {
+        out.push(("recipes".into(), "You carry things creatures left behind. This says what can be made of them, plus one memory; and which you could make this minute.".into()));
+    }
     // A road not walked.
     if let Some(d) = door.take() {
         out.push(d);
@@ -2061,6 +2077,24 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     json!({"line": all[0].0, "why": all[0].1, "n": turned % all.len() + 1, "of": all.len()})
 }
 
+/// The card's count, said after its line. (Watch 63, the gate: "(idea 1 of 1;
+/// `next another` turns to the next.)", asked twice, was the same line twice.)
+fn counted(now: &Value) -> String {
+    if now["of"].as_u64() == Some(1) {
+        "(The one idea from where you stand just now: the lists you have read lately are left out, and `look` has the room.)".to_string()
+    } else {
+        format!(
+            "(idea {} of {}; `next another` turns to the next.)",
+            now["n"], now["of"]
+        )
+    }
+}
+
+#[cfg(test)]
+pub fn counted_for_test(n: u64, of: u64) -> String {
+    counted(&json!({"n": n, "of": of}))
+}
+
 /// One sensible thing to do, out of a path: what the road this name last walked
 /// asks next, and only after that a road it has not walked.
 fn suggestion(world: &World, name: &str) -> String {
@@ -2315,11 +2349,21 @@ pub fn register(world: &mut World) {
                     // (The line the card last showed, if it is still among them:
                     // Watch 62, "a turn left the card unchanged", the card on the
                     // page being a moment older than the list it was turning.)
+                    // (Watch 63, the gate: turned from `read drawers`, "offered once a
+                    // room" and so already gone from the list, the turn passed by the
+                    // line now first, which had never been shown, and the card came
+                    // round to `attack` again with the third idea never said. A line
+                    // shown and since gone needs no passing: what is first is new.)
+                    let gone = turn
+                        && st["idea_last"]
+                            .as_str()
+                            .is_some_and(|l| !listed.iter().any(|i| i.0 == l));
                     let shown = st["idea_last"]
                         .as_str()
                         .filter(|l| turn && listed.iter().any(|i| i.0 == *l))
                         .map(str::to_string)
-                        .or(first.clone());
+                        .or(first.clone())
+                        .filter(|_| !gone);
                     if let Some(l) = &shown {
                         st["passed"][l] = json!(t);
                     }
@@ -2396,7 +2440,7 @@ pub fn register(world: &mut World) {
                 }
                 if turn || args.str("another").is_some_and(|a| a.trim() == "card") {
                     let said = match now["line"].as_str() {
-                        Some(l) => format!("`{}`: {} (idea {} of {}; `next another` turns to the next.)", written(l), now["why"].as_str().unwrap_or(""), now["n"], now["of"]),
+                        Some(l) => format!("`{}`: {} {}", written(l), now["why"].as_str().unwrap_or(""), counted(&now)),
                         None => "`look`.".to_string(),
                     };
                     return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
@@ -2406,11 +2450,10 @@ pub fn register(world: &mut World) {
                 let after = !done_paths(&st).is_empty() || st["skipped"] == json!(true);
                 let said = match now["line"].as_str() {
                     Some(l) => format!(
-                        "`{}`: {} (idea {} of {}; `next another` turns to the next.){}",
+                        "`{}`: {} {}{}",
                         written(l),
                         now["why"].as_str().unwrap_or(""),
-                        now["n"],
-                        now["of"],
+                        counted(&now),
                         // Watch 49: before a road, plain `next` said "nothing here is
                         // required" five times to a name the Docent had told it would
                         // "always name one thing worth doing".

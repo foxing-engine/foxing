@@ -491,9 +491,22 @@ impl AskBinding for Asks {
                                 })
                                 .unwrap_or(0);
                             let name = room_name(&obs.observation.root);
+                            // (Watch 63, the gate: "1 citizen is in the Kept House",
+                            // where `look` had said "No other citizen": the one was
+                            // the asker.)
+                            let me_there = kind == "citizen"
+                                && count > 0
+                                && citizen(world, actor, "me").and_then(|(_, id)| {
+                                    world.store.entity(id).and_then(|e| e.parent)
+                                }) == Some(room_id);
+                            let among = match (me_there, count) {
+                                (false, _) => String::new(),
+                                (true, 1) => format!(", and that one is {actor}"),
+                                (true, _) => format!(", {actor} among them"),
+                            };
                             report.fact(
                                 format!(
-                                    "{count} {} {} in {name} as of {at}",
+                                    "{count} {} {} in {name} as of {at}{among}",
                                     if count == 1 {
                                         noun.trim_end_matches('s')
                                     } else {

@@ -148,7 +148,7 @@ fn signpost(world: &World, here: EntityId) -> String {
     let waiting = super::letters::waiting(world);
     if waiting > 0 {
         arms.push(format!(
-            "the Dead Letter Office, off the Namery (`where \"Dead Letter Office\"`): {waiting} letter{} for names the world forgot, and a small memory for answering or carrying one (`letters`)",
+            "the Dead Letter Office, off the Namery (`where \"Dead Letter Office\"`): {waiting} letter{} for names the world forgot, and a small memory for answering or carrying one (`letters`, sent there)",
             if waiting == 1 { " waits" } else { "s wait" }
         ));
     }
