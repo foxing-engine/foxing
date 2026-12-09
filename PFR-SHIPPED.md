@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R354 overnight loop, first: the carried word's line is the walk; level under ten to a decimal; waiting's door wording
 R353 D112: a pager on the phone (2 / 7 ›, back, whole screen), the picture kept; waiting is the read's name
 R352 coming back: tomorrow (what is waiting, with its hours), said by leave, session, the card and the return; a letter from a creature told its story; brief short and whole
 R351 five decisions: keep asked once and leave stopped once; a fall is a debt; the second prize's miss said once; Here is names (look <creature> has figures); brief

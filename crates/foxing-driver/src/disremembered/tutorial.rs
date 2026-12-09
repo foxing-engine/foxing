@@ -1439,9 +1439,26 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     });
     if let Some((giver, w, to)) = carried {
         let who = to.split_whitespace().next().unwrap_or("it").to_string();
+        // (Watch 63's harness, on a phone: `where Hesper`, done, and the card said
+        // `where Hesper` again. Where it stands is known to the world: the line is
+        // the walk there, or the word itself when the name stands with it.)
+        let at = super::mind::find_named(world, &who).and_then(|(_, r)| r);
+        let line = match at {
+            Some(r) if Some(r) == room => format!("tell {who} \"{w}\""),
+            Some(r) => match plain_str(world, r, ROOM, "name") {
+                Some(n) => format!("travel \"{n}\""),
+                None => format!("where {who}"),
+            },
+            None => format!("where {who}"),
+        };
+        let line = if fits(world, &f, &line) {
+            line
+        } else {
+            format!("where {who}")
+        };
         out.push((
-            format!("where {who}"),
-            format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. This says where {who} is; standing with it, `tell {who} \"{w}\"` delivers the word, and a carry pays by how far, the more for each leg it sends you on."),
+            line,
+            format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. This goes to where {who} is (or says where, if you know no way); standing with it, `tell {who} \"{w}\"` delivers the word, and a carry pays by how far, the more for each leg it sends you on."),
         ));
     }
     // X14: out of doors by night with nothing to see by, the thing to do here is to
@@ -1604,6 +1621,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let hunter = done.iter().any(|d| d == "hunt")
         || st["last"] == json!("hunt")
         || st["path"] == json!("hunt");
+    // (Watch 63, a phone: the card said "Your level is 1" under a strip that said 0.7.)
+    let lv = if level < 10.0 {
+        format!("{level:.1}")
+    } else {
+        format!("{level:.0}")
+    };
     let mut door: Option<(String, String)> = None;
     match doors.iter().rev().find(|(_, asks)| *asks <= level) {
         // (Not to a name that is hurt: Watch 48 was sent back to the Shallows at 23 of 40.
@@ -1619,8 +1642,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     Some((_, _, true))
                 )
             }) => {}
-        Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("Your level is {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight.{}", super::atlas::room_named(world, n).and_then(|d| super::daynight::turning(world, d)).filter(|(k, _)| super::daynight::asleep(world, k)).map(|(k, night)| format!(" Its {} hunt by {} and are asleep now: safer, and worth half.", combat::plural(&k), if night { "night" } else { "day" })).unwrap_or_default()))),
-        None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("Your level is {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
+        Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("Your level is {}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight.{}", lv, super::atlas::room_named(world, n).and_then(|d| super::daynight::turning(world, d)).filter(|(k, _)| super::daynight::asleep(world, k)).map(|(k, night)| format!(" Its {} hunt by {} and are asleep now: safer, and worth half.", combat::plural(&k), if night { "night" } else { "day" })).unwrap_or_default()))),
+        None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("Your level is {}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", lv, doors.first().map_or(50.0, |d| d.1)))),
         _ => {}
     }
     // X14: when the world keeps a day, the door says whether what lives behind it

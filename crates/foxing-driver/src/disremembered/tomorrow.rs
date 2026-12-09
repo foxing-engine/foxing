@@ -191,7 +191,7 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
         .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
     {
         out.push(format!(
-            "{n}'s door is for level {asks:.0} or so, and you are {:.0} short of it",
+            "The door of {n} is for level {asks:.0} or so, and you are {:.0} short of it",
             (asks - level).ceil()
         ));
     }

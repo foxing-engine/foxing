@@ -22237,8 +22237,9 @@ fn what_is_waiting_is_said_with_its_hours() {
         t.summary.starts_with("What is waiting for you: ")
             && t.summary.contains("At midnight UTC, in ")
             && t.summary.contains("twelve new slips are pinned")
-            && t.summary
-                .contains("door is for level 50 or so, and you are 10 short of it")
+            && t.summary.contains(
+                "The door of The Shallows is for level 50 or so, and you are 10 short of it"
+            )
             && t.summary
                 .contains("Your level is 40; left alone it will be about "),
         "{}",
