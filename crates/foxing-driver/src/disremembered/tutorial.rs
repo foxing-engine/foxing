@@ -509,12 +509,19 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         first = Some(("keepname", format!(
             "(Said once: you hold level {level:.0}, and under a passing name. Go quiet for an hour, or `leave`, and the world forgets the name with all it holds. `keep` makes the name yours, and costs nothing: what you hold is then here when you come back, less what has faded, and a kept name can dig a room of its own.)"
         )));
+    } else if !has("keepname") && !super::is_passing(world, f.citizen) && level >= 30.0 {
+        // (Watch 64, a phone: the page's names are kept ones, by their passphrase,
+        // and the newcomer "never got the name system explained": "it never said
+        // whether my NAME survives".)
+        first = Some(("keepname", format!(
+            "(Said once: you hold level {level:.0}, and {name} is a kept name, yours by its passphrase: it is here when you come back, with what you hold, less what has faded. `waiting` says what will be waiting for you, and when; `leave` is how to go (on a phone, under settings).)"
+        )));
     } else if !has("near100") && young && (60.0..100.0).contains(&level) {
         // (Watch 63, the gate: eight sheets solved, and "You have reached level 100…
         // creatures that hunt will attack you first, now and for good": "nothing
         // warned me beforehand that sheet rewards would end my grace".)
         first = Some(("near100", format!(
-            "(Said once: you hold level {level:.0}, and at level 100 the leave a new name is given ends for good: from then, what hunts strikes first in its own room. Any memory can carry you past it, a sheet or a slip or a story as much as a fight; each room's `look` and each door says what hunts there.)"
+            "(Said once: you hold level {level:.0}. Until level 100 a new name is not struck first; at 100 that ends, for good: from then, what hunts strikes first in its own room. Any memory can carry you past it, a sheet or a slip or a story as much as a fight; each room's `look` and each door says what hunts there.)"
         )));
     } else if !has("fade") && peak >= 10.0 && level <= peak * 0.8 {
         // (The higher of what was lately held and what was lately said: Watch 60
@@ -1905,6 +1912,20 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (Watch 62: "with the Gleaner here a fight offered `tell gleaner`".)
         out.retain(|(l, _)| l.starts_with("attack"));
         here_n = here_n.min(out.len());
+        // (Watch 64, a phone: at 5 of 35 the card's word stayed `attack`, which the
+        // world stops there, twice; "the way through was the dock button `attack
+        // anyway`, which the card never named". Where the next blow could fell, the
+        // card's blow is the one the world will take, and says what it risks.)
+        if let Some(a) = combat::engaged_with(world, f.citizen)
+            .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
+            .filter(|a| hp <= a + 2.0)
+        {
+            for (l, why) in out.iter_mut() {
+                *l = "attack anyway".to_string();
+                *why = format!("Its next blow could fell you: it hits {a:.0} to {:.0} and you have {:.0}. This strikes all the same, and a blow that fells it ends the fight first; `retreat` leaves, for one parting blow of the same size. {why}", a + 2.0, hp.ceil());
+            }
+            out.dedup_by(|a, b| a.0 == b.0);
+        }
         // (Watch 61: "retreat is offered as the way out, and may kill": the blow it
         // costs is said at its size, against what the name has.)
         let blow = combat::engaged_with(world, f.citizen)

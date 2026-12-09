@@ -940,12 +940,12 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
     };
     let summary = if lines.is_empty() {
         format!(
-            "Nothing in the world is yours yet: dig a room, feed a creature to sixty, make a thing, write in a book. Each stays after you go.{}",
+            "Nothing in the world is yours yet but your name and what you remember (`waiting` says what of that will be here tomorrow): dig a room, feed a creature to sixty, make a thing, write in a book. Each stays after you go.{}",
             fall_now.clone().unwrap_or_default()
         )
     } else if !owns {
         format!(
-            "Nothing in the world is yours yet: dig a room, feed a creature to sixty, make a thing, write in a book. Each stays after you go.\n{}",
+            "Nothing in the world is yours yet but your name and what you remember (`waiting` says what of that will be here tomorrow): dig a room, feed a creature to sixty, make a thing, write in a book. Each stays after you go.\n{}",
             lines.join("\n")
         )
     } else {
