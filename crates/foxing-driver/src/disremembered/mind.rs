@@ -960,10 +960,30 @@ pub fn check_tier(world: &mut World, creature: EntityId) -> Result<(), CommandEr
         })
         .unwrap_or_default();
     if want > have {
+        // (David, 12-08: "why is Marrick the revenant kept by dot?" A revenant felled
+        // a name, held past sixty by what it took, and was named with no keeper at
+        // all: the notice read "kept by ." A name earned off a fall says so.)
+        let by = if keepers.is_empty() {
+            match world
+                .store
+                .entity(creature)
+                .and_then(|e| e.components.get(CREATURE))
+                .and_then(|c| c.fields.get("felled"))
+                .and_then(|f| match f {
+                    Field::Plain(Value::Array(a)) => a.last().and_then(Value::as_str),
+                    _ => None,
+                })
+                .map(str::to_string)
+            {
+                Some(fell) => format!("by what it took from {fell}, whom it felled; nobody keeps it"),
+                None => "and nobody keeps it".to_string(),
+            }
+        } else {
+            format!("kept by {}", keepers.join(", "))
+        };
         world.notice(format!(
-            "**{} the {kind}** in {room} has earned its name, kept by {}.",
+            "**{} the {kind}** in {room} has earned its name, {by}.",
             given.as_deref().unwrap_or("?"),
-            keepers.join(", ")
         ));
         super::combat::narrate_room(
             world,
