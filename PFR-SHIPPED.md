@@ -7,6 +7,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
 R362 · Watch 68, do the numbers agree, and what it found
+R362 · Watch 68, do the numbers agree, and what it found
 R361 · Watch 67, an afternoon that answers, and what it found
 R360 · A phone's tabs can be dragged
 R359 · Watch 66, the morning after, and the nine seconds the world stood still

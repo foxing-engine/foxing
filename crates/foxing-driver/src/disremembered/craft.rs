@@ -3439,7 +3439,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 set_item_fields(w, Actor::Citizen(ctx.actor.clone()), item, changes)?;
                 let hl = curves.active_half_life.0 as f64 * 5.0 * super::Curves::stretch(life);
                 life_line = format!(
-                    " It will be remembered about {} before it is swept{}.",
+                    // (Watch 68: "fades after 6h 37m unless remembered", and it was
+                    // five days to the sweep: the figure is the halving, and was said
+                    // as the end.)
+                    " What is remembered of it halves about every {}, and it is swept when a twentieth is left: `waiting` says when that is{}.",
                     super::combat::human(hl as i64),
                     if life < 1.0 { format!(" (a chunk worth {asks:.0} or more would have made it last longest)") } else { String::new() }
                 );
