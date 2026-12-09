@@ -190,6 +190,8 @@ approved_verbs:
 ask_patterns:
   # Which <noun> in|at|near <scope> have|has|hold|holds <condition>?
   - '^(which|what) (?P<noun>[a-z ]+?) (in|at|near|of) (?P<scope>[a-z0-9 _-]+?) (have|has|hold|holds|contain|contains) (?P<cond>.+)\?$'
+  # What is the way to <entity or room>?
+  - '^what is the way to (?P<entity>[a-z0-9 _''-]+)\?$'
   # What is the <property> of <entity>?
   - '^what is the (?P<prop>[a-z ]+?) of (?P<entity>[a-z0-9 _-]+)\?$'
   # How many <noun> ... ?

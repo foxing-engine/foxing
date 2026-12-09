@@ -997,7 +997,22 @@ fn pass_whole(
         }
     }
 
-    let passed = result.verdict == "PASS";
+    // R286: a QUERY whose only fault is a question the vocabulary has no pattern for
+    // (CL-A2) is not refused whole: the questions it can compile are answered, and
+    // the one it cannot is named. ("One bad ASK does not refuse the rest": three
+    // good questions went unanswered for a fourth about the weather.)
+    let asks_fault_only = result.verdict != "PASS"
+        && msg.field("INTENT") == Some("QUERY")
+        && result
+            .findings
+            .iter()
+            .filter(|f| f.severity == foxing_clear::ERROR)
+            .all(|f| f.rule == "CL-A2")
+        && msg
+            .statements
+            .iter()
+            .any(|s| s.r#type.as_deref() == Some("ASK") && s.pattern.is_some());
+    let passed = result.verdict == "PASS" || asks_fault_only;
     let before_charge = budget.remaining(actor, now);
     if !compiled && !(reads_only && passed) {
         budget.charge(actor, now, passed);
@@ -1148,7 +1163,7 @@ fn pass_whole(
             ),
             "budget",
         );
-        if result.verdict != "PASS" {
+        if result.verdict != "PASS" && !asks_fault_only {
             report.fact(
                 format!(
                     "A message refused at the door costs {} of one, not one",
@@ -1999,6 +2014,7 @@ fn run_query(
                 "The world answers: where is X; what is the level, hit points, attack or room of X; a count of creatures, citizens or chunks",
                 "gate",
             );
+            report.fact("The world also answers what is the way to X", "gate");
         }
     }
 }
@@ -2414,6 +2430,53 @@ mod tests {
             ) && r.contains("[FACT] The world answers: where is X;"),
             "{r}"
         );
+    }
+
+    /// R286: one question the vocabulary has no pattern for does not refuse the
+    /// others, and the way to a room is a question the world answers.
+    #[test]
+    fn a_question_with_no_pattern_does_not_refuse_the_rest() {
+        let mut w = world();
+        let checker = checker();
+        let mut budget = HourBudget::new(60.0, 0.25);
+        let p = send(
+            &mut w,
+            &checker,
+            &mut budget,
+            "lantern-7",
+            &msg("lantern-7", "REQUEST", "[DO] lantern-7 MUST look."),
+        );
+        assert!(p.ok, "{}", p.prose);
+        let text = msg(
+            "lantern-7",
+            "QUERY",
+            "[ASK] Whence cometh the moon?\n[ASK] Where is me?\n[ASK] What is the way to the fogbank?",
+        );
+        let p = send(&mut w, &checker, &mut budget, "lantern-7", &text);
+        assert_eq!(p.verdict, "FAIL");
+        assert!(
+            p.reply.contains("Question 1 matched no question pattern"),
+            "{}",
+            p.reply
+        );
+        assert!(p.reply.contains("lantern-7 is in "), "{}", p.reply);
+        assert!(!p.reply.contains("refused at the door"), "{}", p.reply);
+        assert!(
+            p.reply
+                .contains("The way to the Fogbank is 1 step as remembered as of ")
+                && p.reply.contains("The steps of that way, in order: east."),
+            "{}",
+            p.reply
+        );
+        // Every question unmatched is still a refusal.
+        let p = send(
+            &mut w,
+            &checker,
+            &mut budget,
+            "lantern-7",
+            &msg("lantern-7", "QUERY", "[ASK] Whence cometh the moon?"),
+        );
+        assert!(p.reply.contains("the world ran none of it"), "{}", p.reply);
     }
 
     #[test]

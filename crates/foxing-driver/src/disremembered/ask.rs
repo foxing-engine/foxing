@@ -170,6 +170,82 @@ impl AskBinding for Asks {
             return true;
         }
 
+        // R286: "an ASK for the way to a creature is answered as the errand line
+        // answers it": the steps from where the asker stands, by what it remembers
+        // or by the signs.
+        if pattern.starts_with("^what is the way to ") {
+            let entity = slot("entity");
+            let target = super::mind::find_named(world, &entity)
+                .and_then(|(c, room)| Some((super::mind::display(world, c), room?)))
+                .or_else(|| {
+                    citizen(world, actor, &entity)
+                        .and_then(|(who, id)| Some((who, super::rooms::room_of(world, id)?)))
+                })
+                .or_else(|| {
+                    let room = super::atlas::room_named(world, &entity)?;
+                    Some((String::new(), room))
+                });
+            let (Some((who, to)), Some(f)) = (target, super::find_citizen(world, actor)) else {
+                report.fact(
+                    format!("The world knows no room, citizen or named creature called {entity} as of {at}"),
+                    "gate",
+                );
+                return true;
+            };
+            let place = super::plain_str(world, to, ROOM, "name")
+                .unwrap_or("an unnamed room")
+                .to_string();
+            let whom = if who.is_empty() {
+                place.clone()
+            } else {
+                format!("{who} in {place}")
+            };
+            let Some(from) = super::rooms::room_of(world, f.citizen) else {
+                return true;
+            };
+            if from == to {
+                report.fact(format!("{whom} is where {actor} stands as of {at}"), "gate");
+                return true;
+            }
+            let hl = super::Curves::from_env().active_half_life.0 as f64
+                * super::atlas::ATLAS_HALF_LIVES;
+            match super::atlas::best_way(world, f.citizen, from, to, hl) {
+                Some((path, signed)) => {
+                    report.fact(
+                        format!(
+                            "The way to {whom} is {} step{} {} as of {at}",
+                            path.len(),
+                            if path.len() == 1 { "" } else { "s" },
+                            if signed {
+                                "by the signs"
+                            } else {
+                                "as remembered"
+                            },
+                        ),
+                        "gate",
+                    );
+                    // (A statement of the world's own is held to twenty-five words:
+                    // the steps are said ten to a line.)
+                    for (i, ten) in path.chunks(10).enumerate() {
+                        report.fact(
+                            format!(
+                                "The {} of that way, in order: {}",
+                                if i == 0 { "steps" } else { "next steps" },
+                                ten.join(", ")
+                            ),
+                            "gate",
+                        );
+                    }
+                }
+                None => report.fact(
+                    format!(
+                        "{actor} remembers no way to {whom} as of {at}, and the signs give none"
+                    ),
+                    "gate",
+                ),
+            }
+            return true;
+        }
         if pattern.starts_with("^where is ") {
             let entity = slot("entity");
             let Some((who, id)) = citizen(world, actor, &entity) else {

@@ -21196,7 +21196,9 @@ fn a_rule_is_said_once_where_it_first_bites() {
     );
     let again = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(!again.contains("Said once"), "once: {again}");
-    // A name made at night is told the hour with its name.
+    // A name made at night under the sky is told the hour once: by the paragraph
+    // on the dark at its first look, and not by a line at its naming as well (a
+    // first reply through the gate said it twice, ten lines apart).
     login(&mut w, "erin", "test", PASS).unwrap();
     let heard: Vec<String> = w
         .recent_events(200)
@@ -21205,10 +21207,16 @@ fn a_rule_is_said_once_where_it_first_bites() {
         .filter_map(|e| e.payload["text"].as_str().map(str::to_string))
         .collect();
     assert!(
-        heard
+        !heard
             .iter()
-            .any(|t| t.starts_with("In the world it is night just now, until dawn in 1h 5")),
+            .any(|t| t.starts_with("In the world it is night just now")),
         "{heard:?}"
+    );
+    let first = ok(&mut w, "erin", "look", json!([])).summary;
+    assert!(
+        first.contains("Said once, the first time you are out of doors after dark")
+            && first.contains("it is night now, until dawn in"),
+        "{first}"
     );
 }
 

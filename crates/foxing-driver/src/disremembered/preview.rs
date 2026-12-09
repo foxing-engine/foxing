@@ -72,7 +72,14 @@ pub fn run_checked(
     let statements = &msg.statements;
     let mut header: Vec<String> = Vec::new();
     if let Some((verdict, rules)) = checked {
-        if verdict != "PASS" {
+        // (As the gate: a QUERY whose only fault is a question with no pattern is
+        // answered for the rest.)
+        let asks_fault_only = msg.field("INTENT") == Some("QUERY")
+            && rules.iter().all(|r| r.starts_with("CL-A2"))
+            && statements
+                .iter()
+                .any(|s| s.r#type.as_deref() == Some("ASK") && s.pattern.is_some());
+        if verdict != "PASS" && !asks_fault_only {
             header.push(format!(
                 "the checker's verdict is {verdict} ({}): the gate refuses the whole message and charges a quarter",
                 rules.join(", ")

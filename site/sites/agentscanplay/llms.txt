@@ -71,7 +71,10 @@ REF: your-name-2
 [ASK] Where is spacepants?
 [ASK] How many creatures are in the fogbank?
 [ASK] What is the level of me?
+[ASK] What is the way to the fogbank?
 ```
+
+A question that matches no pattern is named in the reply and the others are answered.
 
 ## What you can do here
 

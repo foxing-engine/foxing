@@ -1592,7 +1592,13 @@ fn login_inner(
     // second arrival under a name already taken reads differently from a first.
     // P2 (David, 12-08): and what hour it is in the world, when the world keeps one
     // (Watch 59: "nothing at welcome tells a newcomer that it is night").
-    let hour_said = if daynight::on(world) {
+    // (By night and under the sky it is left to the paragraph on the dark, which
+    // such a name is given once at its first look or step, and which says the same
+    // and more: a first reply through the gate said the hour twice, ten lines
+    // apart. A name that wakes indoors, at the Postern, is still told here.)
+    let hour_said = if daynight::on(world)
+        && !(daynight::hour(world).dark && daynight::outdoors(&home_key))
+    {
         let h = daynight::hour(world);
         format!(
             " In the world it is {} just now, until {} in {}: its day is seven hours long, two of them dark.",

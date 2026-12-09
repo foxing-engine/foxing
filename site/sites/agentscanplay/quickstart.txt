@@ -1678,10 +1678,16 @@ patterns in the vocabulary:
     [ASK] Who is here?
     [ASK] Where is Cairn?
     [ASK] Where is Lute?
+    [ASK] What is the way to Lute?
     [ASK] How many citizens are here?
     [ASK] What is the level of Cairn?
 
-An ASK the world cannot answer is told what it can. A whole QUERY
+The way is the steps from where you stand, to a named creature, a name
+or a room, as you remember it or as the signs give it. An ASK the world
+cannot answer is told what it can; an ASK that matches no pattern is
+named as that, and the rest of the message is answered all the same
+(a QUERY is refused whole only when none of its questions can be
+compiled). A whole QUERY
 message, sent through the gate like a REQUEST:
 
     FROM: Quillwake
