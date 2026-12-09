@@ -1016,7 +1016,7 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
             // held here, and put before whatever the first command answers.)
             RETURNED.with(|r| {
                 *r.borrow_mut() = Some(format!(
-                    "You were away {}.{changed}{}{room}{owed} (`tomorrow` says what is waiting, and when.)",
+                    "You were away {}.{changed}{}{room}{owed} (`waiting` says what waits for you, and when.)",
                     if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) },
                     if faded {
                         format!(" Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.")

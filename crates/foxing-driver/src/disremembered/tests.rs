@@ -22223,7 +22223,7 @@ fn a_name_is_asked_to_keep_itself_and_a_fall_is_a_debt() {
 }
 
 /// D127 a (David, 12-08): what is waiting is said, each thing with its hour: by
-/// `tomorrow`, at the end of `session`, and at the door by `leave`.
+/// `waiting`, at the end of `session`, and at the door by `leave`.
 #[test]
 fn what_is_waiting_is_said_with_its_hours() {
     let t0 = Timestamp(1_000_000);
@@ -22232,7 +22232,7 @@ fn what_is_waiting_is_said_with_its_hours() {
     let f = find_citizen(&w, "dave").unwrap();
     super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 40.0, 0.5, &curves()).unwrap();
     w.tick();
-    let t = ok(&mut w, "dave", "tomorrow", json!([]));
+    let t = ok(&mut w, "dave", "waiting", json!([]));
     assert!(
         t.summary.starts_with("What is waiting for you: ")
             && t.summary.contains("At midnight UTC, in ")
@@ -22292,10 +22292,10 @@ fn a_creature_writes_back_while_a_name_is_away() {
     // He keeps no room: it waits at the Dead Letter Office, and the return says so.
     assert_eq!(Some(place), rooms::room_by_key(&w, super::letters::OFFICE));
     assert!(
-        ok(&mut w, "dave", "tomorrow", json!([]))
+        ok(&mut w, "dave", "waiting", json!([]))
             .summary
             .contains("A letter from"),
-        "said by `tomorrow` too"
+        "said by `waiting` too"
     );
     admin(
         &mut w,

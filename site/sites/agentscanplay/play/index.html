@@ -155,8 +155,11 @@
   .line .morebtn:hover { border-color: var(--dust); }
   body.nofold .line .morebtn { display: none; }
   /* A reply taller than the pane is shown from its head; this says there is more. */
-  #morebelow { align-self: flex-end; flex: none; position: relative; z-index: 2; height: 26px; margin: -34px 18px 8px 0; padding: 0 14px; font: 12px/1 var(--mono); color: var(--ink); background: #1a2330; border: 1px solid var(--dust); border-radius: 999px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
-  #morebelow[hidden] { display: none; }
+  /* D112 (David, 12-08: "let's do some clever paging on the phone"): the arrow's row. At a keyboard it holds the arrow alone. */
+  #pager { align-self: flex-end; flex: none; position: relative; z-index: 2; height: 26px; margin: -34px 18px 8px 0; display: flex; gap: 6px; pointer-events: none; }
+  #pager button { pointer-events: auto; height: 26px; padding: 0 14px; font: 12px/1 var(--mono); color: var(--ink); background: #1a2330; border: 1px solid var(--dust); border-radius: 999px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+  #pager button[hidden] { display: none; }
+  #pageback, #pagewhole { padding: 0 10px; }
   #lane span.fell { background: rgba(208,115,95,.22); border-radius: 4px; box-shadow: 0 0 0 3px rgba(208,115,95,.22); }
   #first-more { display: none; }
   .line .strike { color: #e2c27a; }
@@ -679,7 +682,8 @@
     #first ol.roads li code::after { content: attr(data-short); font-size: 14px; color: var(--ink); }
     #first ol.roads li .why { display: none; }
     /* "more below" sat on the line it pointed past: an arrow at the right edge. */
-    #morebelow { align-self: flex-end; margin-right: 8px; width: 30px; padding: 0; font-size: 0; }
+    #pager { margin-right: 8px; }
+    #morebelow { width: 30px; padding: 0; font-size: 0; }
     /* Watch 43, on a phone: "the header, the buttons and the status pills take almost
        half the screen". The header is one row (the guide is under ?, the word "scene"
        goes), and the picture's own heading goes: its room's name is on it. */
@@ -1112,7 +1116,12 @@
   #thumb-write .tw-open { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; scrollbar-width: none; }
   #thumb-write .tw-open[hidden] { display: none; }
   #thumb-write .tw-open button { flex: none; font: inherit; font-size: 13px; color: var(--ink); background: #1b2533; border: 1px dashed #47566e; border-radius: 999px; padding: 7px 12px; min-height: 36px; white-space: nowrap; }
-  body.thumb.reading #scene, body.thumb.reading #split, body.thumb.reading #lane, body.thumb.reading #first, body.thumb.reading #morebelow { display: none !important; }
+  body.thumb.reading #scene, body.thumb.reading #split, body.thumb.reading #lane, body.thumb.reading #first, body.thumb.reading #pagewhole { display: none !important; }
+  /* On a phone the arrow is a pager: "2 / 5 ›", a page of the words' own window at a tap, and the picture keeps its height. */
+  body.thumb #pager button { height: 32px; font-size: 13px; }
+  body.thumb #pager { height: 32px; margin-top: -40px; }
+  body.thumb #morebelow { width: auto; padding: 0 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  body.thumb #morebelow::after { content: none; }
   .tb.said { border-style: dashed; font-family: ui-monospace, monospace; font-size: 13px; }
   #thumb-write .tw-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #thumb-write .tw-count { flex: 1; color: var(--dim); font-size: 12.5px; }
@@ -1345,7 +1354,7 @@
     <button type="button" id="log-tab" hidden aria-expanded="false" title="The transcript, folded: open it, or turn the fold off in settings">log ▴</button>
     <div id="log" role="log" aria-live="polite" aria-relevant="additions"></div>
     <div id="welcome" role="dialog" aria-label="Welcome" hidden></div>
-    <button type="button" id="morebelow" hidden title="This reply goes on below">more below ↓</button>
+    <div id="pager"><button type="button" id="pageback" hidden title="The page before">‹</button><button type="button" id="morebelow" hidden title="This reply goes on below">more below ↓</button><button type="button" id="pagewhole" hidden title="Give this reply the whole screen">⤢</button></div>
     <div id="hint"></div>
     <div id="verbbar" aria-label="What you can do here"></div>
     <div id="thumb-dock" aria-label="What you can do here"></div>
@@ -1731,18 +1740,46 @@
       const prev = el.previousElementSibling;
       headEl = prev && prev.classList.contains("you") ? prev : el; headAt = Date.now();
     } else if (el && (cls === "you" || Date.now() - headAt > 3000)) headEl = null;
+    // D112: a reader part-way through a reply on a phone keeps the page they are on; what the room says meanwhile is added below, and the pager counts it.
+    const midway = el && cls !== "you" && !headEl && document.body.classList.contains("thumb") && log.scrollHeight - el.offsetHeight - log.scrollTop - log.clientHeight > 60;
     if (headEl && headEl.isConnected) log.scrollTop += headEl.getBoundingClientRect().top - log.getBoundingClientRect().top - 4;
-    else log.scrollTop = log.scrollHeight;
+    else if (!midway) log.scrollTop = log.scrollHeight;
     belowSay();
   }
   // "more below": shown while the newest lines are under the pane's edge.
   let belowTick = 0;
+  // D112: on a phone a reply longer than its window is turned a page at a time. A page is the window less one line (the last line read is the first of the next, so nothing is lost at the turn), counted from the line that asked for the reply.
+  function pages() {
+    const lh = parseFloat(getComputedStyle(log).lineHeight) || 22;
+    const step = Math.max(lh * 2, Math.floor((log.clientHeight - lh) / lh) * lh);
+    const you = [...log.querySelectorAll(".line.you")].pop();
+    const head = Math.max(0, you ? you.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 4 : 0);
+    const last = Math.max(0, log.scrollHeight - log.clientHeight);
+    const total = Math.max(1, Math.ceil((last - head) / step - 0.15) + 1);
+    const n = Math.min(total, Math.max(1, Math.round((log.scrollTop - head) / step) + 1));
+    return { step, head, last, total, n };
+  }
   function belowSay() {
     cancelAnimationFrame(belowTick);
-    belowTick = requestAnimationFrame(() => { const b = $("morebelow"); if (b) b.hidden = !actor || log.scrollHeight - log.scrollTop - log.clientHeight < 48; });
+    belowTick = requestAnimationFrame(() => {
+      const b = $("morebelow"); if (!b) return;
+      const more = !!actor && log.scrollHeight - log.scrollTop - log.clientHeight >= 48;
+      b.hidden = !more;
+      const thumbed = document.body.classList.contains("thumb"), back = $("pageback"), whole = $("pagewhole");
+      if (!thumbed) { back.hidden = whole.hidden = true; if (b.textContent !== "more below \u2193") b.textContent = "more below \u2193"; return; }
+      const p = pages();
+      b.textContent = p.n + " / " + p.total + " \u203A"; b.title = "Page " + p.n + " of " + p.total + ": tap for the next";
+      back.hidden = !actor || p.total < 2 || log.scrollTop <= p.head + 8;
+      whole.hidden = !more || p.total < 3 || document.body.classList.contains("reading");
+    });
   }
   log.addEventListener("scroll", belowSay, { passive: true });
-  $("morebelow").addEventListener("click", () => { headEl = null; log.scrollTop += Math.max(80, log.clientHeight * 0.8); });
+  $("morebelow").addEventListener("click", () => {
+    headEl = null;
+    if (document.body.classList.contains("thumb")) { const p = pages(); log.scrollTop = Math.min(p.last, p.head + p.n * p.step); }
+    else log.scrollTop += Math.max(80, log.clientHeight * 0.8);
+  });
+  $("pageback").addEventListener("click", () => { headEl = null; const p = pages(); log.scrollTop = p.head + Math.max(0, p.n - 2) * p.step; });
   // P6: the page keeps the last KEEP lines; older ones are folded behind one row at
   // the top ("earlier"), which puts them back a screenful at a time. A long night
   // was every line of it in the page, and each new line cost a pass over them all.
@@ -3411,7 +3448,8 @@
       if (yes) setTimeout(() => { const you = [...document.querySelectorAll("#log .line.you")].pop(); if (you) you.scrollIntoView({ block: "start" }); }, 140);
       else requestAnimationFrame(() => { const lg = $("log"); lg.scrollTop = lg.scrollHeight; });
     }
-    $("morebelow").addEventListener("click", () => { if (on() && !document.body.classList.contains("reading")) reading(true); });
+    // (D112: the arrow turns a page; the whole screen is asked for by its own button.)
+    $("pagewhole").addEventListener("click", () => { if (on() && !document.body.classList.contains("reading")) reading(true); });
     let logT = 0;
     new MutationObserver(() => { if (!on()) return; clearTimeout(logT); logT = setTimeout(() => acts(lastEntries, lastSt), 300); }).observe($("log"), { childList: true });
     // The dock, from what the room offers (the same list the chips are made of).

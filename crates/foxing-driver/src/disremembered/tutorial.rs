@@ -2014,7 +2014,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         }
         if out.is_empty() {
             // (D127 a: with nothing new to do, the card's word is what is waiting.)
-            out.push(("tomorrow".into(), "Nothing new is to be done from where you stand: the lists the card would name you have read in the last few minutes, and they stand as you read them. This says what is waiting for you, and when: your room, a creature whose hour turns, the slips set new, the next dusk or dawn.".into()));
+            out.push(("waiting".into(), "Nothing new is to be done from where you stand: the lists the card would name you have read in the last few minutes, and they stand as you read them. This says what is waiting for you, and when: your room, a creature whose hour turns, the slips set new, the next dusk or dawn.".into()));
         }
     }
     // Watch 61, on a phone: the card was turned once in a fight, to see what else

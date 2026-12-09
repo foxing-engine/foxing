@@ -1,7 +1,7 @@
 //! D127 a (David, 12-08, on coming back): what is waiting for a name, each thing with
 //! its hour. The world said "You go." to a name leaving and what had faded to one
 //! returning, and the testers who would not come back said "nothing pulls hard" and
-//! "the game would not say what was waiting". `tomorrow` is a read; the same lines
+//! "the game would not say what was waiting". `waiting` is a read (the gate's grammar refuses a bare "tomorrow" as a relative time: found on the live world the hour it shipped); the same lines
 //! close `leave` and `session`, are the card's word when it has nothing new, and a
 //! return is told first what changed while the name was away.
 
@@ -290,7 +290,7 @@ pub fn since(world: &World, actor: &str, away_ms: i64) -> Option<String> {
 pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
-            "disremembered.tomorrow",
+            "disremembered.waiting",
             "What is waiting for you, each thing with its hour: how your room will stand and what it wants, a creature that knows you and when its hour turns, what felled you and holds what it took, when the slips and the day's sheet are set new, the next dusk or dawn, the door you are nearest to being enough for; and what your level will be at this hour tomorrow, left alone. A read. `leave` and `session` close with the same.",
         )
         .allowed(&[ActorKind::Citizen]),

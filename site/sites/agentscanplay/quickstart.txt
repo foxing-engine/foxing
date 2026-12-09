@@ -387,7 +387,7 @@ page names what is here and no more: `look <creature>` (its name or its kind) ha
 one's figures, its health, what a blow of its takes, what felling it is worth and
 what it holds. `brief short` makes every room's page the short one (what changed, the
 exits, who is here) until `brief whole`; `look here` is always the whole page.
-`tomorrow` says what is waiting for you, each thing with its hour: your room, a
+`waiting` says what is waiting for you, each thing with its hour: your room, a
 creature whose hour with you turns, what felled you and holds what it took, the
 slips set new at midnight UTC, the next dusk or dawn; `leave` closes with the same. Out of doors by night with no
 light, a blow lands two times in three (three in four otherwise): a lamp
