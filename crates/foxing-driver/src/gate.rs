@@ -1528,6 +1528,8 @@ fn rejection(result: &CheckResult, report: &mut Report) {
             // place, with nothing to send; `satchel` says what each does.)
             ("use", "satchel"),
             ("wield", "satchel"),
+            // (Watch 65: `shelf`, to see the shelf, refused a whole message.)
+            ("shelf", "palace"),
             ("equip", "satchel"),
             ("up", "travel up"),
             ("down", "travel down"),
