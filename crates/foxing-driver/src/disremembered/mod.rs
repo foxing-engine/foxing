@@ -688,6 +688,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("hp", FieldKind::Timed, Visibility::Public)
             .field("max_hp", FieldKind::Plain, Visibility::Public)
             .field("engaged", FieldKind::Plain, Visibility::Owner)
+            // D125 c: the creature this name has swung at in the fight it is in,
+            // so a fight's first blow is known for one (by a light it lands).
+            .field("swung_at", FieldKind::Plain, Visibility::Owner)
             // A numbing bite: strikes do half until this (ms since the epoch).
             .field("numb_until", FieldKind::Plain, Visibility::Owner)
             // A bleeding bite: nothing mends until this (ms since the epoch).

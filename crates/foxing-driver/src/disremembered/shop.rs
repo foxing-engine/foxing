@@ -10,9 +10,10 @@
 //!
 //! The shopkeep is idiosyncratic by rule, so every reply can be checked: it prices by
 //! what a thing reminds it of (the same thing, the same day, the same verdict:
-//! half, plain, half as much again, or double, with its reason said); each further
-//! one of a kind it buys from anyone in a day is worth half the one before ("I have
-//! one of those now"), down to half a point, the count starting again at midnight UTC;
+//! half, plain, half as much again, or double, with its reason said); it pays by
+//! what its shelf lacks (D108 b, David, 12-08): the whole price for a kind it has
+//! none of, a quarter less for each one already on a shelf, and the least it pays
+//! for anything once it has four, so carrying from where a thing is common pays;
 //! it remembers what each name has sold it and says so; it gives change, less a tenth (a thing
 //! is bought back with one chunk worth at least the ticket, spent whole); and it
 //! does not trade on a government holiday, the Clerks' Sabbath among them.
@@ -58,6 +59,13 @@ pub const WORTH_MAX: f64 = 40.0;
 pub const JAR_TAKE: f64 = 10.0;
 /// The least the shopkeep pays for anything.
 pub const LEAST: f64 = 0.5;
+/// D108 b: how many of a kind on the shelves is the shop's fill of it. Each one
+/// there takes this share off what the next is paid, and at this many the next
+/// fetches the least. (Until 12-08 it was the day's count, halved each time,
+/// whoever sold: a trader called the shop "closed as a trade", an ember bought at
+/// 0.5 and sold at 2.0. Now what it has none of fetches the whole price, whatever
+/// was sold yesterday or this morning.)
+pub const FILL: usize = 4;
 /// How vivid a memory the shop pays is: the shopkeep's, not yours, so it keeps a
 /// little worse than a hard fight's and far worse than a story's (Watch 28: at a
 /// half it was a way to make a fading memory keep).
@@ -281,15 +289,6 @@ fn day_of(world: &World) -> i64 {
     world.now().0 / 86_400_000
 }
 
-/// How many of this name the shop has bought today (UTC), from anyone.
-fn bought_today(world: &World, name: &str) -> u64 {
-    let b = book(world);
-    if b["day"].as_i64() != Some(day_of(world)) {
-        return 0;
-    }
-    b["today"][name.to_lowercase()].as_u64().unwrap_or(0)
-}
-
 /// How many things this seller has sold the shop.
 fn sold_by(world: &World, by: &str) -> u64 {
     book(world)["sold"][by].as_u64().unwrap_or(0)
@@ -300,9 +299,14 @@ pub fn price(world: &World, item: EntityId) -> Result<(f64, String), String> {
     let base = worth(world, item)?;
     let (factor, reminded) = reminds(world, item);
     let name = super::craft::display(world, item);
-    let had = bought_today(world, &name);
+    // D108 b: by what the shelf lacks.
+    let had = on_shelf(world, &name);
     let again = had > 0;
-    let paid = (base * factor * 0.5f64.powi(had.min(8) as i32)).max(LEAST);
+    let paid = if had >= FILL {
+        LEAST
+    } else {
+        (base * factor * (1.0 - had as f64 / FILL as f64)).max(LEAST)
+    };
     let paid = ((paid * 2.0).round() / 2.0).max(LEAST);
     // Watch 47: an ember bought at a ticket of 2.0 sold straight back for 3.5, and
     // went up again at 5.5. A thing that has had a ticket is bought back for no more
@@ -313,18 +317,24 @@ pub fn price(world: &World, item: EntityId) -> Result<(f64, String), String> {
     };
     let said = format!(
         "\"{reminded}.{}\"",
-        if again {
-            // (Watch 52: said of a second ember and a third alike, both paid 0.5.)
-            if paid <= LEAST {
-                " And I have had my fill of those today, from one name or another: each one after the first is worth half the one before, and this one is at the least I pay for anything, until midnight by the Clocktower's UTC."
-            } else {
-                " And I have had one of those today already, from one name or another; each one after the first is worth half the one before, whoever brings it, until midnight by the Clocktower's UTC."
-            }
+        if had >= FILL {
+            format!(" And I have {had} of those on the shelf, which is my fill: this is the least I pay for anything, until somebody buys them off me. Bring me a kind I have none of, and it fetches the whole price.")
+        } else if again {
+            format!(
+                " And I have {} of those on the shelf already: a quarter off for each, so this one fetches {} of what a first would. A kind I have none of fetches the whole price.",
+                if had == 1 { "one".to_string() } else { had.to_string() },
+                match had { 1 => "three quarters", 2 => "half", _ => "a quarter" }
+            )
         } else {
-            ""
+            " I have none of those on the shelf, so that is the whole price.".to_string()
         }
     );
     Ok((paid, said))
+}
+
+/// D108 b: how many things of this name stand on the shelves now.
+pub fn on_shelf(world: &World, name: &str) -> usize {
+    shelf(world).iter().filter(|(_, n, _)| n == name).count()
 }
 
 /// What stands on the shelves: the thing, its name and its ticket, oldest first.
@@ -571,43 +581,33 @@ pub fn look_line(world: &World, room_id: EntityId) -> Option<String> {
     } else {
         " The jar by the door is empty.".to_string()
     };
-    // Watch 52: "a kind the shop has bought already today fetches half" did not
-    // say WHICH kinds, and two embers both fetched the floor under a line about
-    // halving. The kinds are named, with how many.
-    let b = book(world);
-    let mut had: Vec<(String, u64)> = if b["day"].as_i64() == Some(day_of(world)) {
-        b["today"]
-            .as_object()
-            .map(|o| {
-                o.iter()
-                    .filter_map(|(k, v)| v.as_u64().filter(|n| *n > 0).map(|n| (k.clone(), n)))
-                    .collect()
-            })
-            .unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    had.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-    let glut = if had.is_empty() {
-        format!(" The shop tires of a thing quickly: the first of a kind in a day fetches full price, each one after it half the last, down to {LEAST:.1}. Nothing has been sold here yet today.")
-    } else {
-        let list: Vec<String> = had
-            .iter()
-            .take(8)
-            .map(|(k, n)| {
-                if *n > 1 {
-                    format!("{k} ({n})")
-                } else {
-                    k.clone()
-                }
-            })
-            .collect();
-        format!(
-            " The shop tires of a thing quickly: each more of a kind in a day fetches half the last, down to {LEAST:.1}. It has already had, today: {}{}.",
-            list.join(", "),
-            if had.len() > 8 { ", and more" } else { "" }
-        )
-    };
+    // D108 b: the shop pays by what its shelf lacks, and the door says which kinds
+    // it is full of (Watch 52 asked WHICH kinds fetched less, of the day's count).
+    let mut counts: Vec<(String, usize)> = Vec::new();
+    for (_, n, _) in &all {
+        match counts.iter_mut().find(|c| c.0 == *n) {
+            Some(c) => c.1 += 1,
+            None => counts.push((n.clone(), 1)),
+        }
+    }
+    let mut full: Vec<String> = counts
+        .iter()
+        .filter(|c| c.1 >= FILL)
+        .map(|c| c.0.clone())
+        .collect();
+    full.sort();
+    let glut = format!(
+        " The shop pays by what its shelf lacks: the whole price for a kind it has none of, a quarter less for each one already on a shelf, and the least it pays for anything ({LEAST:.1}) once it has {FILL}. {}",
+        if full.is_empty() {
+            "It is full of nothing just now.".to_string()
+        } else {
+            format!(
+                "It is full of: {}{}.",
+                full.iter().take(8).cloned().collect::<Vec<_>>().join(", "),
+                if full.len() > 8 { ", and more" } else { "" }
+            )
+        }
+    );
     Some(format!(
         "{shelves}{jar} To sell: `appraise <thing>` asks first, `sell <thing>` takes a memory of your own for it, and `sell <thing> world` feeds the jar instead, at half as much again.{glut}"
     ))

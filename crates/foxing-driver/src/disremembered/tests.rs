@@ -7583,7 +7583,7 @@ fn a_creature_learns_from_its_kills_from_irritating_to_painful() {
         "shoved out of the Fogbank"
     );
     // R203: a name in its first hour is never shoved into a room that hunts (the
-    // Shallows is one door north); past the hour, the door is any door.
+    // Shallows is one door north).
     let shallows = rooms::room_by_key(&w, "shallows").unwrap();
     let put_back = |w: &mut World| {
         w.record(
@@ -7601,14 +7601,21 @@ fn a_creature_learns_from_its_kills_from_irritating_to_painful() {
         assert_ne!(rooms::room_of(&w, dave), Some(shallows));
     }
     w.fixed_now = Some(Timestamp(t0.0 + super::kindle::GRACE_MS + 1));
-    let mut met = false;
+    // D123 a (David, 12-08): and past the hour, the door is any door `travel` would
+    // have opened without `anyway`. The Shallows asks 50, and this name holds less:
+    // it is shoved, and never there.
+    let mut elsewhere = false;
     for _ in 0..60 {
         put_back(&mut w);
         play_until(&mut w, "shove");
-        met |= rooms::room_of(&w, dave) == Some(shallows);
+        assert_ne!(rooms::room_of(&w, dave), Some(shallows));
+        elsewhere |= rooms::room_of(&w, dave) != Some(fog);
         let _ = combat::leave_fight(&mut w, "dave", dave);
     }
-    assert!(met, "past its first hour a name can land in the Shallows");
+    assert!(
+        elsewhere,
+        "and it is still shoved through the doors it could walk"
+    );
     let look = {
         put_back(&mut w);
         ok(&mut w, "dave", "look", json!([]))
@@ -10797,8 +10804,26 @@ fn morphos_comes_with_a_riddle_clouds_the_wrong_and_opens_a_door_on_the_third_ru
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(look.summary.contains("Morphos is here"), "{}", look.summary);
     assert!(look.summary.contains("Its riddle:"), "{}", look.summary);
-    // A wrong answer: a cloud, the ladder to the ground, a Hand.
+    // D105 a: a first wrong answer costs nothing, and is answered plainer.
     let level_before = level(&mut w, "dave");
+    let free = ok(&mut w, "dave", "tell", json!(["morphos", "a zebra"]));
+    assert!(
+        free.summary.contains("Said plainer: what I mean is")
+            && free.summary.contains("A first wrong answer costs nothing"),
+        "{}",
+        free.summary
+    );
+    assert!(
+        !free.summary.contains("cloud of absentmindedness"),
+        "{}",
+        free.summary
+    );
+    assert!((level(&mut w, "dave") - level_before).abs() < 0.2);
+    assert!(morphos::clouded(&w, find_citizen(&w, "dave").unwrap().citizen).is_none());
+    assert!(!combat::creatures_in(&w, threshold)
+        .iter()
+        .any(|(_, k, _, _)| k == morphos::HAND_KIND));
+    // A second wrong answer: a cloud, the ladder to the ground, a Hand.
     let out = ok(
         &mut w,
         "dave",
@@ -18312,6 +18337,83 @@ fn a_debt_a_work_and_a_den_run_to_their_end() {
     assert!(!calling::menu(&w, wisp).iter().any(|o| o.key == "den"));
 }
 
+/// D108 b (David, 12-08): the shop pays by what its shelf lacks: the whole price for
+/// a kind it has none of, a quarter less for each one on a shelf, the least at four;
+/// and the door says what it is full of.
+#[test]
+fn the_shop_pays_by_what_its_shelf_lacks() {
+    use super::{craft, shop};
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(0));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    let sat = craft::satchel(&mut w, "dave", dave).unwrap();
+    let make = |w: &mut World, name: &str| {
+        craft::make(
+            w,
+            &curves(),
+            foxing_log::Actor::Driver,
+            Some("dave".into()),
+            sat,
+            name,
+            "material",
+            "thing",
+            Some("dave"),
+            &[],
+            1,
+            false,
+        )
+        .unwrap()
+    };
+    admin(&mut w, "dave", "bring", json!(["dave", shop::KEY]));
+    make(&mut w, "a wisp ember");
+    let first = ok(&mut w, "dave", "appraise", json!(["ember"]));
+    let whole = first.result["price"].as_f64().unwrap();
+    assert!(
+        first
+            .summary
+            .contains("I have none of those on the shelf, so that is the whole price"),
+        "{}",
+        first.summary
+    );
+    // Each one on the shelf takes a quarter off the next; four is its fill.
+    let mut paid = Vec::new();
+    for n in 0..5 {
+        assert_eq!(shop::on_shelf(&w, "a wisp ember"), n);
+        let sold = ok(&mut w, "dave", "sell", json!(["ember"]));
+        paid.push(sold.result["paid"].as_f64().unwrap());
+        make(&mut w, "a wisp ember");
+    }
+    let want: Vec<f64> = [1.0, 0.75, 0.5, 0.25]
+        .iter()
+        .map(|s| ((whole * s * 2.0).round() / 2.0).max(shop::LEAST))
+        .chain(std::iter::once(shop::LEAST))
+        .collect();
+    assert_eq!(paid, want);
+    let full = ok(&mut w, "dave", "appraise", json!(["ember"]));
+    assert!(
+        full.summary.contains("which is my fill"),
+        "{}",
+        full.summary
+    );
+    let door = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        door.contains("The shop pays by what its shelf lacks")
+            && door.contains("It is full of: a wisp ember."),
+        "{door}"
+    );
+    // A kind it has none of fetches the whole price, whatever was sold today.
+    make(&mut w, "rag thread");
+    let other = ok(&mut w, "dave", "appraise", json!(["rag thread"]));
+    assert!(
+        other
+            .summary
+            .contains("I have none of those on the shelf, so that is the whole price"),
+        "{}",
+        other.summary
+    );
+}
+
 /// C17: the Souvenir Shop buys what a thing was and not what it does, prices by
 /// what the thing reminds it of, keeps what it bought on a shelf with a ticket,
 /// and its jar is for whoever comes next.
@@ -18406,16 +18508,24 @@ fn the_souvenir_shop_buys_shelves_and_fills_its_jar() {
     assert!(narrative(&w, "erin", head)
         .iter()
         .any(|l| l.contains("For whoever came next")));
-    // A second of the same that day is worth half, and sold for oneself it pays.
+    // D108 b: the shop pays by what its shelf lacks. With one ember on the shelf a
+    // second fetches three quarters, and sold for oneself it pays.
     make(&mut w, "a wisp ember", "material");
+    assert_eq!(shop::on_shelf(&w, "a wisp ember"), 1);
     let again = ok(&mut w, "dave", "sell", json!(["ember"]));
     assert!(
         again
             .summary
-            .contains("each one after the first is worth half")
+            .contains("I have one of those on the shelf already: a quarter off for each, so this one fetches three quarters")
             && again.summary.contains("I keep count"),
         "{}",
         again.summary
+    );
+    assert!(
+        (again.result["paid"].as_f64().unwrap() - ((price * 0.75) * 2.0).round() / 2.0).abs()
+            < 0.01,
+        "{} of {price}",
+        again.result["paid"]
     );
     // The shopkeep takes no memory: it cannot be fed to a name and walk off.
     let c = admin(&mut w, "dave", "earn", json!(["bribe", 200, 0.5]));
@@ -21287,6 +21397,239 @@ fn the_card_keeps_to_the_fight_and_does_not_repeat_a_list() {
 }
 
 /// A line the card offers, as the page's button would send it.
+/// D122 a (David, 12-08): each deeper door's room can pay more by its table than
+/// the one before it, and a world already standing is moved to the new tables once.
+#[test]
+fn each_deeper_room_pays_more_by_its_table_than_the_one_before() {
+    let dir = tempfile::tempdir().unwrap();
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(dir.path(), t0);
+    let table = |w: &World, key: &str| -> f64 {
+        let room = super::rooms::room_by_key(w, key).unwrap();
+        let count = plain_num(w, room, super::SPAWN, "count").unwrap();
+        let every = plain_num(w, room, super::SPAWN, "respawn_seconds").unwrap();
+        let kind = plain_str(w, room, super::SPAWN, "creature").unwrap();
+        let xp = combat::CREATURES.iter().find(|c| c.key == kind).unwrap().xp;
+        count * xp * 3600.0 / every
+    };
+    let road = ["shallows", "undertow", "ossuary", "gallery", "oubliette"];
+    let pays: Vec<f64> = road.iter().map(|k| table(&w, k)).collect();
+    assert_eq!(pays, vec![3600.0, 4320.0, 4800.0, 5400.0, 6000.0]);
+    assert!(pays.windows(2).all(|p| p[1] > p[0]), "{pays:?}");
+    // And by the doors' own levels they are in that order.
+    let asks: Vec<f64> = road
+        .iter()
+        .map(|k| super::rooms::gate_of(&w, super::rooms::room_by_key(&w, k).unwrap()).unwrap())
+        .collect();
+    assert!(asks.windows(2).all(|a| a[1] > a[0]), "{asks:?}");
+    // A world born with the old tables is moved at its next waking; one an
+    // operator has since changed is left as it was set.
+    let set = |w: &mut World, key: &str, count: u32, every: i64| {
+        let room = super::rooms::room_by_key(w, key).unwrap();
+        let mut f = std::collections::BTreeMap::new();
+        f.insert("count".to_string(), Field::Plain(json!(count)));
+        f.insert("respawn_seconds".to_string(), Field::Plain(json!(every)));
+        super::merge_fields(w, foxing_log::Actor::Driver, room, super::SPAWN, f).unwrap();
+    };
+    set(&mut w, "undertow", 1, 180);
+    set(&mut w, "oubliette", 3, 900);
+    drop(w);
+    let w = open(dir.path(), Timestamp(t0.0 + 1000));
+    assert_eq!(table(&w, "undertow"), 4320.0);
+    assert_eq!(table(&w, "oubliette"), 3.0 * 400.0 * 3600.0 / 900.0);
+}
+
+/// D124 a (David, 12-08): a kind that hunts by the hour, felled off its hours, was
+/// caught asleep and is worth half; by night it is worth the whole. The door, the
+/// room and the line that pays all say so.
+#[test]
+fn a_hollow_caught_asleep_is_worth_half() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    admin(&mut w, "dave", "daynight", json!(["on"]));
+    let shallows = super::rooms::room_by_key(&w, "shallows").unwrap();
+    let kill = |w: &mut World| -> (f64, f64, String) {
+        admin(w, "dave", "bring", json!(["dave", "shallows"]));
+        let whole = combat::max_hp(w, f.citizen);
+        combat::commit_hp(w, f.citizen, whole).unwrap();
+        let hollow = combat::creatures_in(w, shallows)
+            .into_iter()
+            .find(|c| c.1 == "hollow" && super::mind::name(w, c.0).is_none())
+            .expect("a hollow in the Shallows")
+            .0;
+        let held = plain_num(w, hollow, CREATURE, "xp").unwrap();
+        // (One blow from done, and nobody else's blow on it: the share is whole.)
+        combat::set_creature_hp(w, hollow, 1.0).unwrap();
+        let won = fight(w, "dave");
+        assert_eq!(won.result["killed"], json!(true), "{}", won.summary);
+        (held, won.result["xp"].as_f64().unwrap(), won.summary)
+    };
+    // By night: the whole of it.
+    assert!(super::daynight::dark(&w) && !super::daynight::asleep(&w, "hollow"));
+    let (held, paid, said) = kill(&mut w);
+    assert!(
+        (paid - held).abs() < 0.6,
+        "{held} held, {paid} paid: {said}"
+    );
+    assert!(!said.contains("caught asleep"), "{said}");
+    // By day: half, and said in the line that pays, on the door and in the room.
+    w.fixed_now = Some(Timestamp(t0.0 + 2 * 3_600_000));
+    w.tick();
+    assert!(!super::daynight::dark(&w) && super::daynight::asleep(&w, "hollow"));
+    assert!(
+        !super::daynight::asleep(&w, "wisp"),
+        "a kind of no hour is never asleep"
+    );
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let through = ok(&mut w, "dave", "look", json!(["north"])).summary;
+    assert!(
+        through.contains("felled asleep it is worth half")
+            || through.contains("its memory is worth half"),
+        "{through}"
+    );
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    let room = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        room.contains("caught asleep, and its memory is worth half"),
+        "{room}"
+    );
+    let (held, paid, said) = kill(&mut w);
+    assert!(
+        (paid - held * 0.5).abs() < 0.6,
+        "{held} held, {paid} paid: {said}"
+    );
+    assert!(
+        said.contains(
+            "caught asleep: a hollow hunts by night, and one felled off its hours is worth half"
+        ),
+        "{said}"
+    );
+}
+
+/// D125 c (David, 12-08): the night's figures stand, and by a light the first blow
+/// of a fight does not miss.
+#[test]
+fn by_a_light_the_first_blow_of_a_fight_does_not_miss() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    let dave = f.citizen;
+    admin(&mut w, "dave", "daynight", json!(["on"]));
+    assert!(super::daynight::dark(&w));
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    // With nothing to see by: no such promise.
+    assert!(!super::daynight::by_a_light(&w, dave));
+    let sat = craft::satchel(&mut w, "dave", dave).unwrap();
+    craft::make(
+        &mut w,
+        &curves(),
+        foxing_log::Actor::Driver,
+        Some("dave".into()),
+        sat,
+        "a tallow candle",
+        "made",
+        "candle",
+        Some("dave"),
+        &["a tallow end".into(), "rag thread".into()],
+        1,
+        false,
+    )
+    .unwrap();
+    places::settle(&mut w, "dave");
+    assert!(super::daynight::by_a_light(&w, dave));
+    assert!(
+        (combat::to_hit(&w, dave) - combat::HIT_BASE).abs() < 1e-9,
+        "the figures stand"
+    );
+    let fog = super::rooms::room_of(&w, dave).unwrap();
+    let whole = combat::max_hp(&w, dave);
+    // Twenty fights begun: the first blow of each lands, and says by what.
+    for i in 0..20 {
+        let wisp = combat::creatures_in(&w, fog)
+            .into_iter()
+            .find(|c| c.1 == "wisp")
+            .expect("a wisp in the Fogbank")
+            .0;
+        combat::set_creature_hp(&mut w, wisp, 400.0).unwrap();
+        let first = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        assert!(
+            first
+                .summary
+                .contains("By the light you carry, the first blow of a fight does not miss"),
+            "fight {i}: {}",
+            first.summary
+        );
+        let left = plain_num(&w, wisp, CREATURE, "hp").unwrap();
+        assert!(
+            left < 400.0,
+            "fight {i}: the first blow missed: {}",
+            first.summary
+        );
+        // The second blow is the die's, and is not promised.
+        let second = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        assert!(
+            !second.summary.contains("By the light you carry"),
+            "fight {i}: {}",
+            second.summary
+        );
+        ok(&mut w, "dave", "retreat", json!(["anyway"]));
+        combat::commit_hp(&mut w, dave, whole).unwrap();
+    }
+}
+
+/// D123 a (David, 12-08): a shove goes only through a door `travel` would have
+/// opened without `anyway`. In the Shallows that is never the dive to the Undertow,
+/// for a name under its level.
+#[test]
+fn a_shove_goes_only_through_a_door_the_name_could_have_walked() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    let level = super::memory::level(&w, f.window);
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    let shallows = super::rooms::room_of(&w, f.citizen).unwrap();
+    let undertow = super::rooms::room_by_key(&w, "undertow").unwrap();
+    assert!(super::rooms::gate_of(&w, undertow).unwrap() > level);
+    assert!(super::rooms::exits_of(&w, shallows)
+        .values()
+        .any(|r| *r == undertow));
+    let hollow = combat::creatures_in(&w, shallows)
+        .into_iter()
+        .find(|c| c.1 == "hollow")
+        .expect("a hollow in the Shallows")
+        .0;
+    let mut c = std::collections::BTreeMap::new();
+    c.insert("learned".to_string(), Field::Plain(json!(["shove"])));
+    super::bindery::set_fields(&mut w, foxing_log::Actor::Driver, hollow, CREATURE, c).unwrap();
+    assert_eq!(stacks::trick_of(&w, hollow), Some(stacks::Trick::Shove));
+    let mut landed = 0;
+    for _ in 0..120 {
+        let (line, _) = stacks::trick(&mut w, &curves(), hollow, f.citizen, "dave").unwrap();
+        let at = super::rooms::room_of(&w, f.citizen).unwrap();
+        assert!(
+            at != undertow,
+            "shoved past a door that asks more: {line:?}"
+        );
+        if at != shallows {
+            landed += 1;
+            // Where it was put is a room it could have walked to.
+            assert!(
+                super::rooms::gate_of(&w, at).unwrap_or(0.0) <= level,
+                "{line:?}"
+            );
+            admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+        }
+    }
+    assert!(landed > 5, "the shove never landed ({landed})");
+}
+
 /// P1, third pass (Watch 61: 44 of 93 confusions were the card, and its testers asked
 /// one thing of it: "read the room and the body before any list"). Where the digging
 /// is done the card says dig; a slip read is a slip to answer; where something hunts

@@ -106,7 +106,7 @@ pub fn trick_said(t: Trick) -> &'static str {
         Trick::Sweat => "it shakes a twentieth off every chunk",
         Trick::Pinch => "it clouds a chunk for a few minutes",
         Trick::Chatter => "it says your name back wrong",
-        Trick::Shove => "it shoves: a blow of its may put you through a door, the fight over",
+        Trick::Shove => "it shoves: a blow of its may put you through a door you could have walked, the fight over",
         Trick::Numb => "its bite puts your arm to sleep",
         Trick::Leech => "it mends by what it bites",
         Trick::Maw => "it bites twice in a breath",
@@ -767,10 +767,38 @@ fn play(
                         .any(|e| e.kind == "creature" && super::combat::is_aggressive(world, e.id))
                 });
             }
+            // D123 a (David, 12-08): a shove chooses among the doors `travel` would
+            // have opened without `anyway`. Watches 54, 55 and 62: names of level 95,
+            // 36, 38 and 119.6 were shoved through doors that ask 120 into rooms
+            // where three and four hunt, and two fell there. A door that asks more
+            // than the name holds, or whose room as it stands is not the name's, is
+            // not gone through by being pushed; with no other door the name holds
+            // the frame, is told so, and the fight goes on.
+            let had_doors = !exits.is_empty();
+            if let Some(f) = super::find_citizen(world, actor) {
+                exits.retain(|(via, _)| {
+                    super::rooms::first_stop(
+                        world,
+                        citizen,
+                        f.window,
+                        here,
+                        std::slice::from_ref(via),
+                    )
+                    .is_none()
+                });
+            }
             let Some((via, to)) = exits
                 .get(world.roll(exits.len().max(1) as u32) as usize)
                 .cloned()
             else {
+                if had_doors && !new_name {
+                    return Ok((
+                        Some(format!(
+                            "The {kind} shoves you at a door, and it is not one you could have walked: you hold the frame, and the fight goes on."
+                        )),
+                        false,
+                    ));
+                }
                 return Ok((None, false));
             };
             super::combat::leave_fight(world, actor, citizen)?;

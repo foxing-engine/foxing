@@ -227,6 +227,19 @@ pub fn hunts_by(kind: &str) -> Option<bool> {
     }
 }
 
+/// D124 a (David, 12-08): a kind that hunts by the hour, struck off its hours, is
+/// "caught asleep", and its memory is worth this share. Measured, the first morning
+/// of the day: thirty hollows in thirty-two minutes for 1,268 XP, by a name that had
+/// read the door's "quiet until dusk", and "nothing it had not struck ever struck
+/// it"; by night the same room paid two thirds of that at more than twice the hurt.
+/// So the night pays for its risk.
+pub const ASLEEP_SHARE: f64 = 0.5;
+
+/// Whether a creature of this kind, felled now, was caught asleep.
+pub fn asleep(world: &World, kind: &str) -> bool {
+    on(world) && hunts_by(kind).is_some_and(|night| hour(world).dark != night)
+}
+
 /// Whether a creature of this kind hunts now, given what its kind does by the table.
 pub fn hunting(world: &World, kind: &str, by_table: bool) -> bool {
     if !on(world) {
@@ -261,7 +274,7 @@ pub fn door_clause(world: &World, creature: EntityId, hunts: bool) -> String {
             turn_said(world, night)
         ),
         Some(night) => format!(
-            ", which hunts by {} and not now ({})",
+            ", which hunts by {} and not now ({}; felled asleep it is worth half)",
             if night { "night" } else { "day" },
             turn_said(world, night)
         ),
@@ -348,7 +361,7 @@ pub fn room_note_at(world: &World, room: EntityId, place: &str) -> Option<String
         )
     } else {
         format!(
-            "The {many} {place} hunt by {} and not now: they strike only when struck, until {}.",
+            "The {many} {place} hunt by {} and not now: they strike only when struck, until {}. One felled off its hours was caught asleep, and its memory is worth half.",
             if night { "night" } else { "day" },
             turn_said(world, night)
         )
@@ -394,13 +407,29 @@ pub fn unlit(world: &World, citizen: EntityId) -> bool {
         .any(|k| super::craft::carries(world, citizen, k).is_some())
 }
 
+/// D125 c (David, 12-08): this name stands out of doors by night with a light in its
+/// hand. Counted over two Watches, a light's eight points of a blow's chance were
+/// "worth nothing" to three testers of five (unlit 70% landed, by candle 66%: less
+/// than an hour's luck). The figures stand; what a light gives that is seen is that
+/// by it the first blow of a fight does not miss. It is the light a name carries:
+/// a room's own (the Row's lanterns, a wisp's glow) already gives its three in
+/// four to everyone in it, and the candle is the errand.
+pub fn by_a_light(world: &World, citizen: EntityId) -> bool {
+    dark(world)
+        && super::rooms::room_of(world, citizen)
+            .is_some_and(|r| outdoors(plain_str(world, r, ROOM, "key").unwrap_or("")))
+        && CARRIED_LIGHTS
+            .iter()
+            .any(|k| super::craft::carries(world, citizen, k).is_some())
+}
+
 /// What a name can carry to see by.
 pub const CARRIED_LIGHTS: &[&str] = &["lantern", "night-lantern", "tin-lamp", "candle"];
 
 /// For `recipes <key>`: said of a thing that is a light, while the world keeps a day.
 pub fn light_note(world: &World, key: &str) -> &'static str {
     if on(world) && CARRIED_LIGHTS.contains(&key) {
-        "; carried, it is light to see by out of doors at night (three blows in four land, where two in three would)"
+        "; carried, it is light to see by out of doors at night (three blows in four land, where two in three would; and by a light carried the first blow of a fight never misses)"
     } else {
         ""
     }
@@ -433,6 +462,12 @@ pub fn lit_said(world: &World, actor: &str, room: EntityId) -> Option<String> {
         }
         None => "the light that is here".to_string(),
     };
+    // D125 c: what a light in the hand does that the room's does not.
+    let first = if by_a_light(world, f.citizen) {
+        "; and by the light you carry the first blow of a fight does not miss."
+    } else {
+        ". (A light carried does one thing more: by it the first blow of a fight does not miss.)"
+    };
     let hit = super::combat::to_hit(world, f.citizen);
     let lands = if (hit - 0.75).abs() < 0.01 {
         "three of your blows in four land".to_string()
@@ -446,13 +481,14 @@ pub fn lit_said(world: &World, actor: &str, room: EntityId) -> Option<String> {
     // other. Shaken, both are said as they stand.)
     if let Some((p, _)) = super::combat::shaken(world, f.citizen) {
         return Some(format!(
-            "It is night, and you see by {by}: shaken as you are from your fall, about {:.0} of your blows in a hundred land, where about {:.0} would in the dark.",
+            "It is night, and you see by {by}: shaken as you are from your fall, about {:.0} of your blows in a hundred land, where about {:.0} would in the dark{}",
             hit * 100.0,
-            (HIT_UNLIT - p).clamp(0.05, 1.0) * 100.0
+            (HIT_UNLIT - p).clamp(0.05, 1.0) * 100.0,
+            first
         ));
     }
     Some(format!(
-        "It is night, and you see by {by}: {lands}, where two in three would in the dark."
+        "It is night, and you see by {by}: {lands}, where two in three would in the dark{first}"
     ))
 }
 

@@ -23,6 +23,7 @@ disremembered.body.lit_until
 disremembered.body.max_hp
 disremembered.body.numb_until
 disremembered.body.shaken_ms
+disremembered.body.swung_at
 disremembered.body.told
 disremembered.body.woke_at
 disremembered.chunk.arm

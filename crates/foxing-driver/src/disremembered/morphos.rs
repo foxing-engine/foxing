@@ -25,7 +25,7 @@ use std::collections::BTreeMap;
 
 pub const MORPHOS: &str = "disremembered.morphos";
 pub const NAME: &str = "Morphos";
-pub const LINE: &str = "a traveler in a coat the color of moths, standing where no one stood a moment ago; it asks a riddle in three lines and waits (tell morphos \"<answer>\"). It has a price: a wrong answer clouds some of what you hold for twenty minutes (it does not count toward your level meanwhile, and comes back) and brings its Hands. Saying nothing costs nothing.";
+pub const LINE: &str = "a traveler in a coat the color of moths, standing where no one stood a moment ago; it asks a riddle in three lines and waits (tell morphos \"<answer>\"). It has a price, from the second wrong answer on: the first costs nothing and is answered plainer; the next clouds some of what you hold for twenty minutes (it does not count toward your level meanwhile, and comes back) and brings its Hands. Saying nothing costs nothing.";
 
 pub const CAME: &str = "disremembered.morphos_came";
 pub const WENT: &str = "disremembered.morphos_went";
@@ -518,7 +518,7 @@ pub fn come(world: &mut World) -> Result<(), String> {
         world,
         me,
         &format!(
-            "Someone is standing where no one stood: {NAME}, in a coat the color of moths. It says, {} Answer it: tell morphos \"<answer>\". It stays forty minutes; a wrong answer clouds the mind, and saying nothing costs nothing.",
+            "Someone is standing where no one stood: {NAME}, in a coat the color of moths. It says, {} Answer it: tell morphos \"<answer>\". It stays forty minutes; a first wrong answer costs nothing, a second clouds the mind, and saying nothing costs nothing.",
             haiku(r)
         ),
     );
@@ -793,7 +793,31 @@ pub fn answer(
             json!({"to": NAME, "answered": true, "correct": true, "rung": rung, "reward": reward}),
         ));
     }
-    // Wrong: the ladder falls, a cloud comes, and a Hand with it.
+    // D105 a (David, 12-08): the first wrong answer to a riddle costs nothing and
+    // gets a plainer line; the cloud begins at the second. (Watch 51: a newcomer
+    // holding four memories went from level 42 to 12 on one guess, and an agent
+    // called it the least fair thing in the world.) It still counts as one of the
+    // three it will hear; the ladder stands.
+    if wrong == 0 {
+        asked.insert(actor.to_string(), json!({"state": "asked", "wrong": 1}));
+        let mut changes = BTreeMap::new();
+        changes.insert("asked".into(), Value::Object(asked));
+        write(world, changes).map_err(internal)?;
+        let _ = world.note(
+            Actor::Citizen(actor.to_string()),
+            RIDDLED,
+            json!({"citizen": actor, "riddle": riddle_i, "answer": said, "correct": false, "rung": rung_before, "clouded": 0, "hand": Value::Null}),
+        );
+        return Ok((
+            format!(
+                "{NAME} waits, and does not look through you yet: \u{201c}Not that. Said plainer: what I mean is {}.\u{201d} A first wrong answer costs nothing. The next one brings the cloud (some of what you hold out of reach for {}) and a Hand; it hears two more from you this time, and saying nothing costs nothing.",
+                plainer(r.answer),
+                super::combat::human(CLOUD_MS)
+            ),
+            json!({"to": NAME, "answered": true, "correct": false, "clouded": [], "wrong": 1, "free": true}),
+        ));
+    }
+    // Wrong again: the ladder falls, a cloud comes, and a Hand with it.
     let wrong = wrong + 1;
     ladder.insert(actor.to_string(), json!(0));
     asked.insert(actor.to_string(), json!({"state": "asked", "wrong": wrong}));
@@ -840,6 +864,23 @@ pub fn answer(
         ),
         json!({"to": NAME, "answered": true, "correct": false, "clouded": clouded.iter().map(|c| c.0).collect::<Vec<_>>(), "wrong": wrong}),
     ))
+}
+
+/// D105 a: the plainer line a first wrong answer gets: what kind of thing the answer
+/// is, and no more (D106 c: the riddles themselves are left as hard as they are).
+fn plainer(answer: &str) -> &'static str {
+    match answer {
+        "shallows" | "midden" | "clocktower" | "oubliette" | "library" | "dug room" => {
+            "a place, one that can be stood in"
+        }
+        "docent" | "tapster" | "wispling" | "morphos" => {
+            "someone, or a kind of someone, that this world keeps"
+        }
+        "lantern" | "materials" | "purse" | "doors" => {
+            "a thing: made, carried, counted or walked through"
+        }
+        _ => "a word this world uses of itself, and nothing you could stand in or strike",
+    }
 }
 
 /// What a right answer pays, by rung.

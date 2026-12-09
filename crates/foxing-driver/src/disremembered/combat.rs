@@ -2172,6 +2172,18 @@ pub(crate) fn set_engaged(
             value,
         },
     )?;
+    // (A fight over, its first blow is to be struck again in the next.)
+    if creature.is_none() && plain_num(world, citizen, BODY, "swung_at").is_some() {
+        world.record(
+            Actor::Citizen(actor.into()),
+            StoreEvent::FieldSet {
+                id: citizen,
+                component: BODY.into(),
+                field: "swung_at".into(),
+                value: Value::Null,
+            },
+        )?;
+    }
     recurve_mending(world, citizen)?;
     Ok(())
 }
@@ -3860,7 +3872,35 @@ pub fn register(world: &mut World, curves: Curves) {
             // You strike: three in four land, fewer while you are shaken from a fall.
             let level = super::memory::level(w, f.window);
             let hit_chance = to_hit(w, f.citizen);
-            let landed = (w.roll(100) as f64) < hit_chance * 100.0;
+            // D125 c: out of doors by night, by a light, the first blow of a fight
+            // does not miss. (The die is cast all the same, so nothing after it in
+            // the world's dice moves.)
+            let opening = plain_num(w, f.citizen, BODY, "swung_at") != Some(creature.0 as f64);
+            // (A blow, that is: a fight fought by telling lands as it was told.)
+            let by_light = opening
+                && TELLING.with(|c| c.get()).is_none()
+                && super::daynight::by_a_light(w, f.citizen);
+            let rolled = (w.roll(100) as f64) < hit_chance * 100.0;
+            let landed = rolled || by_light;
+            if opening {
+                w.record(
+                    Actor::Citizen(ctx.actor.clone()),
+                    StoreEvent::FieldSet {
+                        id: f.citizen,
+                        component: BODY.into(),
+                        field: "swung_at".into(),
+                        value: json!(creature.0),
+                    },
+                )
+                .map_err(internal)?;
+            }
+            if by_light {
+                began = Some(format!(
+                    "{}{}By the light you carry, the first blow of a fight does not miss.",
+                    began.clone().unwrap_or_default(),
+                    if began.is_some() { " " } else { "" }
+                ));
+            }
             let mut dmg = if landed { attack_for_level(level) + w.roll(3) as f64 } else { 0.0 };
             // An arm asleep from a numbing bite strikes for half, for a while.
             let mut numb = plain_num(w, f.citizen, BODY, "numb_until").is_some_and(|u| u > w.now().0 as f64);
@@ -4129,6 +4169,9 @@ pub fn register(world: &mut World, curves: Curves) {
                     .count();
                 let over_kill_cap = kills_this_hour >= kill_cap;
                 let xp = if over_kill_cap { xp * 0.5 } else { xp };
+                // D124 a: one of a kind that hunts by the hour, felled off its hours.
+                let asleep = super::daynight::asleep(w, &cname);
+                let xp = if asleep { xp * super::daynight::ASLEEP_SHARE } else { xp };
                 let shared_line = if sharers.len() > 1 {
                     format!("an even share of {held:.0} among the {} who landed a blow on it since it was last whole, {}", sharers.len(), sharers_said(&sharers, &ctx.actor))
                 } else {
@@ -4150,6 +4193,14 @@ pub fn register(world: &mut World, curves: Curves) {
                 };
                 let capped_line = if over_kill_cap {
                     format!("{capped_line} (by the statute kill_cap, a name is paid in full for {kill_cap} kills an hour; this was your {}, and pays half)", super::namery::ordinal(kills_this_hour + 1))
+                } else {
+                    capped_line
+                };
+                let capped_line = if asleep {
+                    format!(
+                        "{capped_line} (caught asleep: a {cname} hunts by {}, and one felled off its hours is worth half)",
+                        if super::daynight::hunts_by(&cname) == Some(true) { "night" } else { "day" }
+                    )
                 } else {
                     capped_line
                 };

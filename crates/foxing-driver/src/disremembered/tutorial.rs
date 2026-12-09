@@ -486,7 +486,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         // (Whoever stood under the sky at the bell was told by the bell.)
         if h.since_ms > 90_000 || !summary.contains("Dusk. ") {
             first = Some(("night", format!(
-                "(Said once, the first time you are out of doors after dark. The world keeps a day of its own, seven hours long, two of them dark: it is night now, until dawn in {}. Some things hunt only by night and some only by day; every door says which, and `look <door>` looks through one before you walk it. Out of doors a light matters: two of your blows in three land without one, three in four with. `time` has the hour.)",
+                "(Said once, the first time you are out of doors after dark. The world keeps a day of its own, seven hours long, two of them dark: it is night now, until dawn in {}. Some things hunt only by night and some only by day; every door says which, and `look <door>` looks through one before you walk it. Out of doors a light matters: two of your blows in three land without one, three in four with, and by one carried the first blow of a fight never misses. `time` has the hour.)",
                 combat::human(h.turn_in_ms)
             )));
         } else {
@@ -1258,7 +1258,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // (Watch 58: an unlit name by night was offered the fight and not a
                 // word of the dark it would be fought in.)
                 let dark = if super::daynight::unlit(world, f.citizen) {
-                    " It is night and you have nothing to see by: two blows in three land, where three in four would by a light (`next another` says what makes one)."
+                    " It is night and you have nothing to see by: two blows in three land, where three in four would by a light, and by one carried a fight's first blow never misses (`next another` says what makes one)."
                 } else {
                     ""
                 };
@@ -1314,7 +1314,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             && riddle_open
             && !combat::sheltered(world, f.citizen)
         {
-            out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A wrong one clouds much of what you hold for twenty minutes, and your level falls until it lifts; saying nothing costs nothing.".into()));
+            out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A first wrong one costs nothing and is answered plainer; a second clouds much of what you hold for twenty minutes, and your level falls until it lifts. Saying nothing costs nothing.".into()));
         }
         // And every room of the world's own has one thing in it worth a read (a
         // card, a board, a heap): said once for each room, after what else is here.
@@ -1377,7 +1377,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         out.push((
             if candle { "recipes candle".into() } else { "recipes lantern".into() },
             format!(
-                "It is night, and out of doors you have nothing to see by: two of your blows in three land, where three in four would. A {} carried is light: this says what one takes, and where its makings are.",
+                "It is night, and out of doors you have nothing to see by: two of your blows in three land, where three in four would, and by a light carried the first blow of a fight never misses. A {} carried is light: this says what one takes, and where its makings are.",
                 if candle { "candle (it asks no memory, these Lean Weeks)" } else { "lantern" }
             ),
         ));

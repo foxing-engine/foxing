@@ -220,7 +220,7 @@ pub const ROOMS: &[RoomDef] = &[
         name: "The Ossuary",
         description: "Niches cut into the rock, each one empty, each one swept clean. Something keeps them that way.",
         exits: &[("west", "watch-fire"), ("east", "gallery")],
-        spawn: Some(("revenant", 1, 300)),
+        spawn: Some(("revenant", 1, 150)),
         former: &[],
         tint: "#6b5a4a",
     },
@@ -298,7 +298,9 @@ pub const ROOMS: &[RoomDef] = &[
         name: "The Undertow",
         description: "A current under the Shallows, pulling at your knees toward somewhere it will not name. Light comes down green from the surface. Things that stood up in the water above lie down here.",
         exits: &[("west", "cistern"), ("surface", "shallows"), ("down", "wing-wrack")],
-        spawn: Some(("hollow", 1, 180)),
+        // D122 a: two at a time and back sooner, so the door that asks 120 pays
+        // more by its table than the door that asks 50 (it paid a third).
+        spawn: Some(("hollow", 2, 100)),
         former: &[],
         tint: "#2e6b5e",
     },
@@ -337,7 +339,7 @@ pub const ROOMS: &[RoomDef] = &[
         name: "The Gallery of Faces Turned Away",
         description: "A long hall of portraits, every one hung facing the wall. The frames are dusted. The hooks are new. One of the sitters is not entirely in its frame.",
         exits: &[("west", "ossuary"), ("down", "oubliette")],
-        spawn: Some(("sitter", 1, 200)),
+        spawn: Some(("sitter", 1, 80)),
         former: &[],
         tint: "#5e3f4f",
     },
@@ -346,7 +348,7 @@ pub const ROOMS: &[RoomDef] = &[
         name: "The Oubliette",
         description: "A pit with no stair, only the rope you came down. The walls are scored with tally marks in a hand that stopped counting. The Keeper has forgotten what it keeps, but not that it keeps it.",
         exits: &[("up", "gallery")],
-        spawn: Some(("keeper", 1, 600)),
+        spawn: Some(("keeper", 1, 240)),
         former: &[],
         tint: "#2b2b33",
     },
@@ -1796,6 +1798,26 @@ pub fn ensure_rooms(world: &mut World) -> Result<(), String> {
             .store
             .entity(id)
             .is_some_and(|e| e.components.contains_key(SPAWN));
+        // D122 a (David, 12-08): "each deeper room refills fast enough that its
+        // table pays more than the room before it". By the tables as they stood the
+        // Shallows could pay 3,600 XP an hour, the Undertow 1,200, the Ossuary
+        // 2,400, the Gallery 2,160 and the Oubliette 2,400: no door past the first
+        // paid as much as the first (Watch 53 measured 26 a minute against 12).
+        // Now 3,600, 4,320, 4,800, 5,400 and 6,000. A world already standing is
+        // moved once, and only where its table is still the one it was born with.
+        if let (true, Some((_, was, now))) =
+            (has_spawn, DEEPER.iter().find(|(k, _, _)| *k == def.key))
+        {
+            let count = super::plain_num(world, id, SPAWN, "count");
+            let every = super::plain_num(world, id, SPAWN, "respawn_seconds");
+            if count == Some(was.0 as f64) && every == Some(was.1 as f64) {
+                let mut fields = BTreeMap::new();
+                fields.insert("count".into(), Field::Plain(json!(now.0)));
+                fields.insert("respawn_seconds".into(), Field::Plain(json!(now.1)));
+                super::merge_fields(world, Actor::Driver, id, SPAWN, fields)
+                    .map_err(|e| e.to_string())?;
+            }
+        }
         if let (Some((creature, count, respawn)), false) = (def.spawn, has_spawn) {
             let mut fields = BTreeMap::new();
             fields.insert("creature".into(), Field::Plain(json!(creature)));
@@ -2786,7 +2808,18 @@ pub fn describe_as(
                             && xp >= 0.5
                             && c["mind"]["level"].as_f64().map(super::up).unwrap_or(0.0) < 0.5 =>
                     {
-                        format!(", worth {xp:.0}{holds}")
+                        // D124 a: off its hours, half of that, and said so here.
+                        if c["name"]
+                            .as_str()
+                            .is_some_and(|k| super::daynight::asleep(world, k))
+                        {
+                            format!(
+                                ", worth {:.0} asleep, {xp:.0} awake{holds}",
+                                xp * super::daynight::ASLEEP_SHARE
+                            )
+                        } else {
+                            format!(", worth {xp:.0}{holds}")
+                        }
                     }
                     _ => holds,
                 };
@@ -3059,7 +3092,7 @@ pub fn describe_as(
     if super::find_citizen(world, actor).is_some_and(|f| super::daynight::unlit(world, f.citizen)) {
         // (Watch 58: in the Lean Weeks a candle asks no memory, and the line sent a
         // newcomer to the lantern, which asks one worth seventeen.)
-        now.push(format!("It is night, and you have nothing to see by: two of your blows in three land here, where three in four would (a lantern, a tin lamp or a candle carried mends that: `recipes {}`).", if super::almanac::on(world, super::almanac::LEAN_WEEKS) { "candle` says what the cheapest takes, and it asks no memory these weeks; `recipes lantern" } else { "lantern" }));
+        now.push(format!("It is night, and you have nothing to see by: two of your blows in three land here, where three in four would, and by a light carried the first blow of a fight never misses (a lantern, a tin lamp or a candle is one: `recipes {}`).", if super::almanac::on(world, super::almanac::LEAN_WEEKS) { "candle` says what the cheapest takes, and it asks no memory these weeks; `recipes lantern" } else { "lantern" }));
     } else if let Some(n) = super::daynight::lit_said(world, actor, room) {
         // (Two hunters of Watch 54 carried lanterns from the night before, were never
         // in the dark, and so were never told there was a dark to be in.)
@@ -3387,6 +3420,16 @@ pub fn edit_distance(a: &str, b: &str) -> usize {
     }
     row[b.len()]
 }
+
+/// D122 a: the deep rooms' tables as they were, and as they are: `(room, (count,
+/// seconds) before, (count, seconds) now)`.
+type Table = (u32, i64);
+const DEEPER: &[(&str, Table, Table)] = &[
+    ("undertow", (1, 180), (2, 100)),
+    ("ossuary", (1, 300), (1, 150)),
+    ("gallery", (1, 200), (1, 80)),
+    ("oubliette", (1, 600), (1, 240)),
+];
 
 pub const GATES: &[(&str, f64)] = &[
     // The Wilds: the fighter's road, one way.
