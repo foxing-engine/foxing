@@ -292,6 +292,9 @@ fn main() {
             w.warm("board", board);
             w.warm("citizens", citizens);
             w.warm("tells", tells);
+            // (12-09: and the day the Clocktower reads, so the first page to open
+            // after a restart does not wait four seconds for it with everyone else.)
+            disremembered::economy::warm(&w);
             w
         }
         Err(e) => {

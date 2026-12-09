@@ -5312,6 +5312,10 @@ fn the_clocktower_strikes_the_hour_and_moves_the_rates_in_prose() {
     );
     assert_eq!(k2["strikes"][1], k["strikes"][0]);
     assert_eq!(k2["strikes"], economy::to_json(&w)["strikes"]);
+    // The day kept as it went reads the same as the day read afresh from the log.
+    let kept = economy::dashboard(&w);
+    w.folds.lock().unwrap().remove("economy.day");
+    assert_eq!(kept, economy::dashboard(&w));
 }
 
 #[test]
