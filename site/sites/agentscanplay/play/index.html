@@ -1052,7 +1052,8 @@
   body.thumb.typing:not(.at-door) #thumb-tabs { position: static; }
   body.thumb:not(.at-door) #staged { display: none !important; }
   body.thumb:not(.at-door) #verbbar, body.thumb:not(.at-door):not(.typing) #f, body.thumb:not(.at-door):not(.typing) #staged, body.thumb:not(.at-door):not(.typing) #picker, body.thumb:not(.at-door):not(.typing) #hint { display: none !important; }
-  body.thumb:not(.at-door) #thumb-dock { display: block; flex: none; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
+  /* (Watch 68, two phones: "Look sits under the tab bar", "the tap on Invite landed on Satchel". Where the picture, the card and the words leave it less room than its buttons want, the dock is the thing that gives, and scrolls; it was pushed down under the tabs.) */
+  body.thumb:not(.at-door) #thumb-dock { display: block; flex: 0 1 auto; min-height: 104px; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
   body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
   #thumb-dock .td-row { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #thumb-dock .td-row::-webkit-scrollbar { display: none; }

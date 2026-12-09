@@ -100,6 +100,50 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
                 (m * 100.0).round()
             ));
         }
+        // (Watch 68, a phone: a room dug and a lamp stood in it in twelve minutes,
+        // and "the lamp is never named in waiting or in leave. The make-reply said
+        // it fades after 6h 37m unless remembered": "what changed my ratings most:
+        // the lamp's silence". What stands in the room, and when it is swept.)
+        let stands: Vec<foxing_store::EntityId> = world
+            .store
+            .children(room)
+            .filter(|e| e.kind == "item" && super::craft::is_fixed(world, e.id))
+            .map(|e| e.id)
+            .collect();
+        if let Some(&thing) = stands.first() {
+            // When what is remembered of it falls under what the sweep leaves.
+            let quarter = 15 * 60_000;
+            let swept = (1..=4 * 24 * 7).map(|k| k * quarter).find(|ms| {
+                world
+                    .store
+                    .read_field(
+                        thing,
+                        super::craft::ITEM,
+                        "memory",
+                        foxing_time::Timestamp(now + ms),
+                    )
+                    .ok()
+                    .and_then(|v| v.as_f64())
+                    .is_some_and(|m| m < super::memory::FORGET_BELOW)
+            });
+            let what = super::craft::display(world, thing);
+            let mut what_said = what.clone();
+            if let Some(c) = what_said.get_mut(0..1) {
+                c.make_ascii_uppercase();
+            }
+            let word = what
+                .trim_start_matches("a ")
+                .trim_start_matches("an ")
+                .trim_start_matches("the ")
+                .to_string();
+            out.push(match swept {
+                Some(ms) => format!(
+                    "{what_said}, standing in it, is swept in {}, left as it is: a memory left in it holds it longer (standing by it, `remember <a memory's word> {word}`)",
+                    combat::human(ms)
+                ),
+                None => format!("{what_said} stands in it, and will for a week and more"),
+            });
+        }
     }
     // What felled this name, and holds what it took.
     if let Some(d) = super::death::debt_said(world, actor) {
@@ -201,7 +245,9 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
     {
         out.push(format!(
             "The door of {n} is for level {asks:.0} or so, and you are {:.0} short of it",
-            (asks - level).ceil()
+            // (Watch 68, three of four: "67 now… 54 short of 120". The gap is from
+            // the level as it is said.)
+            (asks.round() - level.round()).max(1.0)
         ));
     }
     out.truncate(5);

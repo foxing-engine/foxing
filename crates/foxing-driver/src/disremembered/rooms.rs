@@ -2458,8 +2458,22 @@ pub fn describe_as(
                                     measured(l, need),
                                     if hunted {
                                         ", though what hunts there is not yours as you stand"
+                                            .to_string()
                                     } else {
-                                        ""
+                                        // (Watch 68, a walker on a phone: "clock (Stopped
+                                        // Clocktower; for level 200 or so, and yours is 235:
+                                        // enough)", "no word of a hunter", and an hourhand
+                                        // had her at 12 of 54. A door says what hunts behind
+                                        // it, as a newcomer is promised it does.)
+                                        to.filter(|_| l >= need)
+                                            .and_then(|to| super::combat::hunter_in(world, to))
+                                            .map(|(_, kind)| {
+                                                format!(
+                                                    ", and {} hunts there",
+                                                    super::mind::an(&kind)
+                                                )
+                                            })
+                                            .unwrap_or_default()
                                     }
                                 )
                             }
