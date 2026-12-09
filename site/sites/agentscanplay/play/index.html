@@ -1048,6 +1048,8 @@
   #thumb-dock, #thumb-tabs, #thumb-sheet, #thumb-write, #thumb-veil { display: none; }
   /* Watch 64, a phone: with a panel open and ten doors on the dock the page grew past the screen and the tabs went under it ("More could not be tapped"). The tabs keep the bottom of the screen. And one Send, not two: the staged line's own row is the keyboard page's. */
   body.thumb:not(.at-door) #thumb-tabs { position: sticky; bottom: 0; z-index: 61; }
+  /* (Watch 65: kept at the bottom, the tabs lay over the prompt of "Type a command", which is in the flow under them. While a line is being typed they take their place in the flow again.) */
+  body.thumb.typing:not(.at-door) #thumb-tabs { position: static; }
   body.thumb:not(.at-door) #staged { display: none !important; }
   body.thumb:not(.at-door) #verbbar, body.thumb:not(.at-door):not(.typing) #f, body.thumb:not(.at-door):not(.typing) #staged, body.thumb:not(.at-door):not(.typing) #picker, body.thumb:not(.at-door):not(.typing) #hint { display: none !important; }
   body.thumb:not(.at-door) #thumb-dock { display: block; flex: none; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
@@ -2133,8 +2135,10 @@
   }
 
   async function login(name, pass) {
-    const { status, body } = await api("/v0/login", { actor: name, passphrase: pass });
+    let { status, body } = await api("/v0/login", { actor: name, passphrase: pass });
     if (!body) { print("The world did not answer. Try again in a moment.", "err"); return false; }
+    // (Watch 64, a returner: typed PNKESTREL, and "That name is taken, as Pnkestrel." A name is one name whatever its letters: the page tries the spelling the world knows, with the passphrase given.)
+    if (!body.ok) { const m = /^That name is taken, as ([^.\s]+)\./.exec(body.error || ""); if (m && m[1].toLowerCase() === name.toLowerCase() && m[1] !== name) { name = m[1]; ({ status, body } = await api("/v0/login", { actor: name, passphrase: pass })); if (!body) { print("The world did not answer. Try again in a moment.", "err"); return false; } } }
     if (!body.ok) { print(body.error, "err"); return false; }
     actor = name; passphrase = pass; sessionTok = body.session || null; document.body.classList.remove("at-door"); ghost();
     try { localStorage.setItem("disremembered.name", name); sessionStorage.setItem("disremembered.pass", pass); } catch (e) {}
@@ -3120,7 +3124,7 @@
     const btn = (label, cls, icon, sub) => { const b = document.createElement("button"); b.type = "button"; b.className = "tb" + (cls ? " " + cls : ""); if (icon) { const i = document.createElement("span"); i.className = "ic"; i.textContent = icon; b.append(i); } const t = document.createElement("span"); t.textContent = label; if (sub) { const sm = document.createElement("small"); sm.textContent = sub; t.append(sm); } b.append(t); return b; };
     // What a line that wants words is for, said over the writing sheet.
     const WHY = [
-      [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t]
+      [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy; a story it wants is paid twice). " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
       [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text (Look says it again). A right answer climbs a ladder of prizes. A first wrong one costs nothing and is answered plainer; a second can cloud most of what you hold for twenty minutes: your level drops until it lifts. Saying nothing costs nothing.", 0]],
@@ -3553,7 +3557,9 @@
       } else {
         doorsNow = go.map(e => String(e.fill || "").replace(/^travel\s+/, "")).filter(d => d && !/\s/.test(d)).slice(0, 8);
         window.disDoors = go.map(e => String(e.fill || "").replace(/^travel\s+/, "")).filter(Boolean);
-        if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); } }
+        if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of go) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); }
+          // (Watch 65, the Mudroom: forty doors, ten on the dock, and "a Cherished room was unreachable by tap". Every door is one sheet away.)
+          const all = (st.exits || []).map(String); if (all.length > go.length) { const m = btn("all " + all.length + " doors", "go", "\u2630"); m.addEventListener("click", () => openSheet("Every door here", "The row shows a few: yours, the newest, the world's own. These are all of them.", (body) => { for (const x of all) { const d = btn(x, "go", "\u2192"); d.addEventListener("click", () => send("travel " + x)); body.append(d); } })); r.append(m); } }
         // (Watch 51: the "here" row came in a different order at each login. One order: what is fought, who is spoken to, what is taken or read; by name within each.)
         if (here.size) { const r = row("here"); const kind = (t) => (t.acts.some(a => a.verb === "attack" || a.verb === "tellat") ? 0 : t.acts.some(a => a.verb === "story" || a.verb === "tell") ? 1 : 2); for (const t of [...here.values()].sort((a, b) => kind(a) - kind(b) || a.name.localeCompare(b.name))) r.append(targetButton(t)); }
       }
