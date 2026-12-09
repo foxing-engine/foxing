@@ -1448,11 +1448,8 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     // "1h21m is less than two hours; not told". A memory's own
                     // halving is added to the room's; short of what the room wants
                     // next, that is said, with what is still to go.)
-                    match super::tending::assess(w, here)
-                        .and_then(|t| t.wants.first().cloned())
-                        .filter(|x| x.contains("`remember"))
-                    {
-                        Some(want) => {
+                    match super::tending::assess(w, here).and_then(|t| t.wants.first().cloned()) {
+                        Some(want) if want.contains("`remember") => {
                             let asks: i64 = if want.contains("eight hours") { 8 } else { 2 } * 3_600_000;
                             format!(
                                 " That is still short of what the room wants next (a hold of {} hours): a memory left here adds its own halving to the room's, so {} more of it is to go, in one memory or several.",
@@ -1460,6 +1457,10 @@ pub fn register(world: &mut World, curves: super::Curves) {
                                 super::combat::human((asks - hl.0).max(60_000))
                             )
                         }
+                        // (Watch 63, two keepers: the memory that carried a room
+                        // past its eight hours "had no 'met' line, and the room
+                        // stayed Kept". Met, it is said, with what is wanted next.)
+                        Some(want) => format!(" That is memory enough for the room as it stands: what it wants next is {want}."),
                         None => String::new(),
                     }
                 ),

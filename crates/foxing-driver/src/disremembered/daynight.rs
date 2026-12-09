@@ -361,7 +361,7 @@ pub fn room_note_at(world: &World, room: EntityId, place: &str) -> Option<String
         )
     } else {
         format!(
-            "The {many} {place} hunt by {} and not now: they strike only when struck, until {}. One felled off its hours was caught asleep, and its memory is worth half.",
+            "The {many} {place} hunt by {} and not now: they strike only when struck, until {}. Struck, one fights like any other, a blow of its every eight seconds or so whether you send a line or not, until one of you falls or you `retreat`. One felled off its hours was caught asleep, and its memory is worth half.",
             if night { "night" } else { "day" },
             turn_said(world, night)
         )

@@ -502,7 +502,7 @@ fn solve(
             ctx.actor
         ));
         said.push_str(&format!(
-            " That was the last. Every sort is back in its case and the fount is whole: a memory, {}, worth {FOUNT_XP:.0} XP, that will not fade soon, and your name goes in the hall's ledger (`read ledger` there).",
+            " That was the last. Every sort is back in its case and the fount is whole: a memory, {}, worth {FOUNT_XP:.0} XP and as vivid as a memory comes (`chunks` says how long yours hold), and your name goes in the hall's ledger (`read ledger` there).",
             super::called::chunk_word(world, all)
         ));
     }

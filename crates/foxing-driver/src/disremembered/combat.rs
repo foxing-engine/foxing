@@ -3116,6 +3116,7 @@ pub(crate) fn die(
     }
     // What was lost goes to the one that took it; it may learn something from the kill.
     let curves = super::Curves::from_env();
+    let unnamed_before = killer.is_some_and(|k| super::mind::name(world, k).is_none());
     let kept_chunk = match killer {
         Some(k) => super::death::killer_keeps(world, actor, k, taken, &curves)?,
         None => None,
@@ -3126,7 +3127,16 @@ pub(crate) fn die(
     };
     // "the ragpicker", or "Ossian the ragpicker" once it has a name (it may have
     // earned one off this very fall): the article travels with the slot.
-    let keeper_slot = killer.map(|k| super::death::killer_said(world, k));
+    // (Watch 63, at a keyboard: "Pnkestrel fell to Marrick in the Ossuary", where the
+    // room had listed only "revenant": "the thing that killed me was named Marrick…
+    // I could not have known". It was not, until the fall: and that is said.)
+    let keeper_slot = killer.map(|k| match super::mind::name(world, k) {
+        Some(n) if unnamed_before => format!(
+            "the {}, which had no name until what it took of you made it one, and is {n} now,",
+            plain_str(world, k, CREATURE, "name").unwrap_or("creature")
+        ),
+        _ => super::death::killer_said(world, k),
+    });
     let epitaph = super::death::epitaph(world, actor, ever, killer, fell_in, taken, fall);
     let _ = world.note(
         Actor::Driver,

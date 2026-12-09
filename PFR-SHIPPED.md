@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R350 Watch 63 (36 confusions an hour; the card 84% done) and its fixes: plain pay said in the room, a name earned off a fall, the card's turn, price first, invite
 R349 (deploy) the driver's workflow watches the quickstart it compiles in
 R349 the quickstart says the shove, caught asleep, the carried light and the deep tables as decided
 R348 the card says asleep and worth half; lore's nearest four; the card's count

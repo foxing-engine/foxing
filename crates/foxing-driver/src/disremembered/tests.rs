@@ -5971,14 +5971,30 @@ fn the_killer_keeps_what_you_lost_and_may_learn_from_it() {
     let rag = combat::creatures_in(&w, midden)[0].0;
     let f = find_citizen(&w, "dave").unwrap();
     let before = level(&mut w, "dave");
+    let _ = w.take_notices();
     let d = combat::die(&mut w, "dave", &f, Some(rag)).unwrap();
+    // (David, 12-08: "why is Marrick the revenant kept by dot?" A name earned off a
+    // fall has no keeper, and the notice says how it was earned.)
+    for n in w.take_notices() {
+        assert!(!n.contains("kept by ."), "{n}");
+        if n.contains("has earned its name") {
+            assert!(
+                n.contains("by what it took from dave, whom it felled; nobody keeps it"),
+                "{n}"
+            );
+        }
+    }
     let lost = before - level(&mut w, "dave");
     assert!(lost > 50.0, "{lost}");
     assert!((d.worth - lost).abs() < 1.0, "{} vs {lost}", d.worth);
     // Named off this very fall, or not: the keeper is said as the room would say it.
     let keeper = d.keeper.clone().unwrap();
+    // (Watch 63: and one that had no name until this fall is said to have had none.)
     assert!(
-        keeper == "the ragpicker" || keeper.ends_with(" the ragpicker"),
+        keeper == "the ragpicker"
+            || keeper.ends_with(" the ragpicker")
+            || (keeper.starts_with("the ragpicker, which had no name until")
+                && keeper.ends_with(" now,")),
         "{keeper}"
     );
     assert!(
@@ -21678,13 +21694,16 @@ fn the_card_reads_the_room_and_the_body_before_any_list() {
     admin(&mut w, "dave", "bring", json!(["dave", "watch-fire"]));
     assert_eq!(ideas(&w).first().map(|i| i.0.as_str()), Some("rest"));
     ok(&mut w, "dave", "rest", json!([]));
-    if combat::hp(&w, dave) < combat::max_hp(&w, dave) * 0.7 {
-        assert!(
-            !ideas(&w).iter().any(|(l, _)| l == "rest"),
-            "{:?}",
-            ideas(&w)
-        );
-    }
+    // (Watch 63: unless the name is badly hurt, under two fifths: read at 18 of 38
+    // and hurt again to 11, the card was a walk of three rooms.)
+    assert_eq!(ideas(&w).first().map(|i| i.0.as_str()), Some("rest"));
+    let half = combat::max_hp(&w, dave) * 0.5;
+    combat::commit_hp(&mut w, dave, half).unwrap();
+    assert!(
+        !ideas(&w).iter().any(|(l, _)| l == "rest"),
+        "{:?}",
+        ideas(&w)
+    );
     let whole = combat::max_hp(&w, dave);
     combat::commit_hp(&mut w, dave, whole).unwrap();
     w.tick();
@@ -22060,4 +22079,62 @@ fn a_name_whose_page_goes_dark_steps_back_from_its_fight() {
         ok(&mut w, "dave", "travel", json!(["west"]));
         assert!(!combat::away(&w, dave));
     }
+}
+
+/// Watch 63, the gate: `next another` from `read drawers` (offered once a room, and
+/// so gone from the list the moment it was said) passed by the line then first,
+/// which had never been shown, and the card came round to its first idea again.
+#[test]
+fn a_turn_from_a_line_since_gone_shows_what_is_now_first() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 30.0, 0.5, &curves()).unwrap();
+    w.tick();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let once = |w: &World| {
+        super::tutorial::ideas(w, "dave")
+            .into_iter()
+            .find(|(_, why)| why.contains("(Offered once a room.)"))
+            .map(|(l, _)| l)
+    };
+    let room = ["mezzanine", "sidings", "proof-room", "threshold"]
+        .into_iter()
+        .find(|k| {
+            admin(&mut w, "dave", "bring", json!(["dave", k]));
+            once(&w).is_some()
+        })
+        .expect("a room with a thing of its own to read");
+    let read = once(&w).unwrap();
+    let mut seen: Vec<String> = Vec::new();
+    let mut line = ok(&mut w, "dave", "next", json!([])).result["idea"]["line"]
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    for _ in 0..40 {
+        if line == read {
+            break;
+        }
+        seen.push(line.clone());
+        line = ok(&mut w, "dave", "next", json!(["another"])).result["idea"]["line"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+    }
+    assert_eq!(line, read, "in {room}: {seen:?}");
+    // Said, it is gone from the list; what is first now has not been shown.
+    let listed = super::tutorial::ideas(&w, "dave");
+    assert!(!listed.iter().any(|(l, _)| *l == read), "{listed:?}");
+    let first = listed[0].0.clone();
+    if !seen.contains(&first) {
+        let o = ok(&mut w, "dave", "next", json!(["another"]));
+        assert_eq!(o.result["idea"]["line"], json!(first), "{}", o.summary);
+    }
+    // One idea is not said to turn to a next.
+    assert!(
+        super::tutorial::counted_for_test(1, 1).contains("The one idea")
+            && super::tutorial::counted_for_test(2, 3).contains("idea 2 of 3"),
+    );
 }
