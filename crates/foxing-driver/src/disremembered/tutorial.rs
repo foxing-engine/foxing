@@ -1278,7 +1278,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 out.push((
                     aim,
                     format!(
-                        "{s}. {}{dark}",
+                        "{s}. {}{}{dark}",
                         // (Watch 62, at level 100 in the Fogbank: `attack`, "a wisp
                         // falls in about 2 of your blows", and the world called the
                         // win "no fight". What falls to one blow is said as that.)
@@ -1286,6 +1286,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                             "At your level this is hardly a fight: a win that costs you nothing is a faint memory, and it will not keep."
                         } else {
                             "A win is a memory, and the closer the fight the longer it lasts."
+                        },
+                        // D124 a, where the card sends a name to it: what a kind
+                        // of the hour is worth off its hours.
+                        match combat::hardest_kind(world, f.citizen, f.window, r) {
+                            Some(k) if super::daynight::asleep(world, &k) => format!(
+                                " Its kind hunts by {} and is asleep now: felled so, it is worth half.",
+                                if super::daynight::hunts_by(&k) == Some(true) { "night" } else { "day" }
+                            ),
+                            _ => String::new(),
                         }
                     ),
                 ));
@@ -1542,7 +1551,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     Some((_, _, true))
                 )
             }) => {}
-        Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("Your level is {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight."))),
+        Some((n, asks)) if *n != here_name => door = Some((format!("travel \"{n}\""), format!("Your level is {level:.0}, and {n} is the door for that (it asks {asks:.0}). Look there first: it sizes up the fight.{}", super::atlas::room_named(world, n).and_then(|d| super::daynight::turning(world, d)).filter(|(k, _)| super::daynight::asleep(world, k)).map(|(k, night)| format!(" Its {} hunt by {} and are asleep now: safer, and worth half.", combat::plural(&k), if night { "night" } else { "day" })).unwrap_or_default()))),
         None if here_name != "The Fogbank" && chunks_held(world, name) > 0 => door = Some(("travel \"The Fogbank\"".into(), format!("Your level is {level:.0}. The Fogbank's wisps are your size; the first door past them asks {:.0}.", doors.first().map_or(50.0, |d| d.1)))),
         _ => {}
     }
@@ -2045,15 +2054,10 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     if all.is_empty() {
         return Value::Null;
     }
-    let now = world.now().0;
-    let turned = all
-        .iter()
-        .filter(|(l, _)| {
-            st["passed"][l]
-                .as_i64()
-                .is_some_and(|t| now - t < PASSED_MS)
-        })
-        .count();
+    // (Watch 62, the gate: "the `idea N of M` counter starts at 2 or 3". It counted
+    // every line turned from in twenty minutes, in whatever room. It counts the
+    // turns taken where the name stands, since it came or its state changed.)
+    let turned = st["turns"].as_u64().unwrap_or(0) as usize;
     json!({"line": all[0].0, "why": all[0].1, "n": turned % all.len() + 1, "of": all.len()})
 }
 
@@ -2284,6 +2288,7 @@ pub fn register(world: &mut World) {
                     st["idea_at"] = json!(here);
                     st["idea_state"] = json!(state_now);
                     st["idea_said"] = Value::Null;
+                    st["turns"] = json!(0);
                     // (A fight begun or ended, hurt or whole: what was turned
                     // from in the other state is not held against this one.)
                     if changed {
@@ -2321,11 +2326,13 @@ pub fn register(world: &mut World) {
                     if let Some(m) = st["passed"].as_object_mut() {
                         m.retain(|_, v| v.as_i64().is_some_and(|a| t - a < PASSED_MS));
                     }
+                    st["turns"] = json!(st["turns"].as_u64().unwrap_or(0) + 1);
                     write(w, &name, st.clone())?;
                     // Every one of them turned from: the card starts again at its top.
                     let all = ideas(w, &name);
                     if !all.is_empty() && all.iter().all(|(l, _)| st["passed"][l].is_i64()) {
                         st["passed"] = json!({});
+                        st["turns"] = json!(0);
                         write(w, &name, st.clone())?;
                     }
                 }

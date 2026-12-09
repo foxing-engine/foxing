@@ -1000,9 +1000,34 @@ pub fn register(world: &mut World) {
                     })
                 })
                 .collect();
-            let unread: Vec<String> = SOURCES
+            // (The first four told are the nearest: by the steps from where this
+            // name stands, as it remembers them or as the signs give them. They were
+            // told in the order they were written, the Court's three first, to a
+            // name standing among the Reading Rooms' folios.)
+            let from = super::find_citizen(w, &name)
+                .and_then(|f| Some((f.citizen, super::rooms::room_of(w, f.citizen)?)));
+            let hl = super::Curves::from_env().active_half_life.0 as f64
+                * super::atlas::ATLAS_HALF_LIVES;
+            let steps = |room_key: &str| -> usize {
+                let (Some((citizen, here)), Some(to)) =
+                    (from, super::rooms::room_by_key(w, room_key))
+                else {
+                    return usize::MAX;
+                };
+                if here == to {
+                    return 0;
+                }
+                super::atlas::best_way(w, citizen, here, to, hl)
+                    .map(|(p, _)| p.len())
+                    .unwrap_or(usize::MAX)
+            };
+            let mut still: Vec<&Source> = SOURCES
                 .iter()
                 .filter(|s| knows(w, &name, s.key).is_none())
+                .collect();
+            still.sort_by_key(|s| steps(s.room));
+            let unread: Vec<String> = still
+                .into_iter()
                 .map(|s| {
                     // What it teaches is no secret; how to read it is the puzzle.
                     let made = super::craft::RECIPES
@@ -1055,7 +1080,7 @@ pub fn register(world: &mut World) {
                             format!("Still to be read, as it is told:\n- {}", unread.join("\n- "))
                         } else {
                             format!(
-                                "Still to be read, as it is told ({} things; these four first, and `lore all` is every one):\n- {}",
+                                "Still to be read, as it is told ({} things; the four nearest you first, and `lore all` is every one):\n- {}",
                                 unread.len(),
                                 unread[..SHOWN].join("\n- ")
                             )
