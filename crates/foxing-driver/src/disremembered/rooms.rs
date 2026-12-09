@@ -2993,7 +2993,7 @@ pub fn describe_as(
             })
             .unwrap_or_default();
         text.push_str(&format!(
-            " Here: {}. (`look {eg}` has one's figures.)",
+            " Here: {}. (`look {eg}` has one's figures; `look them`, everyone's.)",
             list.iter()
                 .map(|r| r.0.as_str())
                 .collect::<Vec<_>>()
@@ -3132,7 +3132,19 @@ pub fn describe_as(
             // room line did not say it pays plain now; learned after telling". The
             // room says it before the telling, as `wants` does.)
             let c = EntityId(id);
-            if super::errand::of(world, c).is_some_and(|x| x.story.is_some())
+            // (Watch 64, the gate and a phone: a wanted story walked four rooms to
+            // a creature that "has heard 3 stories in its hour… takes no more from
+            // anyone", and neither the room nor `wants` had said it was full.)
+            if super::exchange::heard_this_hour(world, c) >= super::exchange::STORIES_AN_HOUR {
+                text.push_str(&format!(
+                    " (It has heard its {} stories for this hour, from all its tellers together, and hears no more{}.)",
+                    super::exchange::STORIES_AN_HOUR,
+                    match super::exchange::room_in(world, c) {
+                        Some(m) => format!(" for {m} minute{}", if m == 1 { "" } else { "s" }),
+                        None => " until the hour turns".to_string(),
+                    }
+                ));
+            } else if super::errand::of(world, c).is_some_and(|x| x.story.is_some())
                 && super::exchange::told_this_hour(world, actor, c)
                 && !super::meaning::free_follow_up(world, actor, c)
             {
@@ -3664,7 +3676,11 @@ pub fn register(world: &mut World) {
                         r.borrow()
                             .iter()
                             .filter(|(plain, _, kind, name)| {
-                                *kind == want
+                                // (Watch 64, a phone: a foe is one tap to strike and
+                                // has no sheet to hold its figures. `look them` is
+                                // everyone here.)
+                                matches!(want.as_str(), "them" | "all" | "creatures" | "everyone")
+                                    || *kind == want
                                     || plain.split(" (").next() == Some(want.as_str())
                                     || name.as_deref().is_some_and(|n| {
                                         n == want || n.split(' ').next() == Some(want.as_str())

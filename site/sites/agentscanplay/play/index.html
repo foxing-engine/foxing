@@ -519,6 +519,8 @@
   body.thumb #now-strip.cut:not(.open) { -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
   #now-strip b { color: var(--dust); font-weight: 700; }
   #first[hidden] { display: none; }
+  /* Watch 63, a phone: the card "slides in after about 4s, pushes the dock down, and my tap hit Dig a room". For the first seconds of a visit its place is kept, so nothing under a thumb moves when it comes. */
+  body.thumb.card-pending #first[hidden] { display: block; visibility: hidden; min-height: 78px; }
   #first .fh-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
   #first .fh-title { font: 14px/1.3 var(--serif); color: var(--dim); }
   #first .fh-count { color: var(--dim); }
@@ -1044,6 +1046,9 @@
      a sheet for each thing in the room, tabs for the satchel, yourself and the
      map, and a writing sheet that is the only place the keyboard comes up. */
   #thumb-dock, #thumb-tabs, #thumb-sheet, #thumb-write, #thumb-veil { display: none; }
+  /* Watch 64, a phone: with a panel open and ten doors on the dock the page grew past the screen and the tabs went under it ("More could not be tapped"). The tabs keep the bottom of the screen. And one Send, not two: the staged line's own row is the keyboard page's. */
+  body.thumb:not(.at-door) #thumb-tabs { position: sticky; bottom: 0; z-index: 61; }
+  body.thumb:not(.at-door) #staged { display: none !important; }
   body.thumb:not(.at-door) #verbbar, body.thumb:not(.at-door):not(.typing) #f, body.thumb:not(.at-door):not(.typing) #staged, body.thumb:not(.at-door):not(.typing) #picker, body.thumb:not(.at-door):not(.typing) #hint { display: none !important; }
   body.thumb:not(.at-door) #thumb-dock { display: block; flex: none; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
   body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
@@ -3308,6 +3313,8 @@
           const fa = btn("Answer the folio", "pen", "\u270E\uFE0E", "its page is shown where you write; a wrong answer shuts it to you a while"); fa.addEventListener("click", () => openWrite('study folio "')); body.append(fa); }
         for (const w of asks) { const f = btn("Answer the " + w, "pen", "\u270E\uFE0E", (w === "slip" ? "its question is shown where you write; a wrong answer shuts it to you a while" : "the sheet is in the text above (Read shows it again); one word, and a wrong one turns it face down a while")); f.addEventListener("click", () => { solveNoun = w; openWrite('solve "'); }); body.append(f); }
         const b = btn("The room itself", "", "\u25C9"); b.addEventListener("click", () => send("read here")); body.append(b);
+        // (A foe is one tap to strike and has no sheet: everyone's figures are here.)
+        if (feedable.length) { const w = btn("Who is here, with their figures", "", "\u2694\uFE0E"); w.addEventListener("click", () => send("look them")); body.append(w); }
         for (const d of doorsNow) { const x = btn("Through " + d, "", "\u2192"); x.addEventListener("click", () => send("look " + d)); body.append(x); }
       });
     }
@@ -3384,7 +3391,7 @@
     const MORE = [
       ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
-      ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
+      ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["What is waiting?", "waiting", "⧗"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
       ["What I have learned", "lore", "❧"], ["My deeds", "deeds", "✠"],
     ];
     const MORE_WORDS = [["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
@@ -3418,7 +3425,8 @@
     // (Watch 47: the prompt shut after each line, and every command was More > Type a command again. It stays now; the Room tab shuts it.)
     tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (!(b.dataset.tab || "")) document.body.classList.remove("typing"); tab(b.dataset.tab || ""); });
     // A tap inside a tab's panel that sends a line returns to the room to read it.
-    form.addEventListener("submit", () => { if (on() && document.body.dataset.tab) tab(""); });
+    // (Watch 64: after "Type a command" the prompt "stayed open and covered the tabs", and a later "write it" sent an empty line through it. A line sent, the buttons have the screen again.)
+    form.addEventListener("submit", () => { if (on() && document.body.dataset.tab) tab(""); if (on()) setTimeout(() => { if (!asking && !input.value.trim()) document.body.classList.remove("typing"); }, 0); });
     const VERB_SAYS = { tellat: ["Tell it of a fight (it is fought by telling)", "\u2694\uFE0E"], attack: ["Attack", "⚔︎"], story: ["Tell it a story", "✎︎"], tell: ["Say something", "❝"], take: ["Take it", "⤓"], read: ["Read it", "▤"], append: ["Write in it", "✎︎"], remember: ["Give it a memory", "✦"] };
     let key = "", dugRoom = false, lastEntries = [], lastSt = {}, saidAt = { yous: -1, room: "" };
     // The one-word commands that are whole by themselves; any other single word in a
@@ -3522,7 +3530,9 @@
         const b = btn(one && !foe && !/^(tell|story)$/.test(one.verb) ? (VERB_SAYS[one.verb] || [one.verb])[0].replace(/ it$/, "") + " " + t.name : t.name, (foe ? "foe " : "") + (one && /"\s*$/.test(one.fill) ? "pen " : "") + (cls || ""), icon);
         b.addEventListener("click", () => {
           if (one) return act(one.fill, t.name);
-          openSheet(t.name, "", (body) => { for (const a of t.acts) { const says = VERB_SAYS[a.verb] || [a.verb, "◆"]; const x = btn(says[0], /"\s*$/.test(a.fill) ? "pen" : "", says[1]); x.addEventListener("click", () => act(a.fill, t.name)); body.append(x); } });
+          openSheet(t.name, "", (body) => { for (const a of t.acts) { const says = VERB_SAYS[a.verb] || [a.verb, "◆"]; const x = btn(says[0], /"\s*$/.test(a.fill) ? "pen" : "", says[1]); x.addEventListener("click", () => act(a.fill, t.name)); body.append(x); }
+            // (Watch 64, a phone: "tapping a creature gives only Tell it a story / Say something. No figures.")
+            if (t.acts.some(a => /^(story|tell|attack|tellat|remember)$/.test(a.verb))) { const f = btn("Its figures", "", "\u25C9", "health, hits, what it holds"); f.addEventListener("click", () => send("look " + t.name.split(" ")[0])); body.append(f); } });
         });
         return b;
       };
@@ -3920,6 +3930,7 @@
           if (k !== ideaKey) { ideaKey = k; const turn = ideaPassed >= 3; if (turn) ideaPassed = 0; askIdea(turn); }
         } else if (!actor) { idea = null; ideaKey = ""; } }
       sec.hidden = !showing() || $("compose").hidden === false || $("observe").hidden === false;
+      if (!sec.hidden || state.hidden) document.body.classList.remove("card-pending");
       if (sec.hidden) return;
       const t = tut();
       if (t) { renderTut(t); return; }
@@ -4010,7 +4021,7 @@
       if (command === "map") tick("map");
     }
     function onNamed(name) { if (!named) { named = name; render(); } }
-    function begin() { load(); render(); }
+    function begin() { load(); document.body.classList.add("card-pending"); setTimeout(() => document.body.classList.remove("card-pending"), 7000); render(); }
     function hide() { state.hidden = true; save(); render(); }
     function unhide() { state.hidden = false; save(); render(); }
     $("first-hide").addEventListener("click", hide);

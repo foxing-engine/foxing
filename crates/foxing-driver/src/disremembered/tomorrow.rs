@@ -13,25 +13,34 @@ use super::{combat, find_citizen, mind, plain_str, World, CHUNK, ROOM};
 
 const DAY_MS: i64 = 86_400_000;
 
-/// What a name holds now, and about what it will hold at this hour tomorrow if
-/// nothing is won or shelved between.
-fn fade(world: &World, window: EntityId) -> (f64, f64) {
+/// What is held in a window or on a shelf now, and at this hour tomorrow, by each
+/// memory's own curve; and the memory there worth most now.
+fn fade(world: &World, holder: EntityId) -> (f64, f64, Option<(EntityId, f64)>) {
     let now = world.now();
-    let (mut has, mut then) = (0.0f64, 0.0f64);
-    for e in world.store.children(window).filter(|e| e.kind == "chunk") {
-        let v = world
+    let later = {
+        let mut t = now;
+        t.0 += DAY_MS;
+        t
+    };
+    let at = |id: EntityId, when| {
+        world
             .store
-            .read_field(e.id, CHUNK, "value", now)
+            .read_field(id, CHUNK, "value", when)
             .ok()
             .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
+            .unwrap_or(0.0)
+    };
+    let (mut has, mut then) = (0.0f64, 0.0f64);
+    let mut best: Option<(EntityId, f64)> = None;
+    for e in world.store.children(holder).filter(|e| e.kind == "chunk") {
+        let v = at(e.id, now);
         has += v;
-        then += match super::memory::halving_ms(world, e.id) {
-            Some(h) if h > 0 => v * 0.5f64.powf(DAY_MS as f64 / h as f64),
-            _ => v,
-        };
+        then += at(e.id, later);
+        if best.map_or(true, |(_, b)| v > b) {
+            best = Some((e.id, v));
+        }
     }
-    (has, then)
+    (has, then, best)
 }
 
 /// Up to five things that are this name's, each with its hour.
@@ -206,13 +215,38 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
     if lines.is_empty() {
         return None;
     }
-    let (has, then) = fade(world, f.window);
-    let fades = if has >= 5.0 {
+    let (has, then, best) = fade(world, f.window);
+    // (Watch 64, the gate: four memories shelved to keep them overnight, and "left
+    // alone it will be about 0": "it ignores the shelf, and no line says what the
+    // shelf is worth tomorrow". The shelf is counted, and to a name with nothing on
+    // it the line says what shelving its best would keep.)
+    let (shelf, shelf_then, _) = fade(world, f.palace);
+    let shelved = if shelf >= 0.5 {
         format!(
-            " Your level is {has:.0}; left alone it will be about {then:.0} at this hour tomorrow (`shelve <memory>` puts one by, where it fades about five times slower)."
+            " On your shelf: {shelf:.0} now, about {shelf_then:.0} then (a shelved memory counts for no level while it is there; `reminisce <memory>` takes one down)."
         )
     } else {
-        String::new()
+        match best.filter(|(_, v)| *v >= 5.0 && !super::is_passing(world, f.citizen)) {
+            Some((id, v)) => {
+                // (On the shelf a memory takes about five times as long to halve,
+                // and fades slower still after: said as its least.)
+                let kept = super::memory::halving_ms(world, id)
+                    .filter(|h| *h > 0)
+                    .map_or(v, |h| v / (1.0 + DAY_MS as f64 / (h as f64 * 5.0)));
+                format!(
+                    " `shelve {}` would put your best by, where it fades about five times slower: worth {v:.0} now, about {kept:.0} then (shelved, it counts for no level until `reminisce` takes it down).",
+                    super::called::chunk_word(world, id)
+                )
+            }
+            None => String::new(),
+        }
+    };
+    let fades = if has >= 5.0 {
+        format!(
+            " Your level is {has:.0}; left alone it will be about {then:.0} at this hour tomorrow.{shelved}"
+        )
+    } else {
+        shelved
     };
     let passing = if super::is_passing(world, f.citizen) {
         " (Yours is a passing name: none of this waits for it past an hour of quiet. `keep` makes it yours.)"

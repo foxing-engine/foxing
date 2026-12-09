@@ -2292,7 +2292,9 @@ fn a_remembered_creature_earns_a_name_can_be_robbed_and_forgets_again() {
     assert_eq!(mind::tier(&w, rag), 0);
     let first = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(
-        first.contains("Here: ragpicker. (`look ragpicker` has one's figures.)"),
+        first.contains(
+            "Here: ragpicker. (`look ragpicker` has one's figures; `look them`, everyone's.)"
+        ),
         "{first}"
     );
 

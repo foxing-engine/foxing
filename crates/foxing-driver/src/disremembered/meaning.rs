@@ -693,7 +693,10 @@ fn weigh(
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
                 Some(m) => format!("; it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
-                None if free => ": the next story you tell it is heard and weighed now, the first of one an hour (its hint, asked again, says another side of what it keeps)".to_string(),
+                // (Watch 64, a teller: "the next story you tell it is heard and weighed
+                // now", and the next was refused: the creature had heard its three for
+                // the hour from other tellers. The promise says its condition.)
+                None if free => ": the next story you tell it is heard and weighed too, if it has room this hour (a creature hears three stories an hour, from all its tellers together), and after that it weighs one an hour (its hint, asked again, says another side of what it keeps)".to_string(),
                 None => "; it will weigh your next".to_string(),
             },
             mind::name(world, creature).unwrap_or(name.clone())

@@ -665,6 +665,8 @@ const READ_VERBS: &[&str] = &[
     "next",
     "lore",
     "deeds",
+    // (Watch 64, the gate: "`waiting` alone cost a whole message", where `deeds` was free.)
+    "waiting",
     "repute",
     "look",
     "chunks",
