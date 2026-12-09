@@ -106,7 +106,7 @@ pub fn trick_said(t: Trick) -> &'static str {
         Trick::Sweat => "it shakes a twentieth off every chunk",
         Trick::Pinch => "it clouds a chunk for a few minutes",
         Trick::Chatter => "it says your name back wrong",
-        Trick::Shove => "it shoves: a blow of its may put you through a door you could have walked, the fight over",
+        Trick::Shove => "it shoves: a blow of its may put you through a door you could have walked (one blow in two does), the fight over",
         Trick::Numb => "its bite puts your arm to sleep",
         Trick::Leech => "it mends by what it bites",
         Trick::Maw => "it bites twice in a breath",

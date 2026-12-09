@@ -200,7 +200,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         let turned_plain = turned.clone();
         let turned = match super::errand::still_counts(world, e.id) {
             Some((was, m)) if story.as_deref() != Some(was.as_str()) => format!(
-                "{}(turned: a story about {was}, the want before, still counts for {m} more minute{})",
+                "{}(its want before this one, a story about {was}, is still taken for {m} more minute{})",
                 if turned.is_empty() { " ".to_string() } else { format!("{turned} ") },
                 if m == 1 { "" } else { "s" }
             ),

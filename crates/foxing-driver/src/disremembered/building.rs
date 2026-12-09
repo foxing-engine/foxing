@@ -1452,7 +1452,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                         Some(want) if want.contains("`remember") => {
                             let asks: i64 = if want.contains("eight hours") { 8 } else { 2 } * 3_600_000;
                             format!(
-                                " That is still short of what the room wants next (a hold of {} hours): a memory left here adds its own halving to the room's, so {} more of it is to go, in one memory or several.",
+                                " That is still short of what the room wants next, which is to halve no sooner than every {} hours: {} more is to go, in one memory or several (each memory left here adds its own halving time to the room's).",
                                 asks / 3_600_000,
                                 super::combat::human((asks - hl.0).max(60_000))
                             )

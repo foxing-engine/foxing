@@ -245,9 +245,10 @@ pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
         return Some(match m.done.len() {
             // (The legend is for a reader with no page: at the page its examples
             // were drawn as the faces they name.)
-            0 => format!("Eight cabinets, a sheet in each, and none of them read by you yet (`read sheet` in a cabinet; `read card` here says how).{}", if super::combat::through_the_gate(world, actor) { format!(" {LEGEND}") } else { String::new() }),
+            // (Watch 63, the gate: "only five cabinet doors listed; unsure where the other three are".)
+            0 => format!("Eight cabinets, a sheet in each, and none of them read by you yet (`read sheet` in a cabinet; `read card` here says how). Not all eight open off this hall: some are behind another, through its far door.{}", if super::combat::through_the_gate(world, actor) { format!(" {LEGEND}") } else { String::new() }),
             n if n >= SHEETS.len() => "You have read all eight sheets: the fount is whole, and the hall's ledger has your name.".to_string(),
-            n => format!("You have read {n} of the eight sheets."),
+            n => format!("You have read {n} of the eight sheets (some cabinets are behind another, through its far door)."),
         });
     }
     let (_, s) = sheet_in(world, room)?;

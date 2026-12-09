@@ -1027,7 +1027,7 @@ pub fn register(world: &mut World) {
                 .collect();
             still.sort_by_key(|s| steps(s.room));
             let unread: Vec<String> = still
-                .into_iter()
+                .iter()
                 .map(|s| {
                     // What it teaches is no secret; how to read it is the puzzle.
                     let made = super::craft::RECIPES
@@ -1035,8 +1035,20 @@ pub fn register(world: &mut World) {
                         .find(|r| r.key == recipe_of(s.key))
                         .map(|r| r.name)
                         .unwrap_or("something");
+                    // (Watch 63, the gate: "the four nearest", and not how near.)
+                    let far = match steps(s.room) {
+                        usize::MAX => " No way there that you remember.".to_string(),
+                        0 => " It is here.".to_string(),
+                        n => format!(
+                            " {n} step{} from here (`travel \"{}\"`).",
+                            if n == 1 { "" } else { "s" },
+                            super::rooms::room_by_key(w, s.room)
+                                .and_then(|r| super::plain_str(w, r, super::ROOM, "name"))
+                                .unwrap_or("?")
+                        ),
+                    };
                     format!(
-                        "{} It teaches {} (`recipes {}`).",
+                        "{} It teaches {} (`recipes {}`).{far}",
                         s.rumor,
                         made,
                         recipe_of(s.key)
