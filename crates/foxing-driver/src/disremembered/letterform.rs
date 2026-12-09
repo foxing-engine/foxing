@@ -574,23 +574,46 @@ pub struct Daily {
     pub asks: &'static str,
 }
 
-thread_local! {
-    static DAILY: std::cell::RefCell<Option<(String, i64, std::rc::Rc<Daily>)>> = const { std::cell::RefCell::new(None) };
-}
+/// The day's sheet as the world keeps it (12-09: it was kept a thread at a time,
+/// so each of the server's threads read yesterday's log for itself, once a day,
+/// with the world held still while it did).
+struct DailyKept(i64, std::sync::Arc<Daily>);
 
 /// Yesterday's news as the hellbox has it: `(headline, a name in it)`.
 fn news(world: &World, day: i64) -> Vec<(String, Option<String>)> {
     let from = (day - 1) * 86_400_000;
     let to = day * 86_400_000;
     let mut out: Vec<(String, Option<String>)> = Vec::new();
-    for e in world
-        .log
-        .read_all(&world.id, world.cursor_at(from))
-        .unwrap_or_default()
-    {
-        if e.at.0 < from || e.at.0 >= to {
-            continue;
+    // (12-09: this read on from yesterday's first event to the log's head, all of
+    // today with it, under the world's lock. It stops where yesterday does.)
+    let mut after = world.cursor_at(from).after;
+    let mut day: Vec<foxing_log::Event> = Vec::new();
+    loop {
+        let page = world
+            .log
+            .read(&world.id, foxing_log::Cursor { after }, 5_000)
+            .unwrap_or_default();
+        let Some(last) = page.last() else {
+            break;
+        };
+        let (n, head, past) = (page.len(), last.seq.0, last.at.0 >= to);
+        if head <= after {
+            break;
         }
+        after = head;
+        day.extend(page.into_iter().filter(|e| {
+            e.at.0 >= from
+                && e.at.0 < to
+                && (e.kind == super::mind::TIER
+                    || e.kind == super::building::DUG
+                    || e.kind == super::age::PASSED
+                    || e.kind == FOUNT)
+        }));
+        if past || n < 5_000 {
+            break;
+        }
+    }
+    for e in day {
         let p = &e.payload;
         let s = |k: &str| p[k].as_str().unwrap_or("").to_string();
         let item = match e.kind.as_str() {
@@ -636,14 +659,16 @@ fn news(world: &World, day: i64) -> Vec<(String, Option<String>)> {
 }
 
 /// The sheet for `day`: made once and kept, since yesterday does not change.
-pub fn daily(world: &World, day: i64) -> std::rc::Rc<Daily> {
-    let key = format!("{:?}", world.id);
-    if let Some(d) = DAILY.with(|c| {
-        c.borrow()
-            .as_ref()
-            .filter(|(k, d, _)| *k == key && *d == day)
-            .map(|(_, _, s)| s.clone())
-    }) {
+pub fn daily(world: &World, day: i64) -> std::sync::Arc<Daily> {
+    if let Some(d) = world
+        .folds
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get("hellbox.daily")
+        .and_then(|b| b.downcast_ref::<DailyKept>())
+        .filter(|k| k.0 == day)
+        .map(|k| k.1.clone())
+    {
         return d;
     }
     let all = news(world, day);
@@ -752,12 +777,16 @@ pub fn daily(world: &World, day: i64) -> std::rc::Rc<Daily> {
             out
         })
         .collect();
-    let d = std::rc::Rc::new(Daily {
+    let d = std::sync::Arc::new(Daily {
         lines,
         answer,
         asks,
     });
-    DAILY.with(|c| *c.borrow_mut() = Some((key, day, d.clone())));
+    world
+        .folds
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert("hellbox.daily", Box::new(DailyKept(day, d.clone())));
     d
 }
 
