@@ -154,7 +154,7 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
         );
     }
     // A creature that knows this name: when its hour turns, or what it wants now.
-    let mut known: Vec<(i64, String)> = world
+    let mut known: Vec<(i64, String, String)> = world
         .store
         .of_kind("creature")
         .filter_map(|c| {
@@ -181,18 +181,36 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
                 | super::exchange::Meter::Nothing(ms)
                 | super::exchange::Meter::Full(ms) => ms.max(1),
             };
+            let short = n.split(' ').next().unwrap_or(&n).to_string();
             Some((
                 rank,
                 format!(
                     "{n}, in {at}, knows you, and wants a story about {s} ({})",
                     m.said(world)
                 ),
+                match m.turns_in() {
+                    None => format!("{short} (now)"),
+                    Some(ms) => format!("{short} ({})", super::exchange::clock_in(world, ms)),
+                },
             ))
         })
         .collect();
     known.sort_by_key(|k| k.0);
-    if let Some((_, k)) = known.into_iter().next() {
-        out.push(k);
+    // (Watch 69, three of four: "`leave` and `waiting` list only Wimble as waiting
+    // for you… 11 other creatures are not listed." The first in full; the others
+    // by name, each with when its meter next turns.)
+    if let Some((_, k, _)) = known.first() {
+        let rest: Vec<&str> = known.iter().skip(1).take(8).map(|k| k.2.as_str()).collect();
+        let more = known.len().saturating_sub(9);
+        out.push(if rest.is_empty() {
+            k.clone()
+        } else {
+            format!(
+                "{k}; and of the others that know you and want one, each with when its story pays you double again: {}{}",
+                rest.join(", "),
+                if more > 0 { format!(", and {more} more (`wants`)") } else { String::new() }
+            )
+        });
     }
     // Midnight, by the world's clock: the slips and the Hellbox's sheet are set new.
     let to_midnight = DAY_MS - now.rem_euclid(DAY_MS);
@@ -265,7 +283,12 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
     // shelf is worth tomorrow". The shelf is counted, and to a name with nothing on
     // it the line says what shelving its best would keep.)
     let (shelf, shelf_then, _) = fade(world, f.palace);
-    let on_shelf = if shelf >= 0.5 {
+    let put_by = super::nightkeep::put_by_now(world, actor);
+    let forecast = super::nightkeep::forecast(world, actor);
+    let on_shelf = if put_by.as_ref().is_some_and(|p| shelf - p.1 < 0.5) {
+        // Only what was just put by is on it: the line below names that.
+        String::new()
+    } else if shelf >= 0.5 {
         format!(
             " On your shelf: {shelf:.0} now, about {shelf_then:.0} then (a shelved memory counts for no level while it is there; `reminisce <memory>` takes one down)."
         )
@@ -275,11 +298,19 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
     // D133 b (David, 12-09): a night's keep. What a kept name will find put by for
     // it, said before it goes; and to a name with nothing of this visit to keep and
     // nothing shelved, what shelving its best would cost and keep, as before.
-    let kept_by = match super::nightkeep::forecast(world, actor) {
-        Some((word, v, kept, left)) => format!(
-            " And one thing is kept for you without your asking: when you go quiet, {word}, the best memory of this visit, is put by, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it is in your window again with your first word back."
+    let kept_by = match (&put_by, &forecast) {
+        (Some((word, v, kept, left)), _) => format!(
+            " And one thing is kept for you without your asking: {word}, the best memory of this visit, is put by as you go, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it is in your window again with your first word back."
         ),
-        None if shelf < 0.5 => {
+        (None, Some((word, v, kept, left))) => format!(
+            " And one thing is kept for you without your asking: when you go quiet, {word}, {}, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it is in your window again with your first word back.",
+            if super::nightkeep::again(world, actor) {
+                "still the best memory of this visit, is put by again as it was the last time"
+            } else {
+                "the best memory of this visit, is put by"
+            }
+        ),
+        (None, None) if shelf < 0.5 => {
             match best.filter(|(_, v)| *v >= 5.0 && !super::is_passing(world, f.citizen)) {
                 Some((id, v)) => {
                     // (Watch 66, two phones: the line was tapped and a quarter of a
@@ -299,7 +330,7 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
                 None => String::new(),
             }
         }
-        None => String::new(),
+        (None, None) => String::new(),
     };
     let shelved = format!("{on_shelf}{kept_by}");
     // (Watch 64 and 65: "clear and honest but showed me nothing worth returning for:
@@ -355,9 +386,18 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
         )
     };
     let fades = if has >= 5.0 {
-        format!(
-            " What does fade: your level, {has:.0} now and about {then:.0} at this hour tomorrow, left alone; it is what an evening wins back.{shelved}"
-        )
+        // (Watch 69, a phone and a keyboard: "your level, 176 now and about 1…
+        // tomorrow" beside "velvet… about 4". What is kept comes back into the
+        // window, so the level said for tomorrow counts it.)
+        match &forecast {
+            Some((word, _, kept, left)) if kept - left >= 0.5 => format!(
+                " What does fade: your level, {has:.0} now and about {:.0} at this hour tomorrow, left alone ({kept:.0} of that is {word}, kept for you: next); it is what an evening wins back.{shelved}",
+                (then - left + kept).max(0.0)
+            ),
+            _ => format!(
+                " What does fade: your level, {has:.0} now and about {then:.0} at this hour tomorrow, left alone; it is what an evening wins back.{shelved}"
+            ),
+        }
     } else {
         shelved
     };

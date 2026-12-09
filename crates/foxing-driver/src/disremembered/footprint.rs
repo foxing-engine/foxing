@@ -227,7 +227,11 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
                 _ => String::new(),
             };
             want_said.push(match meter {
-                Meter::Double => format!("a story about {s}{turned} [{}]", meter.said(world)),
+                Meter::Double => format!(
+                    "a story about {s}{turned} [{}{}]",
+                    meter.said(world),
+                    super::exchange::double_why(world, actor, e.id)
+                ),
                 Meter::Plain(_) | Meter::Nothing(_) => {
                     format!("a story about {s}{still} [{}]", meter.said(world))
                 }
@@ -308,11 +312,26 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
     } else {
         // Watch 33: nearly every row says "(pays double)" and nothing said of what.
         format!(
-            "What the named want. A wanted story pays double{}{}; \"keeps a meaning\" is a second prize, explained under the list.\n{}",
+            "What the named want. A wanted story pays double{}{}{}; \"keeps a meaning\" is a second prize, explained under the list.\n{}",
             if scarcity > 1.0 { format!(", {scarcity:.1}× more while names are few") } else { String::new() },
             match super::almanac::wants(world) {
                 (f, Some(season)) => format!(", and {f:.1}× in {season}"),
                 _ => String::new(),
+            },
+            // (Watch 69, the gate: "double" paid 5.0 and then 10.0, three times the
+            // telling, in the Lean Weeks. The multiple that is true today, once.)
+            {
+                let times = 2.0 * scarcity.max(1.0) * super::almanac::wants(world).0.max(1.0);
+                if times > 2.05 {
+                    let t = if (times - times.round()).abs() < 0.05 {
+                        format!("{times:.0}")
+                    } else {
+                        format!("{times:.1}")
+                    };
+                    format!(" (so today {t} times a plain telling in all: the telling's own pay at once, and the rest with the verdict)")
+                } else {
+                    String::new()
+                }
             },
             lines.join("\n")
         )

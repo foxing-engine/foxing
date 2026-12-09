@@ -2512,7 +2512,7 @@
   /* D132 a (David, 12-09): the one meter. What the story a creature wants would be paid to you now, and until when, in your own clock: the wants rows, a creature's sheet and the writing sheet say it in the same words the room and the card do. */
   function meterSay(m) {
     if (!m || !m.state) return "";
-    const at = m.until ? new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    const at = m.until ? new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : ""; /* (Watch 69: "12:40 PM" on the Wants tab beside "20:40 UTC" in the words: "two clocks, no zone on the first".) */
     const left = m.until ? Math.max(1, Math.ceil((m.until - Date.now()) / 60000)) : 0;
     if (m.until && m.until <= Date.now()) return "from you: double";
     return m.state === "double" ? "from you: double"
@@ -2520,10 +2520,16 @@
       : m.state === "nothing" ? "from you: nothing until " + at + " (" + left + "m)"
       : m.state === "full" ? "from anyone: nothing until " + at + " (" + left + "m), it has heard its three for the hour" : "";
   }
+  let wantsOrder = [];
   function drawWants(res) {
     const frag = document.createDocumentFragment();
-    const rows = res.wants || [];
+    let rows = res.wants || [];
     thumb.wants(rows);
+    /* (Watch 69, two phones: the list was drawn again in a new order as a thumb came down, "the tap lands on Corran… I walked 8 steps wrong". While a tab is open the rows keep the order they were first drawn in; new ones go to the end.) */
+    /* (And one no way is remembered to is listed after those a tap can walk to: "Wants offers Tacit… no way you remember, and Lorrin: shown, unreachable".) */
+    rows = rows.slice().sort((a, b) => (a.way ? 0 : 1) - (b.way ? 0 : 1));
+    if (thumb.on() && document.body.dataset.tab && wantsOrder.length) { const at = (r) => { const i = wantsOrder.indexOf(r.creature); return i < 0 ? 1e6 : i; }; rows = rows.slice().sort((a, b) => at(a) - at(b)); }
+    wantsOrder = rows.map(r => r.creature);
     /* (Polish, 12-07: "(pays double)" stood on every row. Said once, over them.) */
     $("wants-note").textContent = rows.length ? "a wanted story pays double; the brackets say what each would pay you now" + (res.scarcity > 1 ? ", ×" + Number(res.scarcity).toFixed(1) + " more while names are few" : "") : "";
     if (!rows.length) frag.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No named creature wants anything just now. Feed an unnamed one to sixty and it will." }));
@@ -3106,7 +3112,8 @@
       const { n, c, v } = h;
       const viv = c.vividity || 0;
       const fade = h.half ? "halves every " + span(h.half) : h.slow ? "fading slowly" : "";
-      const r = row({ atlas: ATLAS_NAME, frame: "chunk" }, c.source || "a memory", "", v / c.size, v.toFixed(1));
+      /* (Watch 69, a phone: "waiting says 'velvet'; the You tab lists it as 'hollow'". A memory is called by its word here as the world calls it, and what it is a memory of comes after.) */
+      const r = row({ atlas: ATLAS_NAME, frame: "chunk" }, chunkWord(n.id) + " \u00b7 " + (c.source || "a memory"), "", v / c.size, v.toFixed(1));
       r.classList.add("click", "mem");
       const sub = el("span", "sub", fade + (viv >= 0.05 ? (fade ? " · " : "") + "vivid " + Math.round(viv * 100) + "%" : ""));
       r.querySelector(".nm").append(sub);
@@ -3144,9 +3151,9 @@
     const btn = (label, cls, icon, sub) => { const b = document.createElement("button"); b.type = "button"; b.className = "tb" + (cls ? " " + cls : ""); if (icon) { const i = document.createElement("span"); i.className = "ic"; i.textContent = icon; b.append(i); } const t = document.createElement("span"); t.textContent = label; if (sub) { const sm = document.createElement("small"); sm.textContent = sub; t.append(sm); } b.append(t); return b; };
     // What a line that wants words is for, said over the writing sheet.
     const WHY = [
-      [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
+      [/^story /, (t0) => { const t = keyOf(t0); return /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
-        : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
+        : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]; }],
       [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text (Look says it again). A right answer climbs a ladder of prizes. A first wrong one costs nothing and is answered plainer; a second can cloud most of what you hold for twenty minutes: your level drops until it lifts. Saying nothing costs nothing.", 0]],
       [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
@@ -3165,7 +3172,11 @@
       [/^typeset /, () => ["Set a line in the wall", "4 to 90 characters; it stands a week.", 0]],
     ];
     const wantsBy = {}, meterBy = {};
-    const meterOf = (name) => { const m = meterBy[name] || meterBy[String(name || "").split(" ")[0]]; return m ? meterSay(m) : ""; };
+    const keyOf = (name) => { const n = String(name || "").replace(/[\u2026"]/g, "").trim(); const want = n.toLowerCase(), first = want.split(" ")[0]; return Object.keys(wantsBy).find(k => k.toLowerCase() === want) || Object.keys(wantsBy).find(k => k.toLowerCase() === first) || n; };
+    const meterOf = (name) => { const m = meterBy[keyOf(name)]; return m ? meterSay(m) : ""; };
+    const setWants = (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const k of Object.keys(meterBy)) delete meterBy[k]; for (const r of rows || []) if (r.story) { wantsBy[r.name] = r.story; if (r.meter) meterBy[r.name] = r.meter; } };
+    // (Watch 69, a phone: "double" on the Wants tab, the card and the writing sheet, and the creature had been filled by another teller since the list was fetched: "a refusal under a 'double' shown on three screens". A sheet that shows the meter asks for it afresh as it opens.)
+    const freshWants = () => quiet("wants").then((r) => { const rows = r && r.result && r.result.wants; if (rows) setWants(rows); return !!rows; }).catch(() => false);
     let writing = null;
     function openWrite(fill, target) {
       // The words go where the line left room for them: an open quote, an empty
@@ -3176,6 +3187,7 @@
       writing = { prefix, min };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
+      if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = again[1]; });
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
       if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
       // P6 (David, 12-08): the question stays on the sheet its answer is written on (a slip's or a sheet's was a tap and a scroll away when the answer was asked for).
@@ -3559,7 +3571,9 @@
         const b = btn(one && !foe && !/^(tell|story)$/.test(one.verb) ? (VERB_SAYS[one.verb] || [one.verb])[0].replace(/ it$/, "") + " " + t.name : t.name, (foe ? "foe " : "") + (one && /"\s*$/.test(one.fill) ? "pen " : "") + (cls || ""), icon);
         b.addEventListener("click", () => {
           if (one) return act(one.fill, t.name);
-          openSheet(t.name, (() => { const w = wantsBy[t.name] || wantsBy[String(t.name).split(" ")[0]]; return w ? "wants a story about " + w + (meterOf(t.name) ? " \u00b7 " + meterOf(t.name) : "") : ""; })(), (body) => { for (const a of t.acts) { const says = VERB_SAYS[a.verb] || [a.verb, "◆"]; const x = btn(says[0], /"\s*$/.test(a.fill) ? "pen" : "", says[1]); x.addEventListener("click", () => act(a.fill, t.name)); body.append(x); }
+          const wantSub = () => { const w = wantsBy[keyOf(t.name)]; return w ? "wants a story about " + w + (meterOf(t.name) ? " \u00b7 " + meterOf(t.name) : "") : ""; };
+          if (t.acts.some(a => a.verb === "story")) freshWants().then((ok) => { if (ok && sheet.classList.contains("open") && sheet.querySelector(".ts-head b").textContent === t.name) sheet.querySelector(".ts-sub").textContent = wantSub(); });
+          openSheet(t.name, wantSub(), (body) => { for (const a of t.acts) { const says = VERB_SAYS[a.verb] || [a.verb, "◆"]; const x = btn(says[0], /"\s*$/.test(a.fill) ? "pen" : "", says[1]); x.addEventListener("click", () => act(a.fill, t.name)); body.append(x); }
             // (Watch 64, a phone: "tapping a creature gives only Tell it a story / Say something. No figures.")
             if (t.acts.some(a => /^(story|tell|attack|tellat|remember)$/.test(a.verb))) { const f = btn("Its figures", "", "\u25C9", "health, hits, what it holds"); f.addEventListener("click", () => send("look " + t.name.split(" ")[0])); body.append(f); } });
         });
@@ -3615,7 +3629,7 @@
     document.addEventListener("thumb-room", () => { if (on() && document.body.dataset.tab) tab(""); });
     if (mq.addEventListener) mq.addEventListener("change", sync);
     sync();
-    return { on, acts, act, openWrite, typeIt, sync, memory, wants: (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const k of Object.keys(meterBy)) delete meterBy[k]; for (const r of rows || []) if (r.story) { wantsBy[r.name] = r.story; if (r.meter) meterBy[r.name] = r.meter; } }, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
+    return { on, acts, act, openWrite, typeIt, sync, memory, wants: setWants, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
   })();
   // ---- C6: the commonplace book's page ----
   function bookShown() {
@@ -4007,7 +4021,7 @@
     let cardWas = "", cardChangedAt = 0;
     new MutationObserver(() => { const now = $("first-code").textContent; if (now !== cardWas) { cardWas = now; cardChangedAt = Date.now(); const f = $("first"); f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash"); } }).observe($("first-code"), { childList: true, characterData: true, subtree: true });
     function doNow() {
-      if (Date.now() - cardChangedAt < 800) return;
+      if (Date.now() - cardChangedAt < 800) { /* (Watch 69, a phone: "a 'do it' tapped just after the card changed did nothing, silently".) */ const d = $("first-do"); if (!d.dataset.held) { d.dataset.held = "1"; d.textContent = "it changed: tap again"; setTimeout(() => { delete d.dataset.held; if (d.textContent === "it changed: tap again") d.textContent = $("first-now").dataset.whole === "1" ? "do it" : "start it"; }, 1100); } return; }
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
       // (Watch 48: a thing just done was offered again, and the card was made to turn once it was taken. Watch 61: so `attack`, taken, turned the card to `retreat` "at 22/31 against a wisp with 1 left", and it cost a blow for nothing. The world drops what is done from what it offers; the card is asked again after every reply and shows what is first.)
       if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }

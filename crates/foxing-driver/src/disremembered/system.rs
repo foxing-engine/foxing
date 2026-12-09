@@ -525,8 +525,21 @@ pub fn register(world: &mut World) {
                 foxing_store::Field::Plain(serde_json::Value::Bool(false)),
             );
             super::set_citizen_fields(w, &ctx.actor, f.citizen, fields)?;
+            // (Watch 69, the gate: right after "The name GNREDPOLL is kept", the
+            // welcome, written a moment before, said "it is yours for now, a passing
+            // name: the world forgets it an hour after you go quiet".)
+            let just_woke = super::plain_num(w, f.citizen, super::CITIZEN, "session_at")
+                .is_some_and(|at| w.now().0 - (at as i64) < 120_000);
             Ok(Outcome::new(
-                format!("The name {} is kept: yours until thirty days of silence. The passphrase you chose when you first signed in still opens it, and nothing recovers a lost one.", ctx.actor),
+                format!(
+                    "The name {} is kept: yours until thirty days of silence. The passphrase you chose when you first signed in still opens it, and nothing recovers a lost one.{}",
+                    ctx.actor,
+                    if just_woke {
+                        " (The welcome, written a moment before this, calls it a passing name that the world forgets in an hour: that no longer holds. It is kept, and so is what is done under it.)"
+                    } else {
+                        ""
+                    }
+                ),
                 json!({"name": ctx.actor, "kept": true}),
             ))
         }),

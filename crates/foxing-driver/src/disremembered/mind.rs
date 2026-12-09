@@ -255,6 +255,16 @@ impl NoneOrNull for Option<&Value> {
     }
 }
 
+/// The name a creature had and has lost, while it bears none.
+pub fn former(world: &World, creature: EntityId) -> Option<String> {
+    if name(world, creature).is_some() {
+        return None;
+    }
+    mind_field(world, creature, "former_name")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+}
+
 fn mind_field<'a>(world: &'a World, creature: EntityId, field: &str) -> Option<&'a Value> {
     match world
         .store

@@ -3673,7 +3673,7 @@ pub fn register(world: &mut World) {
                     HERE_ROWS.with(|r| r.borrow_mut().clear());
                     let _ = describe_as(w, &ctx.actor, ctx, room, true)?;
                     let want = at.trim_matches('"').to_lowercase();
-                    let rows: Vec<String> = HERE_ROWS.with(|r| {
+                    let rows: Vec<(String, Option<String>)> = HERE_ROWS.with(|r| {
                         r.borrow()
                             .iter()
                             .filter(|(plain, _, kind, name)| {
@@ -3688,17 +3688,43 @@ pub fn register(world: &mut World) {
                                     })
                                     || format!("{kind}s") == want
                             })
-                            .map(|(_, full, _, _)| full.clone())
+                            .map(|(_, full, _, name)| (full.clone(), name.clone()))
                             .collect()
                     });
+                    // (Watch 69, a keyboard and a phone: "`look`, `look quillon`
+                    // and `look wimble` show no meter". What one wants, and what
+                    // its story would be paid now, is among a creature's figures.)
+                    let wanted: Vec<String> = rows
+                        .iter()
+                        .filter_map(|(_, n)| n.as_deref())
+                        .filter_map(|n| {
+                            let c = w
+                                .store
+                                .children(room)
+                                .map(|c| c.id)
+                                .find(|c| mind::name(w, *c).is_some_and(|m| m.to_lowercase() == n))?;
+                            let e = super::errand::describe(w, c)?;
+                            let m = if super::errand::of(w, c).is_some_and(|x| x.story.is_some()) {
+                                format!(
+                                    " [{}]",
+                                    super::exchange::meter(w, &ctx.actor, c).said(w)
+                                )
+                            } else {
+                                String::new()
+                            };
+                            Some(format!(" {}{m}.", e.trim_end_matches('.')))
+                        })
+                        .collect();
+                    let rows: Vec<String> = rows.into_iter().map(|(f, _)| f).collect();
                     if !rows.is_empty() {
                         let sized = super::combat::sized_up(w, f.citizen, f.window, room)
                             .map(|l| format!(" {l}."))
                             .unwrap_or_default();
                         return Ok(Outcome::new(
                             format!(
-                                "{}. (Health as left of whole; `hits` is what a blow of its takes; `worth` is the memory for felling one that holds nothing; `holding` is the memory it keeps, and a holder felled gives up the most of that.){sized}",
-                                rows.join("; ")
+                                "{}. (Health as left of whole; `hits` is what a blow of its takes; `worth` is the memory for felling one that holds nothing; `holding` is the memory it keeps, and a holder felled gives up the most of that.){}{sized}",
+                                rows.join("; "),
+                                wanted.concat()
                             ),
                             json!({"creatures": rows}),
                         ));

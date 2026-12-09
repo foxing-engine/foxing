@@ -2553,6 +2553,16 @@ pub fn hardest_kind(
 pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Option<String> {
     let c = engaged_with(world, citizen)?;
     let (rounds, stand) = size_up(world, citizen, window, c);
+    // (Watch 69, a phone: "falls in about 3 more of your blows", of a lampmoth,
+    // and then "a quarter lands". A thing fought by telling is sized by the blade
+    // it is being struck with, and the line says what it is fought by.)
+    let told = super::mind::name(world, c).is_none()
+        && plain_str(world, c, CREATURE, "name").is_some_and(super::reading::is_told);
+    let rounds = if told {
+        (rounds / super::reading::BLADE_SHARE).ceil()
+    } else {
+        rounds
+    };
     let each = blows_each(world, citizen, c);
     let who = match super::mind::name(world, c) {
         Some(n) => n,
@@ -2565,7 +2575,9 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
     // to seven with a clock running: two misses decided it. Where a clock strikes
     // between swings, "yours" wants a round to spare.)
     let spare = if each.1.is_some() { 1.0 } else { 0.0 };
-    let verdict = if (rounds + spare) * each.0 + 1.0 < stand {
+    let verdict = if told {
+        "that is by the blade, the wrong tool here: a telling lands whole"
+    } else if (rounds + spare) * each.0 + 1.0 < stand {
         "yours, unless something joins in"
     } else if rounds * each.0 <= stand + 1.0 {
         "close: a coin would call it as well"
@@ -2580,7 +2592,12 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
         ""
     };
     Some(format!(
-        "Sized up, as the fight stands: {who} falls in about {rounds:.0} more of your blows, misses counted{sword}; you fall in about {stand:.0} more of its{clock} ({verdict})"
+        "Sized up, as the fight stands: {who} falls in about {rounds:.0} more of your blows, misses counted{sword}{}; you fall in about {stand:.0} more of its{clock} ({verdict})",
+        if told {
+            ", a blade landing a quarter on it (it is fought by telling: `story <its kind> \"…\"`, of a fight you remember)"
+        } else {
+            ""
+        }
     ))
 }
 

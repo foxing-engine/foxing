@@ -203,6 +203,59 @@ pub fn meter(world: &World, actor: &str, creature: EntityId) -> Meter {
     }
 }
 
+/// Why a meter reads double a minute after a story was paid: the first was weighed
+/// free against what the creature keeps and found short, and the next is heard now.
+/// (Watch 69, the gate: "Pettifer's meter read 'from you: double' 40 seconds after
+/// my first story… Wimble, in the same state, read 'plain, once'. Nothing says why
+/// they differ.")
+pub fn double_why(world: &World, actor: &str, creature: EntityId) -> &'static str {
+    if told_this_hour(world, actor, creature)
+        && super::meaning::free_follow_up(world, actor, creature)
+    {
+        ", again: it keeps a meaning, your first was weighed free against it and found short, and its hour with you starts with the next"
+    } else {
+        ""
+    }
+}
+
+/// When no named creature's want pays `actor` double just now: the first whose
+/// meter turns, and in how long. Nothing when one pays double, or none wants.
+pub fn dry_until(world: &World, actor: &str) -> Option<(String, i64)> {
+    let mut first: Option<(String, i64)> = None;
+    for c in world.store.of_kind("creature") {
+        let Some(n) = super::mind::name(world, c.id) else {
+            continue;
+        };
+        if super::errand::of(world, c.id)
+            .and_then(|e| e.story)
+            .is_none()
+        {
+            continue;
+        }
+        // (One in a room no sign points to is not a story a card can send to.)
+        if c.parent
+            .map_or(true, |r| super::plain_bool(world, r, super::ROOM, "hidden"))
+        {
+            continue;
+        }
+        let ms = meter(world, actor, c.id).turns_in()?;
+        if first.as_ref().map_or(true, |f| ms < f.1) {
+            first = Some((n, ms));
+        }
+    }
+    first
+}
+
+/// Whether `actor` has told a named creature a story within the hour.
+pub fn a_teller_this_hour(world: &World, actor: &str) -> bool {
+    let now = world.now();
+    stories(world)
+        .iter()
+        .rev()
+        .take_while(|e| now.since(e.at).0 < STORY_COOLDOWN_MS)
+        .any(|e| e.payload["from"] == actor)
+}
+
 /// "10:47 UTC" for the minute `ms` from now ends in: a time that stays true while a
 /// list is read, where "in 53 minutes" is stale by the time it is acted on.
 pub fn clock_in(world: &World, ms: i64) -> String {
@@ -215,6 +268,14 @@ pub fn clock_in(world: &World, ms: i64) -> String {
 }
 
 impl Meter {
+    /// How long until this meter reads otherwise; nothing for double, which stands.
+    pub fn turns_in(&self) -> Option<i64> {
+        match *self {
+            Meter::Double => None,
+            Meter::Plain(ms) | Meter::Nothing(ms) | Meter::Full(ms) => Some(ms),
+        }
+    }
+
     /// "from you: double" / "from you: plain, once, and double again at 10:47 UTC
     /// (53m)" / "from you: nothing until 10:47 UTC (53m)" / "from anyone: nothing
     /// until 10:47 UTC (12m), it has heard its three for the hour".

@@ -146,6 +146,7 @@ pub fn back(world: &mut World, actor: &str) -> Option<String> {
     super::tutorial::set_note(world, actor, "keep", serde_json::Value::Null);
     let f = super::find_citizen(world, actor)?;
     let id = EntityId(keep["chunk"].as_u64()?);
+    super::tutorial::set_note(world, actor, "kept_was", json!(id.0));
     // Still on the shelf, where it was put (it may have been taken down, given or
     // lost to a fall's share since).
     if world.store.entity(id).and_then(|e| e.parent) != Some(f.palace) {
@@ -207,6 +208,41 @@ pub fn back(world: &mut World, actor: &str) -> Option<String> {
             "You kept this: {word}, worth {v:.0}, the best memory of your last visit: it was put by for you while you were away, and is in your window again."
         )
     })
+}
+
+/// Whether the memory the keep would put by is the one it put by before, in this
+/// same visit. (Watch 69, a phone back after a quarter hour: "waiting says 'when you
+/// go quiet, velvet… is put by', after it was already put by and returned".)
+pub fn again(world: &World, actor: &str) -> bool {
+    best(world, actor).is_some_and(|(id, _)| {
+        super::tutorial::note(world, actor, "kept_was").as_u64() == Some(id.0)
+    })
+}
+
+/// What was put by as the name went, while it is still on the shelf: the memory's
+/// word, what it is worth now, what of it is here at this hour tomorrow, and what
+/// would be left of it had it stayed out. (Watch 69, the gate: "`leave` said only
+/// 'On your shelf: 35 now, about 9 then' and does not name the memory".)
+pub fn put_by_now(world: &World, actor: &str) -> Option<(String, f64, f64, f64)> {
+    let keep = super::tutorial::note(world, actor, "keep");
+    let id = EntityId(keep["chunk"].as_u64()?);
+    let f = super::find_citizen(world, actor)?;
+    if world.store.entity(id)?.parent != Some(f.palace) {
+        return None;
+    }
+    let v = world
+        .store
+        .read_field(id, CHUNK, "value", world.now())
+        .ok()?
+        .as_f64()?;
+    let vividity = plain_num(world, id, CHUNK, "vividity").unwrap_or(0.0);
+    let half = keep["half"].as_i64().unwrap_or(0);
+    Some((
+        super::called::chunk_word(world, id),
+        v,
+        on_shelf(v, vividity, DAY_MS),
+        left_out(v, half, DAY_MS),
+    ))
 }
 
 /// What the keep would do tonight, for `waiting` and the farewell: the memory's

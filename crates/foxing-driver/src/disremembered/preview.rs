@@ -502,6 +502,25 @@ pub fn run_checked(
                                     (true, format!("inside {who}'s hour with you: heard only if it carries its word, which a dry run does not say; if not, refused at a quarter; it is weighed as a try at the word only when three minutes have passed since your last weighed one"))
                                 }
                             }
+                            // (Watch 69, the gate: "the dry run for Gedder said 'the
+                            // one it wants, worth double'. `wants` and the room said
+                            // 'from anyone: nothing until 20:41 UTC'. The real story
+                            // was refused": the dry run reads the meter too.)
+                            Some(_)
+                                if matches!(
+                                    super::exchange::meter(world, actor, c),
+                                    super::exchange::Meter::Full(_)
+                                ) =>
+                            {
+                                let who = mind::display(world, c);
+                                (
+                                    false,
+                                    format!(
+                                        "refused unless it carries {who}'s word, which a dry run does not say: {}",
+                                        super::exchange::meter(world, actor, c).said(world)
+                                    ),
+                                )
+                            }
                             Some(_) => {
                                 let wanted = errand::wants_story(world, c, &arg(1));
                                 let heard = super::exchange::heard_lately(world, c, &arg(1));

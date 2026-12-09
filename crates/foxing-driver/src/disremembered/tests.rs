@@ -4153,6 +4153,10 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     );
     // Before a word is told: double, and every place says so in the same words.
     assert_eq!(exchange::meter(&w, "dave", rag), exchange::Meter::Double);
+    // (Watch 69: "`look quillon` and `look wimble` show no meter".)
+    let first = name.split(' ').next().unwrap().to_lowercase();
+    let looked = ok(&mut w, "dave", "look", json!([first])).summary;
+    assert!(looked.contains("[from you: double]"), "{looked}");
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(
         wants.summary.contains("[from you: double]"),
@@ -4184,6 +4188,17 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
         )),
         "{}",
         wants.summary
+    );
+    // (Watch 69: with every want inside its hour the card "never said 'nothing
+    // to tell till 20:40 UTC'".)
+    assert!(exchange::dry_until(&w, "dave").is_some());
+    assert!(
+        tutorial::ideas(&w, "dave")
+            .iter()
+            .any(|(line, why)| line == "waiting"
+                && why.starts_with("No creature's want pays you double just now: ")),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
     );
     assert_eq!(wants.result["wants"][0]["meter"]["state"], "plain");
     let look = ok(&mut w, "dave", "look", json!([]));
@@ -22518,10 +22533,25 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
         !said.contains("would take your best off your level"),
         "{said}"
     );
+    // (Watch 69: "your level, 176 now and about 1… tomorrow" beside "velvet… about
+    // 4". The level said for tomorrow counts what is kept.)
+    assert!(
+        said.contains(&format!(" of that is {word}, kept for you: next)")),
+        "{said}"
+    );
     // A night: the room lets the name go, and the best of the visit is put by.
     w.fixed_now = Some(t0.plus(Duration::seconds(12 * 60)));
     w.tick();
     assert_eq!(w.store.entity(big).unwrap().parent, Some(f.palace));
+    // (Watch 69, the gate: `leave` puts it by and then "said only 'On your shelf:
+    // 35 now, about 9 then' and does not name the memory".)
+    let gone = super::tomorrow::said(&w, "dave").unwrap();
+    assert!(
+        gone.contains(&format!(
+            "{word}, the best memory of this visit, is put by as you go, worth "
+        )) && !gone.contains("On your shelf:"),
+        "{gone}"
+    );
     assert_eq!(w.store.entity(small).unwrap().parent, Some(f.window));
     w.fixed_now = Some(t0.plus(Duration::seconds(8 * 3600)));
     w.tick();

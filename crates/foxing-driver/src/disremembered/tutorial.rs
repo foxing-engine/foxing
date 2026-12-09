@@ -240,6 +240,16 @@ fn listener(world: &World, name: &str) -> Option<(String, String, String, bool)>
             if super::mind::knew(world, e.id, name) {
                 return None;
             }
+            // (Watch 69, a keyboard: the card's "has not heard a story from you. A
+            // story is paid", of a creature `wants` had as "from anyone: nothing
+            // until 20:40 UTC". One that has heard its three for the hour is not
+            // offered.)
+            if matches!(
+                super::exchange::meter(world, name, e.id),
+                super::exchange::Meter::Full(_)
+            ) {
+                return None;
+            }
             let room = e.parent?;
             // A dug room's creature may be shut in; the world's own rooms are open.
             plain_str(world, room, ROOM, "key")?;
@@ -1109,6 +1119,24 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         let _ = at;
         out.push(("waiting".into(), "You are back: this says what is waiting for you, each thing with its hour: how your room stands and what it wants, whose hour with you has turned, what is owed you, and what your level and your shelf will be by tomorrow.".into()));
         here_n += 1;
+    }
+    // (Watch 69, a phone: "from minute 14 every creature was full. The card still
+    // offered `travel The Specimen Hall`, never 'nothing to tell till 20:40 UTC'".
+    // To a teller, when every want is inside its hour: when the first turns.)
+    if super::exchange::a_teller_this_hour(world, name)
+        && combat::engaged_with(world, f.citizen).is_none()
+        && !did_lately(world, name, "waiting", 15 * 60_000)
+    {
+        if let Some((who, ms)) = super::exchange::dry_until(world, name) {
+            out.push((
+                "waiting".into(),
+                format!(
+                    "No creature's want pays you double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and three stories an hour from all its tellers. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
+                    super::exchange::clock_in(world, ms),
+                    (ms + 59_999) / 60_000
+                ),
+            ));
+        }
     }
     if let Some(r) = room {
         // (Watch 66: a keeper back in a room already Cherished, and four cards

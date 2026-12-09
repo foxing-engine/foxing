@@ -577,8 +577,17 @@ pub fn debt_said(world: &World, actor: &str) -> Option<String> {
                 1 => format!(" at one fall, and {rest:.0} more from another"),
                 n => format!(" at one fall, and {rest:.0} more from {n} others"),
             };
+            // (Watch 69, the returner: "the creature I swore to fight was gone and
+            // nothing said so… Teague is never named". A holder whose name has
+            // failed since is said by the name it had.)
+            let was = super::mind::former(world, c)
+                .map(|n| {
+                    let n = n.split(' ').next().unwrap_or(&n).to_string();
+                    format!(" (it was {n} when it felled you: the name has failed since and gone back to the Register, and it answers to its kind)")
+                })
+                .unwrap_or_default();
             format!(
-                "{} holds {v:.0} of what it took from you{more}, in {room}: felled, it gives {} (what it holds fades as any memory does, so the figure falls by the hour; a felling gives back one fall's memory, the one worth most){reach}",
+                "{}{was} holds {v:.0} of what it took from you{more}, in {room}: felled, it gives {}{reach}",
                 killer_said(world, c),
                 if most {
                     "that back"
@@ -588,7 +597,14 @@ pub fn debt_said(world: &World, actor: &str) -> Option<String> {
             )
         })
         .collect();
-    (!said.is_empty()).then(|| said.join("; "))
+    // (Watch 69: "about 200 words of debt text before the room". What moves the
+    // figure is said once, after the last of them.)
+    (!said.is_empty()).then(|| {
+        format!(
+            "{} (what one holds fades as any memory does, so a figure falls by the hour; a felling gives back one fall's memory, the one worth most)",
+            said.join("; ")
+        )
+    })
 }
 
 /// The ordinal of a fall of the night.
