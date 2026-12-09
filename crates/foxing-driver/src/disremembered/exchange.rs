@@ -1037,7 +1037,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     // R160: the teller's pay and the creature's keep are two figures.
                     paid / 2.0,
                     missed.as_deref().map(|m| format!(" {m}")).unwrap_or_default(),
-                    if known > 1.0 { format!(" ({display} knew you already, and one that knows you pays you {known:.1} times: you are a {} by your telling, as `repute` says.)", super::bard::title(w, &ctx.actor).unwrap_or("teller")) } else { String::new() }
+                    if known > 1.0 { format!(" ({display} knew you already, and a creature that knows its teller pays by the teller's standing: {known:.1} times for a {}, the rung `repute` shows you on, and more on the rungs above it.)", super::bard::title(w, &ctx.actor).unwrap_or("teller")) } else { String::new() }
                 ) + if lute { " (A tenth more, for the lute in your hand: its first story of yours today.)" } else { "" },
                 json!({"creature": creature.0, "name": name, "words": words, "distinct": distinct, "earned": earned.0, "xp": paid, "kept": kept.0, "level": level, "wanted": wanted, "wanted_early": wanted_early, "missed": missed, "repeats": repeats, "struck": struck.as_ref().map(|(b, w, l)| json!({"word": w, "level": l, "bonus": b}))}),
             ))

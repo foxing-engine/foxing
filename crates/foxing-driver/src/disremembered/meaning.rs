@@ -709,7 +709,7 @@ fn weigh(
     // not said: only a story that is close, or one that finds it, is heard of again.
     // (Watch 63, three testers of four: two verdicts, "successful" and "not close",
     // in one reply, story after story.)
-    let missed_before = world.recent_events(6000).iter().any(|e| {
+    let missed_before = super::lately::events(world, WEIGHED).iter().any(|e| {
         e.kind == WEIGHED
             && e.payload["from"] == json!(from)
             && e.payload["creature"] == creature.0

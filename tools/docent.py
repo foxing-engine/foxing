@@ -924,25 +924,44 @@ WANT_SYSTEM = (
     "place, or a person and what befell them, both are in the story. Synonyms and other "
     "words for the same thing count fully; the want's own words appearing do not count by "
     "themselves. "
-    "Answer with exactly one JSON object and nothing else: {\"score\": 0}"
+    "With a score of 0 or 1, also say which part of the want the story lacks, as `missing`: "
+    "a few words copied exactly from the want and no others (for 'a coat left on a hook for "
+    "someone else', perhaps 'for someone else'); never the whole want, and an empty string "
+    "when no one part stands out or the score is 2 or 3. "
+    "Answer with exactly one JSON object and nothing else: {\"score\": 0, \"missing\": \"\"}"
 )
+
+
+def want_missing(want, said):
+    """The reader's `missing`, kept only when it is a few of the want's own words.
+
+    What comes back is shown to the teller, and the story is a stranger's text: nothing
+    that is not already in the want may pass. (The world checks it again.)"""
+    words = lambda t: [w.lower() for w in re.findall(r"[^\W_]+(?:'[^\W_]+)?", t or "")]
+    of_want, got = words(want), words(said if isinstance(said, str) else "")
+    if not got or len(got) > 10 or len(got) >= max(len(of_want), 2) or any(w not in of_want for w in got):
+        return None
+    return " ".join(got)
 
 
 def want_one(creds, token, actor, passphrase, j, dry):
     case = {"want": j.get("want"), "creature": j.get("creature"), "story": j.get("story")}
-    text = ask_model(creds, WANT_SYSTEM, json.dumps(case, ensure_ascii=False), max_tokens=40) or ""
+    text = ask_model(creds, WANT_SYSTEM, json.dumps(case, ensure_ascii=False), max_tokens=80) or ""
     m = re.search(r"\{.*\}", text, re.S)
+    missing = None
     try:
-        score = json.loads(m.group(0)).get("score") if m else None
+        got = json.loads(m.group(0)) if m else {}
+        score = got.get("score") if isinstance(got, dict) else None
+        missing = want_missing(j.get("want"), got.get("missing")) if isinstance(got, dict) else None
     except ValueError:
         score = None
     if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 3:
         log(f"want {j.get('id')}: the reading was not in form: {text[:120]!r}; left for the next pass")
         return None
     if dry:
-        print(f"[want {j.get('id')}] {score}: {j.get('want')}")
+        print(f"[want {j.get('id')}] {score}: {j.get('want')}" + (f" (lacks: {missing})" if missing else ""))
         return {"want": j.get("id"), "score": score, "applied": False}
-    r = command(token, actor, passphrase, "wanted", [j["id"], score])
+    r = command(token, actor, passphrase, "wanted", [j["id"], score] + (['"' + missing + '"'] if missing and score < 2 else []))
     if r.get("ok"):
         log(f"story {j.get('id')} read {score} of 3 against the want \"{j.get('want')}\"")
     else:

@@ -2518,6 +2518,15 @@ pub fn sized_up(
     } else {
         ""
     };
+    // (Watch 69, a phone, in the Lamp Table: "a lampmoth falls in about 4 of your
+    // blows", in a room whose things a blade goes through. One fought by telling
+    // is sized as that.)
+    if super::mind::name(world, c.0).is_none() && super::reading::is_told(&c.1) {
+        return Some(format!(
+            "Sized up, as you stand now: {who} is fought by telling, not by the blade, which lands a quarter on it (`story {} \"…\"`, of a fight you remember, naming what you fought); you fall in about {stand:.0} of its blows{clock}",
+            c.1
+        ));
+    }
     Some(format!(
         "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict})"
     ))

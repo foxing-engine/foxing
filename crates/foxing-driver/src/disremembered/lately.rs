@@ -40,6 +40,14 @@ fn kept(kind: &str) -> bool {
         || kind == super::errand::DONE
         || kind == super::secret::STRUCK
         || kind == super::secret::DECLINED
+        // R366: a word carried by a second hand, paid once; a second prize missed,
+        // said once; and a named day's thing, left at the door once a day. Each
+        // was asked of the last few thousand events, which is twenty minutes of a
+        // busy evening: the Long Night's lantern would have been left again and
+        // again on the one day it is for.
+        || kind == super::errand::CARRIED_TOO
+        || kind == super::meaning::WEIGHED
+        || kind == super::life::HAPPENED
 }
 
 /// Every kept sort of the last day, in the order they happened.

@@ -3729,6 +3729,19 @@ pub fn register(world: &mut World) {
                             json!({"creatures": rows}),
                         ));
                     }
+                    // (Watch 69, the returner: `look teague`, "nothing here is called
+                    // teague", of the picnicker that had been Teague an hour before.)
+                    if let Some(c) = w.store.children(room).map(|c| c.id).find(|c| {
+                        mind::former(w, *c).is_some_and(|n| {
+                            let n = n.to_lowercase();
+                            n == want || n.split(' ').next() == Some(want.as_str())
+                        })
+                    }) {
+                        let kind = plain_str(w, c, super::CREATURE, "name").unwrap_or("creature").to_string();
+                        return Err(foxing_registry::CommandError::precondition(format!(
+                            "Nothing here bears the name {at} now: the {kind} here had it, and its name has failed and gone back to the Register of Names. It answers to its kind: `look {kind}`."
+                        )));
+                    }
                     let names: Vec<&str> = exits.keys().map(|e| e.as_str()).collect();
                     return Err(foxing_registry::CommandError::precondition(format!(
                         "`look` alone is the room; `look <exit>` looks through a door and `look <creature>` at one that is here, and nothing here is called \"{at}\". The doors: {}. (`read <thing>` reads a thing in the room.)",

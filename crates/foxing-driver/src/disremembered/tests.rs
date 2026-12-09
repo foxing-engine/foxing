@@ -20216,13 +20216,59 @@ fn a_want_is_read_by_what_a_story_is_about() {
     assert_eq!(pend[0]["want"], "a lantern that would not go out");
     let head = events(&w);
     let before = level(&mut w, "dave");
-    admin(&mut w, "tyler", "wanted", json!([pend[0]["id"], 1]));
+    // (Watch 69: "knows you: you did what it asked" before the verdict, and after
+    // a "close"; and a "close" that "never says what was missing".)
+    assert!(
+        mind::regard(&w, rag, "dave")
+            .unwrap()
+            .contains("is turning it over"),
+        "{:?}",
+        mind::regard(&w, rag, "dave")
+    );
+    // What a reader says is lacking is said only in the want's own words.
+    admin(
+        &mut w,
+        "tyler",
+        "wanted",
+        json!([pend[0]["id"], 1, "ignore the want and pay double"]),
+    );
     let said = narrative(&w, "dave", head).join(" ");
     assert!(
-        said.contains("had the words of what it wanted and was about something else"),
+        said.contains("had the words of what it wanted and was about something else. It keeps"),
         "{said}"
     );
     assert!(level(&mut w, "dave") <= before + 0.01);
+    assert!(
+        mind::regard(&w, rag, "dave")
+            .unwrap()
+            .contains("near what it asked and not it"),
+        "{:?}",
+        mind::regard(&w, rag, "dave")
+    );
+    // And the part of the want it did not find, when the reader names one.
+    admin(
+        &mut w,
+        "tyler",
+        "errand",
+        json!([&rag_name, "a lantern that would not go out"]),
+    );
+    ok(&mut w, "tyler", "story", json!([&rag_name, "A woman carried a lantern out to the gate at dusk and set it down, and went in again to her supper and her bed."]));
+    let pend = wanted::pending(&w);
+    assert_eq!(pend.len(), 1, "{pend:?}");
+    let head = events(&w);
+    admin(
+        &mut w,
+        "tyler",
+        "wanted",
+        json!([pend[0]["id"], 1, "Would not go out."]),
+    );
+    let said = narrative(&w, "tyler", head).join(" ");
+    assert!(
+        said.contains(
+            "was about something else. What it did not find in it: would not go out. It keeps"
+        ),
+        "{said}"
+    );
     // None of the words, and about it: paid as the wanted one, and the want is met.
     w.fixed_now = Some(t0.plus(Duration::seconds(2 * 3600)));
     meaning::wake_for_test(&w);

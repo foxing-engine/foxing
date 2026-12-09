@@ -510,7 +510,7 @@ fn festival(world: &mut World, curves: &super::Curves) -> Result<bool, String> {
         return Ok(false);
     };
     let today = world.now().0.div_euclid(86_400_000);
-    let done = world.recent_events(4000).iter().any(|e| {
+    let done = super::lately::events(world, HAPPENED).iter().any(|e| {
         e.kind == HAPPENED
             && e.payload["kind"] == "festival"
             && e.at.0.div_euclid(86_400_000) == today

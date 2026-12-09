@@ -1787,6 +1787,8 @@
       b.textContent = p.n + " / " + p.total + " \u203A"; b.title = "Page " + p.n + " of " + p.total + ": tap for the next";
       back.hidden = !actor || p.total < 2 || log.scrollTop <= p.head + 8;
       whole.hidden = !more || p.total < 3 || document.body.classList.contains("reading");
+      /* (Watch 69, a phone: "the 'You kept this' welcome is a 14-page pager", with the button that gives a reply the whole screen beside it, a glyph nobody tapped. A long reply's button says what it does.) */
+      const wholeSays = p.total >= 6 ? "\u2922 whole page" : "\u2922"; if (whole.textContent !== wholeSays) whole.textContent = wholeSays;
     });
   }
   log.addEventListener("scroll", belowSay, { passive: true });

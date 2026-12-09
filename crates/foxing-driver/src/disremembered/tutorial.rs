@@ -449,7 +449,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     }
     if [
         "wants", "slips", "lore", "recipes", "mine", "satchel", "letters", "chunks", "rest",
-        "session", "waiting",
+        "session", "waiting", "deeds",
     ]
     .contains(&verb)
     {
@@ -1580,13 +1580,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         let e = super::errand::of(world, c.id)?;
         let (w, to) = (e.word?, e.word_to?);
         // (Not one this name has carried already: the word stays the giver's a while.)
-        let done = world.recent_events(2000).into_iter().any(|ev| {
-            ev.kind == super::errand::DONE
-                && ev.payload["errand"] == "word"
-                && ev.payload["creature"] == c.id.0
-                && ev.payload["want"].as_str() == Some(w.as_str())
-                && ev.payload["from"].as_str() == Some(name)
-        });
+        let done = super::lately::events(world, super::errand::DONE)
+            .iter()
+            .any(|ev| {
+                ev.kind == super::errand::DONE
+                    && ev.payload["errand"] == "word"
+                    && ev.payload["creature"] == c.id.0
+                    && ev.payload["want"].as_str() == Some(w.as_str())
+                    && ev.payload["from"].as_str() == Some(name)
+            });
         (!done && super::errand::heard(world, c.id, name)).then_some((giver, w, to))
     });
     if let Some((giver, w, to)) = carried {
@@ -1839,7 +1841,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // (Watch 65, a night hunter: after two falls "the card still read `travel "The
     // Mudroom"`, 'You keep no room'. Nothing pointed me at Sefton." A name hurt or
     // shaken is told what is owed, and to mend first; the walk is offered when it has.)
-    if hurt || combat::shaken(world, f.citizen).is_some() {
+    // (Watch 69, a keyboard: "the card stayed on `deeds`… while I was in fights or
+    // after falls", the same debt read three times. Once `deeds` has been read it
+    // is not the card's line again for a while.)
+    if (hurt || combat::shaken(world, f.citizen).is_some())
+        && !did_lately(world, name, "deeds", 15 * 60_000)
+    {
         if let Some(d) = super::death::debt_said(world, name) {
             let d = d
                 .strip_prefix("the ")

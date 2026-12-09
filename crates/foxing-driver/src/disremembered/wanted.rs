@@ -85,11 +85,53 @@ pub fn pending(world: &World) -> Vec<Value> {
         .collect()
 }
 
+/// What a reader says a story lacked, kept only if every word of it is a word of the
+/// want itself, and short: the part of the want that was not in the story.
+fn lacking(want: &str, said: &str) -> Option<String> {
+    let words = |s: &str| -> Vec<String> {
+        s.split(|c: char| !c.is_alphanumeric() && c != '\'')
+            .filter(|w| !w.is_empty())
+            .map(str::to_lowercase)
+            .collect()
+    };
+    let of_want = words(want);
+    let said_words = words(said);
+    if said_words.is_empty()
+        || said_words.len() > 10
+        || said_words.len() >= of_want.len().max(2)
+        || !said_words.iter().all(|w| of_want.contains(w))
+    {
+        return None;
+    }
+    Some(said_words.join(" "))
+}
+
+/// How a story told for a creature's want stands with it, for the line that says
+/// whether it knows the teller: `Some(false)` while the reading is not in, and
+/// `Some(true)` when it came back short of the want. None when the last story this
+/// name told for a want of this creature's was the one it wanted, or none was read.
+pub fn short_of(world: &World, creature: EntityId, actor: &str) -> Option<bool> {
+    let now = world.now().0;
+    let l = list(world);
+    let j = l
+        .iter()
+        .rev()
+        .find(|j| j["from"] == actor && j["creature"] == creature.0 && j["by_words"] == true)?;
+    if j["done"].is_null() {
+        return j["at"]
+            .as_i64()
+            .is_some_and(|at| now - at < super::meaning::SLEPT_AFTER_S * 1000)
+            .then_some(false);
+    }
+    j["score"].as_u64().filter(|s| *s < 2).map(|_| true)
+}
+
 /// The reading is in (or never came: `score` None, and the words decide).
 fn settle(
     world: &mut World,
     id: u64,
     score: Option<u64>,
+    missing: Option<&str>,
     curves: &Curves,
 ) -> Result<String, CommandError> {
     let mut l = list(world);
@@ -114,6 +156,15 @@ fn settle(
     );
     j["done"] = json!(world.now().0);
     j["score"] = json!(score);
+    // (Watch 69, the gate: a story on the stated want was "close: it had the words
+    // of what it wanted and was about something else. It never says what was
+    // missing." The reader may name the part of the want it did not find, and only
+    // in the want's own words: nothing a story said can come back through it.)
+    let missing = missing.and_then(|m| lacking(&want, m));
+    let lacked = missing
+        .as_deref()
+        .map(|m| format!(" What it did not find in it: {m}."))
+        .unwrap_or_default();
     let mut changes = BTreeMap::new();
     changes.insert("wanting".into(), json!(l));
     super::docent::write(world, changes).map_err(CommandError::precondition)?;
@@ -154,11 +205,11 @@ fn settle(
             None => String::new(),
         }
     } else if by_words && !about {
-        format!("{name} has thought about your story (\"{gist}\"). The story is close: it had the words of what it wanted and was about something else. It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
+        format!("{name} has thought about your story (\"{gist}\"). The story is close: it had the words of what it wanted and was about something else.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
     } else if score == Some(1) {
         // (Watch 47: called "close", beside a line that had heard none of its words:
         // a likeness on the surface is not close, here as in the other weighing.)
-        format!("{name} has thought about your story (\"{gist}\"). The story is not close: a thing of what it wanted is in it, and what it wanted does not happen in it. It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
+        format!("{name} has thought about your story (\"{gist}\"). The story is not close: a thing of what it wanted is in it, and what it wanted does not happen in it.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
     } else if score == Some(0) {
         // (David, 12-06: three lines, and every story read gets one of them.)
         format!("{name} has thought about your story (\"{gist}\"). The story is not close: it was not about {want}. It keeps the story, at a story's pay.")
@@ -183,7 +234,7 @@ pub fn register(world: &mut World, curves: Curves) {
         Box::new(move |w: &mut World, job| {
             let id = job.payload["id"].as_u64().unwrap_or(0);
             if list(w).iter().any(|j| j["id"] == id && j["done"].is_null()) {
-                settle(w, id, None, &c2).map_err(|e| e.to_string())?;
+                settle(w, id, None, None, &c2).map_err(|e| e.to_string())?;
             }
             Ok(())
         }),
@@ -195,6 +246,7 @@ pub fn register(world: &mut World, curves: Curves) {
         )
         .param("id", ParamType::Integer, true, "the story's id")
         .param("score", ParamType::Integer, true, "0 to 3")
+        .param("missing", ParamType::String, false, "at 0 or 1: the part of the want the story lacks, in the want's own words; anything else is dropped")
         .allowed(&[ActorKind::Admin]),
         Box::new(move |w: &mut World, _ctx, args: &Args| {
             let id = args.int("id").unwrap_or(0).max(0) as u64;
@@ -202,7 +254,7 @@ pub fn register(world: &mut World, curves: Curves) {
             if !(0..=3).contains(&score) {
                 return Err(CommandError::precondition("A reading is 0, 1, 2 or 3."));
             }
-            let to = settle(w, id, Some(score as u64), &curves)?;
+            let to = settle(w, id, Some(score as u64), args.str("missing"), &curves)?;
             Ok(Outcome::new(format!("Read: story {id}, {score} of 3, said to {to}."), json!({"id": id, "score": score, "to": to})))
         }),
     );

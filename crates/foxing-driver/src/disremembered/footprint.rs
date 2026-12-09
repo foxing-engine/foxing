@@ -249,9 +249,8 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         if let (Some(w), Some(to)) = (&word, &word_to) {
             // R254: another name has carried it already, and the list says so (it
             // stood as if untouched; a second carrier is still paid).
-            let carried = world
-                .recent_events(2000)
-                .into_iter()
+            let carried = super::lately::events(world, super::errand::DONE)
+                .iter()
                 .rev()
                 .find(|ev| {
                     ev.kind == super::errand::DONE

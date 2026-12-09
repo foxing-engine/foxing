@@ -868,7 +868,8 @@ pub fn carried_word(
     let Some((sender, e)) = senders.into_iter().next() else {
         // Carried already, by someone else, within the hour: say so, not the stock reply.
         let cutoff = world.now().0 - 3_600_000;
-        let brought = world.recent_events(2000).into_iter().find(|ev| {
+        let done_lately = super::lately::events(world, DONE);
+        let brought = done_lately.iter().find(|ev| {
             ev.kind == DONE
                 && ev.at.0 >= cutoff
                 && ev.payload["errand"] == "word"
@@ -889,7 +890,7 @@ pub fn carried_word(
             // was given the word and carried it is paid for the carrying, once,
             // whoever got there first; only the word's news is old.
             let want = ev.payload["want"].as_str().unwrap_or("").to_string();
-            let mine = world.recent_events(2000).into_iter().any(|x| {
+            let mine = super::lately::events(world, CARRIED_TOO).iter().any(|x| {
                 x.kind == CARRIED_TOO
                     && x.at.0 >= cutoff
                     && x.payload["by"] == actor
@@ -1327,9 +1328,8 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
             // Not the pair whose word was carried within the hour: a visitor who
             // closed a chain found the same errand issued again at once.
             let cutoff = now.0 - 3_600_000;
-            let recent: Vec<(String, String)> = world
-                .recent_events(2000)
-                .into_iter()
+            let recent: Vec<(String, String)> = super::lately::events(world, DONE)
+                .iter()
                 .filter(|ev| ev.kind == DONE && ev.at.0 >= cutoff && ev.payload["errand"] == "word")
                 .filter_map(|ev| {
                     Some((
@@ -1495,10 +1495,12 @@ fn faded_story(world: &World, creature: EntityId, now: foxing_time::Timestamp) -
     stories.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
     // Not a want already answered: the same faded story came back as the next want the
     // moment a visitor told it. What was done for this creature lately is skipped.
-    let answered: Vec<String> = world
-        .recent_events(2000)
+    // (R366: for six hours, a rotation and a half; it was two thousand events of
+    // every sort, ten minutes of a busy evening.)
+    let since = world.now().0 - 6 * 3_600_000;
+    let answered: Vec<String> = super::lately::events(world, DONE)
         .iter()
-        .filter(|e| e.kind == DONE && e.payload["creature"] == creature.0)
+        .filter(|e| e.kind == DONE && e.at.0 >= since && e.payload["creature"] == creature.0)
         .filter_map(|e| e.payload["want"].as_str().map(str::to_lowercase))
         .collect();
     for (_, gist) in stories {

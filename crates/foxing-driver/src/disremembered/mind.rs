@@ -1232,7 +1232,14 @@ pub fn regard(world: &World, creature: EntityId, actor: &str) -> Option<String> 
     Some(if keepers.iter().any(|k| k == actor) {
         format!("{n} the {kind} knows you.")
     } else if super::errand::did_for(world, creature, actor) {
-        format!("{n} the {kind} knows you: you did what it asked.")
+        // (Watch 69, the gate: "'knows you: you did what it asked' appeared before
+        // the verdict, and for Fidelle after a 'close'". A story told for its want
+        // is known by; whether it was the one is the reading's to say.)
+        match super::wanted::short_of(world, creature, actor) {
+            Some(false) => format!("{n} the {kind} knows you: it has your story for what it asked, and is turning it over."),
+            Some(true) => format!("{n} the {kind} knows you: it holds your story, which was near what it asked and not it."),
+            None => format!("{n} the {kind} knows you: you did what it asked."),
+        }
     } else if told_by(world, creature, actor) {
         // A story is enough to be known, under any kind of name; a passing visitor
         // read "does not know you" right after its story was kept.
