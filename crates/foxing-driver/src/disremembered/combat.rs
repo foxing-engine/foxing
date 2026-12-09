@@ -4021,6 +4021,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 if let Some(c) = began.take() {
                     lines.push(c);
                 }
+            } else if by_light {
+                // (Watch 65, the gate: the room promised it, and of a wisp felled at
+                // the one blow "the round said only: You hit the weary wisp for 14".)
+                lines.push(
+                    "By the light you carry, the first blow of a fight does not miss.".to_string(),
+                );
             }
 
             if chp <= 0.0 {

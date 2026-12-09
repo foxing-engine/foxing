@@ -22252,7 +22252,7 @@ fn what_is_waiting_is_said_with_its_hours() {
                 "The door of The Shallows is for level 50 or so, and you are 10 short of it"
             )
             && t.summary
-                .contains("Your level is 40; left alone it will be about "),
+                .contains("What does: your level, 40 now and about "),
         "{}",
         t.summary
     );
