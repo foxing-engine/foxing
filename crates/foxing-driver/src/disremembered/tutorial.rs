@@ -439,6 +439,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     }
     if [
         "wants", "slips", "lore", "recipes", "mine", "satchel", "letters", "chunks", "rest",
+        "session",
     ]
     .contains(&verb)
     {
@@ -501,6 +502,16 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         && combat::sized_up(world, f.citizen, f.window, room).is_some()
     {
         first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level 100, a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
+    } else if !has("near100") && young && (30.0..100.0).contains(&level) {
+        // (Watch 65, a keeper by night: a 39 XP errand took her from 37 past 100,
+        // "a line I was never told about". Said from level 30, and before the word
+        // about the name, which can wait a line.)
+        // (Watch 63, the gate: eight sheets solved, and "You have reached level 100…
+        // creatures that hunt will attack you first, now and for good": "nothing
+        // warned me beforehand that sheet rewards would end my grace".)
+        first = Some(("near100", format!(
+            "(Said once: you hold level {level:.0}. Until level 100 a new name is not struck first; at 100 that ends, for good: from then, what hunts strikes first in its own room. Any memory can carry you past it, a sheet or a slip or a story as much as a fight; each room's `look` and each door says what hunts there.)"
+        )));
     } else if !has("keepname") && super::is_passing(world, f.citizen) && level >= 30.0 {
         // D126 a (David, 12-08): a newcomer is asked to keep the name once it holds
         // something. It was said in the first message and not again until a spade
@@ -515,13 +526,6 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         // whether my NAME survives".)
         first = Some(("keepname", format!(
             "(Said once: you hold level {level:.0}, and {name} is a kept name, yours by its passphrase: it is here when you come back, with what you hold, less what has faded. `waiting` says what will be waiting for you, and when; `leave` is how to go (on a phone, under settings).)"
-        )));
-    } else if !has("near100") && young && (60.0..100.0).contains(&level) {
-        // (Watch 63, the gate: eight sheets solved, and "You have reached level 100…
-        // creatures that hunt will attack you first, now and for good": "nothing
-        // warned me beforehand that sheet rewards would end my grace".)
-        first = Some(("near100", format!(
-            "(Said once: you hold level {level:.0}. Until level 100 a new name is not struck first; at 100 that ends, for good: from then, what hunts strikes first in its own room. Any memory can carry you past it, a sheet or a slip or a story as much as a fight; each room's `look` and each door says what hunts there.)"
         )));
     } else if !has("fade") && peak >= 10.0 && level <= peak * 0.8 {
         // (The higher of what was lately held and what was lately said: Watch 60
@@ -595,6 +599,13 @@ fn free_door(world: &World, name: &str) -> String {
 }
 
 /// A room's own thing has been read by this name: `next` does not say it again.
+/// Whether this name read a list (or `session`) within the last `ms`.
+pub fn did_lately(world: &World, name: &str, verb: &str, ms: i64) -> bool {
+    state(world, name)["did"][verb]
+        .as_i64()
+        .is_some_and(|t| world.now().0 - t < ms)
+}
+
 /// Whether a marker has been set for this name (a thing said or done once).
 pub fn noun_seen(world: &World, name: &str, key: &str) -> bool {
     state(world, name)["nouns"]
@@ -1602,7 +1613,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     (
                         format!("travel {dir}{}", if stops { " anyway" } else { "" }),
                         format!(
-                            "{} is {to}, where nothing hunts just now{}{}. Something hunts here, and it comes for whoever stays.{sized}",
+                            // (Watch 65, at a keyboard: "South is the Fogbank, where nothing
+                            // hunts just now. Something hunts here": "two sentences that
+                            // disagree". The room first, then the door.)
+                            "Something hunts here, and it comes for whoever stays, whether a line is sent or not: {} is {to}, where nothing hunts just now{}{}.{sized}",
                             {
                                 let mut c = dir.chars();
                                 c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
@@ -1717,6 +1731,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             here_n += 1;
         } else if let Some(n) = plain_str(world, place, ROOM, "name") {
             out.push((format!("travel \"{n}\""), format!("A letter from {from} is waiting for you in {n}: it wrote back, some hours after your story, and something is enclosed (`read letter`, there).")));
+        }
+    }
+    // (Watch 65, a night hunter: after two falls "the card still read `travel "The
+    // Mudroom"`, 'You keep no room'. Nothing pointed me at Sefton." A name hurt or
+    // shaken is told what is owed, and to mend first; the walk is offered when it has.)
+    if hurt || combat::shaken(world, f.citizen).is_some() {
+        if let Some(d) = super::death::debt_said(world, name) {
+            let d = d
+                .strip_prefix("the ")
+                .map(|r| format!("The {r}"))
+                .unwrap_or(d);
+            let at = here_n.min(out.len());
+            out.insert(at, ("deeds".into(), format!("{d}. Mend and steady first ({}): this says where what felled you stands, and what it still holds.", if hurt { "you are hurt" } else { "a fall leaves your blows unsteady for a while" })));
         }
     }
     // D128 a: what felled this name holds what it took, and gives it back felled.

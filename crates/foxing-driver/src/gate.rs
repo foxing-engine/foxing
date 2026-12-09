@@ -1125,7 +1125,7 @@ fn pass_whole(
         budget.charge_cost(actor, now, budget.fail_cost - 1.0);
         report.fact(
             if outcomes.iter().any(|o| o.ok) {
-                "Only reads ran in this message, and reads are free, so this message cost what a refused one costs, not a whole message"
+                "A read ran and the rest was refused: reads are free and a refusal costs a quarter, so this message cost a quarter"
             } else {
                 "Nothing in this message ran, so it cost what a refused one costs, not a whole message"
             },
@@ -1528,6 +1528,8 @@ fn rejection(result: &CheckResult, report: &mut Report) {
             // place, with nothing to send; `satchel` says what each does.)
             ("use", "satchel"),
             ("wield", "satchel"),
+            // (Watch 65: `shelf`, to see the shelf, refused a whole message.)
+            ("shelf", "palace"),
             ("equip", "satchel"),
             ("up", "travel up"),
             ("down", "travel down"),

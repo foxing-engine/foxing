@@ -305,7 +305,7 @@ fn rows_text(rows: &[Value]) -> Vec<String> {
         })
     };
     if marked("passing") {
-        out.push("(passing): earned while this name was a passing one. It is a memory like any other to you; the mark stays on it if it is given away, and a kept name can take only so many of those.".into());
+        out.push("(passing): earned while this name was a passing one. It is a memory like any other to you; the mark stays on it if it is given away, and a marked memory given is taxed whole: it thins faster in the hands that take it.".into());
     }
     if marked("taxed") {
         out.push("(taxed): a gift taken past what a name may be given in a day; it fades faster than its kind (its row says how fast).".into());

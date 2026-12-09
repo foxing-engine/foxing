@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R358 Watch 65 (24 confusions an hour; would come back 6.0) and its fixes: the debt on the card after a fall; level 100 from 30; leave says waiting once; the shelf's words; five doors and a sheet
 R357 the phone, mended under Watch 65: tabs off the typed prompt; all doors; the bench's story sheet; name spelling
 R356 Watch 64 (26 confusions an hour; would come back 5.5) and its fixes: kept names told; debt's reach; waiting counts the shelf; full creatures said; the phone's tabs and figures
 R355 overnight loop, second: words Watch 63 left (shove odds, wants, rest, lore steps, room memory, the hall)

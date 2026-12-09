@@ -892,10 +892,19 @@ impl World {
                     if b - a >= (b * 0.01).max(0.5)
                         && !o.summary.to_lowercase().contains("your level")
                     {
-                        o.summary = format!(
-                            "{} (Your level was {b:.1} and is {a:.1}: a memory spent is gone whole.)",
-                            o.summary
-                        );
+                        // (Watch 65, the gate: "You shelve moss… (a memory spent is
+                        // gone whole.)": "it sounds destroyed but is only parked".)
+                        o.summary = if name == "shelve" || name.ends_with(".shelve") {
+                            format!(
+                                "{} (Your level was {b:.1} and is {a:.1}: a memory on the shelf counts for no level until `reminisce` takes it down. There it halves in about five times as long, fastest at first: a tenth goes in the first ninth of that time.)",
+                                o.summary
+                            )
+                        } else {
+                            format!(
+                                "{} (Your level was {b:.1} and is {a:.1}: a memory spent is gone whole.)",
+                                o.summary
+                            )
+                        };
                     }
                 }
                 // Watch 59: the page's cell for the hour came from a second fetch, and
