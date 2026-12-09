@@ -439,7 +439,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     }
     if [
         "wants", "slips", "lore", "recipes", "mine", "satchel", "letters", "chunks", "rest",
-        "session",
+        "session", "waiting",
     ]
     .contains(&verb)
     {
@@ -599,6 +599,15 @@ fn free_door(world: &World, name: &str) -> String {
 }
 
 /// A room's own thing has been read by this name: `next` does not say it again.
+/// A name has come back after a while away: the card's first word is what is
+/// waiting, until that is read. (Watch 66, a returner on a phone: "the return page
+/// said what changed but not what to do… make it the card".)
+pub fn returned(world: &mut World, name: &str) {
+    let mut st = state(world, name);
+    st["returned_at"] = json!(world.now().0);
+    let _ = write(world, name, st);
+}
+
 /// Whether this name read a list (or `session`) within the last `ms`.
 pub fn did_lately(world: &World, name: &str, verb: &str, ms: i64) -> bool {
     state(world, name)["did"][verb]
@@ -1067,7 +1076,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             ),
         ));
     }
+    // (Back within the last quarter hour, and `waiting` not read since.)
+    if let Some(at) = st["returned_at"].as_i64().filter(|at| {
+        world.now().0 - at < 15 * 60_000
+            && st["did"]["waiting"].as_i64().map_or(true, |d| d < *at)
+            && combat::engaged_with(world, f.citizen).is_none()
+    }) {
+        let _ = at;
+        out.push(("waiting".into(), "You are back: this says what is waiting for you, each thing with its hour: how your room stands and what it wants, whose hour with you has turned, what is owed you, and what your level and your shelf will be by tomorrow.".into()));
+        here_n += 1;
+    }
     if let Some(r) = room {
+        // (Watch 66: a keeper back in a room already Cherished, and four cards
+        // running "never pointed at the room". A room that stands as high as it can
+        // still has something to say: when it falls a rung, and what holds it.)
+        if own_room(world, name) == Some(r) && super::tending::standing(world, r) >= 3 {
+            out.push(("mine".into(), "This room is yours and stands as high as a room can. Left as it is it will not stay there: this says how long it holds, and what would hold it longer (a memory left here, with `remember <a memory's word> here`, adds its own halving time to the room's).".into()));
+        }
         // Watch 60: a name stood in the room it had just dug, which said "It would
         // rise with a description (`describe`)", and the card said `wants`, then a
         // walk to the Fogbank. In a room of your own, what the room wants is first.
