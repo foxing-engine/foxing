@@ -154,6 +154,7 @@ approved_verbs:
   deeds: {params: []}
   lore: {params: [{name: which, type: string, required: false}]}
   brief: {params: [{name: set, type: string, required: false}]}
+  tomorrow: {params: []}
   erase: {params: [{name: words, type: text, required: true}]}
   next: {params: [{name: another, type: string, required: false}]}
   tutorial: {params: [{name: road, type: string, required: false}]}

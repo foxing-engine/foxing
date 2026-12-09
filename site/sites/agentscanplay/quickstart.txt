@@ -385,8 +385,11 @@ which, and when it turns; its door says "hunts until dawn, 21m" or "quiet
 until dusk, 4h"; and `look <exit>` looks through a door without going in. The room's
 page names what is here and no more: `look <creature>` (its name or its kind) has
 one's figures, its health, what a blow of its takes, what felling it is worth and
-what it holds. `brief on` makes every room's page the short one (what changed, the
-exits, who is here) until `brief off`; `look here` is always the whole page. Out of doors by night with no
+what it holds. `brief short` makes every room's page the short one (what changed, the
+exits, who is here) until `brief whole`; `look here` is always the whole page.
+`tomorrow` says what is waiting for you, each thing with its hour: your room, a
+creature whose hour with you turns, what felled you and holds what it took, the
+slips set new at midnight UTC, the next dusk or dawn; `leave` closes with the same. Out of doors by night with no
 light, a blow lands two times in three (three in four otherwise): a lamp
 set down in the room, a wisp, Lantern Row's lanterns or the Watch-fire
 is light. A light you carry (a candle, a lantern, a tin lamp) does one

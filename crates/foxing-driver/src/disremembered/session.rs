@@ -431,7 +431,15 @@ pub fn register(world: &mut World) {
             "What has happened since you arrived: how long you have been here, what your level did, what you earned, lost, dug, told, wrote and said. A read.",
         )
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
-        Box::new(|w: &mut World, ctx, _args: &Args| summary(w, &ctx.actor)),
+        Box::new(|w: &mut World, ctx, _args: &Args| {
+            // D127 a: and what is waiting, with its hours.
+            let mut out = summary(w, &ctx.actor)?;
+            if let Some(s) = super::tomorrow::said(w, &ctx.actor) {
+                out.summary.push(' ');
+                out.summary.push_str(&s);
+            }
+            Ok(out)
+        }),
     );
     world.register(
         CommandSpec::new(

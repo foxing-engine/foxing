@@ -3513,6 +3513,10 @@ pub fn register(world: &mut World, curves: Curves) {
             let f = me(w, ctx)?;
             let here = rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             let arg = args.str("object").unwrap_or("").trim().to_string();
+            // D129 a: a letter that came while the name was away, read where it waits.
+            if let Some(out) = super::post::read(w, &ctx.actor, here, &arg)? {
+                return Ok(out);
+            }
             // C9: the Drowned Wing's own (the Tide Table, the grate, the burning
             // book, a page that stayed dry). First, since the book pays.
             if let Some(out) = super::tide::read(w, &ctx.actor, here, &arg)? {

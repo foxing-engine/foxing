@@ -3754,9 +3754,9 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.brief",
-            "Set how much a room says to you. `brief on`: every `look` and every arrival is the short page (what changed, the exits, who is here), until `look here`, which is always the whole page. `brief off`: as it was. Bare: which it is. It is kept with your name.",
+            "Set how much a room says to you. `brief short`: every `look` and every arrival is the short page (what changed, the exits, who is here), until `look here`, which is always the whole page. `brief whole`: as it was. Bare: which it is. It is kept with your name.",
         )
-        .param("set", ParamType::String, false, "on or off"),
+        .param("set", ParamType::String, false, "short or whole"),
         Box::new(|w: &mut World, ctx, args| {
             let f = me(w, ctx)?;
             let on_now = super::plain_str(w, f.citizen, super::CITIZEN, "brief") == Some("on");
@@ -3765,7 +3765,7 @@ pub fn register(world: &mut World) {
                 "" => {
                     return Ok(Outcome::new(
                         format!(
-                            "Rooms are said to you {}. `brief on` is the short page at every `look` and arrival; `brief off` the whole one; `look here` is always the whole page.",
+                            "Rooms are said to you {}. `brief short` is the short page at every `look` and arrival; `brief whole` the whole one; `look here` is always the whole page.",
                             if on_now { "short" } else { "whole" }
                         ),
                         json!({"brief": on_now}),
@@ -3775,7 +3775,7 @@ pub fn register(world: &mut World) {
                 "off" | "no" | "whole" | "full" => false,
                 other => {
                     return Err(foxing_registry::CommandError::precondition(format!(
-                        "`brief on` or `brief off`; \"{other}\" is neither."
+                        "`brief short` or `brief whole`; \"{other}\" is neither."
                     )))
                 }
             };
@@ -3787,7 +3787,7 @@ pub fn register(world: &mut World) {
             super::set_citizen_fields(w, &ctx.actor, f.citizen, changes)?;
             Ok(Outcome::new(
                 if on {
-                    "Rooms are said short to you from now: what changed, the exits, who is here. `look here` is the whole page; `brief off` ends it.".to_string()
+                    "Rooms are said short to you from now: what changed, the exits, who is here. `look here` is the whole page; `brief whole` ends it.".to_string()
                 } else {
                     "Rooms are said whole to you again.".to_string()
                 },

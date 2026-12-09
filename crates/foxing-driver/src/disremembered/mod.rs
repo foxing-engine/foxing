@@ -56,6 +56,7 @@ pub mod nouns;
 pub mod past;
 pub mod pilots;
 pub mod places;
+pub mod post;
 pub mod presence;
 pub mod preview;
 pub mod reading;
@@ -72,6 +73,7 @@ pub mod tales;
 pub mod talk;
 pub mod tending;
 pub mod tide;
+pub mod tomorrow;
 pub mod trail;
 pub mod travelers;
 pub mod tutorial;
@@ -633,6 +635,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("paged_at", FieldKind::Plain, Visibility::Owner)
             // D111 b: "on" when the name has asked for rooms said short.
             .field("brief", FieldKind::Plain, Visibility::Owner)
+            // D129 a: a letter owed for a wanted story, the letter written, and when.
+            .field("post_owed", FieldKind::Plain, Visibility::Owner)
+            .field("post", FieldKind::Plain, Visibility::Owner)
+            .field("post_at", FieldKind::Plain, Visibility::Owner)
             // H9: a district's door has said its line this session.
             .field("edge_mudroom", FieldKind::Plain, Visibility::Owner)
             .field("edge_fogbank", FieldKind::Plain, Visibility::Owner)
@@ -930,6 +936,8 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
     let Some(f) = find_citizen(world, &ctx.actor) else {
         return;
     };
+    // D129 a: a letter owed and now due is found written.
+    post::due(world, &ctx.actor);
     // (A page left open and come back to has no login between.)
     if presence::door_field(world, f.citizen).as_deref() != Some("gate") {
         let last = world.last_active(&ctx.actor).map(|t| t.0);
@@ -969,10 +977,18 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                 value: serde_json::json!(0),
             },
         );
-        if had >= 10.0
-            && had - has >= (had * 0.05).max(3.0)
-            && combat::shaken(world, f.citizen).is_none()
-        {
+        // D127 a: a return is told first what changed while the name was away.
+        let changed = format!(
+            "{}{}",
+            post::waiting_said(world, &ctx.actor)
+                .map(|l| format!(" {l}."))
+                .unwrap_or_default(),
+            tomorrow::since(world, &ctx.actor, ms)
+                .map(|c| format!(" {c}"))
+                .unwrap_or_default()
+        );
+        let faded = had >= 10.0 && had - has >= (had * 0.05).max(3.0);
+        if (faded || !changed.is_empty()) && combat::shaken(world, f.citizen).is_none() {
             let room = world
                 .store
                 .of_kind("room")
@@ -1000,8 +1016,13 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
             // held here, and put before whatever the first command answers.)
             RETURNED.with(|r| {
                 *r.borrow_mut() = Some(format!(
-                    "You were away {}. Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.{room}{owed}",
-                    if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) }
+                    "You were away {}.{changed}{}{room}{owed} (`tomorrow` says what is waiting, and when.)",
+                    if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) },
+                    if faded {
+                        format!(" Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.")
+                    } else {
+                        String::new()
+                    }
                 ));
             });
             level_kept(world, ctx);
@@ -1930,6 +1951,7 @@ pub fn register(world: &mut World, curves: Curves) {
     bard::register(world);
     lore::register(world);
     tutorial::register(world);
+    tomorrow::register(world);
     cloak::register(world);
     building::register(world, curves.clone());
     bindery::register(world, curves.clone());

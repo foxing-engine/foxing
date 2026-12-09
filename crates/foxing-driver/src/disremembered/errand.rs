@@ -1146,6 +1146,10 @@ fn done(
             json!({"from": actor, "creature": creature.0, "name": name, "kind": kind, "errand": errand, "want": want, "to": to}),
         )
         .map_err(internal)?;
+    // D129 a: a creature told the story it wanted writes back, some hours on.
+    if errand == "story" {
+        super::post::owe(world, actor, creature, want);
+    }
     world.notice(match to {
         Some(t) => format!("**{actor}** carried {name}'s word to {t}."),
         None => format!("**{actor}** told {name} the story it wanted."),

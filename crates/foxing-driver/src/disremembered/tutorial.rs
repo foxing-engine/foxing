@@ -1649,6 +1649,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.push(d);
         }
     }
+    // D129 a: a letter is waiting, and the card says where.
+    if let Some((place, from)) = super::post::waiting(world, name) {
+        if room == Some(place) {
+            out.insert(0, ("read letter".into(), format!("A letter from {from} is waiting for you here: it wrote back, some hours after your story, and something is enclosed.")));
+            here_n += 1;
+        } else if let Some(n) = plain_str(world, place, ROOM, "name") {
+            out.push((format!("travel \"{n}\""), format!("A letter from {from} is waiting for you in {n}: it wrote back, some hours after your story, and something is enclosed (`read letter`, there).")));
+        }
+    }
     // D128 a: what felled this name holds what it took, and gives it back felled.
     // Said as a walk once the room, sized as it stands, is this name's.
     if !hurt && combat::shaken(world, f.citizen).is_none() {
@@ -2004,7 +2013,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.extend(tail);
         }
         if out.is_empty() {
-            out.push(("look".into(), "Nothing new is to be done from where you stand: the lists the card would name (`wants`, `slips`, `lore`, `recipes`) you have read in the last few minutes, and they stand as you read them. This is the room again, with its doors.".into()));
+            // (D127 a: with nothing new to do, the card's word is what is waiting.)
+            out.push(("tomorrow".into(), "Nothing new is to be done from where you stand: the lists the card would name you have read in the last few minutes, and they stand as you read them. This says what is waiting for you, and when: your room, a creature whose hour turns, the slips set new, the next dusk or dawn.".into()));
         }
     }
     // Watch 61, on a phone: the card was turned once in a fight, to see what else

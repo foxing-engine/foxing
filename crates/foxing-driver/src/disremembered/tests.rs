@@ -19460,7 +19460,8 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     // A door is looked through from where he stands (Watch 54), and says the hour.
     let through = ok(&mut w, "dave", "look", json!(["north"])).summary;
     assert!(
-        through.starts_with("Through north: The Shallows.")
+        // (D127 a: a name come back after the light turned is told so first.)
+        through.contains("Through north: The Shallows.")
             && through.contains("hunt by night and not now")
             && through.contains("until dusk in"),
         "{through}"
@@ -22219,4 +22220,105 @@ fn a_name_is_asked_to_keep_itself_and_a_fall_is_a_debt() {
             && deeds.contains("in The Midden: felled, it gives that back"),
         "{deeds}"
     );
+}
+
+/// D127 a (David, 12-08): what is waiting is said, each thing with its hour: by
+/// `tomorrow`, at the end of `session`, and at the door by `leave`.
+#[test]
+fn what_is_waiting_is_said_with_its_hours() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 40.0, 0.5, &curves()).unwrap();
+    w.tick();
+    let t = ok(&mut w, "dave", "tomorrow", json!([]));
+    assert!(
+        t.summary.starts_with("What is waiting for you: ")
+            && t.summary.contains("At midnight UTC, in ")
+            && t.summary.contains("twelve new slips are pinned")
+            && t.summary
+                .contains("door is for level 50 or so, and you are 10 short of it")
+            && t.summary
+                .contains("Your level is 40; left alone it will be about "),
+        "{}",
+        t.summary
+    );
+    assert!(t.result["waiting"]
+        .as_array()
+        .is_some_and(|a| !a.is_empty() && a.len() <= 5));
+    let s = ok(&mut w, "dave", "session", json!([])).summary;
+    assert!(s.contains("What is waiting for you: "), "{s}");
+    // A day on, the return is told what changed before what faded.
+    let since = super::tomorrow::since(&w, "dave", 86_400_000).unwrap_or_default();
+    assert!(
+        since.starts_with("Since you left: ") && since.contains("twelve new slips are pinned"),
+        "{since}"
+    );
+    assert!(super::tomorrow::since(&w, "dave", 60_000).map_or(true, |s| !s.contains("slips")));
+    let gone = ok(&mut w, "dave", "leave", json!([])).summary;
+    assert!(
+        gone.starts_with("You go.") && gone.contains("What is waiting for you: "),
+        "{gone}"
+    );
+}
+
+/// D129 a (David, 12-08: "a, and keep it whimsical"): a creature told the story it
+/// wanted writes back, eight hours on; the letter waits where the name will find it,
+/// and holds a small memory. One a day.
+#[test]
+fn a_creature_writes_back_while_a_name_is_away() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    ok(&mut w, "dave", "travel", json!(["south"]));
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+    let rag = combat::creatures_in(&w, midden)[0].0;
+    let c = admin(&mut w, "dave", "earn", json!(["wisp", 70, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "dave", "remember", json!([c, "ragpicker"]));
+    let name = mind::name(&w, rag).expect("named at sixty");
+    super::post::owe(&mut w, "dave", rag, "a key that fits no lock");
+    ok(&mut w, "dave", "look", json!([]));
+    assert!(
+        super::post::waiting(&w, "dave").is_none(),
+        "not before its hours"
+    );
+    w.fixed_now = Some(t0.plus(Duration::seconds(9 * 3600)));
+    ok(&mut w, "dave", "look", json!([]));
+    let (place, from) = super::post::waiting(&w, "dave").expect("written, and waiting");
+    assert_eq!(from, format!("{name} the ragpicker"));
+    // He keeps no room: it waits at the Dead Letter Office, and the return says so.
+    assert_eq!(Some(place), rooms::room_by_key(&w, super::letters::OFFICE));
+    assert!(
+        ok(&mut w, "dave", "tomorrow", json!([]))
+            .summary
+            .contains("A letter from"),
+        "said by `tomorrow` too"
+    );
+    admin(
+        &mut w,
+        "dave",
+        "bring",
+        json!(["dave", super::letters::OFFICE]),
+    );
+    let f = find_citizen(&w, "dave").unwrap();
+    let held = w.store.children(f.window).count();
+    let read = ok(&mut w, "dave", "read", json!(["letter"])).summary;
+    assert!(
+        read.starts_with("A letter, addressed to dave and to nobody else.")
+            && read.contains("on three scraps that do not quite meet")
+            && read.contains("a key that fits no lock")
+            && read.contains("Enclosed: ")
+            && read.contains("worth 6 XP"),
+        "{read}"
+    );
+    assert_eq!(w.store.children(f.window).count(), held + 1);
+    assert!(super::post::waiting(&w, "dave").is_none(), "read once");
+    // One a day: another owed at once is not written inside the day.
+    super::post::owe(&mut w, "dave", rag, "a second thing");
+    w.fixed_now = Some(t0.plus(Duration::seconds(18 * 3600)));
+    ok(&mut w, "dave", "look", json!([]));
+    assert!(super::post::waiting(&w, "dave").is_none(), "one a day");
 }

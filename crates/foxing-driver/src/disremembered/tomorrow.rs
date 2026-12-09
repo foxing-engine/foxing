@@ -1,0 +1,306 @@
+//! D127 a (David, 12-08, on coming back): what is waiting for a name, each thing with
+//! its hour. The world said "You go." to a name leaving and what had faded to one
+//! returning, and the testers who would not come back said "nothing pulls hard" and
+//! "the game would not say what was waiting". `tomorrow` is a read; the same lines
+//! close `leave` and `session`, are the card's word when it has nothing new, and a
+//! return is told first what changed while the name was away.
+
+use foxing_registry::{ActorKind, Args, CommandSpec, Outcome};
+use foxing_store::EntityId;
+use serde_json::json;
+
+use super::{combat, find_citizen, mind, plain_str, World, CHUNK, ROOM};
+
+const DAY_MS: i64 = 86_400_000;
+
+/// What a name holds now, and about what it will hold at this hour tomorrow if
+/// nothing is won or shelved between.
+fn fade(world: &World, window: EntityId) -> (f64, f64) {
+    let now = world.now();
+    let (mut has, mut then) = (0.0f64, 0.0f64);
+    for e in world.store.children(window).filter(|e| e.kind == "chunk") {
+        let v = world
+            .store
+            .read_field(e.id, CHUNK, "value", now)
+            .ok()
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        has += v;
+        then += match super::memory::halving_ms(world, e.id) {
+            Some(h) if h > 0 => v * 0.5f64.powf(DAY_MS as f64 / h as f64),
+            _ => v,
+        };
+    }
+    (has, then)
+}
+
+/// Up to five things that are this name's, each with its hour.
+pub fn waiting(world: &World, actor: &str) -> Vec<String> {
+    let Some(f) = find_citizen(world, actor) else {
+        return Vec::new();
+    };
+    let now = world.now().0;
+    let level = super::memory::level(world, f.window);
+    let mut out: Vec<String> = Vec::new();
+    // D129 a: a letter, first of all.
+    if let Some(l) = super::post::waiting_said(world, actor) {
+        out.push(l);
+    }
+    // The room: how it stands, when it falls a rung, what it wants.
+    if let Some(room) = world
+        .store
+        .of_kind("room")
+        .find(|e| e.owner.as_deref() == Some(actor))
+        .map(|e| e.id)
+    {
+        let name = plain_str(world, room, ROOM, "name").unwrap_or("Your room");
+        if let (Some(t), Some(m)) = (
+            super::tending::assess(world, room),
+            super::building::memory(world, room),
+        ) {
+            let rung = super::tending::STANDINGS[t.standing.min(3)];
+            let hl = super::building::half_life_of(world, room)
+                .map(|d| d.0 as f64)
+                .filter(|h| *h > 0.0);
+            // A room half forgotten stands a rung lower; one nearly gone is bare.
+            let until = |below: f64| {
+                hl.filter(|_| m > below)
+                    .map(|h| (h * (m / below).log2()) as i64)
+            };
+            let falls = if t.standing == 0 {
+                String::new()
+            } else {
+                match (until(0.5), until(0.1)) {
+                    (Some(a), _) => format!(
+                        "; left as it is, it stands a rung lower in {}",
+                        combat::human(a)
+                    ),
+                    (None, Some(b)) => {
+                        format!("; left as it is, it is bare in {}", combat::human(b))
+                    }
+                    _ => String::new(),
+                }
+            };
+            let want = t
+                .wants
+                .first()
+                .map(|w| format!(". Next it wants {w}"))
+                .unwrap_or_default();
+            out.push(format!(
+                "{name}, your room, is {rung}, with {:.0}% of itself left{falls}{want}",
+                (m * 100.0).round()
+            ));
+        }
+    }
+    // What felled this name, and holds what it took.
+    if let Some(d) = super::death::debt_said(world, actor) {
+        out.push(
+            d.strip_prefix("the ")
+                .map(|r| format!("The {r}"))
+                .unwrap_or(d),
+        );
+    }
+    // A creature that knows this name: when its hour turns, or what it wants now.
+    let mut known: Vec<(i64, String)> = world
+        .store
+        .of_kind("creature")
+        .filter_map(|c| {
+            let n = mind::name(world, c.id)?;
+            let knows = mind::regard(world, c.id, actor).is_some_and(|r| {
+                !r.contains("does not know you") && !r.contains("no longer knows you")
+            });
+            if !knows {
+                return None;
+            }
+            let at = c
+                .parent
+                .and_then(|r| plain_str(world, r, ROOM, "name"))
+                .unwrap_or("a room no sign points to");
+            let story = super::errand::of(world, c.id).and_then(|e| e.story);
+            match (
+                super::exchange::told_this_hour(world, actor, c.id),
+                super::exchange::ready_in(world, actor, c.id),
+                story,
+            ) {
+                (true, Some(ms), _) => Some((
+                    ms,
+                    format!(
+                        "{n}, in {at}, knows you: a story it wants pays double again in {}",
+                        combat::human(ms)
+                    ),
+                )),
+                (_, _, Some(s)) => Some((
+                    0,
+                    format!(
+                        "{n}, in {at}, knows you, and wants a story about {s}: it pays double now"
+                    ),
+                )),
+                _ => None,
+            }
+        })
+        .collect();
+    known.sort_by_key(|k| k.0);
+    if let Some((_, k)) = known.into_iter().next() {
+        out.push(k);
+    }
+    // Midnight, by the world's clock: the slips and the Hellbox's sheet are set new.
+    let to_midnight = DAY_MS - now.rem_euclid(DAY_MS);
+    let left = super::slips::left_today(world, actor);
+    let unread = super::letterform::unread(world, actor);
+    out.push(format!(
+        "At midnight UTC, in {}, twelve new slips are pinned and a new sheet is set in the Hellbox{}{}",
+        combat::human(to_midnight),
+        match left {
+            0 => " (today's twelve you have answered)".to_string(),
+            n => format!(" ({n} of today's you have not answered)"),
+        },
+        match unread {
+            0 => String::new(),
+            n => format!(
+                "; {n} sheet{} of the Archive's eight you have not read, and they keep",
+                if n == 1 { "" } else { "s" }
+            ),
+        }
+    ));
+    // The light.
+    if super::daynight::on(world) {
+        let h = super::daynight::hour(world);
+        out.push(if h.dark {
+            format!(
+                "Dawn in {}: what hunts by night sleeps then, safer and worth half; the sighs and dust devils wake",
+                combat::human(h.turn_in_ms)
+            )
+        } else {
+            format!(
+                "Dusk in {}: the hollows, revenants and footpads wake then, and are worth whole again; out of doors a light matters",
+                combat::human(h.turn_in_ms)
+            )
+        });
+    }
+    // The door this name is nearest to being enough for.
+    if let Some((n, asks)) = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
+        .iter()
+        .filter_map(|k| super::rooms::room_by_key(world, k))
+        .filter_map(|r| {
+            Some((
+                plain_str(world, r, ROOM, "name")?.to_string(),
+                super::rooms::gate_of(world, r)?,
+            ))
+        })
+        .filter(|(_, asks)| *asks > level)
+        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+    {
+        out.push(format!(
+            "{n}'s door is for level {asks:.0} or so, and you are {:.0} short of it",
+            (asks - level).ceil()
+        ));
+    }
+    out.truncate(5);
+    out
+}
+
+/// The same, as it is said: the lines, and what the name's level will be tomorrow.
+pub fn said(world: &World, actor: &str) -> Option<String> {
+    let f = find_citizen(world, actor)?;
+    let lines = waiting(world, actor);
+    if lines.is_empty() {
+        return None;
+    }
+    let (has, then) = fade(world, f.window);
+    let fades = if has >= 5.0 {
+        format!(
+            " Your level is {has:.0}; left alone it will be about {then:.0} at this hour tomorrow (`shelve <memory>` puts one by, where it fades about five times slower)."
+        )
+    } else {
+        String::new()
+    };
+    let passing = if super::is_passing(world, f.citizen) {
+        " (Yours is a passing name: none of this waits for it past an hour of quiet. `keep` makes it yours.)"
+    } else {
+        ""
+    };
+    Some(format!(
+        "What is waiting for you: {}.{fades}{passing}",
+        lines.join(". ")
+    ))
+}
+
+/// What changed while a name was away `away_ms`: said first on its return.
+pub fn since(world: &World, actor: &str, away_ms: i64) -> Option<String> {
+    let now = world.now();
+    let mut out: Vec<String> = Vec::new();
+    // A creature whose hour with this name turned while it was gone.
+    let mut turned: Vec<String> = Vec::new();
+    for e in world.recent_events(6000).iter().filter(|e| {
+        e.kind == super::exchange::STORY
+            && e.payload["from"] == json!(actor)
+            && e.payload["struck"] != true
+            && e.payload["early"] != true
+            && e.payload["missed"] != true
+    }) {
+        let ago = now.since(e.at).0;
+        let over = ago - super::exchange::STORY_COOLDOWN_MS;
+        if over >= 0 && over < away_ms {
+            if let Some(n) = e.payload["creature"]
+                .as_u64()
+                .and_then(|id| mind::name(world, EntityId(id)))
+            {
+                if !turned.contains(&n) {
+                    turned.push(n);
+                }
+            }
+        }
+    }
+    if !turned.is_empty() {
+        turned.truncate(3);
+        out.push(format!(
+            "{} hour with you has turned, and a story {} wants pays double again",
+            match turned.len() {
+                1 => format!("{}'s", turned[0]),
+                _ => format!(
+                    "{}: each one's",
+                    super::called::listed(&turned.iter().map(String::as_str).collect::<Vec<_>>())
+                ),
+            },
+            if turned.len() == 1 { "it" } else { "one" }
+        ));
+    }
+    if now.0.div_euclid(DAY_MS) != (now.0 - away_ms).div_euclid(DAY_MS) {
+        out.push("twelve new slips are pinned, and a new sheet is set in the Hellbox".to_string());
+    }
+    if super::daynight::on(world) {
+        let h = super::daynight::hour(world);
+        if h.since_ms < away_ms {
+            out.push(if h.dark {
+                format!(
+                    "it is night now, until dawn in {}",
+                    combat::human(h.turn_in_ms)
+                )
+            } else {
+                format!(
+                    "it is day now, until dusk in {}",
+                    combat::human(h.turn_in_ms)
+                )
+            });
+        }
+    }
+    (!out.is_empty()).then(|| format!("Since you left: {}.", out.join("; ")))
+}
+
+pub fn register(world: &mut World) {
+    world.register(
+        CommandSpec::new(
+            "disremembered.tomorrow",
+            "What is waiting for you, each thing with its hour: how your room will stand and what it wants, a creature that knows you and when its hour turns, what felled you and holds what it took, when the slips and the day's sheet are set new, the next dusk or dawn, the door you are nearest to being enough for; and what your level will be at this hour tomorrow, left alone. A read. `leave` and `session` close with the same.",
+        )
+        .allowed(&[ActorKind::Citizen]),
+        Box::new(|w: &mut World, ctx, _args: &Args| {
+            super::me(w, ctx)?;
+            let lines = waiting(w, &ctx.actor);
+            Ok(Outcome::new(
+                said(w, &ctx.actor).unwrap_or_else(|| "Nothing is waiting yet: a memory won, a story told or a room dug is what waits.".to_string()),
+                json!({"waiting": lines}),
+            ))
+        }),
+    );
+}

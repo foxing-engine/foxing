@@ -334,8 +334,12 @@ pub fn register(world: &mut World) {
                     json!({"left": true, "forgotten": true, "thanks": THANKS}),
                 ));
             }
+            // D127 a (David: "a,c", the leaving first): what is waiting, said at the door.
+            let waiting = super::tomorrow::said(w, &ctx.actor)
+                .map(|s| format!(" {s}"))
+                .unwrap_or_default();
             Ok(Outcome::new(
-                format!("You go. The room will remember you for a while. {THANKS}"),
+                format!("You go. The room will remember you for a while.{waiting} {THANKS}"),
                 json!({"left": true, "thanks": THANKS}),
             ))
         }),
