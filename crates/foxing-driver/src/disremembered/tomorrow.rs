@@ -233,17 +233,69 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
                 let kept = super::memory::halving_ms(world, id)
                     .filter(|h| *h > 0)
                     .map_or(v, |h| v / (1.0 + DAY_MS as f64 / (h as f64 * 5.0)));
+                // (Watch 66, two phones: the line was tapped and a quarter of a
+                // level went, "told 'counts for no level' beforehand" and still a
+                // surprise at level 46. The price is the first thing said.)
+                let left = super::memory::halving_ms(world, id)
+                    .filter(|h| *h > 0)
+                    .map_or(v, |h| v / (1.0 + DAY_MS as f64 / h as f64));
                 format!(
-                    " `shelve {}` would put your best by, where it fades about five times slower: worth {v:.0} now, about {kept:.0} then (shelved, it counts for no level until `reminisce` takes it down).",
+                    " `shelve {}` would take your best off your level now, {v:.0} of your {has:.0}, and keep about {kept:.0} of it for this hour tomorrow, where left out it would be about {left:.0}; `reminisce` takes it down again when you are back.",
                     super::called::chunk_word(world, id)
                 )
             }
             None => String::new(),
         }
     };
+    // (Watch 64 and 65: "clear and honest but showed me nothing worth returning for:
+    // my level falls to about 1 overnight". A level is what fades. What does not is
+    // said beside it: the name, the room, the creatures that hold its stories, what
+    // it has learned to make.)
+    let mut keeps: Vec<String> = Vec::new();
+    if !super::is_passing(world, f.citizen) {
+        keeps.push("your name".to_string());
+    }
+    if let Some(r) = world
+        .store
+        .of_kind("room")
+        .find(|e| e.owner.as_deref() == Some(actor))
+    {
+        keeps.push(format!(
+            "{}, your room",
+            plain_str(world, r.id, ROOM, "name").unwrap_or("a room")
+        ));
+    }
+    let tellers = world
+        .store
+        .of_kind("creature")
+        .filter(|c| mind::name(world, c.id).is_some() && super::tales::holds_of(world, c.id, actor))
+        .count();
+    if tellers > 0 {
+        keeps.push(format!(
+            "the stor{} {tellers} creature{} hold{} of yours, and may tell",
+            if tellers == 1 { "y" } else { "ies" },
+            if tellers == 1 { "" } else { "s" },
+            if tellers == 1 { "s" } else { "" }
+        ));
+    }
+    let known = super::lore::known(world, actor).len();
+    if known > 0 {
+        keeps.push(format!(
+            "the {known} making{} you have learned",
+            if known == 1 { "" } else { "s" }
+        ));
+    }
+    let kept_said = if keeps.is_empty() || has < 5.0 {
+        String::new()
+    } else {
+        format!(
+            " What does not fade overnight: {}.",
+            super::called::listed(&keeps.iter().map(String::as_str).collect::<Vec<_>>())
+        )
+    };
     let fades = if has >= 5.0 {
         format!(
-            " Your level is {has:.0}; left alone it will be about {then:.0} at this hour tomorrow.{shelved}"
+            "{kept_said} What does: your level, {has:.0} now and about {then:.0} at this hour tomorrow, left alone; it is what an evening wins back.{shelved}"
         )
     } else {
         shelved

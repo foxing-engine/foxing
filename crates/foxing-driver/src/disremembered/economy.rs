@@ -853,6 +853,34 @@ pub fn strikes_ever(world: &World) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// One strike as the economy's answer carries it.
+/// D87 b: each strike with the rates it left and the rows the levers are judged by,
+/// so a page can draw them over the day.
+fn strike_row(e: &foxing_log::Event) -> Value {
+    let d = &e.payload["dashboard"];
+    json!({"at": e.at.0, "said": e.payload["said"], "changes": e.payload["changes"], "inputs": e.payload["inputs"],
+           "rates": e.payload["rates"],
+           "rows": {"top2_share_24h": d["top2_share_24h"], "top3_share_24h": d["top3_share_24h"],
+                    "spent_events": d["last_hour"]["spent_events"], "spent_by": d["last_hour"]["spent_by"],
+                    "median_wage": d["last_hour"]["median_wage"], "earners": d["last_hour"]["earners"]}})
+}
+
+fn answer(world: &World, dashboard: Value, strikes: Vec<Value>) -> Value {
+    json!({
+        "rates": rates(world),
+        "bounds": {"low": RATE_LOW, "high": RATE_HIGH, "step": STEP, "step_max": STEP_MAX, "half_life_low": HALF_LIFE_LOW, "half_life_high": HALF_LIFE_HIGH},
+        "dashboard": dashboard,
+        "strikes": strikes,
+        // C5: what is in season, for a page's status row.
+        "season": super::almanac::brief(world),
+        // X14: where the seven-hour day stands, and whether the world keeps one.
+        "light": super::daynight::result(world),
+        "note": "The Clocktower strikes once an hour: it reads the dashboard and moves each rate toward the band on the hour's median wage, by a step that grows with the gap, within bounds, and says so in prose; each strike's inputs are the figures it went by. It moves rates, never balances.",
+    })
+}
+
+/// The economy with its dashboard read now: the day's log, twice over, under the
+/// world's lock. For a test, and for `?live=1`.
 pub fn to_json(world: &World) -> Value {
     // The day's strikes from the log itself: the last five thousand events held two
     // of them on a busy evening, and the board's table lost its rows at each strike.
@@ -864,28 +892,76 @@ pub fn to_json(world: &World) -> Value {
         .filter(|e| e.kind == CLOCKTOWER)
         .rev()
         .take(24)
-        .map(|e| {
-            // D87 b: each strike with the rates it left and the rows the levers are
-            // judged by, so a page can draw them over the day.
-            let d = &e.payload["dashboard"];
-            json!({"at": e.at.0, "said": e.payload["said"], "changes": e.payload["changes"], "inputs": e.payload["inputs"],
-                   "rates": e.payload["rates"],
-                   "rows": {"top2_share_24h": d["top2_share_24h"], "top3_share_24h": d["top3_share_24h"],
-                            "spent_events": d["last_hour"]["spent_events"], "spent_by": d["last_hour"]["spent_by"],
-                            "median_wage": d["last_hour"]["median_wage"], "earners": d["last_hour"]["earners"]}})
-        })
+        .map(|e| strike_row(&e))
         .collect();
-    json!({
-        "rates": rates(world),
-        "bounds": {"low": RATE_LOW, "high": RATE_HIGH, "step": STEP, "step_max": STEP_MAX, "half_life_low": HALF_LIFE_LOW, "half_life_high": HALF_LIFE_HIGH},
-        "dashboard": dashboard(world),
-        "strikes": strikes,
-        // C5: what is in season, for a page's status row.
-        "season": super::almanac::brief(world),
-        // X14: where the seven-hour day stands, and whether the world keeps one.
-        "light": super::daynight::result(world),
-        "note": "The Clocktower strikes once an hour: it reads the dashboard and moves each rate toward the band on the hour's median wage, by a step that grows with the gap, within bounds, and says so in prose; each strike's inputs are the figures it went by. It moves rates, never balances.",
-    })
+    answer(world, dashboard(world), strikes)
+}
+
+/// What `GET /v0/economy` keeps between strikes: the day's strikes and the dashboard
+/// the Clocktower last read.
+pub struct Day {
+    strikes_ever: f64,
+    after: u64,
+    strikes: Vec<Value>,
+    dashboard: Value,
+    dashboard_at: i64,
+}
+
+/// The economy as `GET /v0/economy` serves it. (Watch 66, 12-09: the answer read the
+/// whole day's log twice under the world's lock, every time it was asked and twenty
+/// seconds had passed; after a night of Watches that was nine seconds, in which no
+/// command anywhere was answered and no creature struck, and every open page asks
+/// once a minute. The day's part changes only when the Clocktower strikes: it is
+/// kept, and at a strike only the events since the last look are read. The
+/// dashboard is the one the Clocktower last read, with its hour; the rates, the
+/// season and the light are as of now.)
+pub fn to_json_kept(world: &World, day: &mut Option<Day>) -> Value {
+    let ever = strikes_ever(world);
+    let now = world.now().0;
+    if day.as_ref().map_or(true, |d| d.strikes_ever != ever) {
+        let head = world
+            .log
+            .head(&world.id)
+            .ok()
+            .flatten()
+            .map(|s| s.0)
+            .unwrap_or(0);
+        let from = match day.as_ref() {
+            Some(d) => foxing_log::Cursor { after: d.after },
+            None => world.cursor_at(now - 86_400_000),
+        };
+        let new: Vec<foxing_log::Event> = world
+            .log
+            .read_all(&world.id, from)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|e| e.kind == CLOCKTOWER)
+            .collect();
+        let mut strikes: Vec<Value> = new.iter().rev().map(strike_row).collect();
+        let (dash, at) = match (new.last(), day.as_ref()) {
+            (Some(e), _) => (e.payload["dashboard"].clone(), e.at.0),
+            (None, Some(d)) => (d.dashboard.clone(), d.dashboard_at),
+            (None, None) => (dashboard(world), now),
+        };
+        if let Some(d) = day.take() {
+            strikes.extend(d.strikes);
+        }
+        strikes.retain(|s| s["at"].as_i64().unwrap_or(0) >= now - 86_400_000);
+        strikes.truncate(24);
+        *day = Some(Day {
+            strikes_ever: ever,
+            after: head,
+            strikes,
+            dashboard: dash,
+            dashboard_at: at,
+        });
+    }
+    let Some(d) = day.as_ref() else {
+        return to_json(world);
+    };
+    let mut v = answer(world, d.dashboard.clone(), d.strikes.clone());
+    v["dashboard_at"] = json!(d.dashboard_at);
+    v
 }
 
 pub fn register(world: &mut World) {

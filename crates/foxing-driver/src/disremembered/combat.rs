@@ -1401,14 +1401,22 @@ pub fn round(
     {
         return Ok(None);
     }
-    let cname = plain_str(world, creature, CREATURE, "name")
-        .unwrap_or("?")
-        .to_string();
+    // (Watch 66, a keyboard: "Coldharbour the revenant hits you for 9" in the
+    // answer to a blow, and "The revenant hits you for 8" on the clock: read as a
+    // second revenant joining every round. The one that strikes is called what
+    // the blow before called it.)
+    let cname = match super::mind::name(world, creature) {
+        Some(_) => super::mind::display(world, creature),
+        None => format!(
+            "The {}",
+            plain_str(world, creature, CREATURE, "name").unwrap_or("?")
+        ),
+    };
     let (taken, dead) = creature_strikes(world, creature, citizen).map_err(|e| e.to_string())?;
     if dead {
         let f = super::find_citizen(world, actor).ok_or("citizen vanished")?;
         let d = die(world, actor, &f, Some(creature)).map_err(|e| e.to_string())?;
-        let said = format!("The {cname} {}. You go down.{}", hit_said(taken), d.said());
+        let said = format!("{cname} {}. You go down.{}", hit_said(taken), d.said());
         narrate(world, actor, said.clone());
         return Ok(Some((true, said)));
     }
@@ -1424,7 +1432,7 @@ pub fn round(
         _ => String::new(),
     };
     let said = format!(
-        "The {cname} {}.{}{warn}",
+        "{cname} {}.{}{warn}",
         hit_said(taken),
         trick.map(|t| format!(" {t}")).unwrap_or_default()
     );
@@ -2298,6 +2306,37 @@ pub fn size_up(
     (rounds, stand)
 }
 
+/// (Watch 66, a keyboard, at a debt's door: "you fall in about 7 of its (close: a
+/// coin would call it as well)", and it was felled with the thing at 19 of 69. A
+/// creature strikes back when struck and on its own clock besides, so at a keyboard
+/// or a phone it lands about three blows for every two swung at it; the count was
+/// one for one, which is only so through the gate and for a name in its leave.)
+/// How many of its blows land for each of this name's, and its clock in seconds
+/// where it has one that counts.
+pub fn blows_each(world: &World, citizen: EntityId, creature: EntityId) -> (f64, Option<u64>) {
+    let Some(actor) = world.store.entity(citizen).and_then(|e| e.owner.clone()) else {
+        return (1.0, None);
+    };
+    if through_the_gate(world, &actor) || unhurried(world, &actor) {
+        return (1.0, None);
+    }
+    let secs = creature_def(world, creature)
+        .map(|d| d.strike_seconds as u64)
+        .unwrap_or(10)
+        .max(1);
+    (1.0 + (4.0 / secs as f64).min(1.0), Some(secs))
+}
+
+/// "…, and it lands one when struck and one every 8 seconds besides".
+fn clock_said(each: (f64, Option<u64>)) -> String {
+    match each.1 {
+        Some(secs) => {
+            format!(", and it lands one when struck and one every {secs} seconds besides")
+        }
+        None => String::new(),
+    }
+}
+
 /// D103 a (David, 12-07): a room sized up as a whole. A level door admits by level,
 /// whatever is inside: the Ossuary opens to a figure and holds four revenants, and a
 /// name the door let in was "yours" against each and not against the four (Watches
@@ -2403,6 +2442,7 @@ pub fn sized_up(
         })
         .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))?;
     let (_, rounds, stand, c) = worst;
+    let each = blows_each(world, citizen, c.0);
     let who = match super::mind::name(world, c.0) {
         Some(n) => n,
         None => format!(
@@ -2415,13 +2455,14 @@ pub fn sized_up(
             c.1
         ),
     };
-    let verdict = if rounds + 1.0 < stand {
+    let verdict = if rounds * each.0 + 1.0 < stand {
         "yours, unless something joins in"
-    } else if rounds <= stand + 1.0 {
+    } else if rounds * each.0 <= stand + 1.0 {
         "close: a coin would call it as well"
     } else {
         "not yours as you stand"
     };
+    let clock = clock_said(each);
     // C21 (David, 11-25: "2:b"): the sword's one in twenty is in the count, and said.
     let sword = if super::craft::carries(world, citizen, "sword").is_some() {
         " (your short sword lands one more in twenty)"
@@ -2429,7 +2470,7 @@ pub fn sized_up(
         ""
     };
     Some(format!(
-        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its ({verdict})"
+        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict})"
     ))
 }
 
@@ -2463,6 +2504,7 @@ pub fn hardest_kind(
 pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Option<String> {
     let c = engaged_with(world, citizen)?;
     let (rounds, stand) = size_up(world, citizen, window, c);
+    let each = blows_each(world, citizen, c);
     let who = match super::mind::name(world, c) {
         Some(n) => n,
         None => format!(
@@ -2470,13 +2512,14 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
             plain_str(world, c, CREATURE, "name").unwrap_or("thing")
         ),
     };
-    let verdict = if rounds + 1.0 < stand {
+    let verdict = if rounds * each.0 + 1.0 < stand {
         "yours, unless something joins in"
-    } else if rounds <= stand + 1.0 {
+    } else if rounds * each.0 <= stand + 1.0 {
         "close: a coin would call it as well"
     } else {
         "not yours as you stand: `retreat`, then `travel` out at once"
     };
+    let clock = clock_said(each);
     // C21 (David, 11-25: "2:b"): the sword's one in twenty is in the count, and said.
     let sword = if super::craft::carries(world, citizen, "sword").is_some() {
         " (your short sword lands one more in twenty)"
@@ -2484,7 +2527,7 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
         ""
     };
     Some(format!(
-        "Sized up, as the fight stands: {who} falls in about {rounds:.0} more of your blows, misses counted{sword}; you fall in about {stand:.0} more of its ({verdict})"
+        "Sized up, as the fight stands: {who} falls in about {rounds:.0} more of your blows, misses counted{sword}; you fall in about {stand:.0} more of its{clock} ({verdict})"
     ))
 }
 
@@ -4021,6 +4064,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 if let Some(c) = began.take() {
                     lines.push(c);
                 }
+            } else if by_light {
+                // (Watch 65, the gate: the room promised it, and of a wisp felled at
+                // the one blow "the round said only: You hit the weary wisp for 14".)
+                lines.push(
+                    "By the light you carry, the first blow of a fight does not miss.".to_string(),
+                );
             }
 
             if chp <= 0.0 {

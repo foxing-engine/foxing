@@ -1032,6 +1032,8 @@ async fn board(State(s): State<Shared>) -> Reply {
 type Kept = Mutex<Option<(std::time::Instant, Value)>>;
 static BOARD_KEPT: Kept = Mutex::new(None);
 static ECONOMY_KEPT: Kept = Mutex::new(None);
+/// The day's strikes and the last dashboard, kept from one strike to the next.
+static ECONOMY_DAY: Mutex<Option<crate::disremembered::economy::Day>> = Mutex::new(None);
 
 fn kept(
     slot: &Kept,
@@ -1054,11 +1056,25 @@ fn kept(
 
 /// `GET /v0/economy`: the rates, the dashboard the Clocktower reads, and its last
 /// strikes. Public.
-async fn economy(State(s): State<Shared>) -> Reply {
-    kept(&ECONOMY_KEPT, 20, || {
-        let w = lock(&s)?;
-        Ok(crate::disremembered::economy::to_json(&w))
-    })
+async fn economy(State(s): State<Shared>, Query(q): Query<HashMap<String, String>>) -> Reply {
+    // `?live=1`: the dashboard as of this minute, which reads the day's log under
+    // the world's lock; kept five minutes, since it holds every command while it does.
+    if q.contains_key("live") {
+        return kept(&ECONOMY_KEPT, 300, || {
+            let w = lock(&s)?;
+            Ok(crate::disremembered::economy::to_json(&w))
+        });
+    }
+    let w = lock(&s)?;
+    let mut day = ECONOMY_DAY.lock().map_err(|_| {
+        err_json(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the economy's day is lost",
+        )
+    })?;
+    Ok(Json(crate::disremembered::economy::to_json_kept(
+        &w, &mut day,
+    )))
 }
 
 /// The admin token from the request: `X-Foxing-Admin`, or `X-Moondial-Admin` from a

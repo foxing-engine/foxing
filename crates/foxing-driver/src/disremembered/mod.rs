@@ -1026,6 +1026,8 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                 ));
             });
             level_kept(world, ctx);
+            // (And the card's first word is what is waiting.)
+            tutorial::returned(world, &ctx.actor, has, ms >= 15 * 60_000);
             return;
         }
     }

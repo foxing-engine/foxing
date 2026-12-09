@@ -133,11 +133,17 @@ pub fn run_checked(
     // A chunk of the actor's, by id, wherever it sits: what the verbs that take one
     // would find.
     let my_chunk = |arg: &str| -> Result<EntityId, String> {
-        let id: u64 = arg
-            .trim()
-            .trim_start_matches("chunk-")
-            .parse()
-            .map_err(|_| format!("'{arg}' is not a chunk id; chunks shows yours"))?;
+        // (Watch 66, the gate: the dry run said "'madder' is not a chunk id" and
+        // the real `shelve madder` worked. A memory is named by its word here too.)
+        let id: u64 = match arg.trim().trim_start_matches("chunk-").parse::<u64>() {
+            Ok(id) => id,
+            Err(_) => super::find_citizen(world, actor)
+                .and_then(|f| super::called::find_chunk(world, arg.trim(), &[f.window, f.palace]))
+                .map(|c| c.0)
+                .ok_or_else(|| {
+                    format!("'{arg}' is not a memory of yours, by its word or its number; chunks shows yours")
+                })?,
+        };
         let e = world
             .store
             .entity(EntityId(id))

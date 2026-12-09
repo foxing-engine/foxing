@@ -1126,9 +1126,12 @@
   body.thumb.reading #scene, body.thumb.reading #split, body.thumb.reading #lane, body.thumb.reading #first, body.thumb.reading #pagewhole { display: none !important; }
   /* On a phone the arrow is a pager: "2 / 5 ›", a page of the words' own window at a tap, and the picture keeps its height. */
   body.thumb #pager button { height: 32px; font-size: 13px; }
-  body.thumb #pager { height: 32px; margin-top: -40px; }
+  body.thumb #pager { height: 32px; }
   body.thumb #morebelow { width: auto; padding: 0 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
   body.thumb #morebelow::after { content: none; }
+  /* (Watches 64 and 65: "the pager sits over the last words". On a phone it has a row of its own under the words, and takes no room when there is nothing to turn.) */
+  body.thumb #pager { margin: 2px 8px 4px 0; }
+  body.thumb #pager:not(:has(button:not([hidden]))) { display: none; }
   .tb.said { border-style: dashed; font-family: ui-monospace, monospace; font-size: 13px; }
   #thumb-write .tw-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #thumb-write .tw-count { flex: 1; color: var(--dim); font-size: 12.5px; }
@@ -1289,7 +1292,7 @@
     <div class="ledger" id="grave-ledger"></div>
     <div class="kept" id="grave-kept"></div>
     <div class="where" id="grave-where"></div>
-    <div class="go"><button type="button" id="grave-go">Wake</button><span>Enter</span></div>
+    <div class="go"><button type="button" id="grave-go">Wake</button><span>or press Enter</span></div>
   </div>
   <div id="help" hidden role="dialog" aria-label="Help"><button type="button" class="close">close</button><pre>Loading the quickstart…</pre></div>
   <div id="split" role="separator" aria-orientation="horizontal" aria-label="Resize the scene" title="Drag to resize the scene">
@@ -3560,7 +3563,7 @@
         // (Watch 65, the Mudroom on a phone: "ten exit buttons push Look and the here row off screen". Past six doors the row shows five, and the rest are in the sheet beside them.)
         if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of (go.length > 6 ? go.slice(0, 5) : go)) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); }
           // (Watch 65, the Mudroom: forty doors, ten on the dock, and "a Cherished room was unreachable by tap". Every door is one sheet away.)
-          const all = (st.exits || []).map(String); if (all.length > go.length || go.length > 6) { const m = btn("all " + all.length + " doors", "go", "\u2630"); m.addEventListener("click", () => openSheet("Every door here", "The row shows a few: yours, the newest, the world's own. These are all of them.", (body) => { for (const x of all) { const d = btn(x, "go", "\u2192"); d.addEventListener("click", () => send("travel " + x)); body.append(d); } })); r.append(m); } }
+          const all = (st.exits || []).map(String); if (all.length > go.length || go.length > 6) { const m = btn("all " + all.length + " doors", "go", "\u2630"); m.addEventListener("click", () => openSheet("Every door here", "The row shows a few: yours, the newest, the world's own. These are all of them.", (body) => { const named = {}; for (const d0 of (st.doors || [])) named[d0.via] = d0.name; for (const x of all) { const d = btn(x, "go", "\u2192", named[x] || ""); d.addEventListener("click", () => send("travel " + x)); body.append(d); } })); r.append(m); } }
         // (Watch 51: the "here" row came in a different order at each login. One order: what is fought, who is spoken to, what is taken or read; by name within each.)
         if (here.size) { const r = row("here"); const kind = (t) => (t.acts.some(a => a.verb === "attack" || a.verb === "tellat") ? 0 : t.acts.some(a => a.verb === "story" || a.verb === "tell") ? 1 : 2); for (const t of [...here.values()].sort((a, b) => kind(a) - kind(b) || a.name.localeCompare(b.name))) r.append(targetButton(t)); }
       }
@@ -3786,7 +3789,7 @@
     if (mayDescribe) add("describe", 'describe "');
     add("map", "map", true);
     swap($("verbbar"), bar);
-    thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!foeNow, peril, dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
+    thumb.acts(offered, { mine: room.owner === actor, pedlar: (things || []).some(n => n.kind === "traveler" && (n.components["disremembered.traveler"] || {}).kind === "pedlar"), fight: !!foeNow, peril, dug: !!room.owner, room: hereName, canDig: !!best && (hereName === "The Mudroom" || room.owner === actor), exits: ((room.relations && room.relations.exits) || []).map(ex => ex.via), doors: ((room.relations && room.relations.exits) || []).map(ex => ({ via: ex.via, name: ((ex.components || {})["disremembered.room"] || {}).name || "" })), people: (things || []).filter(n => n.kind === "citizen" && (n.components["disremembered.citizen"] || {}).name && n.components["disremembered.citizen"].name !== actor && !((n.components["disremembered.presence"] || {}).here === false)).map(n => n.components["disremembered.citizen"].name) });
   }
 
   // ---- the first hours: one path through the loop, ticked off as the world says so ----
@@ -4515,7 +4518,7 @@
       if (fewer && mv && mv.d <= -1) fellAt = Date.now();
       if (Date.now() - fellAt < 6000) lv.classList.add("fell");
       if (mv && mv.d <= -1) {
-        if (mv.at !== movedAt && fewer) print("Your level fell " + (-mv.d).toFixed(1) + ", to " + level.toFixed(1) + ": a memory spent, given or lost.", "sys");
+        if (mv.at !== movedAt && fewer) print("Your level fell " + (-mv.d).toFixed(1) + ", to " + level.toFixed(1) + ": a memory spent, given, shelved or lost.", "sys");
       }
       if (since != null && Math.abs(since) >= 0.05) { const d = document.createElement("span"); d.className = "d since " + (since >= 0 ? "up" : "down"); d.textContent = "(" + (since >= 0 ? "+" : "") + since.toFixed(1) + " since you came)"; lv.append(d); }
       frag.append(lv);

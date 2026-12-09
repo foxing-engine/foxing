@@ -1294,6 +1294,17 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
             ));
         }
         s.push('.');
+        // (Watch 66, a keyboard: "I hold 86" from the creature and "holds 65 of
+        // what it took from you" from `waiting`, "never reconciled". The one is
+        // all it holds and the other the part that was the asker's.)
+        if let Some((_, v, _)) = super::death::debts(world, actor)
+            .into_iter()
+            .find(|d| d.0 == creature)
+        {
+            s.push_str(&format!(
+                " Of that, {v:.0} is what I took from you, {actor}: it is what felling me gives back, and no more."
+            ));
+        }
         if keepers.is_empty() {
             s.push_str(" No one keeps me.");
         } else {

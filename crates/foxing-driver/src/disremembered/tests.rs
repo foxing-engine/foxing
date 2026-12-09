@@ -5290,6 +5290,28 @@ fn the_clocktower_strikes_the_hour_and_moves_the_rates_in_prose() {
         .as_str()
         .unwrap()
         .starts_with("The Clocktower strikes."));
+    // What the public answer keeps between strikes is the same day, and the
+    // dashboard the last strike read; a later strike is added without the day
+    // being read again.
+    let mut day = None;
+    let k = economy::to_json_kept(&w, &mut day);
+    assert_eq!(k["strikes"], v["strikes"]);
+    assert_eq!(
+        k["dashboard"]["top2_share_24h"],
+        v["strikes"][0]["rows"]["top2_share_24h"]
+    );
+    assert_eq!(k["dashboard_at"], v["strikes"][0]["at"]);
+    w.fixed_now = Some(Timestamp(hour + 3 * economy::STRIKE_EVERY_MS + 1));
+    assert!(w.tick() >= 1);
+    let k2 = economy::to_json_kept(&w, &mut day);
+    assert_eq!(
+        k2["strikes"].as_array().unwrap().len(),
+        4,
+        "{}",
+        k2["strikes"]
+    );
+    assert_eq!(k2["strikes"][1], k["strikes"][0]);
+    assert_eq!(k2["strikes"], economy::to_json(&w)["strikes"]);
 }
 
 #[test]
@@ -22252,7 +22274,7 @@ fn what_is_waiting_is_said_with_its_hours() {
                 "The door of The Shallows is for level 50 or so, and you are 10 short of it"
             )
             && t.summary
-                .contains("Your level is 40; left alone it will be about "),
+                .contains("What does: your level, 40 now and about "),
         "{}",
         t.summary
     );
