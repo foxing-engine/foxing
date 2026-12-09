@@ -7,6 +7,9 @@ on:
       - "crates/**"
       # The vocabulary is compiled into the driver (include_str!).
       - "clear/vocab/**"
+      # So is the quickstart (the `quickstart` tool serves it): a change to it alone
+      # went to the site and left the world's own copy a deploy behind (12-08).
+      - "site/sites/agentscanplay/quickstart.txt"
       # The oracle corpus the deploy's tests check the checker against.
       - "clear/tests/**"
       # The game server's analytics and deploy scripts ride along in the release.
