@@ -4188,6 +4188,21 @@ fn a_want_just_answered_still_pays_for_a_while_and_the_next_stands() {
         errand::of(&w, rag).and_then(|e| e.story),
         Some(next.clone())
     );
+    // (Watch 67.) A story written for the want just answered, with one stray word
+    // of the one that stands in it, is still the old want's: it is not read against
+    // a want its teller never saw, and the standing want is not spent on it.
+    let stray =
+        "There was a lantern that would not go out, and it stood by the midden's door all winter.";
+    assert!(!errand::wants_story_now(&w, rag, stray));
+    assert_eq!(
+        errand::want_met(&w, rag, stray).as_deref(),
+        Some("a lantern that would not go out")
+    );
+    assert!(errand::wants_story_now(
+        &w,
+        rag,
+        "Somebody left the door open and the whole night came in."
+    ));
     // Half an hour on, the old want no longer pays.
     w.fixed_now = Some(t0.plus(Duration::seconds(errand::GRACE_MS / 1000 + 3700)));
     let c = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
