@@ -338,8 +338,31 @@ pub fn debt_said(world: &World, actor: &str) -> Option<String> {
                 .and_then(|r| plain_str(world, r, super::ROOM, "name"))
                 .unwrap_or("a room no sign points to")
                 .to_string();
+            // (Watch 64, the returner: "the world told me exactly what I was owed and
+            // then exactly that I could not collect it": the Ossuary's door is for
+            // level 250, and a name back at 32 was sent to look. Whether the fight is
+            // the name's as it stands is said with the debt, and that the debt fades.)
+            let reach = super::find_citizen(world, actor)
+                .zip(world.store.entity(c).and_then(|e| e.parent))
+                .and_then(|(f, at)| {
+                    let level = super::memory::level(world, f.window);
+                    match super::rooms::gate_of(world, at) {
+                        Some(need) if need > level => Some(format!(
+                            ". That room's door is for level {need:.0} or so and you hold {level:.0}: not your fight as you stand, and what it holds of yours fades as a memory does, so it is a debt to collect soon or to let go"
+                        )),
+                        _ if matches!(
+                            super::combat::sized_up_hunt(world, f.citizen, f.window, at),
+                            Some((_, _, true))
+                        ) =>
+                        {
+                            Some(". Sized up as you stand, that room is not your fight yet; what it holds of yours fades as a memory does".to_string())
+                        }
+                        _ => None,
+                    }
+                })
+                .unwrap_or_default();
             format!(
-                "{} holds {v:.0} of what it took from you, in {room}: felled, it gives {}",
+                "{} holds {v:.0} of what it took from you, in {room}: felled, it gives {}{reach}",
                 killer_said(world, c),
                 if most {
                     "that back"
