@@ -2980,7 +2980,8 @@ impl Death {
         if let Some(c) = &self.lost {
             out.push_str(&format!(" Concussion: you have lost {c}"));
             match &self.keeper {
-                Some(k) => out.push_str(&format!("; {k} keeps it.")),
+                // D128 a: and what it keeps is owed.
+                Some(k) => out.push_str(&format!("; {k} keeps it. What fells a name owes it: felled in its turn, it gives up the memory worth most of what it holds, which is yours while it is (`deeds` says where it stands, and what is left of it).")),
                 None => out.push('.'),
             }
         }

@@ -294,6 +294,64 @@ pub fn holds_fall_of(world: &World, creature: EntityId, actor: &str) -> bool {
     })
 }
 
+/// D128 a (David, 12-08): a fall is also a debt. What a creature still holds of a
+/// name it felled: the creature, what that memory is worth now, and whether it is the
+/// most the creature holds (a creature felled gives up the memory worth most).
+pub fn debts(world: &World, actor: &str) -> Vec<(EntityId, f64, bool)> {
+    let want = format!("felling {actor}");
+    let now = world.now();
+    let mut out: Vec<(EntityId, f64, bool)> = world
+        .store
+        .of_kind("creature")
+        .filter_map(|c| {
+            let w = super::mind::window_of(world, c.id)?;
+            let (mut mine, mut most) = (0.0f64, 0.0f64);
+            for e in world.store.children(w).filter(|e| e.kind == "chunk") {
+                let v = world
+                    .store
+                    .read_field(e.id, super::CHUNK, "value", now)
+                    .ok()
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0);
+                most = most.max(v);
+                if plain_str(world, e.id, super::CHUNK, "source") == Some(want.as_str()) {
+                    mine = mine.max(v);
+                }
+            }
+            (mine >= 1.0).then_some((c.id, mine, mine >= most))
+        })
+        .collect();
+    out.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    out
+}
+
+/// The same, in a sentence: who holds what of this name's, and where.
+pub fn debt_said(world: &World, actor: &str) -> Option<String> {
+    let said: Vec<String> = debts(world, actor)
+        .into_iter()
+        .take(2)
+        .map(|(c, v, most)| {
+            let room = world
+                .store
+                .entity(c)
+                .and_then(|e| e.parent)
+                .and_then(|r| plain_str(world, r, super::ROOM, "name"))
+                .unwrap_or("a room no sign points to")
+                .to_string();
+            format!(
+                "{} holds {v:.0} of what it took from you, in {room}: felled, it gives {}",
+                killer_said(world, c),
+                if most {
+                    "that back"
+                } else {
+                    "up the most it holds first, which is another's"
+                }
+            )
+        })
+        .collect();
+    (!said.is_empty()).then(|| said.join("; "))
+}
+
 /// The ordinal of a fall of the night.
 pub fn ordinal(n: u32) -> &'static str {
     match n {

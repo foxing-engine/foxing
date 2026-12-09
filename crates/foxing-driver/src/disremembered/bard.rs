@@ -937,7 +937,7 @@ pub fn register(world: &mut World) {
             "disremembered.deeds",
             "What has been done in the last day that a teller might make something of: what names felled and where, the names that fell, and the named creatures lying shaken. A `ballad` sings a deed and names its doer; a `eulogy` mourns a fall. A read.",
         ),
-        Box::new(|w: &mut World, _ctx, _args: &Args| {
+        Box::new(|w: &mut World, ctx, _args: &Args| {
             let all = deeds(w);
             let felled: Vec<String> = all
                 .iter()
@@ -976,6 +976,10 @@ pub fn register(world: &mut World) {
             });
             if !fell.is_empty() {
                 parts.push(format!("Falls: {}", fell.join("; ")));
+            }
+            if let Some(d) = super::death::debt_said(w, &ctx.actor) {
+                let d = d.strip_prefix("the ").map(|r| format!("The {r}")).unwrap_or(d);
+                parts.push(format!("Owed to you. {d}"));
             }
             if !shaken.is_empty() {
                 parts.push(format!("Lying shaken: {}", shaken.join(", ")));

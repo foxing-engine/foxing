@@ -501,6 +501,14 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         && combat::sized_up(world, f.citizen, f.window, room).is_some()
     {
         first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level 100, a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
+    } else if !has("keepname") && super::is_passing(world, f.citizen) && level >= 30.0 {
+        // D126 a (David, 12-08): a newcomer is asked to keep the name once it holds
+        // something. It was said in the first message and not again until a spade
+        // was refused; forty minutes played under a passing name is forgotten an
+        // hour after the page is shut, and there is nothing to come back to.
+        first = Some(("keepname", format!(
+            "(Said once: you hold level {level:.0}, and under a passing name. Go quiet for an hour, or `leave`, and the world forgets the name with all it holds. `keep` makes the name yours, and costs nothing: what you hold is then here when you come back, less what has faded, and a kept name can dig a room of its own.)"
+        )));
     } else if !has("near100") && young && (60.0..100.0).contains(&level) {
         // (Watch 63, the gate: eight sheets solved, and "You have reached level 100…
         // creatures that hunt will attack you first, now and for good": "nothing
@@ -580,6 +588,13 @@ fn free_door(world: &World, name: &str) -> String {
 }
 
 /// A room's own thing has been read by this name: `next` does not say it again.
+/// Whether a marker has been set for this name (a thing said or done once).
+pub fn noun_seen(world: &World, name: &str, key: &str) -> bool {
+    state(world, name)["nouns"]
+        .as_array()
+        .is_some_and(|a| a.iter().any(|k| k.as_str() == Some(key)))
+}
+
 pub fn noun_read(world: &mut World, name: &str, room_key: &str) {
     let mut st = state(world, name);
     let mut list: Vec<Value> = st["nouns"].as_array().cloned().unwrap_or_default();
@@ -1632,6 +1647,38 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if hunter {
         if let Some(d) = door.take() {
             out.push(d);
+        }
+    }
+    // D128 a: what felled this name holds what it took, and gives it back felled.
+    // Said as a walk once the room, sized as it stands, is this name's.
+    if !hurt && combat::shaken(world, f.citizen).is_none() {
+        if let Some((c, v, _)) = super::death::debts(world, name)
+            .into_iter()
+            .find(|(_, _, most)| *most)
+        {
+            let at = world.store.entity(c).and_then(|e| e.parent);
+            let theirs = at.is_some_and(|d| {
+                !matches!(
+                    combat::sized_up_hunt(world, f.citizen, f.window, d),
+                    Some((_, _, true))
+                ) && combat::sized_up(world, f.citizen, f.window, d)
+                    .map_or(true, |s| s.contains("(yours, unless"))
+            });
+            if let Some(n) = at
+                .filter(|d| theirs && Some(*d) != room && !super::mind::shaken(world, c))
+                .and_then(|d| plain_str(world, d, ROOM, "name"))
+            {
+                out.push((
+                    format!("travel \"{n}\""),
+                    format!(
+                        "{} holds {v:.0} of what it took from you when you fell, in {n}: felled, it gives that back. Look there first: it sizes up the fight.",
+                        {
+                            let k = super::death::killer_said(world, c);
+                            k.strip_prefix("the ").map(|r| format!("The {r}")).unwrap_or(k)
+                        }
+                    ),
+                ));
+            }
         }
     }
     // A room of your own.

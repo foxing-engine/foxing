@@ -305,6 +305,19 @@ pub fn register(world: &mut World) {
         ),
         Box::new(|w: &mut World, ctx, _| {
             let f = super::me(w, ctx)?;
+            // D126 a: a passing name that holds something is stopped once at the
+            // door, and told what leaving forgets.
+            let held = super::memory::level(w, f.window);
+            if super::is_passing(w, f.citizen)
+                && held >= 10.0
+                && !super::tutorial::noun_seen(w, &ctx.actor, "leave-warned")
+            {
+                super::tutorial::noun_read(w, &ctx.actor, "leave-warned");
+                return Err(CommandError::precondition(format!(
+                    "Not gone yet: {} is a passing name, and `leave` forgets it at once, with the level {held:.0} it holds. `keep` first, which costs nothing, and the name and what it holds are here when you come back (less what fades). `leave` again goes, either way.",
+                    ctx.actor
+                )));
+            }
             presence::depart(w, &ctx.actor, f.citizen).map_err(CommandError::internal)?;
             // A leaving ends the session: the return is an arrival, not a pause (a
             // visitor back from a `leave` read "Here 17m" as if they had never gone).

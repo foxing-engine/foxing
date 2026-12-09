@@ -2030,7 +2030,14 @@ pub fn describe(
     describe_as(world, actor, ctx, room, false)
 }
 
+/// One row of a room's Here list: as listed, in full, its kind, its name.
+type HereRow = (String, String, String, Option<String>);
+
 thread_local! {
+    /// D111 a: the rows of the Here list as last described, each with its figures:
+    /// `(as listed, in full, kind, name)`. `look <creature>` reads them.
+    static HERE_ROWS: std::cell::RefCell<Vec<HereRow>> =
+        const { std::cell::RefCell::new(Vec::new()) };
     /// P4: set while `travel` says the room it has walked into for the first time
     /// this hour: the page is said in its three parts, and `look` has the rest.
     static ARRIVING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -2761,7 +2768,7 @@ pub fn describe_as(
         super::called::fold_close(&mut text, cut_c);
     }
     if !creatures.is_empty() {
-        let list: Vec<String> = creatures
+        let list = creatures
             .iter()
             .map(|c| {
                 let kind = c["name"].as_str().unwrap_or("?");
@@ -2933,14 +2940,65 @@ pub fn describe_as(
                 };
                 // D34: a starfish's arms, which are its strength.
                 let hits = format!("{hits}{}", super::starfish::arms_said(world, cid));
-                format!(
+                // D111 a (David, 12-08): the room's page names what is here, and the
+                // figures (health, hits, worth, holding) are `look <creature>`'s. What
+                // changes what may be done stays on the page: one not itself, one
+                // newborn and left alone, one that holds what it took of the reader.
+                let mut notes: Vec<String> = Vec::new();
+                if !shaken.is_empty() {
+                    notes.push(shaken.trim_start_matches(", ").to_string());
+                }
+                if born.contains("newborn and left alone") {
+                    notes.push(
+                        born[born.find("newborn and left alone").unwrap_or(0)..].to_string(),
+                    );
+                }
+                if !yours.is_empty() {
+                    notes.push("it holds what it took from you".to_string());
+                }
+                if failing && !shaken_now {
+                    notes.push("its name failing".to_string());
+                }
+                let plain = if notes.is_empty() {
+                    who.clone()
+                } else {
+                    format!("{who} ({})", notes.join("; "))
+                };
+                let full = format!(
                     "{who} ({}/{}{hits}{holds}{yours}{shaken}{born}{named}{learned})",
                     hp_said(&c["hp"]),
                     hp_said(&c["max_hp"])
+                );
+                (
+                    plain,
+                    full,
+                    kind.to_lowercase(),
+                    c["mind"]["name"].as_str().map(str::to_lowercase),
                 )
             })
-            .collect();
-        text.push_str(&format!(" Here: {}.", list.join(", ")));
+            .collect::<Vec<HereRow>>();
+        HERE_ROWS.with(|r| {
+            *r.borrow_mut() = list
+                .iter()
+                .map(|(p, f, k, n)| (p.to_lowercase(), f.clone(), k.clone(), n.clone()))
+                .collect()
+        });
+        let eg = list
+            .first()
+            .map(|(_, _, k, n)| {
+                n.as_deref()
+                    .and_then(|n| n.split(' ').next())
+                    .unwrap_or(k.as_str())
+                    .to_string()
+            })
+            .unwrap_or_default();
+        text.push_str(&format!(
+            " Here: {}. (`look {eg}` has one's figures.)",
+            list.iter()
+                .map(|r| r.0.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
         // What hunts, said plainly: "Nothing hunts here" is said where it is true,
         // so where it is not, the hunters are named (R3).
         let hunters: Vec<String> = {
@@ -3597,9 +3655,40 @@ pub fn register(world: &mut World) {
                     .find(|(e, _)| e.eq_ignore_ascii_case(at))
                     .map(|(e, to)| (e.clone(), *to))
                 else {
+                    // D111 a: a creature here, by its name, its kind, or the word it
+                    // is listed under: its figures, which the room's page leaves out.
+                    HERE_ROWS.with(|r| r.borrow_mut().clear());
+                    let _ = describe_as(w, &ctx.actor, ctx, room, true)?;
+                    let want = at.trim_matches('"').to_lowercase();
+                    let rows: Vec<String> = HERE_ROWS.with(|r| {
+                        r.borrow()
+                            .iter()
+                            .filter(|(plain, _, kind, name)| {
+                                *kind == want
+                                    || plain.split(" (").next() == Some(want.as_str())
+                                    || name.as_deref().is_some_and(|n| {
+                                        n == want || n.split(' ').next() == Some(want.as_str())
+                                    })
+                                    || format!("{kind}s") == want
+                            })
+                            .map(|(_, full, _, _)| full.clone())
+                            .collect()
+                    });
+                    if !rows.is_empty() {
+                        let sized = super::combat::sized_up(w, f.citizen, f.window, room)
+                            .map(|l| format!(" {l}."))
+                            .unwrap_or_default();
+                        return Ok(Outcome::new(
+                            format!(
+                                "{}. (Health as left of whole; `hits` is what a blow of its takes; `worth` is the memory for felling one that holds nothing; `holding` is the memory it keeps, and a holder felled gives up the most of that.){sized}",
+                                rows.join("; ")
+                            ),
+                            json!({"creatures": rows}),
+                        ));
+                    }
                     let names: Vec<&str> = exits.keys().map(|e| e.as_str()).collect();
                     return Err(foxing_registry::CommandError::precondition(format!(
-                        "`look` alone is the room; `look <exit>` looks through a door, and no door here is called \"{at}\". The doors: {}. (`read <thing>` reads a thing in the room.)",
+                        "`look` alone is the room; `look <exit>` looks through a door and `look <creature>` at one that is here, and nothing here is called \"{at}\". The doors: {}. (`read <thing>` reads a thing in the room.)",
                         names.join(", ")
                     )));
                 };
@@ -3644,7 +3733,10 @@ pub fn register(world: &mut World) {
                 == Some(room.0 as f64)
                 && super::plain_num(w, f.citizen, super::CITIZEN, "paged_at")
                     .is_some_and(|t| t > 0.0 && now - (t as i64) < PAGED_MS);
-            if !paged {
+            // D111 b: a name that has set `brief` is given the short page until it
+            // says `look here` or sets it off.
+            let brief = super::plain_str(w, f.citizen, super::CITIZEN, "brief") == Some("on");
+            if !paged && !brief {
                 return describe(w, &ctx.actor, ctx, room);
             }
             let mut gone = BTreeMap::new();
@@ -3656,6 +3748,51 @@ pub fn register(world: &mut World) {
                     .replacen("(`look` has the page)", "(send `look` once more for the whole page)", 1);
             out.result["brief"] = json!(true);
             Ok(out)
+        }),
+    );
+
+    world.register(
+        CommandSpec::new(
+            "disremembered.brief",
+            "Set how much a room says to you. `brief on`: every `look` and every arrival is the short page (what changed, the exits, who is here), until `look here`, which is always the whole page. `brief off`: as it was. Bare: which it is. It is kept with your name.",
+        )
+        .param("set", ParamType::String, false, "on or off"),
+        Box::new(|w: &mut World, ctx, args| {
+            let f = me(w, ctx)?;
+            let on_now = super::plain_str(w, f.citizen, super::CITIZEN, "brief") == Some("on");
+            let set = args.str("set").unwrap_or("").trim().to_lowercase();
+            let on = match set.as_str() {
+                "" => {
+                    return Ok(Outcome::new(
+                        format!(
+                            "Rooms are said to you {}. `brief on` is the short page at every `look` and arrival; `brief off` the whole one; `look here` is always the whole page.",
+                            if on_now { "short" } else { "whole" }
+                        ),
+                        json!({"brief": on_now}),
+                    ))
+                }
+                "on" | "yes" | "short" => true,
+                "off" | "no" | "whole" | "full" => false,
+                other => {
+                    return Err(foxing_registry::CommandError::precondition(format!(
+                        "`brief on` or `brief off`; \"{other}\" is neither."
+                    )))
+                }
+            };
+            let mut changes = BTreeMap::new();
+            changes.insert(
+                "brief".into(),
+                Field::Plain(json!(if on { "on" } else { "off" })),
+            );
+            super::set_citizen_fields(w, &ctx.actor, f.citizen, changes)?;
+            Ok(Outcome::new(
+                if on {
+                    "Rooms are said short to you from now: what changed, the exits, who is here. `look here` is the whole page; `brief off` ends it.".to_string()
+                } else {
+                    "Rooms are said whole to you again.".to_string()
+                },
+                json!({"brief": on}),
+            ))
         }),
     );
 
@@ -4064,7 +4201,9 @@ pub fn register(world: &mut World) {
             let away = super::atlas::last_seen_at(w, f.citizen, to).map_or(true, |t| w.now().0 - t > AWAY_MS);
             let reaction = reaction(w, &ctx.actor, to, first_time, away);
             // D25 a: a room you stood in within the hour is said short on arrival.
-            let brief = super::atlas::last_seen_at(w, f.citizen, to).is_some_and(|t| w.now().0 - t < 3_600_000);
+            // (D111 b: or to a name that has set `brief`.)
+            let brief = super::atlas::last_seen_at(w, f.citizen, to).is_some_and(|t| w.now().0 - t < 3_600_000)
+                || super::plain_str(w, f.citizen, super::CITIZEN, "brief") == Some("on");
             ARRIVING.with(|a| a.set(true));
             let said = describe_as(w, &ctx.actor, ctx, to, brief);
             ARRIVING.with(|a| a.set(false));

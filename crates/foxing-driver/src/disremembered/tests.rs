@@ -2291,7 +2291,10 @@ fn a_remembered_creature_earns_a_name_can_be_robbed_and_forgets_again() {
     let rag = combat::creatures_in(&w, midden)[0].0;
     assert_eq!(mind::tier(&w, rag), 0);
     let first = ok(&mut w, "dave", "look", json!([])).summary;
-    assert!(first.contains("Here: ragpicker ("), "{first}");
+    assert!(
+        first.contains("Here: ragpicker. (`look ragpicker` has one's figures.)"),
+        "{first}"
+    );
 
     // A small memory: it holds it, no name yet.
     let c = admin(&mut w, "dave", "earn", json!(["wisp", 40, 0.5]));
@@ -2313,13 +2316,19 @@ fn a_remembered_creature_earns_a_name_can_be_robbed_and_forgets_again() {
     assert!(out.summary.contains("and it is"), "{}", out.summary);
     assert_eq!(mind::tier(&w, rag), 1);
     let name = mind::name(&w, rag).unwrap();
-    let look = ok(&mut w, "tyler", "look", json!([]));
+    // (D111 a: the figures are `look <creature>`'s; who knows whom is the room's.)
+    let figures = ok(&mut w, "tyler", "look", json!(["ragpicker"])).summary;
     assert!(
-        look.summary.contains(&format!(
-            ", holding 100, one of the world's first names). {name} the ragpicker knows you."
-        )) && look
-            .summary
-            .contains("For you, now: Nothing here hunts; the ragpickers keep to themselves."),
+        figures.contains(", holding 100, one of the world's first names)"),
+        "{figures}"
+    );
+    let look = ok(&mut w, "tyler", "look", json!(["here"]));
+    assert!(
+        look.summary
+            .contains(&format!("{name} the ragpicker knows you."))
+            && look
+                .summary
+                .contains("For you, now: Nothing here hunts; the ragpickers keep to themselves."),
         "{}",
         look.summary
     );
@@ -2398,7 +2407,7 @@ fn a_remembered_creature_earns_a_name_can_be_robbed_and_forgets_again() {
     assert!(
         ok(&mut w, "dave", "look", json!([]))
             .summary
-            .contains("Here: ragpicker ("),
+            .contains("Here: ragpicker."),
         "scenery again"
     );
     // Remembered again, it gets the same name back.
@@ -2695,8 +2704,7 @@ fn twins_are_written_with_ids_and_either_can_be_named() {
     let (ta, tb) = (mind::tagged(&w, a), mind::tagged(&w, b));
     assert_ne!(ta, tb);
     assert!(
-        look.summary.contains(&format!("Here: {ta} ("))
-            && look.summary.contains(&format!("), {tb} ("))
+        look.summary.contains(&format!("Here: {ta}, {tb}."))
             && !look.summary.contains(&format!("wisp-{}", a.0)),
         "{}",
         look.summary
@@ -3036,8 +3044,10 @@ fn memory_moves_by_gift_and_by_story() {
     assert!(reply.starts_with("Go, then, dave."), "{reply}");
     let reply = talk::reply(&w, rag, "nobody", "thanks!").unwrap();
     assert!(reply.starts_with("For nothing yet."), "{reply}");
-    let look = ok(&mut w, "dave", "look", json!([]));
-    assert!(look.summary.contains("holding 7"), "{}", look.summary);
+    // (D111 a: what it holds is `look <creature>`'s to say; who knows whom is the room's.)
+    let figures = ok(&mut w, "dave", "look", json!(["ragpicker"]));
+    assert!(figures.summary.contains("holding 7"), "{}", figures.summary);
+    let look = ok(&mut w, "dave", "look", json!(["here"]));
     assert!(
         look.summary.contains("knows you: it holds your story."),
         "{}",
@@ -4391,7 +4401,7 @@ fn a_chain_closing_can_kindle_a_hybrid_that_knows_its_makers_and_opens_its_seale
         "{}",
         system::line_for(&born[0])
     );
-    let look = ok(&mut w, "dave", "look", json!([]));
+    let look = ok(&mut w, "dave", "look", json!(["ragwisp"]));
     assert!(
         look.summary
             .contains(&format!("born of {rag_name} and {wisp_name}")),
@@ -4448,9 +4458,13 @@ fn a_chain_closing_can_kindle_a_hybrid_that_knows_its_makers_and_opens_its_seale
     let m = plain_str(&w, strange, CREATURE, "mutation")
         .unwrap()
         .to_string();
-    let look = ok(&mut w, "tyler", "look", json!([]));
     let room = w.store.entity(strange).unwrap().parent.unwrap();
     if room == midden {
+        // (D111 a: said by `look <creature>`.)
+        let kind = plain_str(&w, strange, CREATURE, "name")
+            .unwrap()
+            .to_string();
+        let look = ok(&mut w, "tyler", "look", json!([kind]));
         assert!(
             look.summary.contains("a strange one"),
             "{m}: {}",
@@ -6017,12 +6031,13 @@ fn the_killer_keeps_what_you_lost_and_may_learn_from_it() {
     ok(&mut w, "dave", "travel", json!(["east"]));
     let look = ok(&mut w, "dave", "travel", json!(["south"]));
     assert!(
-        look.summary.contains("one of them yours"),
+        look.summary.contains("it holds what it took from you"),
         "{}",
         look.summary
     );
     // (What it learned is kept as a list; a single string was the older form.)
     let learned = !super::stacks::learned_of(&w, rag).is_empty();
+    let look = ok(&mut w, "dave", "look", json!(["ragpicker"]));
     assert_eq!(
         look.summary.contains("it has learned"),
         learned,
@@ -6231,12 +6246,12 @@ fn the_named_confide_in_the_unnamed_when_names_are_few() {
     // The wisp shows what it holds now. A name failing is said in the room: the test
     // world's chunks halve in ten seconds, so some seconds on the ragpicker is under
     // forty-five and still named (above thirty).
-    let look = ok(&mut w, "tyler", "look", json!([]));
+    let look = ok(&mut w, "tyler", "look", json!(["wisp"]));
     // X5: what it holds is what it is: a wisp holding forty has more hit points than
     // its eight (by half at seventy-five), and still hits 2–4 under seventy-five.
     let wisp_hp = look
         .summary
-        .split("Here: wisp")
+        .split("wisp")
         .nth(1)
         .and_then(|t| t.split('(').nth(1))
         .and_then(|t| t.split('/').next())
@@ -7540,7 +7555,7 @@ fn a_creature_learns_from_its_kills_from_irritating_to_painful() {
         Some(Trick::Numb),
         "the worst learned plays"
     );
-    let look = ok(&mut w, "dave", "look", json!([]));
+    let look = ok(&mut w, "dave", "look", json!(["wisp"]));
     assert!(
         look.summary.contains(
             "it has learned a numbing bite, and before that your name, and says it wrong"
@@ -7634,7 +7649,7 @@ fn a_creature_learns_from_its_kills_from_irritating_to_painful() {
     );
     let look = {
         put_back(&mut w);
-        ok(&mut w, "dave", "look", json!([]))
+        ok(&mut w, "dave", "look", json!(["wisp"]))
     };
     assert!(
         look.summary
@@ -13639,7 +13654,7 @@ fn the_starfish_keeps_its_strength_in_its_arms() {
         .find(|c| c.1 == "starfish")
         .map(|c| c.0)
         .expect("a starfish in the Court");
-    let look = ok(&mut w, "dave", "look", json!([]));
+    let look = ok(&mut w, "dave", "look", json!(["starfish"]));
     assert!(look.summary.contains("all five arms"), "{}", look.summary);
     // It holds ninety of someone's: bigger by six tenths, and a point in the blow.
     let fed = admin(&mut w, "dave", "earn", json!(["a fall", 90, 0.5]));
@@ -13691,7 +13706,7 @@ fn the_starfish_keeps_its_strength_in_its_arms() {
     assert!(craft::things_in(&w, court)
         .iter()
         .any(|t| t["name"] == "a starfish arm"));
-    let look = ok(&mut w, "dave", "look", json!([]));
+    let look = ok(&mut w, "dave", "look", json!(["starfish"]));
     assert!(
         look.summary.contains("four arms of five"),
         "{}",
@@ -13837,7 +13852,7 @@ fn a_fall_goes_into_one_arm_and_a_boss_is_shared() {
                 && l.contains(&format!("thicker by {thicker:.0} hit points"))),
         "{told:?}"
     );
-    let look = ok(&mut w, "dave", "look", json!([]));
+    let look = ok(&mut w, "dave", "look", json!(["starfish"]));
     assert!(
         look.summary
             .contains("all five arms, the leading one thick with 90 of what it took"),
@@ -13877,7 +13892,7 @@ fn a_fall_goes_into_one_arm_and_a_boss_is_shared() {
     assert_eq!(starfish::leading_holds(&w, star), 0.0);
     assert!((mind::level(&w, star) - 40.0).abs() < 1.0);
     assert_eq!(starfish::arms(&w, star), 4);
-    let look = ok(&mut w, "dave", "look", json!([]));
+    let look = ok(&mut w, "dave", "look", json!(["starfish"]));
     assert!(
         look.summary.contains("four arms of five"),
         "{}",
@@ -18162,7 +18177,7 @@ fn a_creature_holding_enough_takes_up_a_calling() {
     assert!(calling::pending(&w).is_empty());
     let state = calling::of(&w, wisp).expect("a calling");
     let word = state["word"].as_str().unwrap().to_string();
-    let look = ok(&mut w, "dave", "look", json!([]));
+    let look = ok(&mut w, "dave", "look", json!(["wisp"]));
     assert!(
         look.summary.contains("its calling: a collection"),
         "{}",
@@ -19464,7 +19479,7 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     .unwrap_err()
     .to_string();
     assert!(
-        none.contains("no door here is called \"sideways\""),
+        none.contains("nothing here is called \"sideways\""),
         "{none}"
     );
     // He walks into the Shallows by day (its door's level is not his: `anyway`), and
@@ -22136,5 +22151,72 @@ fn a_turn_from_a_line_since_gone_shows_what_is_now_first() {
     assert!(
         super::tutorial::counted_for_test(1, 1).contains("The one idea")
             && super::tutorial::counted_for_test(2, 3).contains("idea 2 of 3"),
+    );
+}
+
+/// D126 a and D128 a (David, 12-08, "coming back"): a passing name that holds
+/// something is asked once to keep itself, and stopped once at `leave`; and what
+/// fells a name is said to owe it what it took.
+#[test]
+fn a_name_is_asked_to_keep_itself_and_a_fall_is_a_debt() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    let g = login_as(&mut w, "Gossamer", "test", PASS, true).unwrap();
+    assert!(is_passing(&w, g.citizen));
+    w.tick();
+    let before = ok(&mut w, "Gossamer", "look", json!([])).summary;
+    assert!(!before.contains("under a passing name"), "{before}");
+    super::memory::earn_chunk(&mut w, "Gossamer", g.window, "moth", 40.0, 0.5, &curves()).unwrap();
+    w.tick();
+    let told = ok(&mut w, "Gossamer", "look", json!(["here"])).summary;
+    assert!(
+        told.contains("(Said once: you hold level 40, and under a passing name.")
+            && told.contains("`keep` makes the name yours"),
+        "{told}"
+    );
+    let again = ok(&mut w, "Gossamer", "look", json!(["here"])).summary;
+    assert!(!again.contains("under a passing name"), "{again}");
+    // `leave` stops once, says what it forgets, and goes the second time.
+    let stopped = call(&mut w, "Gossamer", ActorKind::Citizen, "leave", json!([]));
+    let why = format!("{:?}", stopped.expect_err("stopped at the door once"));
+    assert!(
+        why.contains("Not gone yet") && why.contains("level 40"),
+        "{why}"
+    );
+    assert!(w.store.entity(g.citizen).is_some());
+    let out = ok(&mut w, "Gossamer", "leave", json!([]));
+    assert!(
+        out.summary.contains("forgets the name Gossamer"),
+        "{}",
+        out.summary
+    );
+
+    // A fall: the ragpicker keeps what it took, and that is owed.
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    ok(&mut w, "dave", "travel", json!(["south"]));
+    for _ in 0..6 {
+        admin(&mut w, "dave", "earn", json!(["big", 100, 0.5]));
+    }
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+    let rag = combat::creatures_in(&w, midden)[0].0;
+    let f = find_citizen(&w, "dave").unwrap();
+    let d = combat::die(&mut w, "dave", &f, Some(rag)).unwrap();
+    assert!(
+        d.said().contains("What fells a name owes it"),
+        "{}",
+        d.said()
+    );
+    let owed = super::death::debts(&w, "dave");
+    assert_eq!(owed.len(), 1, "{owed:?}");
+    assert!(
+        owed[0].0 == rag && owed[0].1 > 50.0 && owed[0].2,
+        "{owed:?}"
+    );
+    let deeds = ok(&mut w, "dave", "deeds", json!([])).summary;
+    assert!(
+        deeds.contains("Owed to you.")
+            && deeds.contains("in The Midden: felled, it gives that back"),
+        "{deeds}"
     );
 }

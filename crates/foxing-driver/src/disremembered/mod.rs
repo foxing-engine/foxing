@@ -631,6 +631,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("primer_day", FieldKind::Plain, Visibility::Owner)
             .field("paged_room", FieldKind::Plain, Visibility::Owner)
             .field("paged_at", FieldKind::Plain, Visibility::Owner)
+            // D111 b: "on" when the name has asked for rooms said short.
+            .field("brief", FieldKind::Plain, Visibility::Owner)
             // H9: a district's door has said its line this session.
             .field("edge_mudroom", FieldKind::Plain, Visibility::Owner)
             .field("edge_fogbank", FieldKind::Plain, Visibility::Owner)
@@ -984,11 +986,21 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                     )
                 })
                 .unwrap_or_default();
+            // D128 a: and what is owed it.
+            let owed = death::debt_said(world, &ctx.actor)
+                .map(|d| {
+                    let d = d
+                        .strip_prefix("the ")
+                        .map(|r| format!("The {r}"))
+                        .unwrap_or(d);
+                    format!(" {d}.")
+                })
+                .unwrap_or_default();
             // (Watch 52: it came after the room, under it. It is the first thing said:
             // held here, and put before whatever the first command answers.)
             RETURNED.with(|r| {
                 *r.borrow_mut() = Some(format!(
-                    "You were away {}. Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.{room}",
+                    "You were away {}. Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.{room}{owed}",
                     if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) }
                 ));
             });

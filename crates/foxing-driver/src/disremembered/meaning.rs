@@ -699,7 +699,28 @@ fn weigh(
             mind::name(world, creature).unwrap_or(name.clone())
         )
     };
-    super::combat::narrate(world, &from, told);
+    // D114 a (David, 12-08): the second prize is left rare, and a miss is said once.
+    // After a first "not close" from this creature, at this depth, a later one is
+    // not said: only a story that is close, or one that finds it, is heard of again.
+    // (Watch 63, three testers of four: two verdicts, "successful" and "not close",
+    // in one reply, story after story.)
+    let missed_before = world.recent_events(6000).iter().any(|e| {
+        e.kind == WEIGHED
+            && e.payload["from"] == json!(from)
+            && e.payload["creature"] == creature.0
+            && e.payload["level"] == json!(level)
+            && e.payload["meaning"].is_null()
+            && e.payload["score"].as_i64().is_some_and(|s| s < 2)
+    });
+    let a_miss = found.is_null() && (score as i64) < 2;
+    if !(a_miss && missed_before) {
+        let told = if a_miss {
+            format!("{told} (A later miss is not said: of this second prize you will hear again only when a story is close to it, or finds it.)")
+        } else {
+            told
+        };
+        super::combat::narrate(world, &from, told);
+    }
     let _ = world.note(
         Actor::Citizen(by.to_string()),
         WEIGHED,
