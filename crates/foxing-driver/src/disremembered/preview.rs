@@ -483,7 +483,14 @@ pub fn run_checked(
                             // carries its word. The dry run says the first, and of the
                             // second only that it cannot say: a free yes would be a
                             // free guess.
-                            Some(_) if super::exchange::told_this_hour(world, actor, c) => {
+                            // D132 a: by the one meter (a first story weighed free
+                            // opens the next, and this had not heard of it).
+                            Some(_)
+                                if matches!(
+                                    super::exchange::meter(world, actor, c),
+                                    super::exchange::Meter::Plain(_) | super::exchange::Meter::Nothing(_)
+                                ) =>
+                            {
                                 let who = mind::display(world, c);
                                 if errand::wants_story(world, c, &arg(1)) {
                                     if super::exchange::heard_early_this_hour(world, actor, c) {

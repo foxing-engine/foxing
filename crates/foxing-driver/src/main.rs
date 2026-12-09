@@ -295,6 +295,8 @@ fn main() {
             // (12-09: and the day the Clocktower reads, so the first page to open
             // after a restart does not wait four seconds for it with everyone else.)
             disremembered::economy::warm(&w);
+            // (And the day of stories told, which a creature's hour is read from.)
+            disremembered::lately::warm(&w);
             w
         }
         Err(e) => {

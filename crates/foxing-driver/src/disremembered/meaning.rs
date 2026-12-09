@@ -470,7 +470,9 @@ pub fn wants_note(world: &World, actor: &str, creature: EntityId) -> String {
     }
     match wait(world, actor, creature) {
         Some(m) => format!(
-            "; it keeps a meaning (weighs your next story in {m} minute{})",
+            // D132 a: the meaning's clock is its own, and was read as the pay's
+            // ("pays double now" beside "weighs your next in 59 minutes").
+            "; it keeps a meaning, a second prize with a clock of its own (weighed against a story of yours again in {m} minute{}, whatever the story is paid)",
             if m == 1 { "" } else { "s" }
         ),
         None => "; it keeps a meaning".to_string(),
@@ -692,7 +694,7 @@ fn weigh(
             if free { "That was your first to it, told on its faintest hint, and it is weighed free" } else { "That was the story it weighed this hour" },
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
-                Some(m) => format!("; it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
+                Some(m) => format!("; against its meaning it weighs your next in {m} minute{} (the second prize's own clock: what a story is paid is the meter in `wants` and the room), and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
                 // (Watch 64, a teller: "the next story you tell it is heard and weighed
                 // now", and the next was refused: the creature had heard its three for
                 // the hour from other tellers. The promise says its condition.)

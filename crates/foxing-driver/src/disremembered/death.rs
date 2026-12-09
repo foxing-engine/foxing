@@ -325,6 +325,178 @@ pub fn debts(world: &World, actor: &str) -> Vec<(EntityId, f64, bool)> {
     out
 }
 
+/// D131 a (David, 12-09): what fells a name comes up for it. A holder that has come
+/// up: `{creature, name, for, from, to, room_name, until, holds}`. Public.
+pub const CAME_UP: &str = "disremembered.debt.came_up";
+/// How long it waits where it came up to.
+pub const UP_FOR_MS: i64 = 60 * 60 * 1000;
+
+fn came_up_lately(world: &World) -> std::sync::Arc<Vec<std::sync::Arc<foxing_log::Event>>> {
+    super::lately::events(world, CAME_UP)
+}
+
+/// Whether this creature has come up for a name and is still up: waiting its hour,
+/// or the hour done and not yet gone home (the next business tick takes it). While
+/// it is, it hunts nobody and walks nowhere. The milliseconds left of its wait.
+pub fn waiting_up(world: &World, creature: EntityId) -> Option<i64> {
+    let now = world.now().0;
+    let ev = came_up_lately(world);
+    let e = ev
+        .iter()
+        .rev()
+        .find(|e| e.payload["creature"] == creature.0)?;
+    let until = e.payload["until"].as_i64()?;
+    let still_there = world
+        .store
+        .entity(creature)
+        .and_then(|c| c.parent)
+        .map(|r| r.0)
+        == e.payload["to"].as_u64();
+    still_there.then_some((until - now).max(0))
+}
+
+/// D131 a: once a day, a holder behind a door this name can no longer reach comes
+/// up its own road to the deepest room the name can still enter, and waits an hour.
+/// Called as the name comes back; the sentence is for its welcome.
+pub fn come_up(world: &mut World, actor: &str) -> Option<String> {
+    let f = super::find_citizen(world, actor)?;
+    let level = super::memory::level(world, f.window);
+    let now = world.now().0;
+    let threshold = super::rooms::room_by_key(world, "threshold")?;
+    for (c, v, _) in debts(world, actor) {
+        let Some(at) = world.store.entity(c).and_then(|e| e.parent) else {
+            continue;
+        };
+        // Only one the door keeps the name from, with a name of its own (it has
+        // business, and goes home by it), not in a fight, and not up already.
+        if !super::rooms::gate_of(world, at).is_some_and(|need| need > level)
+            || super::mind::name(world, c).is_none()
+            || super::combat::fought_by(world, c).is_some()
+            || waiting_up(world, c).is_some()
+        {
+            continue;
+        }
+        // Once a day for a name.
+        if came_up_lately(world)
+            .iter()
+            .any(|e| e.payload["creature"] == c.0 && e.payload["for"] == actor)
+        {
+            continue;
+        }
+        // The deepest room the name can still enter, on the road from the Threshold
+        // down to where the holder stands: every door on the way to it is one the
+        // name's level opens (a room past a door it cannot pass is no room it can
+        // enter, though that room itself asks nothing).
+        let Some(path) = super::errand::route(world, threshold, at) else {
+            continue;
+        };
+        let mut room = threshold;
+        let mut to = None;
+        for via in &path {
+            let Some(next) = super::rooms::exits_of(world, room).get(via).copied() else {
+                break;
+            };
+            let open = super::rooms::gate_of(world, next).map_or(true, |need| need <= level);
+            let public = world.store.entity(next).is_some_and(|e| e.owner.is_none())
+                && !super::plain_bool(world, next, ROOM, "hidden");
+            if !open || !public || next == at {
+                break;
+            }
+            room = next;
+            to = Some(room);
+        }
+        // (Not the Threshold itself: a new name's first room is nobody's to wait in.)
+        let Some(to) = to.filter(|r| *r != threshold) else {
+            continue;
+        };
+        if super::life::home_of(world, c).is_none() {
+            let _ = super::life::set_home(world, c, at);
+        }
+        let who = killer_said(world, c);
+        let room_name = plain_str(world, to, ROOM, "name")
+            .unwrap_or("a room")
+            .to_string();
+        super::combat::narrate_room(
+            world,
+            c,
+            &format!("{who} goes up, with something of {actor}'s to answer for."),
+        );
+        world
+            .record(
+                Actor::Driver,
+                foxing_store::StoreEvent::EntityMoved {
+                    id: c,
+                    parent: Some(to),
+                },
+            )
+            .ok()?;
+        let until = now + UP_FOR_MS;
+        let _ = world.note(
+            Actor::Driver,
+            CAME_UP,
+            json!({"creature": c.0, "name": who, "for": actor, "from": at.0, "to": to.0, "room_name": room_name, "until": until, "holds": v}),
+        );
+        super::combat::narrate_room(
+            world,
+            c,
+            &format!("{who} comes up from below and waits, hunting nobody: it holds something of {actor}'s."),
+        );
+        return Some(format!(
+            "{who} has come up to {room_name} for you, and has your {v:.0}: it waits there until {}, hunting nobody, and then goes home. Felled, it gives that back.",
+            super::exchange::clock_in(world, UP_FOR_MS)
+        ));
+    }
+    None
+}
+
+/// The hour is done: one that came up goes home, in one step (it does not hunt its
+/// way back down through rooms it has no business in).
+pub fn go_home(world: &mut World) -> Result<(), String> {
+    let now = world.now().0;
+    let due: Vec<(EntityId, EntityId)> = came_up_lately(world)
+        .iter()
+        .filter(|e| e.payload["until"].as_i64().is_some_and(|u| u <= now))
+        .filter_map(|e| {
+            Some((
+                EntityId(e.payload["creature"].as_u64()?),
+                EntityId(e.payload["to"].as_u64()?),
+            ))
+        })
+        .collect();
+    for (c, to) in due {
+        if world.store.entity(c).and_then(|e| e.parent) != Some(to)
+            || super::combat::fought_by(world, c).is_some()
+        {
+            continue;
+        }
+        let home = super::life::home_of(world, c).filter(|h| world.store.entity(*h).is_some());
+        let Some(home) = home.filter(|h| *h != to) else {
+            continue;
+        };
+        let who = killer_said(world, c);
+        super::combat::narrate_room(
+            world,
+            c,
+            &format!("{who} has waited its hour, and goes back down with what it holds."),
+        );
+        world
+            .record(
+                Actor::Driver,
+                foxing_store::StoreEvent::EntityMoved {
+                    id: c,
+                    parent: Some(home),
+                },
+            )
+            .map_err(|e| e.to_string())?;
+        super::combat::narrate_room(
+            world,
+            c,
+            &format!("{who} comes back down, and takes up its place."),
+        );
+    }
+    Ok(())
+}
+
 /// The same, in a sentence: who holds what of this name's, and where.
 pub fn debt_said(world: &World, actor: &str) -> Option<String> {
     let said: Vec<String> = debts(world, actor)
@@ -361,6 +533,14 @@ pub fn debt_said(world: &World, actor: &str) -> Option<String> {
                     }
                 })
                 .unwrap_or_default();
+            // D131 a: one that has come up for the name is said to have.
+            let room = match waiting_up(world, c) {
+                Some(ms) if ms > 0 => format!(
+                    "{room}, where it has come up for you and waits until {}",
+                    super::exchange::clock_in(world, ms)
+                ),
+                _ => room,
+            };
             format!(
                 "{} holds {v:.0} of what it took from you, in {room}: felled, it gives {}{reach}",
                 killer_said(world, c),

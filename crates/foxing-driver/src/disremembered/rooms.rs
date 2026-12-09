@@ -3149,27 +3149,14 @@ pub fn describe_as(
             // (Watch 64, the gate and a phone: a wanted story walked four rooms to
             // a creature that "has heard 3 stories in its hour… takes no more from
             // anyone", and neither the room nor `wants` had said it was full.)
-            if super::exchange::heard_this_hour(world, c) >= super::exchange::STORIES_AN_HOUR {
-                text.push_str(&format!(
-                    " (It has heard its {} stories for this hour, from all its tellers together, and hears no more{}.)",
-                    super::exchange::STORIES_AN_HOUR,
-                    match super::exchange::room_in(world, c) {
-                        Some(m) => format!(" for {m} minute{}", if m == 1 { "" } else { "s" }),
-                        None => " until the hour turns".to_string(),
-                    }
-                ));
-            } else if super::errand::of(world, c).is_some_and(|x| x.story.is_some())
-                && super::exchange::told_this_hour(world, actor, c)
-                && !super::meaning::free_follow_up(world, actor, c)
-            {
-                let ready = super::exchange::ready_in(world, actor, c)
-                    .map(|ms| format!("in {}", super::combat::human(ms)))
-                    .unwrap_or_else(|| "when its hour turns".to_string());
-                text.push_str(&if super::exchange::heard_early_this_hour(world, actor, c) {
-                    format!(" (You told it one this hour and one more at plain pay: it hears nothing more from you until its hour with you turns, {ready}.)")
-                } else {
-                    format!(" (You told it one this hour: from you that story is plain pay now, once, and double again {ready}.)")
-                });
+            // D132 a (David, 12-09): the one meter, in the words `wants` uses.
+            if super::errand::of(world, c).is_some_and(|x| x.story.is_some()) {
+                let m = super::exchange::meter(world, actor, c).said(world);
+                let mut m = m;
+                if let Some(first) = m.get_mut(0..1) {
+                    first.make_ascii_uppercase();
+                }
+                text.push_str(&format!(" ({m}.)"));
             }
         }
         // C7: and the want a player left with one of them.

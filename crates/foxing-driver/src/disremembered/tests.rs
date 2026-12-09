@@ -4126,6 +4126,117 @@ fn travel_back_is_the_way_you_came() {
     assert!(err.to_string().contains("no way back"), "{err}");
 }
 
+/// D132 a (David, 12-09): one meter for what a creature would pay a teller, the same
+/// words in `wants`, the room, `waiting` and a dry run; and a creature's hour with a
+/// teller is an hour, however much else the world did in it.
+#[test]
+fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    for who in ["dave", "tyler"] {
+        ok(&mut w, who, "travel", json!(["east"]));
+        ok(&mut w, who, "travel", json!(["south"]));
+    }
+    let c = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "tyler", "remember", json!([c, "ragpicker"]));
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+    let rag = combat::creatures_in(&w, midden)[0].0;
+    let name = mind::name(&w, rag).unwrap();
+    admin(
+        &mut w,
+        "tyler",
+        "errand",
+        json!([&name, "a lantern that would not go out"]),
+    );
+    // Before a word is told: double, and every place says so in the same words.
+    assert_eq!(exchange::meter(&w, "dave", rag), exchange::Meter::Double);
+    let wants = ok(&mut w, "dave", "wants", json!([]));
+    assert!(
+        wants.summary.contains("[from you: double]"),
+        "{}",
+        wants.summary
+    );
+    assert_eq!(wants.result["wants"][0]["meter"]["state"], "double");
+    let look = ok(&mut w, "dave", "look", json!([]));
+    assert!(
+        look.summary.contains("(From you: double.)"),
+        "{}",
+        look.summary
+    );
+    let tale =
+        "There was a lantern in the midden that would not go out, whatever the wind did to it.";
+    let out = ok(&mut w, "dave", "story", json!([&name, tale]));
+    assert_eq!(out.result["wanted"], true);
+    w.tick();
+    // Inside its hour with Dave: plain, once, with the minute it turns.
+    let turns = exchange::clock_in(&w, exchange::STORY_COOLDOWN_MS);
+    assert!(matches!(
+        exchange::meter(&w, "dave", rag),
+        exchange::Meter::Plain(_)
+    ));
+    let wants = ok(&mut w, "dave", "wants", json!([]));
+    assert!(
+        wants.summary.contains(&format!(
+            "[from you: plain, once, and double again at {turns} (60m)]"
+        )),
+        "{}",
+        wants.summary
+    );
+    assert_eq!(wants.result["wants"][0]["meter"]["state"], "plain");
+    let look = ok(&mut w, "dave", "look", json!([]));
+    assert!(
+        look.summary
+            .contains("(From you: plain, once, and double again at "),
+        "{}",
+        look.summary
+    );
+    let waiting = ok(&mut w, "dave", "waiting", json!([]));
+    assert!(
+        waiting
+            .summary
+            .contains("(from you: plain, once, and double again at "),
+        "{}",
+        waiting.summary
+    );
+    // To Tyler, who has told it nothing, it is double still.
+    assert_eq!(exchange::meter(&w, "tyler", rag), exchange::Meter::Double);
+    // A busy quarter of an hour: three thousand other things happen. The hour was
+    // kept in the last two thousand events of every sort, and turned here.
+    w.fixed_now = Some(t0.plus(Duration::seconds(900)));
+    for i in 0..3_000 {
+        w.note(foxing_log::Actor::Driver, "test.noise", json!({"i": i}))
+            .unwrap();
+    }
+    assert!(
+        matches!(exchange::meter(&w, "dave", rag), exchange::Meter::Plain(ms) if ms == 45 * 60_000),
+        "{:?}",
+        exchange::meter(&w, "dave", rag)
+    );
+    assert!(exchange::told_this_hour(&w, "dave", rag));
+    // The next want, told inside the hour, is heard once at plain pay; then nothing.
+    let next = errand::of(&w, rag).and_then(|e| e.story).expect("a want");
+    let second = format!(
+        "This is a story about {next}, told plainly and at length for the one that asked for it."
+    );
+    let out = ok(&mut w, "dave", "story", json!([&name, second]));
+    assert!(
+        out.summary
+            .contains("heard inside its hour with you at plain pay"),
+        "{}",
+        out.summary
+    );
+    assert!(matches!(
+        exchange::meter(&w, "dave", rag),
+        exchange::Meter::Nothing(_)
+    ));
+    // When the hour has turned it is double again, and said so.
+    w.fixed_now = Some(t0.plus(Duration::seconds(3_700)));
+    assert_eq!(exchange::meter(&w, "dave", rag), exchange::Meter::Double);
+}
+
 #[test]
 fn a_want_just_answered_still_pays_for_a_while_and_the_next_stands() {
     let t0 = Timestamp(1_000_000);
@@ -5735,10 +5846,12 @@ fn the_census_counts_the_world_and_the_board_averages_the_day() {
         tyler.held_24h
     );
     // The text and JSON lead with it.
+    // (D133 b: the first word back also brings down what was put by, and says so
+    // first.)
     let out = ok(&mut w, "dave", "board", json!([]));
     assert!(
         out.summary
-            .starts_with("Held through the day (averaged), highest first:\n   1. dave"),
+            .contains("Held through the day (averaged), highest first:\n   1. dave"),
         "{}",
         out.summary
     );
@@ -22272,6 +22385,177 @@ fn a_name_is_asked_to_keep_itself_and_a_fall_is_a_debt() {
             && deeds.contains("in The Midden: felled, it gives that back"),
         "{deeds}"
     );
+}
+
+/// D131 a (David, 12-09): what fells a name comes up for it. Once a day a holder
+/// behind a door the name can no longer reach comes up its own road to the deepest
+/// room the name can still enter, waits an hour hunting nobody, and goes home; the
+/// return says so.
+#[test]
+fn what_felled_a_name_comes_up_for_it() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    for who in ["dave", "tyler"] {
+        ok(&mut w, who, "travel", json!(["east"]));
+        ok(&mut w, who, "travel", json!(["south"]));
+    }
+    // A ragpicker with a name of its own, standing in the Ossuary (its door is for
+    // level 250).
+    let c = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "tyler", "remember", json!([c, "ragpicker"]));
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+    let ossuary = rooms::room_by_key(&w, "ossuary").unwrap();
+    let rag = combat::creatures_in(&w, midden)[0].0;
+    let name = mind::name(&w, rag).unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: rag,
+            parent: Some(ossuary),
+        },
+    )
+    .unwrap();
+    // Dave falls to it there, holding a good deal.
+    let f = find_citizen(&w, "dave").unwrap();
+    for _ in 0..2 {
+        super::memory::earn_chunk(
+            &mut w,
+            "dave",
+            f.window,
+            "big",
+            100.0,
+            0.5,
+            &Curves::from_env(),
+        )
+        .unwrap();
+    }
+    combat::die(&mut w, "dave", &f, Some(rag)).unwrap();
+    assert_eq!(super::death::debts(&w, "dave").len(), 1);
+    // While he is here and can see where it is, nothing comes up.
+    assert!(super::death::waiting_up(&w, rag).is_none());
+    // Away, and back with next to nothing: the Ossuary's door is not his.
+    w.fixed_now = Some(t0.plus(Duration::seconds(16 * 60)));
+    w.tick();
+    let owed = super::death::debts(&w, "dave");
+    assert_eq!(owed.len(), 1, "the debt is still held: {owed:?}");
+    let back = ok(&mut w, "dave", "look", json!([])).summary;
+    let to = w.store.entity(rag).unwrap().parent.unwrap();
+    let to_name = plain_str(&w, to, ROOM, "name").unwrap().to_string();
+    assert_ne!(to, ossuary, "{back}");
+    assert!(
+        back.contains(&format!(
+            "{name} the ragpicker has come up to {to_name} for you, and has your "
+        )) && back.contains("hunting nobody, and then goes home"),
+        "{back}"
+    );
+    assert!(rooms::gate_of(&w, to).map_or(true, |need| need <= super::memory::level(&w, f.window)));
+    assert!(super::death::waiting_up(&w, rag).is_some());
+    assert!(!combat::is_aggressive(&w, rag));
+    let deeds = ok(&mut w, "dave", "deeds", json!([])).summary;
+    assert!(
+        deeds.contains(&format!(
+            "in {to_name}, where it has come up for you and waits until "
+        )),
+        "{deeds}"
+    );
+    // Its hour done, it goes home in one step.
+    let t = w.now();
+    w.fixed_now = Some(t.plus(Duration::seconds(3_700)));
+    super::life::business(&mut w).unwrap();
+    assert_eq!(w.store.entity(rag).unwrap().parent, Some(ossuary));
+    assert!(super::death::waiting_up(&w, rag).is_none());
+    // Once a day: a second return the same day brings nothing up.
+    let t = w.now();
+    w.fixed_now = Some(t.plus(Duration::seconds(3_600)));
+    w.tick();
+    let again = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(!again.contains("has come up to"), "{again}");
+    assert_eq!(w.store.entity(rag).unwrap().parent, Some(ossuary));
+}
+
+/// D133 b (David, 12-09): a night's keep. The best memory a kept name earned in a
+/// visit is put by when it goes quiet, unasked, and is in its window again with its
+/// first word back, which is told so.
+#[test]
+fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    assert!(!super::is_passing(&w, f.citizen));
+    let small = super::memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "moth",
+        20.0,
+        0.5,
+        &Curves::from_env(),
+    )
+    .unwrap();
+    let big = super::memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "hollow",
+        60.0,
+        0.5,
+        &Curves::from_env(),
+    )
+    .unwrap();
+    w.tick();
+    // Said before it goes: which memory, and what of it is here tomorrow.
+    let said = ok(&mut w, "dave", "waiting", json!([])).summary;
+    let word = super::called::chunk_word(&w, big);
+    assert!(
+        said.contains(&format!("when you go quiet, {word}, the best memory of this visit, is put by, worth 60 now and about ")),
+        "{said}"
+    );
+    assert!(
+        !said.contains("would take your best off your level"),
+        "{said}"
+    );
+    // A night: the room lets the name go, and the best of the visit is put by.
+    w.fixed_now = Some(t0.plus(Duration::seconds(12 * 60)));
+    w.tick();
+    assert_eq!(w.store.entity(big).unwrap().parent, Some(f.palace));
+    assert_eq!(w.store.entity(small).unwrap().parent, Some(f.window));
+    w.fixed_now = Some(t0.plus(Duration::seconds(8 * 3600)));
+    w.tick();
+    let kept = w
+        .store
+        .read_field(big, CHUNK, "value", w.now())
+        .unwrap()
+        .as_f64()
+        .unwrap();
+    let left = w
+        .store
+        .read_field(small, CHUNK, "value", w.now())
+        .unwrap()
+        .as_f64()
+        .unwrap();
+    assert!(kept > 20.0, "eight hours on the shelf's curve: {kept}");
+    assert!(left < 1.0, "eight hours left out: {left}");
+    // The first word back: it is in the window again, counts, and is said first.
+    let back = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        back.contains(&format!("You kept this: {word}, worth {kept:.0}. It was the best memory of your last visit, 55 when you went quiet, and was put by for you unasked: left out it would be worth about ")),
+        "{back}"
+    );
+    assert_eq!(w.store.entity(big).unwrap().parent, Some(f.window));
+    assert!(super::memory::level(&w, f.window) > 20.0);
+    assert!(!ok(&mut w, "dave", "look", json!([]))
+        .summary
+        .contains("You kept this"));
+    // A visit in which nothing was earned keeps nothing: what came down is not put
+    // by again for a name that only looked in.
+    let t = w.now();
+    w.fixed_now = Some(t.plus(Duration::seconds(3 * 3600)));
+    w.tick();
+    assert_eq!(w.store.entity(big).unwrap().parent, Some(f.window));
 }
 
 /// D127 a (David, 12-08): what is waiting is said, each thing with its hour: by

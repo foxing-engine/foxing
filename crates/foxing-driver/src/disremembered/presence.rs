@@ -311,6 +311,8 @@ pub fn depart(world: &mut World, actor: &str, citizen: EntityId) -> Result<(), S
     world.depart(actor);
     // A citizen who asked for PTO gets it now, in their absence.
     super::begin_pto(world, actor, citizen).map_err(|e| e.to_string())?;
+    // D133 b: and a kept name's best of the visit is put by for it.
+    super::nightkeep::put_by(world, actor)?;
     let room = world.store.entity(citizen).and_then(|e| e.parent);
     let name = plain_str(world, citizen, CITIZEN, "name")
         .unwrap_or(actor)

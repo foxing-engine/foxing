@@ -1207,7 +1207,7 @@ pub fn find_here(world: &World, room: EntityId, what: &str) -> Option<EntityId> 
 /// Whether `actor` has told this creature a story, under this name, within what the
 /// log keeps near.
 pub fn told_by(world: &World, creature: EntityId, actor: &str) -> bool {
-    world.recent_events(2000).iter().any(|e| {
+    super::exchange::stories(world).iter().any(|e| {
         e.kind == super::exchange::STORY
             && e.payload["from"] == actor
             && e.payload["creature"] == creature.0

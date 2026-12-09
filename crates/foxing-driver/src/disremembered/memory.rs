@@ -76,6 +76,8 @@ pub fn earn_chunk(
             // D97 a: the body is sized to the level with the memory that raised it
             // (Watch 47: it was sized on the next step, one gain behind).
             let _ = super::combat::recurve_mending(world, f.citizen);
+            // D133 b: the first memory of a visit marks where the visit's begin.
+            super::nightkeep::earned(world, actor, f.citizen, id);
         }
     }
     Ok(id)

@@ -170,26 +170,24 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
                 .and_then(|r| plain_str(world, r, ROOM, "name"))
                 .unwrap_or("a room no sign points to");
             let story = super::errand::of(world, c.id).and_then(|e| e.story);
-            match (
-                super::exchange::told_this_hour(world, actor, c.id),
-                super::exchange::ready_in(world, actor, c.id),
-                story,
-            ) {
-                (true, Some(ms), _) => Some((
-                    ms,
-                    format!(
-                        "{n}, in {at}, knows you: a story it wants pays double again in {}",
-                        combat::human(ms)
-                    ),
-                )),
-                (_, _, Some(s)) => Some((
-                    0,
-                    format!(
-                        "{n}, in {at}, knows you, and wants a story about {s}: it pays double now"
-                    ),
-                )),
-                _ => None,
-            }
+            // D132 a (David, 12-09): the one meter. (This line said "pays double
+            // now" by a count of its own, eight minutes after the creature's reply
+            // had said otherwise.)
+            let s = story?;
+            let m = super::exchange::meter(world, actor, c.id);
+            let rank = match m {
+                super::exchange::Meter::Double => 0,
+                super::exchange::Meter::Plain(ms)
+                | super::exchange::Meter::Nothing(ms)
+                | super::exchange::Meter::Full(ms) => ms.max(1),
+            };
+            Some((
+                rank,
+                format!(
+                    "{n}, in {at}, knows you, and wants a story about {s} ({})",
+                    m.said(world)
+                ),
+            ))
         })
         .collect();
     known.sort_by_key(|k| k.0);
@@ -267,32 +265,43 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
     // shelf is worth tomorrow". The shelf is counted, and to a name with nothing on
     // it the line says what shelving its best would keep.)
     let (shelf, shelf_then, _) = fade(world, f.palace);
-    let shelved = if shelf >= 0.5 {
+    let on_shelf = if shelf >= 0.5 {
         format!(
             " On your shelf: {shelf:.0} now, about {shelf_then:.0} then (a shelved memory counts for no level while it is there; `reminisce <memory>` takes one down)."
         )
     } else {
-        match best.filter(|(_, v)| *v >= 5.0 && !super::is_passing(world, f.citizen)) {
-            Some((id, v)) => {
-                // (On the shelf a memory takes about five times as long to halve,
-                // and fades slower still after: said as its least.)
-                let kept = super::memory::halving_ms(world, id)
-                    .filter(|h| *h > 0)
-                    .map_or(v, |h| v / (1.0 + DAY_MS as f64 / (h as f64 * 5.0)));
-                // (Watch 66, two phones: the line was tapped and a quarter of a
-                // level went, "told 'counts for no level' beforehand" and still a
-                // surprise at level 46. The price is the first thing said.)
-                let left = super::memory::halving_ms(world, id)
-                    .filter(|h| *h > 0)
-                    .map_or(v, |h| v / (1.0 + DAY_MS as f64 / h as f64));
-                format!(
-                    " `shelve {}` would take your best off your level now, {v:.0} of your {has:.0}, and keep about {kept:.0} of it for this hour tomorrow, where left out it would be about {left:.0}; `reminisce` takes it down again when you are back.",
-                    super::called::chunk_word(world, id)
-                )
-            }
-            None => String::new(),
-        }
+        String::new()
     };
+    // D133 b (David, 12-09): a night's keep. What a kept name will find put by for
+    // it, said before it goes; and to a name with nothing of this visit to keep and
+    // nothing shelved, what shelving its best would cost and keep, as before.
+    let kept_by = match super::nightkeep::forecast(world, actor) {
+        Some((word, v, kept, left)) => format!(
+            " And one thing is kept for you without your asking: when you go quiet, {word}, the best memory of this visit, is put by, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it is in your window again with your first word back."
+        ),
+        None if shelf < 0.5 => {
+            match best.filter(|(_, v)| *v >= 5.0 && !super::is_passing(world, f.citizen)) {
+                Some((id, v)) => {
+                    // (Watch 66, two phones: the line was tapped and a quarter of a
+                    // level went. The price is the first thing said. Watch 68, the
+                    // auditor: "keep about 4… left out about 1" against a level of
+                    // "about 0": both figures are now the curves' own.)
+                    let vividity = super::plain_num(world, id, CHUNK, "vividity").unwrap_or(0.0);
+                    let kept = super::nightkeep::on_shelf(v, vividity, DAY_MS);
+                    let left = super::memory::halving_ms(world, id)
+                        .filter(|h| *h > 0)
+                        .map_or(v, |h| super::nightkeep::left_out(v, h, DAY_MS));
+                    format!(
+                        " `shelve {}` would take your best off your level now, {v:.0} of your {has:.0}, and keep about {kept:.0} of it for this hour tomorrow, where left out it would be about {left:.0}; `reminisce` takes it down again when you are back.",
+                        super::called::chunk_word(world, id)
+                    )
+                }
+                None => String::new(),
+            }
+        }
+        None => String::new(),
+    };
+    let shelved = format!("{on_shelf}{kept_by}");
     // (Watch 64 and 65: "clear and honest but showed me nothing worth returning for:
     // my level falls to about 1 overnight". A level is what fades. What does not is
     // said beside it: the name, the room, the creatures that hold its stories, what
@@ -369,7 +378,7 @@ pub fn since(world: &World, actor: &str, away_ms: i64) -> Option<String> {
     let mut out: Vec<String> = Vec::new();
     // A creature whose hour with this name turned while it was gone.
     let mut turned: Vec<String> = Vec::new();
-    for e in world.recent_events(6000).iter().filter(|e| {
+    for e in super::exchange::stories(world).iter().filter(|e| {
         e.kind == super::exchange::STORY
             && e.payload["from"] == json!(actor)
             && e.payload["struck"] != true

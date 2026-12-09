@@ -648,6 +648,7 @@ pub(super) fn set_home(world: &mut World, c: EntityId, r: EntityId) -> Result<()
 fn called_turn(world: &mut World, c: EntityId) -> Result<bool, String> {
     if world.store.entity(c).and_then(|e| e.parent).is_none()
         || super::combat::fought_by(world, c).is_some()
+        || super::death::waiting_up(world, c).is_some()
     {
         return Ok(false);
     }
@@ -675,6 +676,10 @@ fn business_of(world: &mut World, c: EntityId) -> Result<bool, String> {
     let Some(here) = world.store.entity(c).and_then(|e| e.parent) else {
         return Ok(false);
     };
+    // D131 a: one that has come up for a name it felled waits where it is.
+    if super::death::waiting_up(world, c).is_some() {
+        return Ok(false);
+    }
     if super::combat::fought_by(world, c).is_some() {
         return Ok(false);
     }
@@ -926,6 +931,8 @@ pub fn business(world: &mut World) -> Result<(), String> {
         None => cool_tempers(world)?,
     }
     super::tales::prune(world)?;
+    // D131 a: a holder that came up for a name and has waited its hour goes home.
+    super::death::go_home(world)?;
     // C17: the shopkeep is at its counter, wherever it was left.
     super::shop::keep_in(world)?;
     // C17: now and then the Docent carries something off the Midden to the shop.

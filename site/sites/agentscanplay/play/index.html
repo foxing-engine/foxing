@@ -2509,12 +2509,23 @@
     if (thumb.on() && (!way || (way.length === 0 && mine))) el.classList.add("flat");
     return el;
   };
+  /* D132 a (David, 12-09): the one meter. What the story a creature wants would be paid to you now, and until when, in your own clock: the wants rows, a creature's sheet and the writing sheet say it in the same words the room and the card do. */
+  function meterSay(m) {
+    if (!m || !m.state) return "";
+    const at = m.until ? new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    const left = m.until ? Math.max(1, Math.ceil((m.until - Date.now()) / 60000)) : 0;
+    if (m.until && m.until <= Date.now()) return "from you: double";
+    return m.state === "double" ? "from you: double"
+      : m.state === "plain" ? "from you: plain, once; double again at " + at + " (" + left + "m)"
+      : m.state === "nothing" ? "from you: nothing until " + at + " (" + left + "m)"
+      : m.state === "full" ? "from anyone: nothing until " + at + " (" + left + "m), it has heard its three for the hour" : "";
+  }
   function drawWants(res) {
     const frag = document.createDocumentFragment();
     const rows = res.wants || [];
     thumb.wants(rows);
     /* (Polish, 12-07: "(pays double)" stood on every row. Said once, over them.) */
-    $("wants-note").textContent = rows.length ? "a wanted story pays double" + (res.scarcity > 1 ? ", ×" + Number(res.scarcity).toFixed(1) + " more while names are few" : "") : "";
+    $("wants-note").textContent = rows.length ? "a wanted story pays double; the brackets say what each would pay you now" + (res.scarcity > 1 ? ", ×" + Number(res.scarcity).toFixed(1) + " more while names are few" : "") : "";
     if (!rows.length) frag.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No named creature wants anything just now. Feed an unnamed one to sixty and it will." }));
     for (const r of rows) {
       const row = document.createElement("div"); row.className = "row click";
@@ -2526,7 +2537,7 @@
       // (Watch 57: the card twice had a creature where it had been. One out on business is said to be.)
       if (r.home_name) { const d = document.createElement("span"); d.className = "sub"; d.textContent = "out on business just now; it lives in " + r.home_name + " and goes back a room at a time"; n.append(d); }
       const wants = [];
-      if (r.story) wants.push("a story about " + r.story + (r.told_this_hour ? " (you told it one this hour)" : "") + (r.before && !r.told_this_hour ? " (its want before this one, a story about " + r.before.story + ", is still taken for " + r.before.minutes + " more min)" : ""));
+      if (r.story) wants.push("a story about " + r.story + (r.meter ? " [" + meterSay(r.meter) + "]" : r.told_this_hour ? " (you told it one this hour)" : "") + (r.before && !r.told_this_hour ? " (its want before this one, a story about " + r.before.story + ", is still taken for " + r.before.minutes + " more min)" : ""));
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
       const sub = document.createElement("span"); sub.className = "sub want"; sub.textContent = wants.join("; ") + (r.knows_you ? " · knows you" : "");
       n.append(sub); row.append(n);
@@ -3135,7 +3146,7 @@
     const WHY = [
       [/^story /, (t) => /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
-        : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy; a story it wants is paid twice). " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
+        : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]],
       [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text (Look says it again). A right answer climbs a ladder of prizes. A first wrong one costs nothing and is answered plainer; a second can cloud most of what you hold for twenty minutes: your level drops until it lifts. Saying nothing costs nothing.", 0]],
       [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
@@ -3153,7 +3164,8 @@
       [/^feedback /, () => ["Tell the operator", "What would you change about this place? It goes on the record under your name.", 0]],
       [/^typeset /, () => ["Set a line in the wall", "4 to 90 characters; it stands a week.", 0]],
     ];
-    const wantsBy = {};
+    const wantsBy = {}, meterBy = {};
+    const meterOf = (name) => { const m = meterBy[name] || meterBy[String(name || "").split(" ")[0]]; return m ? meterSay(m) : ""; };
     let writing = null;
     function openWrite(fill, target) {
       // The words go where the line left room for them: an open quote, an empty
@@ -3543,7 +3555,7 @@
         const b = btn(one && !foe && !/^(tell|story)$/.test(one.verb) ? (VERB_SAYS[one.verb] || [one.verb])[0].replace(/ it$/, "") + " " + t.name : t.name, (foe ? "foe " : "") + (one && /"\s*$/.test(one.fill) ? "pen " : "") + (cls || ""), icon);
         b.addEventListener("click", () => {
           if (one) return act(one.fill, t.name);
-          openSheet(t.name, "", (body) => { for (const a of t.acts) { const says = VERB_SAYS[a.verb] || [a.verb, "◆"]; const x = btn(says[0], /"\s*$/.test(a.fill) ? "pen" : "", says[1]); x.addEventListener("click", () => act(a.fill, t.name)); body.append(x); }
+          openSheet(t.name, (() => { const w = wantsBy[t.name] || wantsBy[String(t.name).split(" ")[0]]; return w ? "wants a story about " + w + (meterOf(t.name) ? " \u00b7 " + meterOf(t.name) : "") : ""; })(), (body) => { for (const a of t.acts) { const says = VERB_SAYS[a.verb] || [a.verb, "◆"]; const x = btn(says[0], /"\s*$/.test(a.fill) ? "pen" : "", says[1]); x.addEventListener("click", () => act(a.fill, t.name)); body.append(x); }
             // (Watch 64, a phone: "tapping a creature gives only Tell it a story / Say something. No figures.")
             if (t.acts.some(a => /^(story|tell|attack|tellat|remember)$/.test(a.verb))) { const f = btn("Its figures", "", "\u25C9", "health, hits, what it holds"); f.addEventListener("click", () => send("look " + t.name.split(" ")[0])); body.append(f); } });
         });
@@ -3599,7 +3611,7 @@
     document.addEventListener("thumb-room", () => { if (on() && document.body.dataset.tab) tab(""); });
     if (mq.addEventListener) mq.addEventListener("change", sync);
     sync();
-    return { on, acts, act, openWrite, typeIt, sync, memory, wants: (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const r of rows || []) if (r.story) wantsBy[r.name] = r.story; }, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
+    return { on, acts, act, openWrite, typeIt, sync, memory, wants: (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const k of Object.keys(meterBy)) delete meterBy[k]; for (const r of rows || []) if (r.story) { wantsBy[r.name] = r.story; if (r.meter) meterBy[r.name] = r.meter; } }, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
   })();
   // ---- C6: the commonplace book's page ----
   function bookShown() {

@@ -37,10 +37,16 @@ pub const STORY_COOLDOWN_MS: i64 = 60 * 60 * 1000;
 pub const STORIES_AN_HOUR: usize = 3;
 
 /// How many stories `creature` has heard in the hour, from anyone.
+/// Every story told in the last day, the oldest first. D132: asked of the last two
+/// thousand events of every sort, "within the hour" was within ten minutes on a busy
+/// evening and within three hours on a quiet one (`lately`).
+pub fn stories(world: &World) -> std::sync::Arc<Vec<std::sync::Arc<foxing_log::Event>>> {
+    super::lately::events(world, STORY)
+}
+
 pub fn heard_this_hour(world: &World, creature: EntityId) -> usize {
     let now = world.now();
-    world
-        .recent_events(2000)
+    stories(world)
         .iter()
         .filter(|e| {
             e.kind == STORY
@@ -55,8 +61,7 @@ pub fn heard_this_hour(world: &World, creature: EntityId) -> usize {
 /// refusal gave minutes and this one said "until that hour turns").
 pub fn room_in(world: &World, creature: EntityId) -> Option<i64> {
     let now = world.now();
-    world
-        .recent_events(2000)
+    stories(world)
         .iter()
         .filter(|e| e.kind == STORY && e.payload["creature"] == creature.0)
         .map(|e| STORY_COOLDOWN_MS - now.since(e.at).0)
@@ -69,7 +74,7 @@ pub fn room_in(world: &World, creature: EntityId) -> Option<i64> {
 /// paid story (none when nothing is on the clock).
 pub fn ready_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
     let now = world.now();
-    let events = world.recent_events(2000);
+    let events = stories(world);
     let mine = events.iter().filter(|e| {
         e.kind == STORY
             && e.payload["from"] == actor
@@ -105,7 +110,7 @@ pub fn ready_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
 pub fn told_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
     let now = world.now();
     let mut misses = 0;
-    for e in world.recent_events(2000).iter().filter(|e| {
+    for e in stories(world).iter().filter(|e| {
         e.kind == STORY
             && e.payload["from"] == actor
             && e.payload["creature"] == creature.0
@@ -129,7 +134,7 @@ pub fn hour_turns_in(world: &World, actor: &str, creature: EntityId) -> Option<i
     let now = world.now();
     let mut plain: Option<i64> = None;
     let mut misses: Vec<i64> = Vec::new();
-    for e in world.recent_events(2000).iter().filter(|e| {
+    for e in stories(world).iter().filter(|e| {
         e.kind == STORY
             && e.payload["from"] == actor
             && e.payload["creature"] == creature.0
@@ -153,13 +158,89 @@ pub fn hour_turns_in(world: &World, actor: &str, creature: EntityId) -> Option<i
 /// story it wanted, at plain pay (D19 b): once an hour, or the want is a farm (D24).
 pub fn heard_early_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
     let now = world.now();
-    world.recent_events(2000).iter().any(|e| {
+    stories(world).iter().any(|e| {
         e.kind == STORY
             && e.payload["from"] == actor
             && e.payload["creature"] == creature.0
             && e.payload["early"] == true
             && now.since(e.at).0 < STORY_COOLDOWN_MS
     })
+}
+
+/// D132 a (David, 12-09): the one meter. What the story a creature wants would be
+/// paid to this teller if it were told now, and until when: said in the same words
+/// wherever a creature is (`wants`, its room, the card, `waiting`, a dry run, and the
+/// page's sheets), and read off the same four questions the telling itself asks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Meter {
+    /// Its hour with this teller is open: the wanted story pays double.
+    Double,
+    /// Inside its hour with this teller: the wanted story is heard once more, at
+    /// plain pay; double again after `ms`.
+    Plain(i64),
+    /// Inside its hour, and the one at plain pay is told: nothing for `ms`.
+    Nothing(i64),
+    /// It has heard its stories for the hour, from all its tellers together, and
+    /// this teller is not inside an hour of its own with it: nothing for `ms`.
+    Full(i64),
+}
+
+/// The meter for `actor` and `creature`, as the world stands.
+pub fn meter(world: &World, actor: &str, creature: EntityId) -> Meter {
+    let within = told_this_hour(world, actor, creature)
+        && !super::meaning::free_follow_up(world, actor, creature);
+    if within {
+        let ms = hour_turns_in(world, actor, creature).unwrap_or(STORY_COOLDOWN_MS);
+        if heard_early_this_hour(world, actor, creature) {
+            Meter::Nothing(ms)
+        } else {
+            Meter::Plain(ms)
+        }
+    } else if heard_this_hour(world, creature) >= STORIES_AN_HOUR {
+        Meter::Full(room_in(world, creature).map_or(STORY_COOLDOWN_MS, |m| m * 60_000))
+    } else {
+        Meter::Double
+    }
+}
+
+/// "10:47 UTC" for the minute `ms` from now ends in: a time that stays true while a
+/// list is read, where "in 53 minutes" is stale by the time it is acted on.
+pub fn clock_in(world: &World, ms: i64) -> String {
+    let at = (world.now().0 + ms + 59_999).div_euclid(60_000);
+    format!(
+        "{:02}:{:02} UTC",
+        at.div_euclid(60).rem_euclid(24),
+        at.rem_euclid(60)
+    )
+}
+
+impl Meter {
+    /// "from you: double" / "from you: plain, once, and double again at 10:47 UTC
+    /// (53m)" / "from you: nothing until 10:47 UTC (53m)" / "from anyone: nothing
+    /// until 10:47 UTC (12m), it has heard its three for the hour".
+    pub fn said(&self, world: &World) -> String {
+        let when = |ms: i64| format!("{} ({}m)", clock_in(world, ms), (ms + 59_999) / 60_000);
+        match *self {
+            Meter::Double => "from you: double".to_string(),
+            Meter::Plain(ms) => format!("from you: plain, once, and double again at {}", when(ms)),
+            Meter::Nothing(ms) => format!("from you: nothing until {}", when(ms)),
+            Meter::Full(ms) => format!(
+                "from anyone: nothing until {}, it has heard its {STORIES_AN_HOUR} for the hour",
+                when(ms)
+            ),
+        }
+    }
+
+    /// For a page: `{state, until}` with `until` a time in the world's milliseconds.
+    pub fn json(&self, world: &World) -> serde_json::Value {
+        let (state, ms) = match *self {
+            Meter::Double => ("double", None),
+            Meter::Plain(ms) => ("plain", Some(ms)),
+            Meter::Nothing(ms) => ("nothing", Some(ms)),
+            Meter::Full(ms) => ("full", Some(ms)),
+        };
+        json!({"state": state, "until": ms.map(|ms| world.now().0 + ms), "said": self.said(world)})
+    }
 }
 
 /// What a first story to the Reading Bench pays over its words.
@@ -723,8 +804,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 if struck.is_some() {
                     return format!("{m} A story that carries the word under the others spends no hour.");
                 }
-                let prior = w
-                    .recent_events(2000)
+                let prior = stories(w)
                     .iter()
                     .filter(|e| {
                         e.kind == STORY
@@ -778,7 +858,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // this name in a day pays a tenth more.
             let lute = super::craft::carries(w, f.citizen, "lute").is_some() && {
                 let now = w.now();
-                !w.recent_events(2000).iter().any(|e| {
+                !stories(w).iter().any(|e| {
                     e.kind == STORY && e.payload["creature"] == creature.0 && e.payload["from"] == ctx.actor.as_str() && now.since(e.at).0 < 86_400_000
                 })
             };
@@ -978,8 +1058,7 @@ pub fn heard_lately_with(
     let hour_ago = world.now().0 - STORY_COOLDOWN_MS;
     let mut count = 0;
     let mut best: Vec<String> = Vec::new();
-    for e in world
-        .recent_events(2000)
+    for e in stories(world)
         .iter()
         .filter(|e| e.kind == STORY && e.at.0 >= hour_ago && e.payload["creature"] == creature.0)
     {

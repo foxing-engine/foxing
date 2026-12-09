@@ -1,0 +1,100 @@
+//! What happened lately, of one sort, kept for as long as the rule that asks about
+//! it runs.
+//!
+//! D132 (David, 12-09). The world asked "has this name told this creature a story
+//! within the hour?" of `recent_events(2000)`: the last two thousand events of every
+//! sort. On a quiet afternoon that is hours. With four names about it is ten minutes
+//! (measured on the live log, 12-09: ten thousand events in fifty-seven minutes), so
+//! a creature's hour with a teller turned whenever the world had been busy enough,
+//! and no line could say truly when it would: "pays double again in 59m 42s", and
+//! double was paid five minutes later; "plain pay now", and it paid double. Four
+//! Watches wrote it down as rules a teller could not see. It was one rule and a
+//! short memory.
+//!
+//! This keeps a day of the events of a few sorts, read forward from the log as it
+//! grows (a restart reads the day once, at boot), so an hour is an hour however
+//! many other things happened in it.
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::Arc;
+
+use foxing_log::{Cursor, Event};
+
+use crate::World;
+
+/// How long a thing is kept: a day, which is the longest any rule here asks about.
+pub const SPAN_MS: i64 = 86_400_000;
+
+/// The sorts kept: a story told, and a holder that came up for a name (D131 a).
+fn kept(kind: &str) -> bool {
+    kind == super::exchange::STORY || kind == super::death::CAME_UP
+}
+
+#[derive(Default)]
+struct Lately {
+    begun: bool,
+    after: u64,
+    events: VecDeque<Arc<Event>>,
+    /// Each sort's events as one shared list, made again only when they change.
+    shared: HashMap<&'static str, Arc<Vec<Arc<Event>>>>,
+}
+
+/// The events of this sort in the last day, the oldest first.
+pub fn events(world: &World, kind: &'static str) -> Arc<Vec<Arc<Event>>> {
+    const PAGE: usize = 2_000;
+    debug_assert!(kept(kind), "lately keeps no {kind}");
+    let since = world.now().0 - SPAN_MS;
+    let mut folds = world.folds.lock().unwrap_or_else(|e| e.into_inner());
+    let fold = folds
+        .entry("lately.day")
+        .or_insert_with(|| Box::new(Lately::default()))
+        .downcast_mut::<Lately>()
+        .expect("one type to a fold's name");
+    if !fold.begun {
+        fold.after = world.cursor_at(since).after;
+        fold.begun = true;
+    }
+    let head = world
+        .log
+        .head(&world.id)
+        .ok()
+        .flatten()
+        .map(|s| s.0)
+        .unwrap_or(0);
+    let mut changed = false;
+    while fold.after < head {
+        let page = world
+            .log
+            .read(&world.id, Cursor { after: fold.after }, PAGE)
+            .unwrap_or_default();
+        let Some(last) = page.last() else {
+            break;
+        };
+        if last.seq.0 <= fold.after {
+            break;
+        }
+        fold.after = last.seq.0;
+        for e in page.into_iter().filter(|e| kept(&e.kind)) {
+            fold.events.push_back(Arc::new(e));
+            changed = true;
+        }
+    }
+    while fold.events.front().is_some_and(|e| e.at.0 < since) {
+        fold.events.pop_front();
+        changed = true;
+    }
+    if changed {
+        fold.shared.clear();
+    }
+    let all = &fold.events;
+    Arc::clone(
+        fold.shared
+            .entry(kind)
+            .or_insert_with(|| Arc::new(all.iter().filter(|e| e.kind == kind).cloned().collect())),
+    )
+}
+
+/// Read the day once, before the first player asks (at boot).
+pub fn warm(world: &World) {
+    events(world, super::exchange::STORY);
+}

@@ -210,48 +210,33 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         // it this hour too: it was said only to one that had not.)
         let full =
             super::exchange::heard_this_hour(world, e.id) >= super::exchange::STORIES_AN_HOUR;
+        // D132 a (David, 12-09): one meter. What the wanted story would be paid to
+        // this teller now, and until when, in the words the room, the card and
+        // `waiting` use; the three sentences that stood here said it three ways.
+        let meter = super::exchange::meter(world, actor, e.id);
+        let _ = (told, full);
         if let Some(s) = &story {
-            want_said.push(if told && !full {
-                let ready = super::exchange::ready_in(world, actor, e.id)
-                    .map(|ms| format!("ready in {}", super::combat::human(ms)))
-                    .unwrap_or_else(|| "after the hour".to_string());
-                // R205: "once more" was promised after it had been heard.
-                let once_more = if super::exchange::heard_early_this_hour(world, actor, e.id) {
-                    "it has heard that story once more from you already, and hears nothing more from you until then"
-                } else {
-                    "before then it hears that same story once more, at plain pay"
-                };
-                // (Watch 61: "(a new want: …) (turned: … still counts for 20 more
-                // minutes) (you told it one this hour; …)", three parentheses to a
-                // row: "unreadable". To a name that has told it this hour the row is
-                // one sentence, and the want that turned is said only while a story
-                // about it still counts.)
-                let still = match super::errand::still_counts(world, e.id) {
-                    Some((was, m)) if s != &was => format!(
-                        " (one about {was}, the want before, still counts for {m} more minute{})",
-                        if m == 1 { "" } else { "s" }
-                    ),
-                    _ => String::new(),
-                };
-                format!("a story about {s}{still}: you told it one this hour, so it pays double again {ready}; {once_more}")
-            } else if super::exchange::heard_this_hour(world, e.id)
-                >= super::exchange::STORIES_AN_HOUR
-            {
-                // Full from others: said here, so the list does not send you to a
-                // creature that refuses (the Watch of 11-06).
-                format!(
-                    "nothing from you yet: it is full for the hour (it has heard {} from others; only a story that carries a word of its you have not found is heard before then). When the hour turns{}, a story about {s}{turned_plain}",
-                    super::exchange::STORIES_AN_HOUR,
-                    match super::exchange::room_in(world, e.id) {
-                        Some(m) => format!(", in {m} minute{}", if m == 1 { "" } else { "s" }),
-                        None => String::new(),
-                    }
-                )
-            } else {
-                // (Polish, 12-07: "(pays double, and 1.5× in the Lean Weeks)" stood
-                // on fourteen rows of fourteen. It is said once, above them; a row
-                // says only what is its own.)
-                format!("a story about {s}{turned}")
+            use super::exchange::Meter;
+            // The want that turned is said, to a name inside its hour, only while a
+            // story about it still counts (Watch 61: three parentheses to a row).
+            let still = match super::errand::still_counts(world, e.id) {
+                Some((was, m)) if s != &was => format!(
+                    " (one about {was}, the want before, still counts for {m} more minute{})",
+                    if m == 1 { "" } else { "s" }
+                ),
+                _ => String::new(),
+            };
+            want_said.push(match meter {
+                Meter::Double => format!("a story about {s}{turned} [{}]", meter.said(world)),
+                Meter::Plain(_) | Meter::Nothing(_) => {
+                    format!("a story about {s}{still} [{}]", meter.said(world))
+                }
+                // Full from others: said here, so the list does not send a teller
+                // to a creature that refuses (the Watch of 11-06).
+                Meter::Full(_) => format!(
+                    "a story about {s}{turned_plain} [{}; one that carries a word of its you have not found is heard even so]",
+                    meter.said(world)
+                ),
             });
         }
         // D30 (a): the word is the giver's to give. `wants` says there is one, and
@@ -310,7 +295,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         ));
         rows.push(json!({
             "creature": e.id.0, "name": name, "kind": kind, "room": room.map(|r| r.0), "room_name": where_, "home_name": abroad,
-            "way": way, "door": door.as_ref().map(|(need, name)| json!({"level": need, "room": name})), "story": story, "word": word, "word_wanted": word_wanted, "word_to": word_to, "knows_you": knows_you, "told_this_hour": told,
+            "way": way, "door": door.as_ref().map(|(need, name)| json!({"level": need, "room": name})), "story": story, "word": word, "word_wanted": word_wanted, "word_to": word_to, "knows_you": knows_you, "told_this_hour": told, "meter": story.as_ref().map(|_| meter.json(world)),
             "ready_in_ms": if told { super::exchange::ready_in(world, actor, e.id) } else { None },
             "level": level, "failing": level < mind::FAILING_BELOW,
             "asked": asked.map(|(_, row)| row),
@@ -375,7 +360,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
     if summary.contains("pays double") {
         summary.push('\n');
         summary.push_str(&super::called::folded(&format!(
-            "Pays double: once an hour from each creature for each teller (`story <Name> \"a dozen words or more about it\"`). Another creature's want pays double in the same hour; the same creature's new want, inside its hour with you, is heard once at plain pay. Keeps a meaning: under its want a creature keeps a thing it will not say. It weighs one story an hour against that, answers \"not close\", \"close\" or with a second prize, and `tell <Name> \"what is your word?\"` asks its hint first.{}",
+            "The square brackets are the meter: what the story a creature wants would be paid to you if you told it now (`story <Name> \"a dozen words or more about it\"`). Double: once an hour from each creature for each teller. Plain, once: inside that hour its want, the same or a new one, is heard once more at plain pay. Nothing until a time: that one is told too, and the hour has to turn. From anyone, nothing: it hears three stories an hour from all its tellers together. The room, the card and `waiting` say the same words. Keeps a meaning: under its want a creature keeps a thing it will not say. It weighs one story an hour against that, answers \"not close\", \"close\" or with a second prize, and `tell <Name> \"what is your word?\"` asks its hint first.{}",
             if scarcity > 1.0 {
                 format!(" {scarcity:.1}× while names are few: every want pays that much more while few named creatures are awake.")
             } else {

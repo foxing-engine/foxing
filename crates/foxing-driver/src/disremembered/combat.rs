@@ -612,6 +612,10 @@ fn creature_def(world: &World, creature: EntityId) -> Option<&'static CreatureDe
 /// Whether a creature ambushes: its own field when it has one (a hybrid, or a mutant
 /// that turned), else its kind's.
 pub(crate) fn is_aggressive(world: &World, creature: EntityId) -> bool {
+    // D131 a: one that has come up for a name it felled hunts nobody while it waits.
+    if super::death::waiting_up(world, creature).is_some() {
+        return false;
+    }
     match world
         .store
         .entity(creature)

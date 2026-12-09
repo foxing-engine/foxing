@@ -40,6 +40,7 @@ pub mod grammar;
 mod identity;
 pub mod kept;
 pub mod kindle;
+pub mod lately;
 pub mod letterform;
 pub mod letters;
 pub mod life;
@@ -51,6 +52,7 @@ pub mod moderation;
 pub mod morphos;
 pub mod namery;
 pub mod news;
+pub mod nightkeep;
 pub mod notes;
 pub mod nouns;
 pub mod past;
@@ -943,10 +945,13 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
         let last = world.last_active(&ctx.actor).map(|t| t.0);
         fall_unseen(world, &ctx.actor, f.citizen, last);
     }
-    let Some(had) = plain_num(world, f.citizen, presence::PRESENCE, "level_last") else {
-        return;
-    };
+    // D133 b: what was put by when the name went quiet comes down with its first
+    // word back, before its level is read.
+    let mut kept = nightkeep::back(world, &ctx.actor);
     let has = memory::level(world, f.window);
+    // (A name whose level was never noted has faded by nothing that can be said;
+    // what waited for it is said all the same: D131 a, D133 b.)
+    let had = plain_num(world, f.citizen, presence::PRESENCE, "level_last").unwrap_or(has);
     // Watch 51: a returner came back to "Welcome back" and "+96 since you came", having
     // left at 112: a loss read as a gain, and nothing said what twelve minutes away had
     // done. A name the room had let go (ten quiet minutes and more) is told what it
@@ -977,6 +982,9 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                 value: serde_json::json!(0),
             },
         );
+        // D131 a: once a day, what felled the name and sits behind a door it can no
+        // longer reach comes up for it. Before the welcome is made, which says it.
+        let up = death::come_up(world, &ctx.actor);
         // D127 a: a return is told first what changed while the name was away.
         let changed = format!(
             "{}{}",
@@ -988,7 +996,11 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                 .unwrap_or_default()
         );
         let faded = had >= 10.0 && had - has >= (had * 0.05).max(3.0);
-        if (faded || !changed.is_empty()) && combat::shaken(world, f.citizen).is_none() {
+        if (faded || !changed.is_empty() || kept.is_some() || up.is_some())
+            && combat::shaken(world, f.citizen).is_none()
+        {
+            let up_said = up.as_ref().map(|u| format!(" {u}")).unwrap_or_default();
+            let kept_said = kept.take().map(|k| format!(" {k}")).unwrap_or_default();
             let room = world
                 .store
                 .of_kind("room")
@@ -1004,6 +1016,8 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                 .unwrap_or_default();
             // D128 a: and what is owed it.
             let owed = death::debt_said(world, &ctx.actor)
+                // (One that has just come up is said above, whole.)
+                .filter(|_| up.is_none())
                 .map(|d| {
                     let d = d
                         .strip_prefix("the ")
@@ -1016,7 +1030,7 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
             // held here, and put before whatever the first command answers.)
             RETURNED.with(|r| {
                 *r.borrow_mut() = Some(format!(
-                    "You were away {}.{changed}{}{room}{owed} (`waiting` says what waits for you, and when.)",
+                    "You were away {}.{kept_said}{up_said}{changed}{}{room}{owed} (`waiting` says what waits for you, and when.)",
                     if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) },
                     if faded {
                         format!(" Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.")
@@ -1030,6 +1044,12 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
             tutorial::returned(world, &ctx.actor, has, ms >= 15 * 60_000);
             return;
         }
+        if let Some(u) = up {
+            combat::narrate(world, &ctx.actor, u);
+        }
+    }
+    if let Some(k) = kept.take() {
+        combat::narrate(world, &ctx.actor, k);
     }
     // A fall takes memories too, and says so itself.
     if had < 40.0 || has > had * 0.75 || combat::shaken(world, f.citizen).is_some() {

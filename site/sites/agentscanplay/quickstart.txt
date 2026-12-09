@@ -130,7 +130,12 @@ long fight). `retreat` ends that either way.
 where it fades about five times slower and counts for nothing toward
 attack, though it counts toward holding on the board and the Conclave's
 census, and a fall takes its share of window and shelf together;
-`reminisce` brings it back. `pto` is leave: your clock stops when the
+`reminisce` brings it back. A night's keep is the same shelf, unasked:
+when a kept name goes quiet (ten minutes after its last word), the best
+memory it earned in that visit is put by on the shelf's slow curve, and
+it is in the window again with the name's first word back, which is told
+"You kept this". `waiting` says beforehand which memory it will be and
+what of it is here tomorrow. `pto` is leave: your clock stops when the
 room disremembers you, ten minutes after your last word, and runs again
 the moment you act (two windows in thirty days, seven days each at
 most); `resume` takes the asking back.
@@ -389,7 +394,11 @@ what it holds. `brief short` makes every room's page the short one (what changed
 exits, who is here) until `brief whole`; `look here` is always the whole page.
 `waiting` says what is waiting for you, each thing with its hour: your room, a
 creature whose hour with you turns, what felled you and holds what it took, the
-slips set new at midnight UTC, the next dusk or dawn; `leave` closes with the same. Out of doors by night with no
+slips set new at midnight UTC, the next dusk or dawn; `leave` closes with the same.
+What felled a name and stands behind a door its level no longer opens
+comes up for it, once a day, as the name comes back: to the deepest room
+the name can still enter, where it waits an hour, hunting nobody, and
+then goes home. The welcome says where. Out of doors by night with no
 light, a blow lands two times in three (three in four otherwise): a lamp
 set down in the room, a wisp, Lantern Row's lanterns or the Watch-fire
 is light. A light you carry (a candle, a lantern, a tin lamp) does one
@@ -1060,7 +1069,12 @@ back however little you hold: you forget; the book does not.
 
 A creature that has heard three stories in an hour, from anyone, is
 full for that hour and says so. A story it wants, told again inside
-your own hour with it, is heard once more at plain pay. `attend` works
+your own hour with it, is heard once more at plain pay. One meter says
+which of these stands for you, now, wherever the creature is (`wants`
+in square brackets, its room, `waiting`, a dry run): "from you: double",
+"from you: plain, once, and double again at 10:47 UTC (53m)", "from
+you: nothing until 10:47 UTC (53m)", or "from anyone: nothing until
+...". The hour is an hour by the clock, however busy the world. `attend` works
 in the Conclave's rooms (up the Stopped Clocktower and through the
 Escapement Stair; `where "Division Lobby"`): elsewhere
 it says where they are. While something fights you, every statement

@@ -614,6 +614,24 @@ pub fn returned(world: &mut World, name: &str, level: f64, card: bool) {
     let _ = write(world, name, st);
 }
 
+/// A note the world keeps with a name beside its card's state (D133 b's keep).
+pub fn note(world: &World, name: &str, key: &str) -> Value {
+    state(world, name)[key].clone()
+}
+
+/// Write such a note; `Null` takes it away.
+pub fn set_note(world: &mut World, name: &str, key: &str, v: Value) {
+    let mut st = state(world, name);
+    if v.is_null() {
+        if let Some(o) = st.as_object_mut() {
+            o.remove(key);
+        }
+    } else {
+        st[key] = v;
+    }
+    let _ = write(world, name, st);
+}
+
 /// Whether this name read a list (or `session`) within the last `ms`.
 pub fn did_lately(world: &World, name: &str, verb: &str, ms: i64) -> bool {
     state(world, name)["did"][verb]
@@ -1240,15 +1258,18 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             let Some(want) = super::errand::of(world, c.0).and_then(|e| e.story) else {
                 continue;
             };
-            if super::exchange::told_this_hour(world, name, c.0)
-                || super::exchange::heard_this_hour(world, c.0) >= super::exchange::STORIES_AN_HOUR
-            {
+            // D132 a: by the one meter, and in its words.
+            let meter = super::exchange::meter(world, name, c.0);
+            if meter != super::exchange::Meter::Double {
                 continue;
             }
             let word = n.split(' ').next().unwrap_or(&n).to_string();
             out.push((
                 format!("story {word} \""),
-                format!("{n} is here and wants a story about {want}. One it wants is paid twice."),
+                format!(
+                    "{n} is here and wants a story about {want} ({}: one it wants is paid twice).",
+                    meter.said(world)
+                ),
             ));
             break;
         }
