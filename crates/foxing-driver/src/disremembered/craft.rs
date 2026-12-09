@@ -2935,7 +2935,12 @@ pub fn register(world: &mut World, curves: Curves) {
                     } else if needs_room {
                         " It stands in a room you may build in (yours, or one you are permitted in), and this is not one.".to_string()
                     } else if !r.fixed && best > 0.0 {
-                        format!(" You lack one memory worth {}: your best is worth {:.1}, and a making spends one memory whole.", price_said(asks), (best * 10.0).floor() / 10.0)
+                        // ("your best is worth 0.0", of a memory worth 0.06.)
+                        if best < 0.1 {
+                            format!(" You lack one memory worth {}: the best you hold is worth under a tenth of one, and a making spends one memory whole.", price_said(asks))
+                        } else {
+                            format!(" You lack one memory worth {}: your best is worth {:.1}, and a making spends one memory whole.", price_said(asks), (best * 10.0).floor() / 10.0)
+                        }
                     } else { " You lack the memory to spend.".to_string() };
                 lines.push(if whole {
                     // In full, a row is what it is and what you lack; how it is

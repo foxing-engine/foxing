@@ -1439,11 +1439,29 @@ pub fn register(world: &mut World, curves: super::Curves) {
             );
             Ok(Outcome::new(
                 format!(
-                    "You give up {word_said}, the memory of {source}, and {name} keeps it. Its memory now halves every {} instead of {}; your name is kept with the room.",
+                    "You give up {word_said}, the memory of {source}, and {name} keeps it. Its memory now halves every {} instead of {}; your name is kept with the room.{}",
                     // The figure as `look` says it ("2h 55m"): rounded here to "3 hours",
                     // the two read as two answers.
                     super::combat::human(hl.0),
-                    super::combat::human(old.0)
+                    super::combat::human(old.0),
+                    // (Watch 62: 6.7 of a level left in a Bare room, "still bare",
+                    // "1h21m is less than two hours; not told". A memory's own
+                    // halving is added to the room's; short of what the room wants
+                    // next, that is said, with what is still to go.)
+                    match super::tending::assess(w, here)
+                        .and_then(|t| t.wants.first().cloned())
+                        .filter(|x| x.contains("`remember"))
+                    {
+                        Some(want) => {
+                            let asks: i64 = if want.contains("eight hours") { 8 } else { 2 } * 3_600_000;
+                            format!(
+                                " That is still short of what the room wants next (a hold of {} hours): a memory left here adds its own halving to the room's, so {} more of it is to go, in one memory or several.",
+                                asks / 3_600_000,
+                                super::combat::human((asks - hl.0).max(60_000))
+                            )
+                        }
+                        None => String::new(),
+                    }
                 ),
                 json!({"room": here.0, "name": name, "spent": chunk.0, "with": source, "added_ms": added.0, "half_life_ms": hl.0}),
             ))

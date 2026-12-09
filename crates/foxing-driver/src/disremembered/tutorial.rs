@@ -1028,7 +1028,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // remember". The line that leaves one: the least you hold that
                 // lasts as long as the room asks, with what it spends.)
                 let leave = want.contains("`remember").then(|| {
-                    let asks_h: f64 = if want.contains("eight hours") { 8.0 } else { 2.0 };
+                    // (A memory left in a room adds its own halving to the room's:
+                    // what is still to go is what the memory has to last.)
+                    let asks_h: f64 = (if want.contains("eight hours") { 8.0 } else { 2.0 })
+                        - super::building::half_life_of(world, r).map(|d| d.0 as f64 / 3_600_000.0).unwrap_or(0.0);
                     let now = world.now();
                     let mut held: Vec<(bool, f64, i64, foxing_store::EntityId)> = world
                         .store
@@ -1052,7 +1055,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         let word = super::called::chunk_word(world, *id);
                         (
                             format!("remember {word} here"),
-                            format!(" This line leaves {word} here, and it is spent from you: worth {v:.1} of your {level:.1}, halving every {}{} `chunks` lists the others.", combat::human(*h), if *enough { ", the least you hold that lasts as long as the room asks." } else { ": none you hold lasts as long as the room asks, and this lasts longest, so the room may want more after it." }),
+                            format!(" This line leaves {word} here, and it is spent from you: worth {v:.1} of your {level:.1}, halving every {}{} `chunks` lists the others.", combat::human(*h), if *enough { ", which added to the room's own is enough: the least you hold that is." } else { ": added to the room's own that is not yet enough, and none you hold is; this lasts longest, and the room will want more after it." }),
                         )
                     })
                 }).flatten();
