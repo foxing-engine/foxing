@@ -2262,6 +2262,15 @@ fn a_standing_greeting_meets_whoever_arrives_and_the_room_says_who_is_at_a_keybo
     assert!(heard(&w, "dave")
         .iter()
         .all(|t| !t.contains("says to you as you arrive")));
+    // R270: one word that is a name standing here (or a letter off it) was meant
+    // for that name, and sets nothing.
+    let e = call(&mut w, "dave", ActorKind::Citizen, "greet", json!(["Wrenn"]))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("reads as Wren, who is here") && e.contains("`tell Wren \"…\"`"),
+        "{e}"
+    );
     // Cleared, it greets no one.
     ok(&mut w, "dave", "greet", json!([""]));
     w.fixed_now = Some(t0.plus(Duration::seconds(7300)));

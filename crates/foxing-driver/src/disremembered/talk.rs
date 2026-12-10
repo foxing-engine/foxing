@@ -58,6 +58,30 @@ pub fn register(world: &mut World, curves: super::Curves) {
             if text.chars().count() > 240 {
                 return Err(CommandError::precondition("A greeting is at most 240 characters."));
             }
+            // R270 (the twenty-sixth Watch: "`greet Gedr` sets a standing greeting"):
+            // one word that is the name of someone standing here, or a letter or two
+            // off it, was meant for them and not for whoever arrives next.
+            if !text.is_empty() && !text.contains(' ') {
+                let word = text.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+                let room = rooms::room_of(w, f.citizen);
+                let mut here: Vec<String> = room
+                    .map(|r| super::combat::creatures_in(w, r))
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|c| super::mind::name(w, c.0))
+                    .collect();
+                if let Some(r) = room {
+                    here.extend(others_here(w, r, &ctx.actor));
+                }
+                if let Some(them) = here.iter().find(|n| {
+                    word.chars().count() >= 3
+                        && rooms::edit_distance(&n.to_lowercase(), &word) <= 2
+                }) {
+                    return Err(CommandError::precondition(format!(
+                        "`greet` sets what you say to whoever ARRIVES where you are, and \"{text}\" reads as {them}, who is here. To speak to {them}: `tell {them} \"…\"`. Nothing was set. (A greeting is a sentence, `greet \"Welcome in.\"`; `greet \"\"` clears one.)"
+                    )));
+                }
+            }
             let mut fields = BTreeMap::new();
             fields.insert(
                 "greeting".into(),
