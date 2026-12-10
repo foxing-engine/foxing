@@ -1522,7 +1522,7 @@ export default function install(m) {
         // What hunts wears a small red mark at the head of its bar; one that is down
         // (shaken) hunts nothing.
         if (t.hunts && !t.shaken) { px(x * T - 3, y * T - 7 - LIFT + bob, 4, 7, NIGHT); px(x * T - 2, y * T - 6 - LIFT + bob, 2, 3, BLOOD); px(x * T - 2, y * T - 2 - LIFT + bob, 2, 1, BLOOD); }
-        const state = (t.hunts && !t.shaken ? ", attacks on sight" : "") + (t.old ? ", old" : "") + (t.young ? ", heir of " + t.heirOf : "") + (t.tales > 0 ? ", holds " + (t.tales === 1 ? "a story" : t.tales + " stories") : "");
+        const state = (t.hunts && !t.shaken ? ", attacks on sight" : "") + (t.old ? ", old" : "") + (t.young ? ", heir of " + t.heirOf : "") + (t.tales > 0 ? ", has " + (t.tales === 1 ? "a story" : t.tales + " stories") + " to tell" : "") /* (Watch 68: "holds 5" stories beside the room's "holding 45", which is memory: two counts under one word.) */;
         const who = (t.given ? t.given + " the " + t.name : "the " + t.name) + state;
         // Beside another of its kind, this one is wisp-4958: a tap on the left wisp
         // once struck the right one, and the world says it that way too.
