@@ -3906,7 +3906,17 @@ pub fn register(world: &mut World, curves: Curves) {
                         }
                     }).collect::<Vec<_>>().join(", ")) + &match args.str("creature").and_then(|t| super::mind::near_named(w, t)) {
                         Some(n) => format!(" (Did you mean {n}? A creature with a name is struck only by that name.)"),
-                        None => String::new(),
+                        // R266 ("still open from before: 'did you mean' for a mistyped
+                        // creature name"): a kind that stands here, a letter or two off.
+                        None => {
+                            let typed = args.str("creature").unwrap_or("").trim().trim_start_matches("the ").to_lowercase();
+                            here.iter()
+                                .map(|c| c.1.as_str())
+                                .filter(|k| typed.len() >= 3 && *k != typed && super::rooms::edit_distance(k, &typed) <= 2)
+                                .min_by_key(|k| super::rooms::edit_distance(k, &typed))
+                                .map(|k| format!(" (Did you mean `attack {k}`?)"))
+                                .unwrap_or_default()
+                        }
                     } + &where_
                 }));
             };
