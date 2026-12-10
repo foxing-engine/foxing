@@ -1652,24 +1652,27 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // (Watch 72, at a keyboard: after `tutorial skip`, whose own reply is "I will
     // say no more of it", the card said "tutorial hunt" ten times and more. A road
     // set down by the name's own word, or by the Docent for a name busy elsewhere,
-    // is not the card's to bring up; `tutorial` takes it up when asked.)
-    if let Some((k, n)) = PATHS
-        .iter()
-        .find_map(|p| {
-            st["at"][p.key]
-                .as_u64()
-                .filter(|n| *n > 0)
-                .map(|n| (p.key, n))
-        })
-        .filter(|_| st["skipped"] != json!(true))
-    {
-        out.push((
+    // is not the card's to lead with: it goes last of what the card can turn to,
+    // behind everything here and everything wanted.)
+    let mut set_down: Option<(String, String)> = None;
+    if let Some((k, n)) = PATHS.iter().find_map(|p| {
+        st["at"][p.key]
+            .as_u64()
+            .filter(|n| *n > 0)
+            .map(|n| (p.key, n))
+    }) {
+        let idea = (
             format!("tutorial {k}"),
             format!(
                 "You set the {k} road down at step {} of 5. This takes it up there.",
                 n + 1
             ),
-        ));
+        );
+        if st["skipped"] == json!(true) {
+            set_down = Some(idea);
+        } else {
+            out.push(idea);
+        }
     }
     // (Watch 61, a phone: "`rest` was offered 8 times. Tapping it heals nothing."
     // It is a read: time is what mends. Read within the last three minutes, it is not
@@ -2275,6 +2278,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         out.extend(soon);
         out.extend(late);
     }
+    out.extend(set_down);
     // One line is offered once (a creature here may be both unmet and wanting).
     let mut seen: Vec<String> = Vec::new();
     // P1 (David, 12-08): and every one of them passes one gate at the moment it is
