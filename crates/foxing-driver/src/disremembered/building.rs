@@ -1808,7 +1808,8 @@ pub fn register(world: &mut World, curves: super::Curves) {
             let kind = plain_str(w, creature, super::CREATURE, "name").unwrap_or("creature").to_string();
             if super::combat::OFFICERS.contains(&kind.as_str()) {
                 return Err(CommandError::precondition(format!(
-                    "{given} is an officer of the house and keeps to it."
+                    "{given} is an officer of the house and keeps to it: the house's officers ({}) are not invited anywhere. A named creature of any other kind that knows you may be; `wants` lists the named with their kinds.",
+                    super::combat::OFFICERS.iter().map(|o| format!("the {o}")).collect::<Vec<_>>().join(", ")
                 )));
             }
             let keepers = super::mind::keepers(w, creature);

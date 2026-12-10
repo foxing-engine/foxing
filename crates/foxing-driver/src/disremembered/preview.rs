@@ -191,15 +191,29 @@ pub fn run_checked(
             continue;
         }
         let verb = st.verb.clone().unwrap_or_default();
-        let args: Vec<String> = st
+        // The arguments as the gate itself hands them on: bare words that stand
+        // together come as one, and where a verb takes a memory its word is taken
+        // apart from its neighbor. (Watch 72, the gate: `dig gnook holly \"Candle
+        // Nook\"` was refused dry as "'Candle Nook' is not a memory of yours" and
+        // dug when sent; Watch 71: "'maple tallow candle' is not a memory".)
+        let bare: Vec<bool> = st
             .args
             .iter()
-            .map(|a| match a.get("value") {
-                Some(Value::String(s)) => s.clone(),
-                Some(v) => v.to_string(),
-                None => String::new(),
-            })
+            .map(|a| a.get("kind").and_then(Value::as_str) == Some("ref"))
             .collect();
+        let args: Vec<String> = super::called::unmerge(
+            world,
+            &verb,
+            crate::gate::compile_arguments(&st.args),
+            &bare,
+        )
+        .into_iter()
+        .map(|v| match v {
+            Value::String(s) => s,
+            Value::Null => String::new(),
+            v => v.to_string(),
+        })
+        .collect();
         let arg = |i: usize| args.get(i).cloned().unwrap_or_default();
         let room_name_in = |dn: &std::collections::BTreeMap<EntityId, String>,
                             r: Option<EntityId>| {
@@ -775,7 +789,19 @@ pub fn run_checked(
                         ("attack", Some(c)) => {
                             let kind = plain_str(world, c, super::CREATURE, "name").unwrap_or("?");
                             let asked = who.trim().trim_start_matches("the ").to_lowercase();
-                            if let Some(ms) = mind::shaken_for(world, c) {
+                            // (Watch 72, the gate: "ok strikes glowworm", and the
+                            // blow was refused: "The glowworm belongs to the room".)
+                            if super::antics::is_walker(kind) {
+                                (
+                                    false,
+                                    format!("refused: the {kind} is about its round and is not fought"),
+                                )
+                            } else if super::tending::is_resident_kind(kind) {
+                                (
+                                    false,
+                                    format!("refused: the {kind} belongs to the room, and is not fought"),
+                                )
+                            } else if let Some(ms) = mind::shaken_for(world, c) {
                                 (
                                     false,
                                     format!(
@@ -913,14 +939,29 @@ pub fn run_checked(
                                 super::craft::resolve_object(world, actor, f.citizen, &who).is_ok()
                             }) =>
                         {
+            // (Watch 72, the gate: this is the arm a `remember <memory> item-N`
+            // takes, and R377 had counted what is fed in another: "holds 58" again.)
                             match my_chunk(&arg(0)) {
-                                Ok(_) => (
+                                Ok(ch) => {
+                                    if let Some(i) = existing.as_ref().and_then(|f| {
+                                        super::craft::resolve_object(world, actor, f.citizen, &who).ok()
+                                    }) {
+                                        let worth = world
+                                            .store
+                                            .read_field(ch, super::CHUNK, "value", world.now())
+                                            .ok()
+                                            .and_then(|v| v.as_f64())
+                                            .unwrap_or(0.0);
+                                        *fed.entry(i.0).or_insert(0.0) += worth;
+                                    }
+                                    (
                                     true,
                                     format!(
                                         "feeds {} to {who}, which you carry or which stands here",
                                         arg(0)
                                     ),
-                                ),
+                                )
+                                }
                                 Err(why) => (false, format!("refused: {why}")),
                             }
                         }

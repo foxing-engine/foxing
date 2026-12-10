@@ -1061,6 +1061,7 @@
   /* (Watch 68, two phones: "Look sits under the tab bar", "the tap on Invite landed on Satchel". Where the picture, the card and the words leave it less room than its buttons want, the dock is the thing that gives, and scrolls; it was pushed down under the tabs.) */
   body.thumb:not(.at-door) #thumb-dock { display: block; flex: 0 1 auto; min-height: 104px; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
   body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
+  #thumb-dock.more:not(.busy) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), rgba(0,0,0,.25)); mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), rgba(0,0,0,.25)); }
   #thumb-dock .td-row { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #thumb-dock .td-row::-webkit-scrollbar { display: none; }
   #thumb-dock.busy { pointer-events: none; position: relative; }
@@ -1904,7 +1905,7 @@
             contents: { kinds: ["citizen", "creature", "item", "docent", "morphos", "traveler"], select: { "disremembered.docent": ["name", "line"], "disremembered.morphos": ["name", "present"], "disremembered.traveler": ["name", "kind", "present"], "disremembered.citizen": ["name", "passing", "greeting"], "disremembered.creature": ["name", "hp", "max_hp"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace", "door"], "disremembered.mind": ["name", "tier"], "disremembered.errand": ["story", "word", "word_to"], "disremembered.item": ["name", "given_name", "fixed", "kind", "made_by"] } },
             exits: { select: { "disremembered.room": ["name"], "disremembered.sprite": "*" } } }, timed: "curve", commands: false };
           subscribe("room", roomQuery);
-          subscribe("me", { root: "self", select: { "disremembered.body": ["hp", "max_hp", "engaged", "bleed_until", "numb_until", "woke_at", "shaken_ms"], "disremembered.sprite": "*", "disremembered.citizen": ["name", "passing", "greeting", "falls", "home", "session_at", "session_level", "named_at", "tutorial"] }, timed: "curve", commands: false });
+          subscribe("me", { root: "self", select: { "disremembered.body": ["hp", "max_hp", "engaged", "bleed_until", "numb_until", "woke_at", "shaken_ms"], "disremembered.sprite": "*", "disremembered.citizen": ["name", "passing", "greeting", "falls", "home", "bench", "session_at", "session_level", "named_at", "tutorial"] }, timed: "curve", commands: false });
           subscribe("book", { root: "self", select: {}, relations: { contents: { kinds: ["satchel"], select: {}, relations: { contents: { kinds: ["item"], select: { "disremembered.item": ["name", "given_name", "origin", "text"] } } } } }, timed: "curve", commands: false });
           subscribe("window", { root: "window", select: {}, relations: { contents: { kinds: ["chunk"], select: { "disremembered.chunk": "*" } } }, timed: "curve", commands: false });
           for (const [id, q] of modSubs) subscribe(id, q);
@@ -3133,7 +3134,7 @@
       // R34: shaken from a fall: the hit chance now and how long until steady, on
       // a parabola (one in four at first, three in four whole).
       const shk = shakenNow(b);
-      if (shk) chip("shaken: " + Math.round(shk.hit * 4) + " swings in 4 land, steady in " + span(shk.left), true, "Shaken from a fall: " + Math.round(shk.hit * 100) + "% of your swings land now, steadying on a parabola to 75% in " + span(shk.left) + " (five minutes a fall of the night, thirty at most). `rest` says the same.");
+      if (shk) chip("shaken: " + Math.round(shk.hit * 4) + " swings in 4 land, steady in " + span(shk.left), true, "Shaken from a fall: " + Math.round(shk.hit * 100) + "% of your swings land now, steadying on a parabola to 75% in " + span(shk.left) + " (five minutes for each fall in twelve hours, thirty at most). `rest` says the same.");
       const falls = Array.isArray(cz.falls) ? cz.falls.filter(t => now - t < 12 * 3600 * 1000).length : 0;
       if (falls) chip(falls + " fall" + (falls === 1 ? "" : "s") + " today", false, "Falls in the last twelve hours: each halves what the next one costs.");
       if (!b.engaged && !bleeding && hp < max - 0.05 && rate > 0) chip("mending", false, "Hit points mend on their own out of a fight.");
@@ -3176,6 +3177,8 @@
     let off = false; try { off = localStorage.getItem("thumb-off") === "1"; } catch (e) {}
     const on = () => mq.matches && !off;
     const dock = $("thumb-dock"), tabs = $("thumb-tabs"), sheet = $("thumb-sheet"), veil = $("thumb-veil"), write = $("thumb-write");
+    const dockMore = () => { dock.scrollTop = 0; requestAnimationFrame(() => dock.classList.toggle("more", dock.scrollHeight - dock.clientHeight - dock.scrollTop > 8)); };
+    dock.addEventListener("scroll", () => dock.classList.toggle("more", dock.scrollHeight - dock.clientHeight - dock.scrollTop > 8), { passive: true });
     const ta = write.querySelector("textarea"), sendB = write.querySelector(".tw-send"), count = write.querySelector(".tw-count");
     const sync = () => { document.body.classList.toggle("thumb", on()); if (!on()) { closeSheet(); closeWrite(); tab(""); } };
     // Watch 45: a second tap in the second before the reply hit the old dock
@@ -3678,6 +3681,8 @@
       // (Counted once the row is built: Read is added after the first count, and a keeper's "Look, Read, Invite a creature" was still cut at the edge.)
       if (!st.fight && r.querySelectorAll("button").length > 2) r.classList.add("many");
       dock.replaceChildren(frag);
+      /* (Watch 72, a phone: with four or five rows the dock's last, Read, lay under the tab bar's edge and nothing said the dock scrolls: "the tap landed on: You", five times.) The rows that do not fit are faded at the bottom until the dock is dragged to its end. */
+      dockMore();
 
     }
     document.addEventListener("thumb-room", () => { if (on() && document.body.dataset.tab) tab(""); });
@@ -4258,7 +4263,7 @@
     $("grave-epitaph").textContent = p.epitaph || "You went down.";
     const lost = Number(p.worth || 0), level = Number(p.level || 0);
     const ledger = $("grave-ledger"); ledger.replaceChildren();
-    if (lost >= 0.5) { const b = document.createElement("b"); b.textContent = "−" + lost.toFixed(0); ledger.append(b, document.createTextNode(" of " + level.toFixed(0) + " you were carrying" + (fall > 1 ? " · the " + ["", "first", "second", "third", "fourth", "fifth", "sixth"][Math.min(fall, 6)] + " fall of the night, at " + (fall === 2 ? "half" : fall === 3 ? "a quarter" : "a sliver of") + " the cost" : ""))); }
+    if (lost >= 0.5) { const b = document.createElement("b"); b.textContent = "−" + lost.toFixed(0); ledger.append(b, document.createTextNode(" of " + level.toFixed(0) + " you were carrying" + (fall > 1 ? " · the " + ["", "first", "second", "third", "fourth", "fifth", "sixth"][Math.min(fall, 6)] + " fall in twelve hours, at " + (fall === 2 ? "half" : fall === 3 ? "a quarter" : "a sliver of") + " the cost" : ""))); }
     else ledger.textContent = "Nothing lost: you were carrying too little to thin.";
     const kept = $("grave-kept"); kept.replaceChildren();
     const things = Array.isArray(p.kept_things) ? p.kept_things : [];
@@ -4280,6 +4285,8 @@
   function wake() { const g = $("grave"); if (g && !g.hidden) { g.hidden = true; input.focus(); } }
   $("grave-go").addEventListener("click", wake);
   document.addEventListener("keydown", (e) => { if (!$("grave").hidden && (e.key === "Enter" || e.key === "Escape")) { wake(); if (!input.value.trim()) e.preventDefault(); } });
+  /* (Watch 65: "the fall's overlay holds the keyboard until Wake"; Watch 71, at a keyboard: lines typed under it went nowhere.) A letter typed over the grave wakes and is the first letter of the next line: the fall's words are in the transcript too. Not in the first second and a half, so a key already on its way down when the blow lands does not close a card nobody has seen. */
+  document.addEventListener("keydown", (e) => { if ($("grave").hidden || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === " ") return; if (Date.now() - (window.disFellAt || 0) < 1500) return; wake(); });
   // A short dirge: a low drone and four falling notes in a minor key, quieter each
   // fall of the night, nothing at all when the sound is off.
   function dirge(fall) {

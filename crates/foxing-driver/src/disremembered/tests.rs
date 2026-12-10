@@ -6910,6 +6910,27 @@ fn a_made_thing_can_be_named_once_it_holds_sixty_and_a_fixture_stands_in_a_room_
     assert!(err.to_string().contains("takes 60"), "{err}");
     let big = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
     let big = format!("chunk-{}", big.result["chunk"].as_u64().unwrap());
+    // Watches 71 and 72: a dry run of the feeding and the naming in one message
+    // adds what is fed before it weighs the name ("holds 58", twice).
+    {
+        let r = crate::gate::checker().check(&format!(
+            "FROM: tyler\nTO: disremembered\nINTENT: REQUEST\nREF: d-1\n\n[DO] tyler MUST remember {big} item-{lantern}.\n[DO] tyler MUST name \"Wick Again\" item-{lantern}.\n"
+        ));
+        assert_eq!(r.verdict, "PASS", "{:?}", r.findings);
+        let p = preview::run(&w, "tyler", false, &r.message);
+        let said: Vec<String> = p["statements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| format!("{} {}", l["ok"], l["what"].as_str().unwrap()))
+            .collect();
+        assert!(said[0].starts_with("true feeds "), "{said:?}");
+        assert!(
+            said[1].starts_with("true names ")
+                && said[1].contains("it holds 70, and a name takes 60"),
+            "{said:?}"
+        );
+    }
     let out = ok(
         &mut w,
         "tyler",
@@ -23627,9 +23648,29 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
     login(&mut w, "dave", "test", PASS).unwrap();
     let checker = crate::gate::checker();
     for word in [
-        "fade", "night", "vividity", "level", "window", "shelf", "meter", "meaning", "hour",
-        "passing", "debt", "want", "two", "decay", "title", "bare", "holding", "answers",
+        "fade",
+        "night",
+        "vividity",
+        "level",
+        "window",
+        "shelf",
+        "meter",
+        "meaning",
+        "hour",
+        "passing",
+        "debt",
+        "want",
+        "two",
+        "decay",
+        "title",
+        "bare",
+        "holding",
+        "answers",
         "revenge",
+        "shaken",
+        "fall",
+        "fight",
+        "householder",
     ] {
         let r = checker.check(&format!(
             "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: h-1\n\n[DO] dave MUST help {word}.\n"
@@ -23712,6 +23753,32 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
         "{said:?}"
     );
     assert_eq!(said[1], "true shows The Orchard of Unripe Hours");
+    // Watch 72: the dry run takes a memory's word apart from the bare word beside
+    // it, as the gate does (`dig gnook holly "Candle Nook"` was refused dry as
+    // "'Candle Nook' is not a memory of yours", and dug when sent).
+    admin(&mut w, "dave", "earn", json!(["a wisp", 20, 0.5]));
+    let f = find_citizen(&w, "dave").unwrap();
+    let chunk = w
+        .store
+        .children(f.window)
+        .find(|e| e.kind == "chunk")
+        .unwrap()
+        .id;
+    let word = super::called::chunk_word(&w, chunk);
+    let mud = rooms::room_by_key(&w, "mudroom").unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(mud),
+        },
+    )
+    .unwrap();
+    let said = dry(&w, &[&format!("dig gnook {word} \"Candle Nook\"")]);
+    assert!(
+        said[0].starts_with("true digs gnook from The Mudroom to Candle Nook"),
+        "{said:?}"
+    );
 }
 
 /// R250 (R190): a room of your own says how it kept while you were gone, when you
@@ -23739,8 +23806,9 @@ fn a_dug_room_tells_its_digger_how_it_kept() {
     let home = ok(&mut w, "dave", "travel", json!(["cell"])).summary;
     assert!(
         home.contains("A Cell is yours, and this is how it kept while you were gone: it is ")
-            && home.contains("% of itself left")
-            && home.contains("(`mine` has the rest.)"),
+            && home.contains("whole again now that you stand in it")
+            && home.contains("(`mine` lists every room of yours this way.)")
+            && !home.contains("with 100% of itself left"),
         "{home}"
     );
 }

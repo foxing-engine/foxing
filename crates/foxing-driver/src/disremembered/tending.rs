@@ -137,7 +137,9 @@ pub fn assess(world: &World, room: EntityId) -> Option<Tend> {
             format!("{who} lives in it (out on an errand just now, and comes home)")
         });
     } else {
-        wants.push("a named creature living in it (`invite`)".to_string());
+        // (Watch 72, a keeper: "all three that knew me were officers", and
+        // each refusal came after the walk to ask.)
+        wants.push("a named creature living in it (`invite <Name>`: one that knows you, and not an officer of the house)".to_string());
     }
     let visitors: Vec<String> = super::building::came_through_within(world, room, VISITOR_MS)
         .into_iter()

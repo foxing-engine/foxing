@@ -177,7 +177,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "dig nook <chunk> \"A Name\"",
-                why: "In the Mudroom. First the door's name (any word no door there has yet), then the memory you pay, by its word (`chunks` lists yours), then the room's name in quotes, which no other room may have. The memory goes into the walls and keeps them up.",
+                why: "In the Mudroom. First the door's name (any word no door there has yet), then the memory you pay, by its word (`chunks` lists yours), then the room's name in quotes, which no other room may have. The memory goes into the walls and keeps them up: it is spent whole, and your level falls by what it was worth (pay with your smallest).",
                 done: |w, n, _, _| own_room(w, n).is_some(),
             },
             Step {
@@ -1649,12 +1649,20 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     }
     // A road set down part-way is the nearest thing to hand, after what is in the
     // room.
-    if let Some((k, n)) = PATHS.iter().find_map(|p| {
-        st["at"][p.key]
-            .as_u64()
-            .filter(|n| *n > 0)
-            .map(|n| (p.key, n))
-    }) {
+    // (Watch 72, at a keyboard: after `tutorial skip`, whose own reply is "I will
+    // say no more of it", the card said "tutorial hunt" ten times and more. A road
+    // set down by the name's own word, or by the Docent for a name busy elsewhere,
+    // is not the card's to bring up; `tutorial` takes it up when asked.)
+    if let Some((k, n)) = PATHS
+        .iter()
+        .find_map(|p| {
+            st["at"][p.key]
+                .as_u64()
+                .filter(|n| *n > 0)
+                .map(|n| (p.key, n))
+        })
+        .filter(|_| st["skipped"] != json!(true))
+    {
         out.push((
             format!("tutorial {k}"),
             format!(

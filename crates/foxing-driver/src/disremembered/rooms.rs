@@ -1976,8 +1976,17 @@ pub fn reaction(
         // a tenth of itself.
         if away && !first_time {
             if let Some(stands) = super::tomorrow::room_stands(world, room) {
+                // (Watch 72, three of four: "It had faded to 93% while nobody stood
+                // in it" and, in the same paragraph, "with 100% of itself left". The
+                // coming home is what made it whole, and the line says that; and
+                // `mine` had nothing more of this room, so it is offered for the
+                // others.)
+                let stands = stands.replace(
+                    ", with 100% of itself left",
+                    ", and whole again now that you stand in it",
+                );
                 return Some(format!(
-                    "{name} is yours, and this is how it kept while you were gone: it {stands}. (`mine` has the rest.)"
+                    "{name} is yours, and this is how it kept while you were gone: it {stands}. (`mine` lists every room of yours this way.)"
                 ));
             }
         }

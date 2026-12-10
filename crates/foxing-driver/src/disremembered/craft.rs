@@ -2916,7 +2916,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
                     continue;
                 }
-                let fix = if r.fixed && passing { " (a fixture: a kept name's to place, so `keep` first)" } else if r.fixed { " (a fixture)" } else { "" };
+                let fix = if r.fixed && passing { " (a fixture: a kept name's to place, so `keep` first)" } else if r.fixed { " (a fixture: made while standing in a room of your own, and it stays there)" } else { "" };
                 let by = match (r.by.as_deref(), super::lore::learned(w, &ctx.actor, &r.key)) {
                         (Some(b), _) => format!(" (a recipe {b} wrote)"),
                         // What was read, and how long it is known for.

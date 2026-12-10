@@ -60,7 +60,7 @@ STATE_JS = r"""() => {
   const txt = (sel) => [...document.querySelectorAll(sel)].filter(vis).map(e => e.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean);
   const one = (sel) => { const e = document.querySelector(sel); return e && vis(e) ? e.textContent.trim().replace(/\s+/g, ' ') : ''; };
   const out = [];
-  const code = one('#first-code'), why = one('#first-why');
+  const code = one('#first-code'), why = one('#first-why') || (txt('#first-steps code').length ? 'pick one: ' + txt('#first-steps code').join(' | ') : '');
   if (code || why) out.push('[the card reads: ' + code + ' :: ' + (why.length > 230 ? why.slice(0, 230) + '… (@card has all of it)' : why) + ' || card buttons: ' + (txt('#first button').join(' | ') || 'none') + ']');
   const sheet = document.querySelector('#thumb-sheet.open');
   if (sheet && vis(sheet)) out.push('[a sheet is open: ' + (one('#thumb-sheet .ts-head') || '?') + ' :: ' + one('#thumb-sheet .ts-sub').slice(0, 200) + ' || its buttons: ' + txt('#thumb-sheet.open button').join(' | ') + ']');
@@ -91,7 +91,11 @@ FIND_JS = r"""(want) => {
       const hit = exact ? (t === want || bare(t) === want || t.toLowerCase() === want.toLowerCase() || bare(t).toLowerCase() === want.toLowerCase()) : t.toLowerCase().includes(want.toLowerCase());
       if (!hit) continue;
       let r = e.getBoundingClientRect(); let dragged = false;
-      if (r.left + r.width / 2 < 0 || r.left + r.width / 2 > innerWidth) { e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); dragged = true; }
+      // Under the edge of a row or of the dock (both drag under a thumb): bring it
+      // into view first, as a thumb would, and say so.
+      const mid = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const out = ['.td-row', '#thumb-dock', '#thumb-sheet .ts-body'].some((q) => { const k = e.closest(q); if (!k) return false; const c = k.getBoundingClientRect(); return mid.y > c.bottom - 2 || mid.y < c.top + 2 || mid.x > c.right || mid.x < c.left; });
+      if (mid.x < 0 || mid.x > innerWidth || out) { e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); dragged = true; }
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       const top = document.elementFromPoint(x, y);
       const lands = top && (top === e || e.contains(top) || top.contains(e)) ? '' : (top ? (top.id ? '#' + top.id + ' ' : '') + label(top).slice(0, 80) : 'nothing');
@@ -147,7 +151,12 @@ def daemon(folder, name, port, phone):
             g.click("#intro-skip", timeout=1500)
         except Exception:
             pass
-        g.click("#in"); g.keyboard.type(name, delay=25); g.keyboard.press("Enter"); g.wait_for_timeout(2200)
+        # (Watch 72: a reload welcomed "PngarganPngarganeyey": the page puts a name it
+        # remembers into the prompt a moment after the click, in the middle of the typing.)
+        g.click("#in"); g.wait_for_timeout(700); g.fill("#in", ""); g.keyboard.type(name, delay=25)
+        if g.input_value("#in") != name:
+            g.fill("#in", name)
+        g.keyboard.press("Enter"); g.wait_for_timeout(2200)
         g.keyboard.type(pw, delay=8); g.keyboard.press("Enter")
         settle(3000, 1200, 20)
 
@@ -196,7 +205,7 @@ def daemon(folder, name, port, phone):
             if not hit:
                 return "(nothing on screen reads \"%s\")" % want
             tap(hit["x"], hit["y"]); settle()
-            note = "(tapped \"%s\"%s%s)" % (hit["text"], ", after dragging its row sideways to reach it" if hit.get("dragged") else "", "; BUT the tap landed on: " + hit["lands"] if hit["lands"] else "")
+            note = "(tapped \"%s\"%s%s)" % (hit["text"], ", after dragging its row or the dock to reach it" if hit.get("dragged") else "", "; BUT the tap landed on: " + hit["lands"] if hit["lands"] else "")
             return note + "\n" + new_words()
         if line.startswith("@write:"):
             words = line[7:]
