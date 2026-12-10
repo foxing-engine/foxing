@@ -3801,6 +3801,12 @@
     const hereName = ((room.components || {})["disremembered.room"] || {}).name || "";
     if (/^(Postern Road|Namery Halt|Orchard Platform|Lookout End|Midden Sidings)$/.test(hereName)) { add("board the train", "travel board", true); add("timetable", "read timetable", true); }
     if (hereName === "The Carriage") add("get off", "travel out", true);
+    // R372 (C4 said "Not built: the play page has no button for a rope or a key"):
+    // the three things for two are done with a hand, and a hand had nothing to tap
+    // but a verb in the room's own sentence. The label is what the hand does; the
+    // world's reply says who has the other end, or that nobody has.
+    if (hereName === "The Stopped Clocktower") add("lean on a bell rope", "take rope", true);
+    if (hereName === "The Picnic That Waited" || hereName === "The Lookout") add("turn the key", "take key", true);
     // (Watch 54: a newcomer tapped Look and got "as you left it". On a phone the button asks for the whole page.)
     add("look", phone ? "look here" : "look", true);
     // Engaged: retreat first, as a button; it costs one parting blow and ends the fight.
