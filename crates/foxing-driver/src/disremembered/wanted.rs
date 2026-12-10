@@ -85,6 +85,52 @@ pub fn pending(world: &World) -> Vec<Value> {
         .collect()
 }
 
+/// R375: what is held for this name while a story of its is being read against a
+/// want: `(who is weighing it, the doubling held)`. A level read in that minute is
+/// short of what the telling comes to, and nothing but the telling's own reply
+/// said so (Watch 67 left: "a level said while a wanted story's other half is on
+/// its way").
+pub fn held_for(world: &World, actor: &str) -> Vec<(String, f64)> {
+    let now = world.now().0;
+    list(world)
+        .iter()
+        .filter(|j| j["done"].is_null() && j["from"] == actor)
+        .filter(|j| {
+            j["at"]
+                .as_i64()
+                .is_some_and(|at| now - at < super::meaning::SLEPT_AFTER_S * 1000)
+        })
+        .filter_map(|j| {
+            let held = j["held"].as_f64().filter(|h| *h > 0.05)?;
+            Some((j["name"].as_str().unwrap_or("a creature").to_string(), held))
+        })
+        .collect()
+}
+
+/// R375: and the sentence that says so, for `chunks`, `waiting` and the card.
+pub fn held_said(world: &World, actor: &str) -> Option<String> {
+    let held = held_for(world, actor);
+    let sum: f64 = held.iter().map(|h| h.1).sum();
+    let who = match held.len() {
+        0 => return None,
+        1 => held[0].0.clone(),
+        n => format!(
+            "{} and {}",
+            held[..n - 1]
+                .iter()
+                .map(|h| h.0.clone())
+                .collect::<Vec<_>>()
+                .join(", "),
+            held[n - 1].0
+        ),
+    };
+    Some(format!(
+        "{who} {} still weighing {} of yours: {sum:.1} more is held on it, and follows within a minute or so if the story is about what it wanted (your level does not count it until then)",
+        if held.len() == 1 { "is" } else { "are" },
+        if held.len() == 1 { "a story" } else { "stories" }
+    ))
+}
+
 /// What a reader says a story lacked, kept only if every word of it is a word of the
 /// want itself, and short: the part of the want that was not in the story.
 fn lacking(want: &str, said: &str) -> Option<String> {

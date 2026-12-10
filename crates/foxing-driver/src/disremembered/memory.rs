@@ -630,8 +630,13 @@ pub fn register(world: &mut World, curves: Curves) {
                 format!("Your window is empty: you remember nothing, which makes you level 0, attack {attack:.0}. A memory is earned by felling a creature (attack; {mild}) or by telling a named one a story of a dozen words (story; {listener}). {rate}")
             } else {
                 format!(
-                    "Level {level:.2}, attack {attack:.0}{}\n{}\n{}",
+                    "Level {level:.2}, attack {attack:.0}{}{}\n{}\n{}",
                     super::called::folded(" (your level is these memories added up as they stand, so it falls as they fade and when you spend one; attack is two, plus six tenths of the square root of level, rounded down)"),
+                    // R375: what a story being weighed holds, beside the level
+                    // that does not count it yet.
+                    super::wanted::held_said(w, &ctx.actor)
+                        .map(|h| format!(" {h}."))
+                        .unwrap_or_default(),
                     rows_text(&rows).join("\n"),
                     super::called::folded(&rate)
                 )

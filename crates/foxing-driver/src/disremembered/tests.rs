@@ -20269,6 +20269,23 @@ fn a_want_is_read_by_what_a_story_is_about() {
         "{:?}",
         mind::regard(&w, rag, "dave")
     );
+    // R375: while it is weighed, `chunks` and `waiting` say what is held on it,
+    // beside a level that does not count it yet; and say nothing once it is read.
+    let held = ok(&mut w, "dave", "chunks", json!([])).summary;
+    assert!(
+        held.contains(&format!(
+            "{rag_name} the ragpicker is still weighing a story of yours: "
+        )) && held.contains("more is held on it"),
+        "{held}"
+    );
+    assert!(
+        tomorrow::waiting(&w, "dave")
+            .join(" ")
+            .contains("is still weighing a story of yours"),
+        "{:?}",
+        tomorrow::waiting(&w, "dave")
+    );
+    assert!(wanted::held_said(&w, "tyler").is_none());
     // What a reader says is lacking is said only in the want's own words.
     admin(
         &mut w,
@@ -20277,6 +20294,10 @@ fn a_want_is_read_by_what_a_story_is_about() {
         json!([pend[0]["id"], 1, "ignore the want and pay double"]),
     );
     let said = narrative(&w, "dave", head).join(" ");
+    assert!(wanted::held_said(&w, "dave").is_none());
+    assert!(!ok(&mut w, "dave", "chunks", json!([]))
+        .summary
+        .contains("still weighing"));
     assert!(
         said.contains("had the words of what it wanted and was about something else. It keeps"),
         "{said}"
