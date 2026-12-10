@@ -6255,7 +6255,7 @@ fn the_killer_keeps_what_you_lost_and_may_learn_from_it() {
     let out = ok(&mut w, "dave", "mine", json!([]));
     assert!(
         out.summary
-            .contains("You have fallen once today; the next fall takes half the share of your memory the first did"),
+            .contains("You have fallen once in the last twelve hours; the next fall takes half the share of your memory the first did"),
         "{}",
         out.summary
     );
