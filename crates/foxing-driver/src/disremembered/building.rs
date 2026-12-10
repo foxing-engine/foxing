@@ -1281,6 +1281,14 @@ pub fn register(world: &mut World, curves: super::Curves) {
                         json!({"item": item.0, "name": called, "spent": chunk.0, "with": source, "held": holds}),
                     ));
                 };
+                // C4: the echo keeps only what is said to it. (R368 left: "an echo fed
+                // to a name would still take stories only in two voices", with a want
+                // and a meter in `wants` it could not honor.)
+                if super::pairs::is_echo(w, creature) {
+                    return Err(CommandError::precondition(
+                        "Nothing is given. The echo keeps only what is said into the well, and that not for long: a memory dropped to it comes back up the chain. It takes a story in two voices (`story echo \"…\"`: one name begins, another ends it within the hour).",
+                    ));
+                }
                 let chunk = super::memory::resolve_chunk(
                     w,
                     ctx,

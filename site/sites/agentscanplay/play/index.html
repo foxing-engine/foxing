@@ -2799,7 +2799,7 @@
         return chip;
       }));
     }
-    if (!(mapAsk && Date.now() < mapAsk.until)) $("atlas-note").textContent = rooms.length + " room" + (rooms.length === 1 ? "" : "s") + " remembered; a room halves every " + half + " h since you stood in it. Bright: in sight. Click a room to walk there; a dashed link is a named door. Wheel or pinch to zoom, drag to pan.";
+    if (!(mapAsk && Date.now() < mapAsk.until)) $("atlas-note").textContent = rooms.length + " room" + (rooms.length === 1 ? "" : "s") + " remembered; a room halves every " + half + " h since you stood in it. Bright: in sight. " + (thumb.on() ? "Tap" : "Click") + " a room to walk there; a dashed link is a named door. Wheel or pinch to zoom, drag to pan.";
   }
   // ---- the atlas's zoom and pan: a window onto the drawing, kept across redraws ----
   // The drawing is W×Hv in its own units; the view is a box of W/z × Hv/z at (x, y).
@@ -2985,8 +2985,9 @@
           r.querySelector(".nm").append(Object.assign(document.createElement("span"), { className: "sub want", textContent: wants.join("; ") }));
           r.title = (er.story ? "story " + mind.name + " \u201c<a dozen words about " + er.story + ">\u201d (click)" : "") + (er.word ? (er.story ? "; " : "") + "travel to " + er.word_to + ", then tell " + er.word_to + " \u201c" + er.word + "\u201d" : "");
         }
-        r.title = named ? "story " + mind.name + " … (click), tell (shift-click)" : "attack " + ref + " (click)";
-        r.addEventListener("click", (ev) => prefill(named ? (ev.shiftKey ? 'tell ' + mind.name + ' "' : 'story ' + mind.name + ' "') : "attack " + ref));
+        const echo = !named && c.name === "echo";
+        r.title = named ? "story " + mind.name + " … (click), tell (shift-click)" : echo ? "story echo … (click): half a story, eight words or more" : "attack " + ref + " (click)";
+        r.addEventListener("click", (ev) => prefill(named ? (ev.shiftKey ? 'tell ' + mind.name + ' "' : 'story ' + mind.name + ' "') : echo ? 'story echo "' : "attack " + ref));
         here.append(r);
       } else if (n.kind === "item") {
         // On the ground, or standing here (a fixture): take it, or write in it.
@@ -3185,6 +3186,8 @@
     const btn = (label, cls, icon, sub) => { const b = document.createElement("button"); b.type = "button"; b.className = "tb" + (cls ? " " + cls : ""); if (icon) { const i = document.createElement("span"); i.className = "ic"; i.textContent = icon; b.append(i); } const t = document.createElement("span"); t.textContent = label; if (sub) { const sm = document.createElement("small"); sm.textContent = sub; t.append(sm); } b.append(t); return b; };
     // What a line that wants words is for, said over the writing sheet.
     const WHY = [
+      /* C4: the echo down the Wishing Well is no fight: half a story, eight words or more. (It read "Tell the echo of a fight", the Reading Rooms' sheet, for an hour after R368.) */
+      [/^story (the )?echo\b/i, () => ["Half a story for the echo", "The echo takes a story only in two voices. Begin one, or end the one it is holding: eight words or more. It will not take the ending from the voice that began, and when a second name ends it you are both paid, once a day.", 8]],
       [/^story /, (t0) => { const t = keyOf(t0); return /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]; }],
@@ -3217,11 +3220,14 @@
       // pair, or the tutorial's "A Name" (Watch 45: `dig cell pansy ""Forge Cell"`).
       const prefix = fill.replace(/"A Name"\s*$/, "").replace(/""\s*$/, "").replace(/"\s*$/, "");
       const hit = WHY.find(([re]) => re.test(prefix));
-      const [title, why, min] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
+      let [title, why, min] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
+      /* R369 (Watch 69, a phone: the telling sheet says "a fight you still remember, naming what you fought" and not which those are, and the first telling was refused for it). The card has the list when its line is this telling; the sheet says it too. */
+      const remembered = () => { if (!/^story /.test(prefix)) return ""; const m = /You remember: ([^.(]+)/.exec($("first-why").textContent || ""); return m && ($("first-code").textContent || "").trim().startsWith(prefix.trim()) ? " You remember: " + m[1].trim() + "." : ""; };
+      why += remembered();
       writing = { prefix, min };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
-      if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = again[1]; });
+      if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = again[1] + remembered(); });
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
       if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
       // P6 (David, 12-08): the question stays on the sheet its answer is written on (a slip's or a sheet's was a tap and a scroll away when the answer was asked for).
@@ -3740,7 +3746,8 @@
     const big = (n) => ((n.components["disremembered.creature"] || {}).max_hp || 0) > 100;
     // (Watch 51: an attack button on a newborn, which answers "not to be struck for 48m more". A creature under an hour old is not offered as a fight.)
     const newborn = (n) => { const b = Number((n.components["disremembered.creature"] || {}).born_at) || 0; return b > 0 && Date.now() - b < 3600000; };
-    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n) && !newborn(n));
+    /* (R369: the echo down the Wishing Well is no fight. For an hour after R368 a phone's dock offered "Attack echo" and a tap struck it; the world refuses the blow now, and the chip is the story it takes.) */
+    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && (n.components["disremembered.creature"] || {}).name !== "echo" && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n) && !newborn(n));
     const tagOf = (n) => {
       const kind = n.components["disremembered.creature"].name;
       const twins = foes.filter(o => o.components["disremembered.creature"].name === kind).map(o => Number(o.id)).sort((x, y) => x - y);
@@ -3809,6 +3816,8 @@
         if (named) {
           add("story " + mind.name, 'story ' + mind.name + ' "');
           add("tell " + mind.name, 'tell ' + mind.name + ' "');
+        } else if (c.name === "echo") {
+          add("story echo", 'story echo "');
         } else if (WALKERS.test(c.name || "")) {
           // One about its round is not fought (the world refuses it): a word to it,
           // not a blow. The Watch of 11-25 was offered "attack tinker".
@@ -3817,7 +3826,7 @@
         // David, 12-01: a memory that is a third of the level is warned of before it is
         // given; the chip that led a newcomer to it is not offered for one that large.
         const total = ranked.reduce((t, c) => t + c.v, 0);
-        if (cheapest && cheapest.v < total / 3 && !big(n) && !WALKERS.test(c.name || "")) add("remember → " + (named ? mind.name : c.name), "remember " + chunkWord(cheapest.id) + " " + (named ? mind.name : c.name));
+        if (cheapest && cheapest.v < total / 3 && !big(n) && c.name !== "echo" && !WALKERS.test(c.name || "")) add("remember → " + (named ? mind.name : c.name), "remember " + chunkWord(cheapest.id) + " " + (named ? mind.name : c.name));
       } else if (n.kind === "item") {
         const it = n.components["disremembered.item"] || {};
         // The world's own closed books (the Tally Book, the Register of Names, the

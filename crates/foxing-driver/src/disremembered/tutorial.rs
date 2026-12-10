@@ -1088,7 +1088,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let room = super::rooms::room_of(world, f.citizen);
     // Watch 48 (the gate): "from where you stand" was a fixed list whatever the room.
     // What is in this room comes first: a fight, a riddle, a traveler, a sheet, a slip.
-    if let Some(s) = combat::sized_up_fight(world, f.citizen, f.window) {
+    // R369: in the Reading Rooms the card's line is the telling, with the fights
+    // this name remembers, and not `attack`.
+    let told = super::reading::told_idea(world, &f);
+    if let Some((line, why, true)) = told.clone() {
+        out.push((
+            line,
+            format!("You are in a fight. {why} `retreat` breaks it off, for one parting blow."),
+        ));
+    } else if let Some(s) = combat::sized_up_fight(world, f.citizen, f.window) {
         out.push((
             "attack".into(),
             format!(
@@ -1110,6 +1118,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             ),
         ));
     }
+    if let Some((line, why, false)) = told {
+        out.push((line, why));
+        here_n += 1;
+    }
     // (Back within the last quarter hour, and `waiting` not read since.)
     if let Some(at) = st["returned_at"].as_i64().filter(|at| {
         world.now().0 - at < 15 * 60_000
@@ -1119,6 +1131,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         let _ = at;
         out.push(("waiting".into(), "You are back: this says what is waiting for you, each thing with its hour: how your room stands and what it wants, whose hour with you has turned, what is owed you, and what your level and your shelf will be by tomorrow.".into()));
         here_n += 1;
+    }
+    // C4: a thing for two with the other hand already on it, or one that begins
+    // where this name stands (R368 left the card pointing at none of the three).
+    if combat::engaged_with(world, f.citizen).is_none() {
+        if let Some(idea) = super::pairs::idea(world, name, level) {
+            out.push(idea);
+        }
     }
     // (Watch 69, a phone: "from minute 14 every creature was full. The card still
     // offered `travel The Specimen Hall`, never 'nothing to tell till 20:40 UTC'".
@@ -2078,7 +2097,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let now_ms = world.now().0;
     if combat::engaged_with(world, f.citizen).is_some() {
         // (Watch 62: "with the Gleaner here a fight offered `tell gleaner`".)
-        out.retain(|(l, _)| l.starts_with("attack"));
+        // (R369: and the telling, where the thing fought is one fought by telling.)
+        let telling = super::reading::told_idea(world, &f).is_some_and(|t| t.2);
+        out.retain(|(l, _)| l.starts_with("attack") || (telling && l.starts_with("story ")));
         here_n = here_n.min(out.len());
         // (Watch 64, a phone: at 5 of 35 the card's word stayed `attack`, which the
         // world stops there, twice; "the way through was the dock button `attack
@@ -2088,7 +2109,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
             .filter(|a| hp <= a + 2.0)
         {
-            for (l, why) in out.iter_mut() {
+            for (l, why) in out.iter_mut().filter(|(l, _)| l.starts_with("attack")) {
                 *l = "attack anyway".to_string();
                 *why = format!("Its next blow could fell you: it hits {a:.0} to {:.0} and you have {:.0}. This strikes all the same, and a blow that fells it ends the fight first; `retreat` leaves, for one parting blow of the same size. {why}", a + 2.0, hp.ceil());
             }
@@ -2326,6 +2347,7 @@ fn fits(world: &World, f: &super::Found, line: &str) -> bool {
                             && !super::mind::shaken(world, c.0)
                             && !super::tending::is_resident_kind(&c.1)
                             && !super::antics::is_walker(&c.1)
+                            && c.1 != super::pairs::ECHO
                     })
                 })
         }

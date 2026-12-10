@@ -74,6 +74,16 @@ pub fn lines(world: &World) -> Vec<String> {
     if !fell.is_empty() {
         out.push(format!("Fallen: {}.", fell.join("; ")));
     }
+    // C4: what two names did together, and what waits for a second.
+    let pairs = super::pairs::deeds(world, EACH);
+    if !pairs.is_empty() {
+        out.push(format!("Done by two: {}.", pairs.join("; ")));
+    }
+    if let Some(half) = super::pairs::echo_line(world) {
+        out.push(format!(
+            "Waiting for a second voice, at the Wishing Well: {half}"
+        ));
+    }
     // Who was named (a creature fed to its name), and born.
     let named: Vec<String> = latest(super::mind::TIER)
         .into_iter()

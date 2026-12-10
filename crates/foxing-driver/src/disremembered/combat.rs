@@ -2478,7 +2478,11 @@ pub fn sized_up(
         .filter(|c| !super::mind::shaken(world, c.0))
         .filter(|c| !OFFICERS.contains(&c.1.as_str()) || is_aggressive(world, c.0))
         // Nor what is not fought at all: a room's residents, the walkers.
-        .filter(|c| !super::tending::is_resident_kind(&c.1) && !super::antics::is_walker(&c.1))
+        .filter(|c| {
+            !super::tending::is_resident_kind(&c.1)
+                && !super::antics::is_walker(&c.1)
+                && c.1 != super::pairs::ECHO
+        })
         // Not a named creature that keeps to itself: those are told, not fought.
         .filter(|c| {
             super::mind::name(world, c.0).is_none()
@@ -2550,7 +2554,11 @@ pub fn hardest_kind(
         .into_iter()
         .filter(|c| !super::mind::shaken(world, c.0))
         .filter(|c| !OFFICERS.contains(&c.1.as_str()) || is_aggressive(world, c.0))
-        .filter(|c| !super::tending::is_resident_kind(&c.1) && !super::antics::is_walker(&c.1))
+        .filter(|c| {
+            !super::tending::is_resident_kind(&c.1)
+                && !super::antics::is_walker(&c.1)
+                && c.1 != super::pairs::ECHO
+        })
         .filter(|c| super::mind::name(world, c.0).is_none() || is_aggressive(world, c.0))
         .map(|c| {
             let (r, s) = size_up(world, citizen, window, c.0);
@@ -3628,6 +3636,13 @@ pub fn register(world: &mut World, curves: Curves) {
                         "The {k} belongs to the room, and is not fought: it came because the room is kept, and it goes when the room is not."
                     )));
                 }
+                // C4 (R369: a phone's dock offered "Attack echo", and the card
+                // sized it): a voice down a well.
+                if k.trim_start_matches("the ") == super::pairs::ECHO {
+                    return Err(CommandError::precondition(
+                        "The echo is a voice down a well, and a blade finds nothing of it to strike. It takes a story in two voices (`story echo \"…\"`: one name begins it, another ends it within the hour). Nothing is spent.",
+                    ));
+                }
             }
             let mut retargeted: Option<String> = None;
             let target = match args.str("creature") {
@@ -3723,7 +3738,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         .filter(|c| super::mind::name(w, c.0).is_none() && super::kindle::born_at(w, c.0).is_none() && !super::mind::shaken(w, c.0) && !plain_str(w, c.0, CREATURE, "name").is_some_and(|k| OFFICERS.contains(&k)))
                         // Nor a kept room's own, nor a walker (the Watch of 11-22: a
                         // bare `attack` in a keeper's room took their glowworm apart).
-                        .filter(|c| !super::tending::is_resident_kind(&c.1) && !super::antics::is_walker(&c.1))
+                        .filter(|c| !super::tending::is_resident_kind(&c.1) && !super::antics::is_walker(&c.1) && c.1 != super::pairs::ECHO)
                         .min_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))
                         .map(|c| c.0)
                 }),

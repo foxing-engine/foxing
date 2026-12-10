@@ -2639,7 +2639,7 @@ pub fn register(world: &mut World, curves: Curves) {
     world.register(
         CommandSpec::new(
             "disremembered.take",
-            "Pick up a thing lying here, by name, into your satchel. Where two of a kind lie here, `look` gives each a word (the twitchy stone roll), and the word picks one.",
+            "Pick up a thing lying here, by name, into your satchel. Where two of a kind lie here, `look` gives each a word (the twitchy stone roll), and the word picks one. Two things are taken by the hand and not into a satchel, and each wants a second name: a rope of the bell in the Stopped Clocktower (`take rope`, two names within the minute) and a key in a lock on the Trail (`take key`, one name at the Picnic That Waited and one at the Lookout, within five minutes): `read bell` and `read lock` say how.",
         )
         .param(
             "item",

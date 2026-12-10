@@ -1069,6 +1069,12 @@ fall, a room you dug, a creature that took a name by your hand, a
 lampmoth's vigil. It keeps sixty lines, dated, and `read` gives them
 back however little you hold: you forget; the book does not.
 
+`help <word>` explains the world's own words that are not verbs:
+vividity, level, memory, window, shelf, meter, meaning, hour, fade,
+night (the night's keep), passing, debt, want, word, two; and any
+memory's word (`help peat`), which says what such a word is and whether
+you hold the memory it names.
+
 Three things take two names, and pay them both (a name once a day for
 each; `deeds` lists the pairs under "Done by two"). The bell in the
 Stopped Clocktower hangs on two ropes: `take rope`, and a second name

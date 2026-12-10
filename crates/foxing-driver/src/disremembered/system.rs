@@ -307,6 +307,65 @@ fn move_citizen(
     Ok(())
 }
 
+/// The world's own words that are not verbs, each in a line or two and where to
+/// read more: `help vividity`, `help meaning`, `help peat`. A verb of the same
+/// spelling is the verb's help, as before.
+fn glossary(world: &World, actor: &str, word: &str) -> Option<String> {
+    let w = word.trim().trim_matches('"').to_lowercase();
+    let w = w.trim_start_matches("the ").trim();
+    let said = match w {
+        "vividity" | "vivid" => "Vividity, 0 to 1, is how hard-won a memory was: a fight nearly lost is vivid, a safe kill faint, a story a creature wanted in between. The vivid ones fade slower, about six times slower at 1 than at 0. `chunks` shows each memory's, and the two rates as they stand this hour.",
+        "level" => "Your level is your memories added up as they stand now, so it falls as they fade and when you spend one. Attack and hit points are reckoned from it, doors ask for one, and `chunks` and `waiting` say what it is and what it will be tomorrow.",
+        "memory" | "memories" | "chunk" | "xp" => "A memory (a chunk) is what the world pays in: for a fight, a story, an errand, a slip read. It has a size, a vividity and a word to call it by; it fades from the moment it is earned, at half speed for its first hour; and it can be spent (`remember`, `craft`, `dig`), given (`give`), put by (`shelve`) or lost in a fall. `chunks` lists yours.",
+        "window" => "Your window is the memories you hold in mind: they are your level, and they fade. `chunks` lists them. The shelf (`palace`) is the other place a memory can be: slower to fade, and counting for nothing while it is there.",
+        "shelf" | "shelve" | "palace" => "The shelf (the palace) is where a memory is put by: `shelve <memory>` moves one there, where it fades about five times slower and counts for no level; `reminisce <memory>` takes it down. The best memory of a visit is put there for a kept name unasked when it goes quiet, and comes down at its first word back.",
+        "meter" | "double" | "plain" | "brackets" => "The meter is the square brackets after a creature's want (`wants`, its room, `waiting`): what the story it wants would be paid to you if you told it now. \"From you: double\" once an hour for each creature; \"plain, once\" inside that hour; \"nothing until\" a time after that; \"from anyone: nothing\" when a crowd has filled it (six stories an hour from all its tellers).",
+        "meaning" | "prize" | "second" => "A meaning is a thing a named creature keeps under its want and will not say. It weighs one story an hour against it and answers \"not close\", \"close\", or with a second prize on top of the story's pay. `tell <Name> \"what is your word?\"` asks its hint; `wants` marks the creatures that keep one.",
+        "hour" => "A creature's hour with you starts at the first story of yours it pays for: its want at double then, once more at plain pay inside the hour, and double again when the hour turns. `wants` says each creature's time in its brackets. (The world's own day is seven hours long: `time`.)",
+        "fade" | "fading" | "halves" | "halving" | "half-life" | "forgetting" => "Everything earned here fades: a memory halves in half an hour at its faintest and about three hours at its most vivid (half speed for its first hour), a dug room and a made thing fade too unless remembered, and a name unspoken for thirty days is forgotten. `chunks` has a memory's rate, `mine` a room's, `waiting` what tomorrow looks like.",
+        "night" | "nightkeep" | "kept" => "The keep: when a kept name goes quiet, the best memory it earned that visit is put by on the shelf unasked, where it fades slowly, and comes down at its first word back (\"You kept this: …\"). A kept name is one that sent `keep`; a passing name is forgotten an hour after it goes quiet. `waiting` says what will be kept tonight.",
+        "passing" => "A passing name is one that has not sent `keep`: the world forgets it an hour after it goes quiet, with all it held. `keep` makes it yours until thirty days of silence.",
+        "debt" | "owed" => "A debt is what a creature took from you when it felled you: it holds that memory, fading as any does, and gives it back when it is felled in turn. `deeds` says who holds what of yours and where; a named holder too deep for your level comes up a room to meet you, once a day.",
+        "two" | "pair" | "pairs" | "together" | "bell" | "rope" | "gate" | "echo" | "paddock" => "Three things take two names, and pay them both (a name once a day for each): the bell in the Stopped Clocktower (`take rope`, a second name within the minute), the gate in the Hollow Way (`take key` at the Picnic That Waited and at the Lookout, one name at each, within five minutes), and the echo down the Wishing Well (`story echo \"…\"`: one name begins a story, another ends it within the hour). A name alone can begin any of them and loses nothing. `deeds` has the pairs.",
+        "want" => "A want is what a named creature would like to hear: a story about a thing, or a word carried to another creature. `wants` lists them all with what each would pay you now.",
+        "word" | "words" => "Two things are called a word. Each memory has one to call it by (`chunks`: osier, velvet, peat), which means nothing but which memory. And a named creature keeps a hidden word, the third rung of what it wants: `tell <Name> \"what is your word?\"` asks its hint.",
+        _ => "",
+    };
+    if !said.is_empty() {
+        return Some(said.to_string());
+    }
+    if super::called::CHUNK_WORDS.contains(&w) {
+        // One of the words a memory is called by, and whether this name holds it.
+        let mine = super::find_citizen(world, actor).and_then(|f| {
+            [f.window, f.palace].into_iter().find_map(|holder| {
+                world
+                    .store
+                    .children(holder)
+                    .filter(|e| e.kind == "chunk")
+                    .find(|e| super::called::chunk_word(world, e.id) == w)
+                    .map(|e| {
+                        format!(
+                            " You hold one called that: the memory of {}, worth {:.1} now.",
+                            super::plain_str(world, e.id, super::CHUNK, "source")
+                                .unwrap_or("something"),
+                            world
+                                .store
+                                .read_field(e.id, super::CHUNK, "value", world.now())
+                                .ok()
+                                .and_then(|v| v.as_f64())
+                                .unwrap_or(0.0)
+                        )
+                    })
+            })
+        });
+        return Some(format!(
+            "\"{w}\" is one of the words the world gives a memory so it can be asked for by name (`shelve {w}`, `remember {w} <creature>`). It means nothing but which memory.{} `chunks` lists yours with their words.",
+            mine.unwrap_or_else(|| " You hold none called that just now.".to_string())
+        ));
+    }
+    None
+}
+
 pub fn register(world: &mut World) {
     register_rest(world);
     world.register(
@@ -878,8 +937,13 @@ fn register_rest(world: &mut World) {
             Box::new(|w: &mut World, ctx, args: &Args| {
                 if let Some(verb) = args.str("verb").map(|v| v.trim().to_lowercase()).filter(|v| !v.is_empty()) {
                     let Some(spec) = w.commands_for(ctx.kind).into_iter().find(|c| c.verb() == verb) else {
+                        // R369: the world's own words that are not verbs (Watch 68
+                        // left "a first-timer's words: peat, vividity, 'meaning'").
+                        if let Some(said) = glossary(w, &ctx.actor, &verb) {
+                            return Ok(Outcome::new(said, json!({"word": verb})));
+                        }
                         return Err(CommandError::precondition(format!(
-                            "No verb `{verb}` here. `help` lists them; a one-letter alias (n, e, l, i) is the play page's, not the world's."
+                            "No verb `{verb}` here, and it is not one of the world's own words that `help` explains (vividity, level, memory, window, shelf, meter, meaning, hour, fade, night (the night's keep), debt, two, and any memory's word). `help` lists the verbs; a one-letter alias (n, e, l, i) is the play page's, not the world's."
                         )));
                     };
                     let params: Vec<String> = spec
@@ -929,7 +993,7 @@ fn register_rest(world: &mut World) {
                 // 11-15 (the first hour): a newcomer's `help` was a list of verbs and nothing
                 // on what to do with them.
                 let text = format!(
-                    "To begin: `look` says where you are and who is here. `attack <a creature with no name>` wins a memory (`chunks` lists yours; memories are your level, and they fade). `wants` lists the named creatures and the story each wants; `story <Name> \"a dozen words or more about it\"` is paid in memory. `travel <exit>` moves you, `retreat` leaves a fight, `rest` mends. `mine` says what you hold and what a fall would cost. `shelve <chunk>` puts a memory by in your palace, where it fades far slower (and counts for nothing until `reminisce` brings it back); `session` says what this visit came to.{}\nVerbs, by what they do (`help <verb>` for one, with its arguments; `?` on the play page for a worked line each):\n{}",
+                    "To begin: `look` says where you are and who is here. `attack <a creature with no name>` wins a memory (`chunks` lists yours; memories are your level, and they fade). `wants` lists the named creatures and the story each wants; `story <Name> \"a dozen words or more about it\"` is paid in memory. `travel <exit>` moves you, `retreat` leaves a fight, `rest` mends. `mine` says what you hold and what a fall would cost. `shelve <chunk>` puts a memory by in your palace, where it fades far slower (and counts for nothing until `reminisce` brings it back); `session` says what this visit came to.{}\nVerbs, by what they do (`help <verb>` for one, with its arguments; `?` on the play page for a worked line each; and `help <word>` for the world's own words: vividity, level, memory, window, shelf, meter, meaning, hour, fade, night (the night's keep), debt, two, or any memory's word):\n{}",
                     // X14: and the one thing about the hour a newcomer should have met.
                     if super::daynight::on(w) { " The world keeps a day of its own, seven hours long: `time` says the hour, some things hunt only by night and some only by day, and `look <exit>` says what is behind a door just now." } else { "" },
                     lines.join("\n")

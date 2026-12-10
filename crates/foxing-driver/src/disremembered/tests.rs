@@ -12601,9 +12601,25 @@ fn the_reading_rooms_are_fought_by_telling_and_told_by_what_you_fought() {
     .unwrap_err();
     assert!(e.to_string().contains("you hold no memory of one"), "{e}");
     admin(&mut w, "dave", "earn", json!(["wisp", 30, 0.5]));
+    // R369: the card's line here is the telling, with the fights remembered, and
+    // not `attack` (a phone's telling sheet did not say which fights those are).
+    let card = tutorial::ideas(&w, "dave");
+    assert!(
+        card.iter().any(|(line, why)| line == "story proofreader \""
+            && why.contains("is fought by telling")
+            && why.contains("You remember: wisp")),
+        "{card:?}"
+    );
     // A blade: a quarter, and told why.
     let blade = ok(&mut w, "dave", "attack", json!(["proofreader"])).summary;
     assert!(blade.contains("a quarter lands"), "{blade}");
+    let card = tutorial::ideas(&w, "dave");
+    assert!(
+        card.first()
+            .is_some_and(|(line, why)| line == "story proofreader \""
+                && why.starts_with("You are in a fight. The proofreader is fought by telling")),
+        "{card:?}"
+    );
     // A story of nothing fought: refused, with what would do.
     let e = call(
         &mut w,
@@ -22942,6 +22958,14 @@ fn three_things_take_two_names_and_pay_them_both() {
     assert!(own.contains("goes half over"), "{own}");
     put(&mut w, "dave", "trail-picnic");
     ok(&mut w, "dave", "take", json!(["key"]));
+    assert!(
+        tutorial::ideas(&w, "tyler")
+            .iter()
+            .any(|(line, why)| line == "take key"
+                && why.starts_with("dave has the key turned at The Picnic That Waited")),
+        "{:?}",
+        tutorial::ideas(&w, "tyler")
+    );
     let head = events(&w);
     let opened = ok(&mut w, "tyler", "take", json!(["key"])).summary;
     assert!(
@@ -22974,6 +22998,33 @@ fn three_things_take_two_names_and_pay_them_both() {
         "{:?}",
         combat::creatures_in(&w, well)
     );
+    // R369: the card says where one begins, and when another's hand is on it.
+    assert!(
+        tutorial::ideas(&w, "dave")
+            .iter()
+            .any(|(line, why)| line == "story echo \"" && why.contains("Begin one")),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
+    // And the echo is not a fight: not sized, not offered, not struck, not fed.
+    assert!(!tutorial::ideas(&w, "dave")
+        .iter()
+        .any(|(line, _)| line.starts_with("attack")));
+    let looked = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(!looked.contains("Sized up"), "{looked}");
+    let no = err(&mut w, "dave", "attack", json!(["echo"]));
+    assert!(no.contains("a blade finds nothing of it to strike"), "{no}");
+    let c = admin(&mut w, "dave", "earn", json!(["a wisp", 12, 0.5]));
+    let fed = err(
+        &mut w,
+        "dave",
+        "remember",
+        json!([
+            format!("chunk-{}", c.result["chunk"].as_u64().unwrap()),
+            "echo"
+        ]),
+    );
+    assert!(fed.contains("comes back up the chain"), "{fed}");
     let short = err(
         &mut w,
         "dave",
@@ -23015,6 +23066,19 @@ fn three_things_take_two_names_and_pay_them_both() {
         looked.contains("holding the first half of a story, dave's"),
         "{looked}"
     );
+    assert!(
+        tutorial::ideas(&w, "tyler")
+            .iter()
+            .any(|(line, why)| line == "story echo \""
+                && why.starts_with(
+                    "The echo down the Wishing Well is holding the first half of a story, dave's"
+                )),
+        "{:?}",
+        tutorial::ideas(&w, "tyler")
+    );
+    assert!(!tutorial::ideas(&w, "dave")
+        .iter()
+        .any(|(line, _)| line == "story echo \""));
     let head = events(&w);
     let ended = ok(
         &mut w,
@@ -23042,5 +23106,54 @@ fn three_things_take_two_names_and_pay_them_both() {
             && deeds.contains("opening the paddock gate on the Trail")
             && deeds.contains("ringing the Clocktower's bell"),
         "{deeds}"
+    );
+}
+
+/// R369: `help <word>` for the world's own words that are not verbs (Watch 68 left
+/// "a first-timer's words: peat, vividity, 'meaning'"). A verb's help is the
+/// verb's, as before; a word that is neither says which words there are.
+#[test]
+fn help_explains_the_worlds_own_words() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let v = ok(&mut w, "dave", "help", json!(["vividity"])).summary;
+    assert!(
+        v.starts_with("Vividity, 0 to 1, is how hard-won a memory was"),
+        "{v}"
+    );
+    let m = ok(&mut w, "dave", "help", json!(["meaning"])).summary;
+    assert!(
+        m.contains("will not say") && m.contains("what is your word?"),
+        "{m}"
+    );
+    let two = ok(&mut w, "dave", "help", json!(["echo"])).summary;
+    assert!(two.starts_with("Three things take two names"), "{two}");
+    // A memory's word: what such a word is, and the one this name holds.
+    let c = admin(&mut w, "dave", "earn", json!(["a wisp", 12, 0.5]));
+    let id = EntityId(c.result["chunk"].as_u64().unwrap());
+    let word = super::called::chunk_word(&w, id);
+    let said = ok(&mut w, "dave", "help", json!([&word])).summary;
+    assert!(
+        said.contains("is one of the words the world gives a memory")
+            && said.contains("You hold one called that: the memory of a wisp, worth 12.0 now."),
+        "{said}"
+    );
+    // A verb is still the verb's own help, and nonsense is told what there is.
+    assert!(ok(&mut w, "dave", "help", json!(["keep"]))
+        .summary
+        .contains("keep"));
+    let no = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "help",
+        json!(["flumph"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        no.contains("No verb `flumph` here") && no.contains("vividity, level, memory"),
+        "{no}"
     );
 }

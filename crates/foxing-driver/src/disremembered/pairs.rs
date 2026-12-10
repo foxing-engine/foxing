@@ -657,3 +657,92 @@ pub fn deeds(world: &World, n: usize) -> Vec<String> {
         })
         .collect()
 }
+
+/// What the card says of a thing for two that this name could do now: the other
+/// hand is already on it, or the name stands where one begins. (R368 left: "the
+/// card does not point at any of the three".) `(the line to send, why)`.
+pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> {
+    let f = find_citizen(world, actor)?;
+    let room = super::rooms::room_of(world, f.citizen)?;
+    let key = key_of(world, room).unwrap_or("").to_string();
+    let st = state(world);
+    let on_trail = key.starts_with("trail-");
+    // The bell: a minute, so only to a name in the room with the ringer.
+    if key == BELL_ROOM {
+        if let Some((by, left)) = held(world, &st["bell"], Some(room), ROPE_HOLD_MS) {
+            if by != actor {
+                return Some((
+                    "take rope".into(),
+                    format!(
+                        "{by} is leaning on one rope of the bell, for {}s more: take the other and it rings, and both of you are paid{}.",
+                        (left + 999) / 1000,
+                        if paid_today(world, actor, "bell") { " (you have had your pay for it today; the ringing is on the record all the same)" } else { "" }
+                    ),
+                ));
+            }
+        }
+    }
+    // The gate, open: to a name beside it.
+    if key == GATE_ROOM {
+        if let Some(left) = gate_open_for(world, &st) {
+            return Some((
+                "travel gate".into(),
+                format!(
+                    "The gate in the east bank stands open, for {} more: two names turned its keys. The paddock behind it is not reached any other way.",
+                    super::combat::human(left)
+                ),
+            ));
+        }
+    }
+    // A key held at one post: to a name at the other, or anywhere on the Trail.
+    if gate_open_for(world, &st).is_none() && on_trail {
+        for k in KEY_ROOMS {
+            let there = super::rooms::room_by_key(world, k);
+            let Some((by, left)) = held(world, &st["keys"][k], there, KEY_HOLD_MS) else {
+                continue;
+            };
+            if by == actor {
+                continue;
+            }
+            let other = KEY_ROOMS.iter().copied().find(|o| *o != k).unwrap_or(k);
+            let why = format!(
+                "{by} has the key turned at {} and a hand on it, for {} more. Its twin is {}: turned in that time, the gate in the Hollow Way opens and both of you are paid.",
+                room_name(world, k),
+                super::combat::human(left),
+                if key == other { "here".to_string() } else { format!("at {}", room_name(world, other)) }
+            );
+            return Some(if key == other {
+                ("take key".into(), why)
+            } else {
+                (format!("travel \"{}\"", room_name(world, other)), why)
+            });
+        }
+    }
+    // The echo: an hour, so to anyone who could walk there; and to a name at the
+    // well with nothing begun, the beginning.
+    let at_well = key == "trail-well";
+    if !paid_today(world, actor, "echo") {
+        match held(world, &st["half"], None, HALF_HOLD_MS) {
+            Some((by, left)) if by != actor && (at_well || on_trail || level >= 75.0) => {
+                let why = format!(
+                    "The echo down the Wishing Well is holding the first half of a story, {by}'s, for {} more: \"{}\". It takes the ending from another voice, {HALF_WORDS} words or more, and pays you both.",
+                    super::combat::human(left),
+                    quoted(st["half"]["text"].as_str().unwrap_or(""))
+                );
+                return Some(if at_well {
+                    ("story echo \"".into(), why)
+                } else {
+                    ("travel \"The Wishing Well\"".into(), why)
+                });
+            }
+            None if at_well => {
+                return Some((
+                    "story echo \"".into(),
+                    format!("The echo here takes a story only in two voices. Begin one, {HALF_WORDS} words or more: it holds your half an hour, and whoever ends it in that time is paid with you."),
+                ));
+            }
+            _ => {}
+        }
+    }
+    None
+}

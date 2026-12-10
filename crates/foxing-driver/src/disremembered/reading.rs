@@ -215,6 +215,47 @@ pub fn fights(world: &World, f: &Found) -> Vec<(String, f64)> {
     out
 }
 
+/// What the card says where a thing fought by telling stands (or is being fought):
+/// the line that tells it, and the fights this name still remembers. (Watch 69, a
+/// phone: the telling sheet says "a fight you still remember, naming what
+/// you fought" and not which those are; the card had `attack` for these rooms, and a
+/// blade lands a quarter.) `(the line, why, whether a fight is on)`.
+pub fn told_idea(world: &World, f: &Found) -> Option<(String, String, bool)> {
+    let room = super::rooms::room_of(world, f.citizen)?;
+    let told = |c: EntityId| {
+        super::mind::name(world, c).is_none()
+            && plain_str(world, c, super::CREATURE, "name").is_some_and(is_told)
+    };
+    let fighting = super::combat::engaged_with(world, f.citizen).filter(|c| told(*c));
+    let c = fighting.or_else(|| {
+        super::combat::creatures_in(world, room)
+            .into_iter()
+            .map(|c| c.0)
+            .find(|c| told(*c) && !super::mind::shaken(world, *c))
+    })?;
+    let kind = plain_str(world, c, super::CREATURE, "name")?.to_string();
+    let mut fights = fights(world, f);
+    fights.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    if fights.is_empty() {
+        return fighting.map(|_| {
+            (
+                "retreat".to_string(),
+                format!("The {kind} is fought by telling, and a telling is of a fight you still remember: you remember none just now, and a blade lands a quarter on it. Fell something below the stair and come back with the memory."),
+                true,
+            )
+        });
+    }
+    let names: Vec<String> = fights.iter().take(6).map(|(k, _)| k.clone()).collect();
+    Some((
+        format!("story {kind} \""),
+        format!(
+            "The {kind} is fought by telling, not by the blade, which lands a quarter on it. Tell it of a fight you still remember, naming what you fought, a dozen words or more. You remember: {} (the most vivid first; new words land, repeated ones do not).",
+            names.join(", ")
+        ),
+        fighting.is_some(),
+    ))
+}
+
 /// R240: the kind a chunk is a fight with: its source when that is a kind's name,
 /// or the kind it was taken from when the memory itself is the creature's own.
 pub fn fight_kind(world: &World, chunk: EntityId, source: &str) -> Option<String> {

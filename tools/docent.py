@@ -328,7 +328,18 @@ RULES = (
     "named creature: a story to it is a story. What they leave: a proof mark, an erratum slip, "
     "a held breath, a black bar (the lampmoths leave moth dust); `craft faircopy` (a proof "
     "mark and a black bar) takes a proofreader's marks for three tellings, and `craft gloss` "
-    "(an erratum slip, a held breath and a memory) is a charm."
+    "(an erratum slip, a held breath and a memory) is a charm. "
+    "Things for two, by heart (three, each paying both names once a day and listed in `deeds` "
+    "under 'Done by two'): the bell in the Stopped Clocktower hangs on two ropes, `take rope`, "
+    "and a second name sending the same within the minute rings it (that room's door asks about "
+    "level 200, and an hourhand hunts there); the gate in the Hollow Way has no keyhole, its "
+    "locks are on posts at the Picnic That Waited and at the Lookout, a key stays turned only "
+    "while a hand holds it (`take key`, five minutes at most), so two names, one at each post, "
+    "open it for a quarter of an hour onto the Two-Key Paddock (`travel gate`); the echo down "
+    "the Wishing Well takes a story only in two voices, one name begins it (`story echo`, "
+    "eight words or more), another ends it within the hour, and it will not take the ending "
+    "from the voice that began. The echo is the one that needs no meeting: a half left there "
+    "waits an hour for whoever comes. A name alone can begin any of them and loses nothing."
 )
 
 
