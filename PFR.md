@@ -131,7 +131,6 @@ From the live Watch of 11-13 (a fighter, a teller, a maker on a kept name, a pos
 From the live Watch of 11-12 (a guide reader, a teller, a mender, a latecomer):
 - **R208** (S) What is left: a gardener's bite never bled in six bites for one of two testers (the code gives one bite in two, so one chance in sixty-four: chance, most likely, and the row now says the odds).
 From the live Watch of 11-11 (a walker, a maker, a teller, a newcomer):
-- **R199** (S) The word ladder, what is left: `check` refused a story the gate then heard at plain pay (not reproduced). A wanted story strikes the word whole on the first two rungs since 11-18 (David: option 1); the third rung, drawn from the room, keeps its one word to a story (D29): unseen live.
 
 
 - Kept on purpose, not to be tidied: `nginx-moondial.conf` (moondial.ai redirects to foxing.dev), the

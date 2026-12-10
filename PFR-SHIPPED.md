@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R199 · closed with nothing built: one meter since D132 a, and no room-drawn rung since 11-23
 R258 · A speech bubble hangs under its speaker where a figure stands over it
 R259 · The record page's message takes the width of its words beside a long reply; `read boots` seen live
 R261 · closed: the Mudroom's exits line already leaves the faded doors to `read doors`
@@ -1493,3 +1494,7 @@ David, 12-10: "deploy r258,r259,r261,r278,r277 and clean up the pfr list for thi
 - **C6 · The commonplace book.** **Finished, and its page built 12-06** (David: "let's build the rest and make it an optional view depending on the mod and surface"). The book writes a line of its own accord, one a visit, for eight things of note. Its page is a panel of the play page, there only while a book is carried: at a desk it is on with the plain terminal, the page, the sky and the fader, and off beside the picture (whose satchel has the book's tile), and the panels menu turns it either way and is remembered; on a phone it is a page of the You tab. Newest line first, dated, in the book's hand.
 - **C8 · The third word by meaning**: live since 11-23 as D33 b (the second and third rungs are meanings, weighed by the Docent's model; D69 to D72 tuned it). Closed 12-06 at David's "c8:yes". What is left of it is the hints' faintness (R284, R295).
 - **C22 · Four figures to choose from, drawn finer.** **Finished 12-06** (David: "c22:finish"). Built 11-25 in four steps: everything at 48, the four figures (hunter, teller, keeper, reader), what is held drawn in the hand, the rooms drawn. What was left to settle was settled in the building: each figure begins with its own thing and it does a small thing of its loop (`figure` says what); the teller holds a lute; the hunter's buckler is on the other arm, a fifth place. The chooser is a pill on the picture and one of the welcome's cards.
+
+### The overnight loop of 12-10 (David, 00:31 his time: "loop through the R deploys overnight, starting with the oldest first. every 5 Rs you should send in a variated Watch. keep working until 8am")
+
+- **R199, closed with nothing built: both halves were overtaken.** *`check` refused a story the gate then heard at plain pay (not reproduced)*: the dry run and the gate read one meter since D132 a (R363, R365), and Watch 70's gate agent had the dry run right every time it was asked. *The third rung, drawn from the room, keeps its one word to a story (D29): unseen live*: there has been no such rung since 11-23; the second and third are meanings, weighed (C8, D33 b).
