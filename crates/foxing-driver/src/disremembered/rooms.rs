@@ -3787,7 +3787,7 @@ pub fn register(world: &mut World) {
                     // here is called gleaner", of one the room's own text said was
                     // here. A traveler and Morphos are looked at as the room shows
                     // them, and spoken to with `tell`.)
-                    if let Some(k) = super::travelers::named(&at).filter(|k| super::travelers::here(w, k.key, room)) {
+                    if let Some(k) = super::travelers::named(at).filter(|k| super::travelers::here(w, k.key, room)) {
                         if let Some(line) = super::travelers::look_line(w, room) {
                             return Ok(Outcome::new(
                                 format!("{} `tell {} \"…\"` speaks to it.", line.trim(), k.handles.first().copied().unwrap_or(k.key)),
@@ -3795,7 +3795,7 @@ pub fn register(world: &mut World) {
                             ));
                         }
                     }
-                    if super::morphos::is_named(&at) && super::morphos::present(w) == Some(room) {
+                    if super::morphos::is_named(at) && super::morphos::present(w) == Some(room) {
                         if let Some(line) = super::morphos::look_line(w, room, &ctx.actor) {
                             return Ok(Outcome::new(
                                 format!("{} `tell morphos \"…\"` answers it.", line.trim()),
