@@ -34,7 +34,12 @@ pub const STORY_COOLDOWN_MS: i64 = 60 * 60 * 1000;
 
 /// How many stories a creature turns over in an hour, from anyone: the creature-side
 /// cap on a ring of fresh names, each on its own cooldown (approved 2026-11-02).
-pub const STORIES_AN_HOUR: usize = 3;
+/// D134 a with b (12-09): it was three, and with the hour true three tellers shut
+/// every creature in the world to each other in fourteen minutes (Watch 69). What
+/// refuses a teller now is that teller's own hour with the creature, a double and
+/// a plain; six from everyone together is the bound on a crowd, which three
+/// tellers telling all they may do not reach before the first of their hours turns.
+pub const STORIES_AN_HOUR: usize = 6;
 
 /// How many stories `creature` has heard in the hour, from anyone.
 /// Every story told in the last day, the oldest first. D132: asked of the last two
@@ -278,7 +283,7 @@ impl Meter {
 
     /// "from you: double" / "from you: plain, once, and double again at 10:47 UTC
     /// (53m)" / "from you: nothing until 10:47 UTC (53m)" / "from anyone: nothing
-    /// until 10:47 UTC (12m), it has heard its three for the hour".
+    /// until 10:47 UTC (12m), it has heard its 6 for the hour".
     pub fn said(&self, world: &World) -> String {
         let when = |ms: i64| format!("{} ({}m)", clock_in(world, ms), (ms + 59_999) / 60_000);
         match *self {
@@ -601,6 +606,10 @@ pub fn register(world: &mut World, curves: Curves) {
             // The fourth level: on the road with something in hand, it may refuse.
             if let Some(no) = super::calling::busy(w, creature, &ctx.actor) {
                 return Err(CommandError::precondition(no));
+            }
+            // C4: the echo down the Wishing Well takes a story in two voices.
+            if super::pairs::is_echo(w, creature) {
+                return super::pairs::voice(w, &ctx.actor, creature, args.str("text").unwrap_or(""), &curves);
             }
             // The tapster at the Counting Bar takes a story about money, by the ounce.
             if super::plain_str(w, creature, super::CREATURE, "name") == Some("tapster") {

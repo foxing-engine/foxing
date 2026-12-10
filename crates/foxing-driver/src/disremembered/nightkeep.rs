@@ -251,11 +251,10 @@ pub fn put_by_now(world: &World, actor: &str) -> Option<(String, f64, f64, f64)>
 pub fn forecast(world: &World, actor: &str) -> Option<(String, f64, f64, f64)> {
     let (id, v) = best(world, actor)?;
     let vividity = plain_num(world, id, CHUNK, "vividity").unwrap_or(0.0);
-    let half = super::memory::halving_ms(world, id).unwrap_or(0);
     Some((
         super::called::chunk_word(world, id),
         v,
         on_shelf(v, vividity, DAY_MS),
-        left_out(v, half, DAY_MS),
+        super::memory::worth_in(world, id, DAY_MS),
     ))
 }

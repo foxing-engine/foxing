@@ -40,6 +40,7 @@ pub const KEYS: &[&str] = &[
     "trail-hush",
     BOG,
     LOOKOUT,
+    super::pairs::PADDOCK,
 ];
 
 fn key_of(world: &World, room: EntityId) -> Option<&str> {

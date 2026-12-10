@@ -53,7 +53,10 @@ pub(crate) const NAMES: &[&str] = &[
     "Marrow",
     "Ides",
     "Cinder",
-    "Hollis",
+    // (R368: this was "Hollis", which is the Docent's own first name: a creature
+    // dealt it could not be told from the Docent by `attack Hollis` or `tell
+    // Hollis`. Two tests met it when a new room moved the dice.)
+    "Hallam",
     "Tansy",
     "Grist",
     "Orrin",
@@ -607,6 +610,9 @@ pub(crate) fn move_chunk(
             },
         )
         .map_err(internal)?;
+    // D135 b: the slow first hour is the earner's; given on, a memory takes the
+    // curve it would have had.
+    super::memory::leave_window(world, id).map_err(internal)?;
     Ok((id, source))
 }
 

@@ -494,6 +494,12 @@
   .sub.want { color: var(--dust); }
   #scene h2 .note { font-size: 11px; color: var(--dim); margin-left: 8px; }
   #wants .row, #mine .row { cursor: pointer; }
+  /* D137 a (David, 12-09): on a phone a walk of more than three steps asks once, in the row itself. */
+  .row.asking { flex-wrap: wrap; }
+  .row .ask { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; color: var(--ink); }
+  .row .ask span { flex: 1 1 140px; }
+  .row .ask button { min-height: 44px; min-width: 76px; padding: 0 16px; font: 13px/1 var(--mono); color: var(--ink); background: #1a2330; border: 1px solid var(--dust); border-radius: 999px; cursor: pointer; }
+  .row .ask button:first-of-type { color: var(--night); background: var(--dust); }
   #wants .row:hover .nm, #mine .row:hover .nm { color: var(--ink); }
   #wants .way, #mine .way { color: var(--dim); font-size: 11px; margin-left: 6px; }
   #mine-since { color: var(--dim); font-size: 12px; margin-top: 6px; line-height: 1.5; }
@@ -2520,10 +2526,29 @@
     return m.state === "double" ? "from you: double"
       : m.state === "plain" ? "from you: plain, once; double again at " + at + " (" + left + "m)"
       : m.state === "nothing" ? "from you: nothing until " + at + " (" + left + "m)"
-      : m.state === "full" ? "from anyone: nothing until " + at + " (" + left + "m), it has heard its three for the hour" : "";
+      : m.state === "full" ? "from anyone: nothing until " + at + " (" + left + "m), it has heard its 6 for the hour" : "";
   }
   let wantsOrder = [];
+  /* D137 a (David, 12-09; Watches 45, 64 and 69: "a tap meant for a word walked seven rooms", "I walked 8 steps wrong"). On a phone a tap on a row that is more than three steps off asks once, in the row: Go, or Not now. Three steps or fewer walk at once, as before; so does a mouse. While a row is asking its list is not drawn again under the thumb. */
+  let walkAsk = null, mapAsk = null;
+  const closeAsk = () => { if (!walkAsk) return; clearTimeout(walkAsk.t); const a = walkAsk.row.querySelector(".ask"); if (a) a.remove(); walkAsk.row.classList.remove("asking"); walkAsk = null; };
+  const rowAsking = () => !!(walkAsk && walkAsk.row.isConnected);
+  function rowWalk(row, steps, name, go) {
+    if (!thumb.on() || !(steps > 3)) { go(); return; }
+    if (row.querySelector(".ask")) return;
+    closeAsk();
+    const ask = document.createElement("div"); ask.className = "ask";
+    const q = document.createElement("span"); q.textContent = "Walk " + steps + " steps to " + (name || "there") + "?";
+    const yes = Object.assign(document.createElement("button"), { type: "button", textContent: "Go" });
+    const no = Object.assign(document.createElement("button"), { type: "button", textContent: "Not now" });
+    ask.addEventListener("click", (e) => e.stopPropagation());
+    yes.addEventListener("click", (e) => { e.stopPropagation(); closeAsk(); go(); });
+    no.addEventListener("click", (e) => { e.stopPropagation(); closeAsk(); });
+    ask.append(q, yes, no); row.append(ask); row.classList.add("asking");
+    walkAsk = { row, t: setTimeout(closeAsk, 20000) };
+  }
   function drawWants(res) {
+    if (rowAsking()) return;
     const frag = document.createDocumentFragment();
     let rows = res.wants || [];
     thumb.wants(rows);
@@ -2552,13 +2577,14 @@
       row.title = (r.way && r.way.length ? "click: walk there; " : "") + (r.story ? "shift-click: story " + r.name : "");
       row.addEventListener("click", (ev) => {
         if (ev.shiftKey && r.story) { prefill('story ' + r.name + ' "'); return; }
-        if (r.way && !r.way.length) { if (r.story) prefill('story ' + r.name + ' "'); } else walkTo(r.room, r.way, r.room_name);
+        if (r.way && !r.way.length) { if (r.story) prefill('story ' + r.name + ' "'); } else rowWalk(row, (r.way || []).length, r.room_name, () => walkTo(r.room, r.way, r.room_name));
       });
       frag.append(row);
     }
     swap($("wants"), frag);
   }
   function drawMine(res) {
+    if (rowAsking()) return;
     const frag = document.createDocumentFragment();
     const rooms = res.rooms || [], creatures = res.creatures || [], things = res.things || [];
     const total = rooms.length + creatures.length + things.length;
@@ -2569,7 +2595,7 @@
       const n = document.createElement("div"); n.className = "nm"; n.textContent = label; n.append(waySpan(way, true)); /* (R320: a room of your own, stood in, said "here: tap to tell it a story", which is a creature's line.) */
       const sb = document.createElement("span"); sb.className = "sub"; sb.textContent = sub; n.append(sb); row.append(n);
       if (bar != null) { const b = document.createElement("div"); b.className = "bar"; const i = document.createElement("i"); i.style.width = (Math.max(0, Math.min(1, bar)) * 100).toFixed(1) + "%"; b.append(i); row.append(b); }
-      if (room && way && way.length) { row.title = "click: walk there"; row.addEventListener("click", () => walkTo(room, way, label)); }
+      if (room && way && way.length) { row.title = "click: walk there"; row.addEventListener("click", () => rowWalk(row, way.length, label, () => walkTo(room, way, label))); }
       frag.append(row);
     };
     for (const r of rooms) {
@@ -2743,7 +2769,11 @@
           badge.addEventListener("click", ev => { ev.stopPropagation(); atlasUnfold = !atlasUnfold; drawAtlas(); });
           g.append(badge);
         }
-        if (steps) g.addEventListener("click", () => walkTo(r.id));
+        /* (D137 a, on the map, which has no row to ask in: a far room asks under the map, and a second tap on it goes.) */
+        if (steps) g.addEventListener("click", () => {
+          if (thumb.on() && steps.length > 3 && !(mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until)) { mapAsk = { id: r.id, until: Date.now() + 8000 }; $("atlas-note").textContent = "Walk " + steps.length + " doors to " + r.name + "? Tap the room again to go."; return; }
+          mapAsk = null; walkTo(r.id);
+        });
         frag.append(g);
       }
       ox += w + PAD * 2; H = Math.max(H, h);
@@ -2769,7 +2799,7 @@
         return chip;
       }));
     }
-    $("atlas-note").textContent = rooms.length + " room" + (rooms.length === 1 ? "" : "s") + " remembered; a room halves every " + half + " h since you stood in it. Bright: in sight. Click a room to walk there; a dashed link is a named door. Wheel or pinch to zoom, drag to pan.";
+    if (!(mapAsk && Date.now() < mapAsk.until)) $("atlas-note").textContent = rooms.length + " room" + (rooms.length === 1 ? "" : "s") + " remembered; a room halves every " + half + " h since you stood in it. Bright: in sight. Click a room to walk there; a dashed link is a named door. Wheel or pinch to zoom, drag to pan.";
   }
   // ---- the atlas's zoom and pan: a window onto the drawing, kept across redraws ----
   // The drawing is W×Hv in its own units; the view is a box of W/z × Hv/z at (x, y).
@@ -3019,7 +3049,9 @@
       const cx = c.value && c.value.curve;
       if (cx && cx.Exponential && cx.Exponential.half_life > 0) fallPerHour += v * Math.LN2 * 3600000 / cx.Exponential.half_life;
       else if (cx && cx.PowerLaw && cx.PowerLaw.scale > 0) fallPerHour += v * 3600000 / (cx.PowerLaw.scale * 2);
-      held.push({ n, c, v, half: cx && cx.Exponential ? cx.Exponential.half_life : null, slow: !!(cx && cx.PowerLaw) });
+      /* D135 b: a memory in its slow first hour is said by the halving it keeps after, and the hour beside it (its curve for the hour is twice that, and "halves every 3.6h" would have been "1.8h" an hour on). */
+      const young = c.slow_until && c.half_ms && Date.now() < c.slow_until && cx && cx.Exponential && Math.abs(cx.Exponential.half_life - 2 * c.half_ms) <= 2;
+      held.push({ n, c, v, half: young ? c.half_ms : cx && cx.Exponential ? cx.Exponential.half_life : null, young: young ? c.slow_until : 0, slow: !!(cx && cx.PowerLaw) });
     }
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const stat = (cls, label, value, small, frac, line, title) => {
@@ -3113,7 +3145,7 @@
     for (const h of held) {
       const { n, c, v } = h;
       const viv = c.vividity || 0;
-      const fade = h.half ? "halves every " + span(h.half) : h.slow ? "fading slowly" : "";
+      const fade = h.half ? "halves every " + span(h.half) + (h.young ? " (half speed, " + Math.max(1, Math.round((h.young - Date.now()) / 60000)) + "m more)" : "") : h.slow ? "fading slowly" : "";
       /* (Watch 69, a phone: "waiting says 'velvet'; the You tab lists it as 'hollow'". A memory is called by its word here as the world calls it, and what it is a memory of comes after.) */
       const r = row({ atlas: ATLAS_NAME, frame: "chunk" }, chunkWord(n.id) + " \u00b7 " + (c.source || "a memory"), "", v / c.size, v.toFixed(1));
       r.classList.add("click", "mem");
@@ -4142,7 +4174,7 @@
     // Watch 34: a staged `remember russet gedder anyway` was asked "Which memory?".
     const namedAlready = s && chunks.some(n => chunkWord(n.id) === s.cur) && input.value.trim().split(/\s+/).length >= 3;
     if (!s || !chunks.length || namedAlready) { if (!el.hidden) { el.hidden = true; el.replaceChildren(); } pickerKey = ""; return; }
-    const cards = chunks.map(n => { const c = n.components["disremembered.chunk"]; const cv = c.value && c.value.curve; return { id: n.id, src: c.source || "a memory", v: timed(c.value), size: c.size || 1, viv: c.vividity || 0, hl: cv && cv.Exponential ? "halves every " + span(cv.Exponential.half_life) : cv && cv.PowerLaw ? "fading slowly" : "" }; }).sort((a, b) => b.v - a.v);
+    const cards = chunks.map(n => { const c = n.components["disremembered.chunk"]; const cv = c.value && c.value.curve; return { id: n.id, src: c.source || "a memory", v: timed(c.value), size: c.size || 1, viv: c.vividity || 0, hl: cv && cv.Exponential ? "halves every " + span(c.slow_until && c.half_ms && Date.now() < c.slow_until && Math.abs(cv.Exponential.half_life - 2 * c.half_ms) <= 2 ? c.half_ms : cv.Exponential.half_life) : cv && cv.PowerLaw ? "fading slowly" : "" }; }).sort((a, b) => b.v - a.v);
     const key = s.verb + "|" + s.cur + "|" + cards.map(c => c.id + ":" + c.v.toFixed(0)).join(",");
     if (key === pickerKey && !el.hidden) return; pickerKey = key;
     const frag = document.createDocumentFragment();
@@ -5548,12 +5580,15 @@
         // D66 b, kept at last (Watch 42, 43: "the picture is a strip at rest whenever
         // a reply is long", which on a phone is always): a long reply no longer folds
         // the picture by itself. It is whole until a thumb scrolls the words back.
-        scrolledBack = false; auto = false; foldLabel(); stripFor();
+        scrolledBack = false; auto = false; clearTimeout(readT);
+        // D136 a (David, 12-09; sixteen phones of twenty in Watches 60 to 69 lost in a long page, "the welcome is a 14-page pager"): a reply of more than three pages, counted under the whole picture, folds the picture to its strip until the reply is read. It comes back a few seconds after the last page is reached, at the next thing done, in another room, or at a tap on its bar, which keeps it whole for the room.
+        if (!keepOpen && !main.classList.contains("collapsed")) { main.classList.remove("strip"); if (pages().total > 3) auto = true; }
+        foldLabel(); stripFor();
       }));
     });
     // A thumb or a wheel moved the words: that is "scrolled back". Where the page
     // itself puts a long reply (at its first line) is not.
-    let scrolledBack = false;
+    let scrolledBack = false, readT = 0;
     for (const ev of ["touchmove", "wheel"]) log.addEventListener(ev, () => { scrolledBack = true; }, { passive: true });
     // D66 b: the keyboard up, or the words scrolled back: a strip; neither: the picture.
     const stripFor = () => {
@@ -5566,6 +5601,9 @@
       const was = main.classList.contains("strip");
       main.classList.toggle("strip", auto || reading || keys);
       if (was !== main.classList.contains("strip")) { const sc = $("scene"); if (sc) sc.scrollTop = 0; }
+      // D136 a: the last page reached and left alone five seconds is a reply read.
+      clearTimeout(readT);
+      if (auto && log.scrollHeight - log.scrollTop - log.clientHeight < 8) readT = setTimeout(() => { if (!auto) return; auto = false; stripFor(); foldLabel(); const end = () => { log.scrollTop = log.scrollHeight; }; requestAnimationFrame(end); setTimeout(end, 120); setTimeout(end, 400); }, 5000);
     };
     if (window.visualViewport) window.visualViewport.addEventListener("resize", stripFor);
     input.addEventListener("focus", () => setTimeout(stripFor, 350));

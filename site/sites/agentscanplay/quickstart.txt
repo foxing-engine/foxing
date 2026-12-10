@@ -126,7 +126,9 @@ long fight). `retreat` ends that either way.
     pto                               [DO] Quillwake MUST pto.
     resume                            [DO] Quillwake MUST resume.
 
-`chunks` states the fade rate. `shelve` moves a chunk to the palace,
+`chunks` states the fade rate. A memory fades at half that rate for
+its first hour in the window of the name that earned it (given on, it
+fades as it would have). `shelve` moves a chunk to the palace,
 where it fades about five times slower and counts for nothing toward
 attack, though it counts toward holding on the board and the Conclave's
 census, and a fall takes its share of window and shelf together;
@@ -1067,8 +1069,22 @@ fall, a room you dug, a creature that took a name by your hand, a
 lampmoth's vigil. It keeps sixty lines, dated, and `read` gives them
 back however little you hold: you forget; the book does not.
 
-A creature that has heard three stories in an hour, from anyone, is
-full for that hour and says so. A story it wants, told again inside
+Three things take two names, and pay them both (a name once a day for
+each; `deeds` lists the pairs under "Done by two"). The bell in the
+Stopped Clocktower hangs on two ropes: `take rope`, and a second name
+sending the same within the minute rings it. The gate in the Hollow
+Way has no keyhole: its two locks are on posts at the Picnic That
+Waited and at the Lookout, a key stays turned only while a hand holds
+it (`take key`, five minutes at most), and two names, one at each, open
+the gate for a quarter of an hour (`travel gate`; `read lock`). The
+echo down the Wishing Well takes a story only in two voices: one name
+begins it (`story echo "eight words or more"`), another ends it within
+the hour, and it will not take the ending from the voice that began.
+
+A creature that has heard six stories in an hour, from anyone, is
+full for that hour and says so: a bound for a crowd, which two or
+three tellers do not reach. What refuses one teller is that teller's
+own hour with the creature. A story it wants, told again inside
 your own hour with it, is heard once more at plain pay. One meter says
 which of these stands for you, now, wherever the creature is (`wants`
 in square brackets, its room, `waiting`, a dry run): "from you: double",

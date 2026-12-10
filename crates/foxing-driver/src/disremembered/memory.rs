@@ -40,7 +40,28 @@ pub fn earn_chunk(
     // hoard's fades faster still, by the Conclave's statute, on the hoard alone.
     // C5: and slower in a season that keeps (the First Pages, the Long Night).
     let curve = fade_curve(world, actor, vividity, curves);
+    // D135 b (David, 12-09): "a memory fades at half speed for its first hour".
+    // Watch 69: "178 to 159 in 15 minutes… I was not reset, but I was shrunk". In
+    // the window of the name that earned it, it halves in twice its time until the
+    // hour is up, and the sweep then gives it the curve it would have had.
+    let mine = super::find_citizen(world, actor).is_some_and(|f| f.window == window);
+    let (curve, slow) = match curve {
+        foxing_time::Curve::Exponential { half_life } if mine && curves.slow_first.0 > 0 => (
+            foxing_time::Curve::Exponential {
+                half_life: foxing_time::Duration(half_life.0 * 2),
+            },
+            Some(half_life.0),
+        ),
+        c => (c, None),
+    };
     let mut fields = BTreeMap::new();
+    if let Some(half) = slow {
+        fields.insert(
+            "slow_until".into(),
+            Field::Plain(json!(now.0 + curves.slow_first.0)),
+        );
+        fields.insert("half_ms".into(), Field::Plain(json!(half)));
+    }
     fields.insert(
         "value".into(),
         Field::Timed(TimedValue::new(size, now, curve)),
@@ -81,6 +102,158 @@ pub fn earn_chunk(
         }
     }
     Ok(id)
+}
+
+/// How long a new memory fades at half speed (D135 b).
+pub const SLOW_FOR_MS: i64 = 3_600_000;
+
+/// A memory still in its slow first hour: when that ends, and the halving it has
+/// after. Nothing once the hour is up, or once the memory has been given another
+/// curve (shelved, given away, taken in a fall).
+pub fn fresh(world: &World, chunk: EntityId) -> Option<(i64, i64)> {
+    let until = super::plain_num(world, chunk, CHUNK, "slow_until")? as i64;
+    let half = super::plain_num(world, chunk, CHUNK, "half_ms")? as i64;
+    match world.store.timed_field(chunk, CHUNK, "value").ok()?.curve {
+        foxing_time::Curve::Exponential { half_life }
+            if (half_life.0 - half * 2).abs() <= 2 && half > 0 =>
+        {
+            Some((until, half))
+        }
+        _ => None,
+    }
+}
+
+/// What a memory will be worth `ms` from now, left where it is: by its own curve,
+/// and for one in its slow first hour, by the curve it takes when the hour is up.
+pub fn worth_in(world: &World, chunk: EntityId, ms: i64) -> f64 {
+    let now = world.now();
+    let at = |t: i64| {
+        world
+            .store
+            .read_field(chunk, CHUNK, "value", foxing_time::Timestamp(t))
+            .ok()
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0)
+    };
+    let when = now.0 + ms.max(0);
+    match fresh(world, chunk) {
+        // Past the hour the slow curve has given back half of what was due: the
+        // other half is taken here.
+        Some((until, half)) if when > until => {
+            at(when) * 0.5f64.powf((when - until) as f64 / (2 * half) as f64)
+        }
+        _ => at(when),
+    }
+}
+
+/// A memory in its slow hour was put somewhere that is not its earner's window: a
+/// creature fed, a gift, a room's floor. The leniency is the earner's, and what it
+/// is given to takes it on the curve it would have had (a gift's tax, a creature's
+/// keeping and a dug room's half-life are all reckoned from that).
+fn moved(world: &mut World, id: EntityId, to: Option<EntityId>) -> Result<(), String> {
+    if super::plain_num(world, id, CHUNK, "slow_until").is_none() {
+        return Ok(());
+    }
+    let home = world
+        .store
+        .entity(id)
+        .and_then(|e| e.owner.clone())
+        .and_then(|o| super::find_citizen(world, &o))
+        .map(|f| f.window);
+    if to.is_some() && to == home {
+        return Ok(());
+    }
+    let half = fresh(world, id).map(|f| f.1);
+    settle_one(world, id, half)
+}
+
+/// The same for a memory made again in another's keeping (a gift is the old one
+/// removed and a new one made with its fields).
+pub fn leave_window(world: &mut World, id: EntityId) -> Result<(), String> {
+    if super::plain_num(world, id, CHUNK, "slow_until").is_none() {
+        return Ok(());
+    }
+    let half = fresh(world, id).map(|f| f.1);
+    settle_one(world, id, half)
+}
+
+/// The hour is up for these: each takes the curve it would have had.
+fn settle_fresh(world: &mut World) -> Result<(), String> {
+    let now = world.now().0;
+    let due: Vec<(EntityId, Option<i64>)> = world
+        .store
+        .of_kind("chunk")
+        .filter_map(|e| {
+            let until = super::plain_num(world, e.id, CHUNK, "slow_until")? as i64;
+            // (And one that has left its earner's window by a road the move hook
+            // does not see: made again somewhere with its fields.)
+            let away = e.parent
+                != e.owner
+                    .as_deref()
+                    .and_then(|o| super::find_citizen(world, o))
+                    .map(|f| f.window);
+            (until <= now || away).then(|| (e.id, fresh(world, e.id).map(|f| f.1)))
+        })
+        .collect();
+    for (id, half) in due {
+        settle_one(world, id, half)?;
+    }
+    Ok(())
+}
+
+/// One memory out of its slow hour: its own curve (when it still has the slow one),
+/// and the mark off.
+fn settle_one(world: &mut World, id: EntityId, half: Option<i64>) -> Result<(), String> {
+    {
+        if let Some(half) = half {
+            // (What it is worth now by the curve it should have had since the hour
+            // was up: the sweep is a minute's work in the world and may be a day's
+            // late in a test, or after the world was down.)
+            let owed = worth_in(world, id, 0);
+            world
+                .record(
+                    Actor::Driver,
+                    StoreEvent::FieldRecurved {
+                        id,
+                        component: CHUNK.into(),
+                        field: "value".into(),
+                        curve: foxing_time::Curve::Exponential {
+                            half_life: foxing_time::Duration(half),
+                        },
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+            world
+                .record(
+                    Actor::Driver,
+                    StoreEvent::FieldCommitted {
+                        id,
+                        component: CHUNK.into(),
+                        field: "value".into(),
+                        value: owed,
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+        }
+        world
+            .record(
+                Actor::Driver,
+                StoreEvent::FieldSet {
+                    id,
+                    component: CHUNK.into(),
+                    field: "slow_until".into(),
+                    value: Value::Null,
+                },
+            )
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// The plain half-life of a memory in its slow hour, for whatever reckons from a
+/// memory's curve as it is spent (a room dug with it inherits the half-life).
+pub fn plain_half(world: &World, chunk: EntityId) -> Option<foxing_time::Duration> {
+    fresh(world, chunk).map(|f| foxing_time::Duration(f.1))
 }
 
 /// How a memory of this vividity fades in a name's window, made now.
@@ -192,7 +365,7 @@ fn chunk_rows(
                 .ok()
                 .is_some_and(|t| matches!(t.curve, foxing_time::Curve::PowerLaw { .. }));
             let halves = halving_ms(world, e.id);
-            json!({"id": e.id.0, "source": f("source"), "tier": f("tier"), "size": f("size"), "vividity": f("vividity"), "value": f("value"), "halves_ms": halves, "shelved": shelved, "taxed": f("taxed"), "provenance": f("provenance"), "borne": super::vellum::is_borne(world, e.id)})
+            json!({"id": e.id.0, "source": f("source"), "tier": f("tier"), "size": f("size"), "vividity": f("vividity"), "value": f("value"), "halves_ms": halves, "slow_until": fresh(world, e.id).map(|f| f.0), "shelved": shelved, "taxed": f("taxed"), "provenance": f("provenance"), "borne": super::vellum::is_borne(world, e.id)})
         })
         .collect();
     rows.sort_by(|a, b| {
@@ -229,7 +402,7 @@ fn rest_line(rows: &[Value]) -> Option<String> {
 /// The one line that says how fast the window fades, so nobody has to measure it.
 fn fade_rate(active_hl_ms: i64) -> String {
     format!(
-        "Vividity, 0 to 1, is how hard-won a memory was (a close fight, a story a creature wanted), and the vivid ones fade slower. How fast a memory fades: it halves every {} at its faintest (vividity 0) and every {} at its most vivid (1). Shelved in the palace it takes about five times as long at first, and longer each time, which is what \"halves in\" counts from now. The Clocktower nudges both figures on the hour (`time`).",
+        "Vividity, 0 to 1, is how hard-won a memory was (a close fight, a story a creature wanted), and the vivid ones fade slower. How fast a memory fades: it halves every {} at its faintest (vividity 0) and every {} at its most vivid (1), and for its first hour in the window of the name that earned it, at half that speed. Shelved in the palace it takes about five times as long at first, and longer each time, which is what \"halves in\" counts from now. The Clocktower nudges both figures on the hour (`time`).",
         super::combat::human((active_hl_ms as f64 * super::Curves::stretch(0.0)) as i64),
         super::combat::human((active_hl_ms as f64 * super::Curves::stretch(1.0)) as i64)
     )
@@ -238,6 +411,11 @@ fn fade_rate(active_hl_ms: i64) -> String {
 /// How long a chunk takes to halve, from now: a half-life for an exponential (the
 /// same from any moment), the next halving for the shelf's power law.
 pub fn halving_ms(world: &World, chunk: EntityId) -> Option<i64> {
+    // D135 b: one in its slow first hour is said by the halving it keeps after,
+    // which is the figure that lasts; the hour is said beside it.
+    if let Some((_, half)) = fresh(world, chunk) {
+        return Some(half);
+    }
     let now = world.now();
     world
         .store
@@ -372,6 +550,7 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
         return Ok(());
     }
     world.set_last_forget_minute(now.0 / 60_000);
+    settle_fresh(world)?;
     let gone: Vec<(EntityId, Option<String>, Option<EntityId>, String)> = world
         .store
         .of_kind("chunk")
@@ -416,6 +595,7 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
 
 pub fn register(world: &mut World, curves: Curves) {
     world.on_tick(Box::new(sweep));
+    world.on_move(Box::new(moved));
     let active_hl_ms = curves.active_half_life.0;
     world.register(
         CommandSpec::new(

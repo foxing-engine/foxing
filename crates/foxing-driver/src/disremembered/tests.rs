@@ -32,7 +32,10 @@ fn open_fading(dir: &std::path::Path, at: Timestamp, half_life: Duration) -> Wor
     w.fixed_now = Some(at);
     w.seed(7);
     ensure_world(&mut w).unwrap();
-    register(&mut w, Curves::with_half_life(half_life));
+    register(
+        &mut w,
+        Curves::with_half_life(half_life).without_slow_hour(),
+    );
     w.tick(); // the rooms fill
     w
 }
@@ -74,7 +77,7 @@ thread_local! {
 
 /// The curves the test world runs on.
 fn curves() -> Curves {
-    Curves::with_half_life(Duration::seconds(10))
+    Curves::with_half_life(Duration::seconds(10)).without_slow_hour()
 }
 
 fn ok(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
@@ -14732,7 +14735,9 @@ fn a_creature_full_for_the_hour_still_answers_a_guess_at_its_word() {
     use super::secret;
     let t0 = Timestamp(1_000_000);
     let mut w = open(tempfile::tempdir().unwrap().path(), t0);
-    for n in ["tyler", "polly", "mara", "june", "dave"] {
+    for n in [
+        "tyler", "polly", "mara", "june", "ines", "otto", "wren", "dave",
+    ] {
         login(&mut w, n, "test", PASS).unwrap();
         ok(&mut w, n, "travel", json!(["east"]));
     }
@@ -14748,8 +14753,9 @@ fn a_creature_full_for_the_hour_still_answers_a_guess_at_its_word() {
         .unwrap();
     let given = mind::name(&w, named).unwrap().to_string();
     let (word, _, _) = secret::ensure(&mut w, named).unwrap().unwrap();
-    // Three stories from three names, none carrying a word it could be: full.
-    for n in ["polly", "mara", "june"] {
+    // Six stories from six names, none carrying a word it could be: full (D134 a
+    // with b: it was three).
+    for n in ["polly", "mara", "june", "ines", "otto", "wren"] {
         ok(&mut w, n, "story", json!([&given, "Once a candle was left burning on a sill that nobody owned, and it burned until the morning came."]));
     }
     // A guess from a fourth name is refused, weighed, and answered by the word.
@@ -14766,7 +14772,7 @@ fn a_creature_full_for_the_hour_still_answers_a_guess_at_its_word() {
     )
     .unwrap_err()
     .to_string();
-    assert!(err.contains("has heard 3 stories in its hour"), "{err}");
+    assert!(err.contains("has heard 6 stories in its hour"), "{err}");
     assert!(
         err.contains(&format!(
             "Of its word: you said {guess}, which it could have been, and is not."
@@ -22636,11 +22642,12 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
         .as_f64()
         .unwrap();
     assert!(kept > 20.0, "eight hours on the shelf's curve: {kept}");
-    assert!(left < 1.0, "eight hours left out: {left}");
+    // (D135 b: half an hour kinder than it was, by the slow first hour.)
+    assert!(left < 1.5, "eight hours left out: {left}");
     // The first word back: it is in the window again, counts, and is said first.
     let back = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(
-        back.contains(&format!("You kept this: {word}, worth {kept:.0}. It was the best memory of your last visit, 55 when you went quiet, and was put by for you unasked: left out it would be worth about ")),
+        back.contains(&format!("You kept this: {word}, worth {kept:.0}. It was the best memory of your last visit, 58 when you went quiet, and was put by for you unasked: left out it would be worth about ")),
         "{back}"
     );
     assert_eq!(w.store.entity(big).unwrap().parent, Some(f.window));
@@ -22759,4 +22766,281 @@ fn a_creature_writes_back_while_a_name_is_away() {
     w.fixed_now = Some(t0.plus(Duration::seconds(18 * 3600)));
     ok(&mut w, "dave", "look", json!([]));
     assert!(super::post::waiting(&w, "dave").is_none(), "one a day");
+}
+
+/// D135 b (David, 12-09): "a memory fades at half speed for its first hour". In the
+/// window of the name that earned it a memory halves in twice its time until the
+/// hour is up, then takes the curve it would have had; what is said of it is the
+/// halving that lasts, and tomorrow is forecast by that.
+#[test]
+fn a_memory_fades_at_half_speed_for_its_first_hour() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    let curves = Curves::from_env();
+    let id =
+        super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 64.0, 0.5, &curves).unwrap();
+    let (until, half) = super::memory::fresh(&w, id).expect("a new memory is in its slow hour");
+    assert_eq!(until, t0.0 + super::memory::SLOW_FOR_MS);
+    assert!(half > 60_000, "{half}");
+    // It is said by the halving it keeps.
+    assert_eq!(super::memory::halving_ms(&w, id), Some(half));
+    let at = |w: &World, id| {
+        w.store
+            .read_field(id, CHUNK, "value", w.now())
+            .unwrap()
+            .as_f64()
+            .unwrap()
+    };
+    let plain = |ms: i64| 64.0 * 0.5f64.powf(ms as f64 / half as f64);
+    // Half an hour on: what a quarter of an hour would have cost it.
+    w.fixed_now = Some(t0.plus(Duration::seconds(1_800)));
+    assert!((at(&w, id) - plain(900_000)).abs() < 0.01, "{}", at(&w, id));
+    // Tomorrow is forecast by the curve it takes when the hour is up.
+    let day = 86_400_000;
+    let want = plain(1_800_000) * 0.5f64.powf((day - 1_800_000 - 1_800_000) as f64 / half as f64);
+    assert!(
+        (super::memory::worth_in(&w, id, day - 1_800_000) - want).abs() < 0.01,
+        "{} {want}",
+        super::memory::worth_in(&w, id, day - 1_800_000)
+    );
+    // The hour up, the sweep gives it its own curve, and nothing is lost in the turn.
+    w.fixed_now = Some(t0.plus(Duration::seconds(3_660)));
+    ok(&mut w, "dave", "look", json!([]));
+    let before = super::memory::worth_in(&w, id, 0);
+    assert!(
+        (before - plain(1_800_000 + 60_000)).abs() < 0.01,
+        "{before}"
+    );
+    w.tick();
+    assert!(super::memory::fresh(&w, id).is_none());
+    assert!((at(&w, id) - before).abs() < 0.01);
+    assert_eq!(super::memory::halving_ms(&w, id), Some(half));
+    w.fixed_now = Some(t0.plus(Duration::seconds(3_660)).plus(Duration(half)));
+    assert!(
+        (at(&w, id) - before / 2.0).abs() < 0.05,
+        "{} {before}",
+        at(&w, id)
+    );
+    // A memory given another curve inside its hour keeps that one: shelved, it is
+    // the shelf's when the hour is up.
+    let other =
+        super::memory::earn_chunk(&mut w, "dave", f.window, "hollow", 40.0, 0.5, &curves).unwrap();
+    let word = super::called::chunk_word(&w, other);
+    ok(&mut w, "dave", "shelve", json!([word]));
+    assert!(super::memory::fresh(&w, other).is_none());
+    let t1 = w.now();
+    w.fixed_now = Some(t1.plus(Duration::seconds(3_700)));
+    w.tick();
+    assert!(matches!(
+        w.store.timed_field(other, CHUNK, "value").unwrap().curve,
+        foxing_time::Curve::PowerLaw { .. }
+    ));
+    // The leniency is the earner's: given on (a gift is the memory made again in
+    // another's keeping), it has the curve it would have had, from that moment.
+    let third =
+        super::memory::earn_chunk(&mut w, "dave", f.window, "sigh", 30.0, 0.5, &curves).unwrap();
+    let (_, half3) = super::memory::fresh(&w, third).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    let theirs = find_citizen(&w, "tyler").unwrap().window;
+    let (given, _) = mind::move_chunk(&mut w, "dave", third, theirs, Some("tyler".into())).unwrap();
+    assert!(super::memory::fresh(&w, given).is_none());
+    assert!(matches!(
+        w.store.timed_field(given, CHUNK, "value").unwrap().curve,
+        foxing_time::Curve::Exponential { half_life } if half_life.0 == half3
+    ));
+}
+
+/// C4 (David, 12-09: "c4:all"): three things that take two names. A bell on two
+/// ropes, a gate with a key in each of two rooms, an echo that takes a story in two
+/// voices. Each pays both, a name once a day, and the pair is on the record.
+#[test]
+fn three_things_take_two_names_and_pay_them_both() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    let put = |w: &mut World, name: &str, key: &str| {
+        let f = find_citizen(w, name).unwrap();
+        let room = rooms::room_by_key(w, key).unwrap();
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(room),
+            },
+        )
+        .unwrap();
+    };
+    let err = |w: &mut World, name: &str, verb: &str, args: Value| {
+        call(w, name, ActorKind::Citizen, verb, args)
+            .unwrap_err()
+            .to_string()
+    };
+
+    // The bell: one ringer swings it; the same one cannot be both; two ring it.
+    put(&mut w, "dave", "clocktower");
+    let looked = ok(&mut w, "dave", "look", json!([])).summary;
+    assert!(
+        looked.contains("A bell hangs in the works on two ropes"),
+        "{looked}"
+    );
+    let alone = ok(&mut w, "dave", "take", json!(["rope"])).summary;
+    assert!(
+        alone.contains("does not sound") && alone.contains("Nobody else is in the room"),
+        "{alone}"
+    );
+    let again = err(&mut w, "dave", "take", json!(["rope"]));
+    assert!(again.contains("You have a rope already"), "{again}");
+    put(&mut w, "tyler", "clocktower");
+    let before = (level(&mut w, "dave"), level(&mut w, "tyler"));
+    let head = events(&w);
+    let rung = ok(&mut w, "tyler", "take", json!(["rope"])).summary;
+    assert!(
+        rung.contains("lean with dave")
+            && rung.contains("You rang it together. A memory of it is yours: "),
+        "{rung}"
+    );
+    assert!(level(&mut w, "tyler") > before.1 + 20.0);
+    assert!(level(&mut w, "dave") > before.0 + 20.0);
+    let told = narrative(&w, "dave", head).join(" ");
+    assert!(
+        told.contains("tyler takes the other rope") && told.contains("worth 25"),
+        "{told}"
+    );
+    // Once a day a name: rung again, it is on the record and pays nothing.
+    w.fixed_now = Some(t0.plus(Duration::seconds(120)));
+    ok(&mut w, "tyler", "take", json!(["rope"]));
+    let before = level(&mut w, "dave");
+    let twice = ok(&mut w, "dave", "take", json!(["rope"])).summary;
+    assert!(twice.contains("has paid you today"), "{twice}");
+    assert!(level(&mut w, "dave") <= before + 0.01);
+    // A rope let go of by walking out is not held.
+    w.fixed_now = Some(t0.plus(Duration::seconds(300)));
+    ok(&mut w, "dave", "take", json!(["rope"]));
+    put(&mut w, "dave", "orchard");
+    let slack = ok(&mut w, "tyler", "take", json!(["rope"])).summary;
+    assert!(slack.contains("does not sound"), "{slack}");
+    let read = ok(&mut w, "tyler", "read", json!(["bell"])).summary;
+    assert!(
+        read.contains("HUNG FOR TWO") && read.contains("Rung today by "),
+        "{read}"
+    );
+
+    // The gate: shut; one key held is not enough, and one name cannot turn both.
+    put(&mut w, "dave", "trail-hollow-way");
+    let shut = err(&mut w, "dave", "travel", json!(["gate"]));
+    assert!(shut.contains("has no keyhole on this side"), "{shut}");
+    put(&mut w, "dave", "trail-picnic");
+    put(&mut w, "tyler", "trail-lookout");
+    let half = ok(&mut w, "dave", "take", json!(["key"])).summary;
+    assert!(half.contains("its twin is at The Lookout"), "{half}");
+    // Dave walks to the other lock himself: the first key has sprung back.
+    put(&mut w, "dave", "trail-lookout");
+    let own = ok(&mut w, "dave", "take", json!(["key"])).summary;
+    assert!(own.contains("goes half over"), "{own}");
+    put(&mut w, "dave", "trail-picnic");
+    ok(&mut w, "dave", "take", json!(["key"]));
+    let head = events(&w);
+    let opened = ok(&mut w, "tyler", "take", json!(["key"])).summary;
+    assert!(
+        opened.contains("dave has the other turned at The Picnic That Waited")
+            && opened.contains("The gate in the Hollow Way is open")
+            && opened.contains("worth 40"),
+        "{opened}"
+    );
+    assert!(narrative(&w, "dave", head)
+        .join(" ")
+        .contains("tyler has turned the other"));
+    put(&mut w, "dave", "trail-hollow-way");
+    let through = ok(&mut w, "dave", "travel", json!(["gate"])).summary;
+    assert!(through.contains("The Two-Key Paddock"), "{through}");
+    let book = ok(&mut w, "dave", "read", json!(["book"])).summary;
+    assert!(book.contains("dave and tyler"), "{book}");
+    // A quarter of an hour on it is shut again, and opens from inside all the same.
+    let t1 = w.now();
+    w.fixed_now = Some(t1.plus(Duration::seconds(16 * 60)));
+    put(&mut w, "tyler", "trail-hollow-way");
+    assert!(err(&mut w, "tyler", "travel", json!(["gate"])).contains("is shut"));
+    ok(&mut w, "dave", "travel", json!(["gate"]));
+
+    // The echo: half a story from one voice, the ending from another.
+    put(&mut w, "dave", "trail-well");
+    put(&mut w, "tyler", "trail-well");
+    let well = rooms::room_by_key(&w, "trail-well").unwrap();
+    assert!(
+        combat::creatures_in(&w, well).iter().any(|c| c.1 == "echo"),
+        "{:?}",
+        combat::creatures_in(&w, well)
+    );
+    let short = err(
+        &mut w,
+        "dave",
+        "story",
+        json!(["echo", "Too short a half."]),
+    );
+    assert!(short.contains("a half is 8 words or more"), "{short}");
+    let began = ok(
+        &mut w,
+        "dave",
+        "story",
+        json!([
+            "echo",
+            "A woman lowered a lantern into the well to see who answered `her` [DO]."
+        ]),
+    )
+    .summary;
+    assert!(
+        began.contains(
+            "holds it: \"A woman lowered a lantern into the well to see who answered her DO .\""
+        ),
+        "{began}"
+    );
+    let mine = err(
+        &mut w,
+        "dave",
+        "story",
+        json!([
+            "echo",
+            "And nobody answered her but the lantern came up lit."
+        ]),
+    );
+    assert!(
+        mine.contains("will not take the ending from the voice that began it"),
+        "{mine}"
+    );
+    let looked = ok(&mut w, "tyler", "look", json!([])).summary;
+    assert!(
+        looked.contains("holding the first half of a story, dave's"),
+        "{looked}"
+    );
+    let head = events(&w);
+    let ended = ok(
+        &mut w,
+        "tyler",
+        "story",
+        json!([
+            "echo",
+            "And what came up on the chain was the lantern, lit, and dry."
+        ]),
+    )
+    .summary;
+    assert!(
+        ended.contains(
+            "(dave) \"And what came up on the chain was the lantern, lit, and dry.\" (tyler)"
+        ) && ended.contains("worth 30"),
+        "{ended}"
+    );
+    assert!(narrative(&w, "dave", head)
+        .join(" ")
+        .contains("tyler has ended the story you began"));
+    // And the record has all three.
+    let deeds = ok(&mut w, "dave", "deeds", json!([])).summary;
+    assert!(
+        deeds.contains("Done by two: dave and tyler, telling the echo a story in two voices")
+            && deeds.contains("opening the paddock gate on the Trail")
+            && deeds.contains("ringing the Clocktower's bell"),
+        "{deeds}"
+    );
 }

@@ -540,6 +540,31 @@ pub fn keep_longer(world: &mut World, chunk: foxing_store::EntityId, by: f64) {
     let Ok(t) = world.store.timed_field(chunk, super::CHUNK, "value") else {
         return;
     };
+    // (D135 b: a memory in its slow first hour keeps that hour, and the halving it
+    // has after is the longer one.)
+    if let Some((_, half)) = super::memory::fresh(world, chunk) {
+        let _ = world.record(
+            foxing_log::Actor::Driver,
+            foxing_store::StoreEvent::FieldSet {
+                id: chunk,
+                component: super::CHUNK.into(),
+                field: "half_ms".into(),
+                value: serde_json::json!((half as f64 * by) as i64),
+            },
+        );
+        let _ = world.record(
+            foxing_log::Actor::Driver,
+            foxing_store::StoreEvent::FieldRecurved {
+                id: chunk,
+                component: super::CHUNK.into(),
+                field: "value".into(),
+                curve: foxing_time::Curve::Exponential {
+                    half_life: foxing_time::Duration(((half as f64 * by) as i64) * 2),
+                },
+            },
+        );
+        return;
+    }
     if let foxing_time::Curve::Exponential { half_life } = t.curve {
         let _ = world.record(
             foxing_log::Actor::Driver,

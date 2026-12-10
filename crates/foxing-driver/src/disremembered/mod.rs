@@ -55,6 +55,7 @@ pub mod news;
 pub mod nightkeep;
 pub mod notes;
 pub mod nouns;
+pub mod pairs;
 pub mod past;
 pub mod pilots;
 pub mod places;
@@ -103,6 +104,9 @@ pub use identity::LoginError;
 #[derive(Clone)]
 pub struct Curves {
     pub active_half_life: Duration,
+    /// D135 b: how long a new memory fades at half speed in its earner's window.
+    /// An hour; nothing in a test world whose memories halve in seconds.
+    pub slow_first: Duration,
 }
 
 impl Curves {
@@ -114,7 +118,18 @@ impl Curves {
     }
 
     pub fn with_half_life(active_half_life: Duration) -> Self {
-        Curves { active_half_life }
+        Curves {
+            active_half_life,
+            slow_first: Duration(memory::SLOW_FOR_MS),
+        }
+    }
+
+    /// The same curves with no slow first hour (the tests' world, where a half-life
+    /// is ten seconds and an hour of leniency would be every memory's whole life).
+    #[cfg(test)]
+    pub fn without_slow_hour(mut self) -> Self {
+        self.slow_first = Duration(0);
+        self
     }
 
     /// How much longer a chunk lasts for its vividity: half the base at 0, 3x at 1.
@@ -247,6 +262,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // D42 b: kept by a creature at home in a room its feeder dug, and
             // fading at half the pace while it is (`mind::settle_homes`).
             .field("slow", FieldKind::Plain, Visibility::Public)
+            // D135 b: a memory fades at half speed for its first hour in the window
+            // of the name that earned it: until when, and the halving it has after.
+            .field("slow_until", FieldKind::Plain, Visibility::Owner)
+            .field("half_ms", FieldKind::Plain, Visibility::Owner)
             // D44: the arm of a starfish a memory taken in a fall went into.
             .field("arm", FieldKind::Plain, Visibility::Public)
             .field("source", FieldKind::Plain, Visibility::Public)
@@ -519,6 +538,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // when the Purse was taken (it stays empty by them, a week), and whose
             // founts are made whole (the Archive's ledger, for good).
             .field("purse", FieldKind::Plain, Visibility::Public)
+            // C4: the things for two, as they stand (a rope held, a key turned, the
+            // gate open until, half a story down the well, the gatepost's book).
+            .field("pairs", FieldKind::Plain, Visibility::Public)
             .field("founts", FieldKind::Plain, Visibility::Public)
             // The greeting book, stocked nightly: {first: [...], welcome: [...]}.
             .field("book", FieldKind::Plain, Visibility::Public),

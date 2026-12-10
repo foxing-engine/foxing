@@ -17,11 +17,6 @@ const DAY_MS: i64 = 86_400_000;
 /// memory's own curve; and the memory there worth most now.
 fn fade(world: &World, holder: EntityId) -> (f64, f64, Option<(EntityId, f64)>) {
     let now = world.now();
-    let later = {
-        let mut t = now;
-        t.0 += DAY_MS;
-        t
-    };
     let at = |id: EntityId, when| {
         world
             .store
@@ -35,7 +30,9 @@ fn fade(world: &World, holder: EntityId) -> (f64, f64, Option<(EntityId, f64)>) 
     for e in world.store.children(holder).filter(|e| e.kind == "chunk") {
         let v = at(e.id, now);
         has += v;
-        then += at(e.id, later);
+        // (D135 b: one in its slow first hour is forecast by the curve it takes
+        // when the hour is up, not by an hour's leniency carried through a day.)
+        then += super::memory::worth_in(world, e.id, DAY_MS);
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((e.id, v));
         }
@@ -319,9 +316,7 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
                     // "about 0": both figures are now the curves' own.)
                     let vividity = super::plain_num(world, id, CHUNK, "vividity").unwrap_or(0.0);
                     let kept = super::nightkeep::on_shelf(v, vividity, DAY_MS);
-                    let left = super::memory::halving_ms(world, id)
-                        .filter(|h| *h > 0)
-                        .map_or(v, |h| super::nightkeep::left_out(v, h, DAY_MS));
+                    let left = super::memory::worth_in(world, id, DAY_MS);
                     format!(
                         " `shelve {}` would take your best off your level now, {v:.0} of your {has:.0}, and keep about {kept:.0} of it for this hour tomorrow, where left out it would be about {left:.0}; `reminisce` takes it down again when you are back.",
                         super::called::chunk_word(world, id)

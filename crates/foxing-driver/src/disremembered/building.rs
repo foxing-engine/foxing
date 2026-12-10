@@ -740,6 +740,10 @@ fn dug_from(world: &World, actor: &str, from: EntityId) -> usize {
 
 /// The half-life a chunk's value fades on, which the room dug with it inherits.
 fn chunk_half_life(world: &World, chunk: EntityId) -> Duration {
+    // (D135 b: one in its slow first hour is reckoned by the halving it keeps.)
+    if let Some(h) = super::memory::plain_half(world, chunk) {
+        return h;
+    }
     match world
         .store
         .entity(chunk)

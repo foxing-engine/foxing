@@ -1025,17 +1025,28 @@ pub const ROOMS: &[RoomDef] = &[
         key: "trail-hollow-way",
         name: "The Hollow Way",
         description: "A sunken lane worn below the fields by feet that stopped coming, its banks higher than your head and knotted with roots, the light green and underwater. Every so often a pebble comes down one bank, as if something up there had shifted its weight.",
-        exits: &[("west", "trail-meadow"), ("north", "trail-well"), ("east", "trail-hush"), ("south", "trail-bog")],
+        exits: &[("west", "trail-meadow"), ("north", "trail-well"), ("east", "trail-hush"), ("south", "trail-bog"), ("gate", "trail-paddock")],
         spawn: Some(("footpad", 2, 150)),
         former: &[],
         tint: "#5a6a48",
+    },
+    // C4: behind the gate that two keys open (`pairs.rs`).
+    RoomDef {
+        key: "trail-paddock",
+        name: "The Two-Key Paddock",
+        description: "A paddock the trail does not go to, behind a gate that opens for two. The grass is short and nobody cuts it; a stone trough holds rain and one leaf. Whoever comes in here came with someone, or after two who did, and the place has the look of somewhere kept ready for that.",
+        exits: &[("gate", "trail-hollow-way")],
+        spawn: None,
+        former: &[],
+        tint: "#7a9a5a",
     },
     RoomDef {
         key: "trail-well",
         name: "The Wishing Well",
         description: "A round well with a little roof, a bucket on a chain, and a smell of cold coming up out of it. Drop a coin in and it is handed back to you a day later, warm, by someone you cannot see. Cut into the inside of the rim, deep, in capitals, where only a person leaning too far would read it, is one word: LINGER. Someone has tried to smooth it over.",
         exits: &[("south", "trail-hollow-way"), ("west", "trail-picnic"), ("wicket", "trail-afternoon")],
-        spawn: None,
+        // C4: the echo down the well, which takes a story only in two voices.
+        spawn: Some(("echo", 1, 600)),
         former: &[],
         tint: "#6a8a9a",
     },
@@ -3272,6 +3283,10 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&t);
     }
+    if let Some(t) = super::pairs::look_line(world, room) {
+        text.push(' ');
+        text.push_str(&t);
+    }
     if let Some(t) = super::under::look_line(world, room) {
         text.push(' ');
         text.push_str(&t);
@@ -4177,6 +4192,10 @@ pub fn register(world: &mut World) {
             }
             // C9: the starfish lies across the way to the Burning Shelf.
             if let Some(said) = super::tide::bars(w, room, to) {
+                return Err(foxing_registry::CommandError::precondition(said));
+            }
+            // C4: the paddock gate on the Trail, opened by two keys in two hands.
+            if let Some(said) = super::pairs::bars(w, room, to) {
                 return Err(foxing_registry::CommandError::precondition(said));
             }
             // D89 b: the Hellbox's door opens to a name that has read all eight.

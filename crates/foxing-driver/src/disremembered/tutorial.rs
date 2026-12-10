@@ -1131,7 +1131,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.push((
                 "waiting".into(),
                 format!(
-                    "No creature's want pays you double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and three stories an hour from all its tellers. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
+                    "No creature's want pays you double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and once more at plain pay inside it. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
                     super::exchange::clock_in(world, ms),
                     (ms + 59_999) / 60_000
                 ),

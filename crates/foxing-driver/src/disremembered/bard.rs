@@ -985,6 +985,11 @@ pub fn register(world: &mut World) {
             if !fell.is_empty() {
                 parts.push(format!("Falls: {}", fell.join("; ")));
             }
+            // C4: what two names did together.
+            let pairs = super::pairs::deeds(w, 5);
+            if !pairs.is_empty() {
+                parts.push(format!("Done by two: {}", pairs.join("; ")));
+            }
             if let Some(d) = super::death::debt_said(w, &ctx.actor) {
                 let d = d.strip_prefix("the ").map(|r| format!("The {r}")).unwrap_or(d);
                 parts.push(format!("Owed to you. {d}"));

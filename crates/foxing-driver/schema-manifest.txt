@@ -30,9 +30,11 @@ disremembered.chunk.arm
 disremembered.chunk.borne
 disremembered.chunk.door
 disremembered.chunk.fought
+disremembered.chunk.half_ms
 disremembered.chunk.provenance
 disremembered.chunk.size
 disremembered.chunk.slow
+disremembered.chunk.slow_until
 disremembered.chunk.source
 disremembered.chunk.taxed
 disremembered.chunk.tier
@@ -167,6 +169,7 @@ disremembered.docent.founts
 disremembered.docent.greeted
 disremembered.docent.line
 disremembered.docent.name
+disremembered.docent.pairs
 disremembered.docent.places_from
 disremembered.docent.purse
 disremembered.docent.round

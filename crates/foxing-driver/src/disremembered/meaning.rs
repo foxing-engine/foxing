@@ -698,7 +698,7 @@ fn weigh(
                 // (Watch 64, a teller: "the next story you tell it is heard and weighed
                 // now", and the next was refused: the creature had heard its three for
                 // the hour from other tellers. The promise says its condition.)
-                None if free => ": the next story you tell it is heard and weighed too, if it has room this hour (a creature hears three stories an hour, from all its tellers together), and after that it weighs one an hour (its hint, asked again, says another side of what it keeps)".to_string(),
+                None if free => ": the next story you tell it is heard and weighed too, if it has room this hour (a creature hears six stories an hour, from all its tellers together), and after that it weighs one an hour (its hint, asked again, says another side of what it keeps)".to_string(),
                 None => "; it will weigh your next".to_string(),
             },
             mind::name(world, creature).unwrap_or(name.clone())

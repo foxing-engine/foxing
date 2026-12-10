@@ -81,6 +81,8 @@ pub struct World {
     pub(crate) sweepers: Arc<Vec<Sweeper>>,
     /// Run when an arrival is recorded, with the actor's name. Registered at boot.
     arrival_hooks: Arc<Vec<ArrivalHook>>,
+    /// Run when an entity is moved, after the move is recorded. Registered at boot.
+    move_hooks: Arc<Vec<MoveHook>>,
     /// The operator's side channel: who came from where. Not the world's log, which is
     /// public word for word; a JSON-lines file the analytics collector reads, kept
     /// ninety days, with the client address on every line. `None` writes nothing.
@@ -173,6 +175,13 @@ pub fn lab_nets_from(spec: &str) -> Vec<Net> {
 pub type Sweeper = Box<dyn Fn(&mut World) -> Result<(), String> + Send + Sync>;
 /// A module's reaction to an arrival, registered with [`World::on_arrival`].
 pub type ArrivalHook = Box<dyn Fn(&mut World, &str) -> Result<(), String> + Send + Sync>;
+/// A module's reaction to an entity put somewhere else, registered with
+/// [`World::on_move`]: the entity, and where it now is.
+pub type MoveHook = Box<
+    dyn Fn(&mut World, foxing_store::EntityId, Option<foxing_store::EntityId>) -> Result<(), String>
+        + Send
+        + Sync,
+>;
 
 /// Wrong passphrases in a row before a name is locked.
 pub const MAX_FAILURES: u32 = 5;
@@ -258,6 +267,7 @@ impl World {
             failures: std::collections::HashMap::new(),
             sweepers: Arc::new(Vec::new()),
             arrival_hooks: Arc::new(Vec::new()),
+            move_hooks: Arc::new(Vec::new()),
             ops_log: None,
             lab_nets: Vec::new(),
             client_ip: None,
@@ -436,6 +446,14 @@ impl World {
     pub fn on_tick(&mut self, f: Sweeper) {
         Arc::get_mut(&mut self.sweepers)
             .expect("sweepers are registered at boot, not inside a tick")
+            .push(f);
+    }
+
+    /// Register a reaction to an entity being moved. Boot only. The hook runs after
+    /// the move is recorded and may record what follows from it, but not a move.
+    pub fn on_move(&mut self, f: MoveHook) {
+        Arc::get_mut(&mut self.move_hooks)
+            .expect("move hooks are registered at boot, not inside a call")
             .push(f);
     }
 
@@ -675,6 +693,12 @@ impl World {
     /// Append an event to the log and apply it to the store.
     pub fn record(&mut self, actor: Actor, event: StoreEvent) -> Result<Event, StoreError> {
         let at = self.now();
+        let moved = match &event {
+            StoreEvent::EntityMoved { id, parent } if !self.move_hooks.is_empty() => {
+                Some((*id, *parent))
+            }
+            _ => None,
+        };
         let out = self
             .store
             .record(self.log.as_mut(), &self.id, at, actor, event);
@@ -682,6 +706,14 @@ impl World {
             Err(StoreError::Log(e)) => self.log_refused(&e.to_string()),
             Err(_) => {}
             Ok(_) => self.log_took(),
+        }
+        if let (Ok(_), Some((id, parent))) = (&out, moved) {
+            let hooks = Arc::clone(&self.move_hooks);
+            for hook in hooks.iter() {
+                if let Err(e) = hook(self, id, parent) {
+                    eprintln!("move hook for entity {}: {e}", id.0);
+                }
+            }
         }
         out
     }

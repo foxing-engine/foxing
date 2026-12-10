@@ -2660,6 +2660,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 if let Some(out) = super::letterform::take_stick(w, &ctx.actor, room, args.str("item").unwrap_or("")) {
                     return out;
                 }
+                // C4: a rope of the Clocktower's bell, a key in a lock on the Trail.
+                if let Some(out) = super::pairs::take(w, &ctx.actor, room, args.str("item").unwrap_or(""), &super::Curves::from_env()) {
+                    return out;
+                }
             }
             // H8: a spade off the Mudroom's rack is taken like a thing on the floor.
             if rooms::is_mudroom(w, room)
@@ -3613,6 +3617,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 super::exergue::read(w, here, if bare { "" } else { &arg }),
                 super::trail::read(w, &ctx.actor, here, if bare { "" } else { &arg }),
                 super::door::read(w, here, if bare { "" } else { &arg }),
+                if bare { None } else { super::pairs::read(w, here, &arg) },
             ]
             .into_iter()
             .flatten()
@@ -3733,8 +3738,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 // promised "what else here can be read" and shown none of these).
                 // (Watch 62: a slip in the Mudroom said to read the wall, and a phone
                 // had "no way to read the wall".)
-                for word in ["signpost", "slip", "boots", "wall"].into_iter().chain(super::nouns::names_for(w, here)) {
+                for word in ["signpost", "slip", "boots", "wall"].into_iter().chain(super::pairs::reads(w, here).iter().copied()).chain(super::nouns::names_for(w, here)) {
                     let answers = super::slips::read(w, &ctx.actor, here, word).is_some()
+                        || super::pairs::read(w, here, word).is_some()
                         || super::door::read(w, here, word).is_some()
                         || super::trail::read(w, &ctx.actor, here, word).is_some()
                         || super::nouns::read(w, &ctx.actor, here, word).is_some();

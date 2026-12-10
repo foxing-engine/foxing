@@ -67,6 +67,8 @@ fn kept(kind: &str) -> bool {
         // yet" of when five thousand things had happened since: under an hour of
         // a busy evening, and it strikes by the hour.)
         || kind == super::economy::CLOCKTOWER
+        // C4: a thing for two pays a name once a day, and `deeds` has the pairs.
+        || kind == super::pairs::TOGETHER
 }
 
 /// Every kept sort of the last day, in the order they happened.

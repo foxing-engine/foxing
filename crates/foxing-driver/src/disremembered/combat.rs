@@ -268,6 +268,9 @@ pub const CREATURES: &[CreatureDef] = &[
     CreatureDef { key: "tinker", name: "tinker", hp: 40.0, attack: 0.0, xp: 0.0, aggressive: false, strike_seconds: 12, ambush: "rattles, at length.", glyph: "T", tint: "#9a8a6a" },
     CreatureDef { key: "census taker", name: "census taker", hp: 30.0, attack: 0.0, xp: 0.0, aggressive: false, strike_seconds: 12, ambush: "writes you down.", glyph: "c", tint: "#8e9aa6" },
     // L3: what a tended room draws. They belong to the room and are not fought.
+    // C4: down the Wishing Well. It takes a story in two voices and no other
+    // (`pairs.rs`), and is not worth a blow.
+    CreatureDef { key: "echo", name: "echo", hp: 30.0, attack: 0.0, xp: 0.0, aggressive: false, strike_seconds: 12, ambush: "says your last word back to you, a little late.", glyph: "e", tint: "#9ab8c8" },
     CreatureDef { key: "glowworm", name: "glowworm", hp: 6.0, attack: 0.0, xp: 0.0, aggressive: false, strike_seconds: 12, ambush: "dims, and brightens again when you look away.", glyph: "g", tint: "#d8e08a" },
     CreatureDef { key: "mender", name: "mender", hp: 30.0, attack: 0.0, xp: 0.0, aggressive: false, strike_seconds: 12, ambush: "looks up from its stitching, and down again.", glyph: "m", tint: "#b89a7a" },
     CreatureDef { key: "porter", name: "porter", hp: 40.0, attack: 0.0, xp: 0.0, aggressive: false, strike_seconds: 12, ambush: "shifts its pack to the other shoulder.", glyph: "P", tint: "#8a7a5a" },
