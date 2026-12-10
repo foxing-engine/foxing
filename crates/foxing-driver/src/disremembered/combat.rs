@@ -3173,7 +3173,11 @@ impl Death {
             out.push_str(" with everything you had");
         }
         out.push_str(&format!(
-            ", shaken: your strikes land less often for {}, steadying as it passes{}. A fight taken now is a fight taken at a disadvantage: `look` sizes one up as you stand, and a story told to a named creature pays while your hand steadies.",
+            // R253 ("the fall's line could still say how long until a swing is
+            // worth sending"): the shaking falls away on a curve, half of it gone
+            // at three tenths of its time, and the line gave only the whole.
+            ", shaken: about one strike in four lands now, one in two in {}, and your usual again in {}{}. A fight taken now is a fight taken at a disadvantage: `look` sizes one up as you stand, and a story told to a named creature pays while your hand steadies.",
+            human(self.shaken_ms * 3 / 10),
             human(self.shaken_ms),
             // (D71 b: in a first hour it does not grow, and the line said it did.)
             if self.fall > 1 && self.shaken_ms > SHAKEN_PER_FALL_MS {

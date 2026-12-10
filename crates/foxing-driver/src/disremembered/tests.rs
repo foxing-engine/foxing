@@ -10855,7 +10855,7 @@ fn a_fall_leaves_you_shaken_and_the_creature_wounded_and_named_creatures_seek_su
     assert_eq!(out.result["died"], json!(true), "{}", out.summary);
     assert!(
         out.summary
-            .contains("shaken: your strikes land less often for 5m 0s"),
+            .contains("shaken: about one strike in four lands now, one in two in 1m 30s, and your usual again in 5m 0s"),
         "{}",
         out.summary
     );
