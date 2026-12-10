@@ -1968,6 +1968,19 @@ pub fn reaction(
         return None;
     }
     if owner.as_deref() == Some(actor) {
+        // R250 (with R190, the resident's first ask and the builder's: "a room of
+        // your own saying what your absence did, which `mine` does well and the
+        // room does not"). A digger come home after an absence is told how the room
+        // stands, when it falls a rung and what it wants, by the room; the three
+        // lines that said it "has kept the shape you gave it" said so of a room at
+        // a tenth of itself.
+        if away && !first_time {
+            if let Some(stands) = super::tomorrow::room_stands(world, room) {
+                return Some(format!(
+                    "{name} is yours, and this is how it kept while you were gone: it {stands}. (`mine` has the rest.)"
+                ));
+            }
+        }
         return Some(match seed % 3 {
             0 => format!(
                 "{name} is yours; it brightens a little, as a dug room does for its digger."

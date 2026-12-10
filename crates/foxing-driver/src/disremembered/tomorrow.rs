@@ -40,6 +40,47 @@ fn fade(world: &World, holder: EntityId) -> (f64, f64, Option<(EntityId, f64)>) 
     (has, then, best)
 }
 
+/// How a dug room stands now, when it falls a rung left as it is, and what it wants
+/// next: "is Kept, with 35% of itself left; left as it is, it stands a rung lower
+/// in 3h. Next it wants …". `waiting` says it of a name's room, and so does the
+/// room itself when its digger comes home (R250).
+pub fn room_stands(world: &World, room: EntityId) -> Option<String> {
+    let t = super::tending::assess(world, room)?;
+    let m = super::building::memory(world, room)?;
+    let rung = super::tending::STANDINGS[t.standing.min(3)];
+    let hl = super::building::half_life_of(world, room)
+        .map(|d| d.0 as f64)
+        .filter(|h| *h > 0.0);
+    // A room half forgotten stands a rung lower; one nearly gone is bare.
+    let until = |below: f64| {
+        hl.filter(|_| m > below)
+            .map(|h| (h * (m / below).log2()) as i64)
+    };
+    let falls = if t.standing == 0 {
+        String::new()
+    } else {
+        match (until(0.5), until(0.1)) {
+            (Some(a), _) => format!(
+                "; left as it is, it stands a rung lower in {}",
+                combat::human(a)
+            ),
+            (None, Some(b)) => {
+                format!("; left as it is, it is bare in {}", combat::human(b))
+            }
+            _ => String::new(),
+        }
+    };
+    let want = t
+        .wants
+        .first()
+        .map(|w| format!(". Next it wants {w}"))
+        .unwrap_or_default();
+    Some(format!(
+        "is {rung}, with {:.0}% of itself left{falls}{want}",
+        (m * 100.0).round()
+    ))
+}
+
 /// Up to five things that are this name's, each with its hour.
 pub fn waiting(world: &World, actor: &str) -> Vec<String> {
     let Some(f) = find_citizen(world, actor) else {
@@ -68,42 +109,8 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
         .map(|e| e.id)
     {
         let name = plain_str(world, room, ROOM, "name").unwrap_or("Your room");
-        if let (Some(t), Some(m)) = (
-            super::tending::assess(world, room),
-            super::building::memory(world, room),
-        ) {
-            let rung = super::tending::STANDINGS[t.standing.min(3)];
-            let hl = super::building::half_life_of(world, room)
-                .map(|d| d.0 as f64)
-                .filter(|h| *h > 0.0);
-            // A room half forgotten stands a rung lower; one nearly gone is bare.
-            let until = |below: f64| {
-                hl.filter(|_| m > below)
-                    .map(|h| (h * (m / below).log2()) as i64)
-            };
-            let falls = if t.standing == 0 {
-                String::new()
-            } else {
-                match (until(0.5), until(0.1)) {
-                    (Some(a), _) => format!(
-                        "; left as it is, it stands a rung lower in {}",
-                        combat::human(a)
-                    ),
-                    (None, Some(b)) => {
-                        format!("; left as it is, it is bare in {}", combat::human(b))
-                    }
-                    _ => String::new(),
-                }
-            };
-            let want = t
-                .wants
-                .first()
-                .map(|w| format!(". Next it wants {w}"))
-                .unwrap_or_default();
-            out.push(format!(
-                "{name}, your room, is {rung}, with {:.0}% of itself left{falls}{want}",
-                (m * 100.0).round()
-            ));
+        if let Some(stands) = room_stands(world, room) {
+            out.push(format!("{name}, your room, {stands}"));
         }
         // (Watch 68, a phone: a room dug and a lamp stood in it in twelve minutes,
         // and "the lamp is never named in waiting or in leave. The make-reply said

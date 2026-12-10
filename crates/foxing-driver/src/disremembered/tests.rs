@@ -23611,3 +23611,34 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
     );
     assert_eq!(said[1], "true shows The Orchard of Unripe Hours");
 }
+
+/// R250 (R190): a room of your own says how it kept while you were gone, when you
+/// come home to it, as `waiting` and `mine` do from anywhere.
+#[test]
+fn a_dug_room_tells_its_digger_how_it_kept() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open_fading(
+        tempfile::tempdir().unwrap().path(),
+        t0,
+        Duration::seconds(3 * 3600),
+    );
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let c = admin(&mut w, "dave", "earn", json!(["a long road", 40, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "dave", "travel", json!(["west"]));
+    ok(&mut w, "dave", "dig", json!(["cell", c, "A Cell"]));
+    let first = ok(&mut w, "dave", "travel", json!(["cell"])).summary;
+    assert!(
+        !first.contains("how it kept while you were gone"),
+        "{first}"
+    );
+    ok(&mut w, "dave", "travel", json!(["out"]));
+    w.fixed_now = Some(t0.plus(Duration::seconds(3 * 3600)));
+    let home = ok(&mut w, "dave", "travel", json!(["cell"])).summary;
+    assert!(
+        home.contains("A Cell is yours, and this is how it kept while you were gone: it is ")
+            && home.contains("% of itself left")
+            && home.contains("(`mine` has the rest.)"),
+        "{home}"
+    );
+}
