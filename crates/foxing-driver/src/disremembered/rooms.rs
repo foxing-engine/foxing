@@ -4404,6 +4404,95 @@ pub fn first_stop(
     None
 }
 
+/// R374: what `anyway` would cost on the rest of a walk, said where the walk stops
+/// for a hunter. Watch 65 left it: "a walk `anyway` says each hunter takes one blow
+/// and not that there are six on the way". The rooms passed through are the one
+/// stood in and each before the last; a blow is the hunter's attack and up to two
+/// more, so its middle is counted. `(how many would strike, the sentence)`.
+fn anyway_costs(
+    w: &World,
+    actor: &str,
+    citizen: EntityId,
+    from: EntityId,
+    rest: &[String],
+) -> (usize, String) {
+    let mut through = vec![from];
+    let mut at = from;
+    for step in rest.iter().take(rest.len().saturating_sub(1)) {
+        match exits_of(w, at).get(step) {
+            Some(to) => {
+                at = *to;
+                through.push(at);
+            }
+            None => break,
+        }
+    }
+    let (mut count, mut harm) = (0usize, 0.0f64);
+    let mut said: Vec<String> = Vec::new();
+    for (i, r) in through.iter().enumerate() {
+        let mut kinds: Vec<(String, usize)> = Vec::new();
+        for c in super::combat::creatures_in(w, *r) {
+            if !super::combat::is_aggressive(w, c.0)
+                || super::mind::shaken(w, c.0)
+                || super::mind::keepers(w, c.0).iter().any(|k| k == actor)
+                || super::mind::told_by(w, c.0, actor)
+                || super::errand::did_for(w, c.0, actor)
+            {
+                continue;
+            }
+            count += 1;
+            harm += super::plain_num(w, c.0, super::CREATURE, "attack").unwrap_or(1.0) + 1.0;
+            match kinds.iter_mut().find(|k| k.0 == c.1) {
+                Some(k) => k.1 += 1,
+                None => kinds.push((c.1.clone(), 1)),
+            }
+        }
+        if kinds.is_empty() {
+            continue;
+        }
+        let them: Vec<String> = kinds
+            .iter()
+            .map(|(k, n)| {
+                if *n == 1 {
+                    super::mind::an(k)
+                } else {
+                    format!("{n} {}", super::combat::plural(k))
+                }
+            })
+            .collect();
+        said.push(format!(
+            "{} {}",
+            them.join(" and "),
+            if i == 0 {
+                "here".to_string()
+            } else {
+                format!("in {}", super::door::room_name(w, *r))
+            }
+        ));
+    }
+    let (have, whole) = (
+        super::combat::hp(w, citizen).ceil(),
+        super::combat::max_hp(w, citizen),
+    );
+    let line = if count == 0 {
+        String::new()
+    } else {
+        format!(
+            " On the rest of this way that is {count} blow{}: {}. About {harm:.0} hit points in all, and you have {have:.0} of {whole:.0}{}",
+            if count == 1 { "" } else { "s" },
+            said.join("; "),
+            if harm >= have {
+                ": more than you have, so it would likely fell you on the way"
+            } else if harm >= have * 0.6 {
+                ": most of what you have"
+            } else {
+                ""
+            }
+        )
+    };
+    (count, line)
+}
+
 /// H16: walk a known way in one message. Each step is the `travel` command itself,
 /// so every room is passed through as if typed. The walk stops where a step is
 /// refused (a door asks a word or a level), where a fight has begun, where you
@@ -4539,7 +4628,11 @@ fn walk(
                 } else if super::combat::engaged_with(w, citizen).is_some() {
                     stopped = Some("a fight has begun".to_string());
                 } else if noticed {
-                    stopped = Some("something here has noticed you. Said with `anyway`, a walk goes on through, and each hunter takes its one blow as you pass".to_string());
+                    let (_, costs) = match here {
+                        Some(h) => anyway_costs(w, &ctx.actor, citizen, h, &path[taken.len()..]),
+                        None => (0, String::new()),
+                    };
+                    stopped = Some(format!("something here has noticed you. Said with `anyway`, a walk goes on through, and each hunter takes its one blow as you pass.{costs}"));
                 }
                 if stopped.is_some() {
                     break;

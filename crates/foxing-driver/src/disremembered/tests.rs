@@ -21465,6 +21465,23 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
         "{}",
         stopped.summary
     );
+    // R374: and says what `anyway` would cost on the rest of the way: how many
+    // blows, whose and where, and the sum against what the name has.
+    let said = stopped
+        .summary
+        .split("On the rest of this way that is ")
+        .nth(1)
+        .unwrap_or_else(|| panic!("{}", stopped.summary))
+        .to_string();
+    let told: usize = said
+        .split_whitespace()
+        .next()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or_else(|| panic!("{said}"));
+    assert!(
+        said.contains(" here") && said.contains("hit points in all, and you have "),
+        "{said}"
+    );
     admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
     let hp_before = combat::hp(&w, find_citizen(&w, "dave").unwrap().citizen);
     let through = call(
@@ -21485,6 +21502,13 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
     assert!(through.result["struck"]
         .as_array()
         .is_some_and(|a| !a.is_empty()));
+    // The count it gave is the count that struck.
+    assert_eq!(
+        through.result["struck"].as_array().map(Vec::len),
+        Some(told),
+        "{} / {said}",
+        through.summary
+    );
     let dave = find_citizen(&w, "dave").unwrap().citizen;
     assert!(combat::hp(&w, dave) < hp_before);
     assert!(combat::engaged_with(&w, dave).is_none());
