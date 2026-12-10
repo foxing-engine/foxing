@@ -378,10 +378,14 @@ fn whisper(world: &mut World, payload: &Value) -> Result<(), String> {
         json!({"from": from, "text": text, "room": to.0, "room_name": rname, "heard": heard}),
     );
     let told = match heard.iter().filter(|h| **h != from).count() {
-        0 if heard.contains(&from) => format!("Your whisper from the Hush arrives in {rname}, where you now stand, and you hear yourself say it."),
-        0 => format!("Your whisper from the Hush arrives in {rname}; no one is there to hear it, and the grass has it."),
-        1 => format!("Your whisper from the Hush arrives in {rname}; {} hears it.", heard.iter().find(|h| **h != from).cloned().unwrap_or_default()),
-        n => format!("Your whisper from the Hush arrives in {rname}; {n} hear it."),
+        // (R254, the open Watch of 11-17: "a shout from the Hush arrived at the
+        // Lookout fourteen minutes later to nobody". It arrived at its minute; the
+        // line was read fourteen minutes on, at the sayer's next word, and said
+        // "arrives". Said as done, with when.)
+        0 if heard.contains(&from) => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke, where you stood by then, and you heard yourself say it."),
+        0 => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke; no one was there to hear it, and the grass has it."),
+        1 => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke; {} heard it.", heard.iter().find(|h| **h != from).cloned().unwrap_or_default()),
+        n => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke; {n} heard it."),
     };
     super::combat::narrate(world, &from, told);
     Ok(())

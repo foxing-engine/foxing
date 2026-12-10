@@ -140,10 +140,18 @@ pub fn waiting_said(world: &World, actor: &str) -> Option<String> {
     let st = state(world);
     let (by, left) = held(world, &st["half"], None, HALF_HOLD_MS)?;
     Some(if by == actor {
+        // (Watch 78, two testers: `waiting` said "pays you both when one does" of a
+        // half whose own telling had said "this one pays whoever ends it and not
+        // you". R385 mended this line for another's half and left a name's own.)
         format!(
-            "The echo at the Wishing Well holds the first half of a story, yours, for {} more (until {}). It waits for another name to end it there, and pays you both when one does; it will not take the ending from you",
+            "The echo at the Wishing Well holds the first half of a story, yours, for {} more (until {}). It waits for another name to end it there, and pays {}; it will not take the ending from you",
             super::combat::human(left),
-            super::exchange::clock_in(world, left)
+            super::exchange::clock_in(world, left),
+            if paid_today(world, actor, "echo") {
+                "whoever ends it and not you, having paid you today (the telling goes on the record all the same)"
+            } else {
+                "you both when one does"
+            }
         )
     } else {
         // (Watch 70, the returner's one change: "tell a name when another begins

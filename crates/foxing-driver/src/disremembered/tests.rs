@@ -11590,7 +11590,8 @@ fn the_wistful_trail_has_a_bog_a_wicket_and_a_lookout() {
     let said = narrative(&w, "dave", head);
     assert!(
         said.iter()
-            .any(|l| l.contains("Your whisper from the Hush arrives in")),
+            .any(|l| l.contains("Your whisper from the Hush arrived in")
+                && l.contains("a minute after you spoke")),
         "{said:?}"
     );
     let heard = narrative(&w, "tyler", head);
@@ -14908,6 +14909,62 @@ fn a_creature_full_for_the_hour_still_answers_a_guess_at_its_word() {
     assert_eq!(out.result["struck"]["word"], word, "{}", out.summary);
 }
 
+/// Watch 77 and R255: a making asked after with `where` is answered from the list
+/// `recipes` ends on, and a room of the same word is still the room.
+#[test]
+fn where_says_where_a_making_is_found() {
+    for (asked, has) in [
+        ("rag thread", "rag thread, the Midden (and its ragpickers)"),
+        (
+            "a tallow end",
+            "where a lantern or a lamp burns, in the Lean Weeks only",
+        ),
+        (
+            "moth dust",
+            "the Orchard itself gives only its fruit, in the Ripe Week)",
+        ),
+        (
+            "silver scale",
+            "the Stacks' bookworms, silverfish, shelf mouse and dust devil",
+        ),
+        ("erratum slip", "up the stair from the Archive"),
+        ("small key", "the Oubliette's keepers"),
+    ] {
+        let said = craft::found_where(asked).unwrap_or_else(|| panic!("nothing for {asked}"));
+        assert!(said.contains(has), "{asked}: {said}");
+        assert!(
+            said.starts_with("That is a making, and not a room."),
+            "{said}"
+        );
+    }
+    // R255: a making of the second tier is said from the recipe that takes it.
+    let pearl = craft::found_where("a brine pearl").unwrap();
+    assert!(
+        pearl.contains("a brine pearl is what a great low leaves in the wing's deepest rooms"),
+        "{pearl}"
+    );
+    assert!(craft::found_where("censor's lens")
+        .unwrap()
+        .contains("the Stacks' censors leave"));
+    // One making, one clause: the thread is not the bookworm's too, by its whole name.
+    let rag = craft::found_where("rag thread").unwrap();
+    assert!(!rag.contains("bookworm"), "{rag}");
+    // A place the list names is not a making; nor is a word it does not hold.
+    for asked in ["Midden", "the Fogbank", "ragpickers", "wisps", "zzz", "the"] {
+        assert!(craft::found_where(asked).is_none(), "{asked}");
+    }
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let out = ok(&mut w, "dave", "where", json!(["rag thread"]));
+    assert!(
+        out.summary.contains("the Midden (and its ragpickers)"),
+        "{}",
+        out.summary
+    );
+    let out = ok(&mut w, "dave", "where", json!(["Midden"]));
+    assert!(!out.summary.contains("That is a making"), "{}", out.summary);
+}
+
 #[test]
 fn a_room_answers_read_for_the_things_its_text_names() {
     // D41: the Chart Room's maps, the Reserve's list, the Swollen Drawers' drawers.
@@ -14935,6 +14992,23 @@ fn a_room_answers_read_for_the_things_its_text_names() {
         ("oubliette", "tally marks", "no longer counted"),
         // R263: and the pit points on.
         ("oubliette", "the wall", "THE UNDERTOW KNOWS THE WAY DOWN"),
+        // R252, 12-10 by day: the Dark Reading Room, the stair and past it, the Namery.
+        (
+            "dark-reading-room",
+            "the lamps",
+            "still in its twist of paper",
+        ),
+        ("index-stair", "steps", "see below"),
+        ("acid-room", "a page", "browner than the page"),
+        ("censor-office", "the stamp", "STRUCK"),
+        ("pulp-sump", "slurry", "was returned in good"),
+        ("the-leak", "the wall", "two shorter ones"),
+        ("strongroom", "books", "opens at dave"),
+        (
+            "namery",
+            "pigeonholes",
+            "has not yet done the thing that earns it",
+        ),
     ] {
         let room = rooms::room_by_key(&w, key).unwrap();
         w.record(
@@ -23379,6 +23453,28 @@ fn three_things_take_two_names_and_pay_them_both() {
     assert!(narrative(&w, "dave", head)
         .join(" ")
         .contains("tyler has ended the story you began"));
+    // Watch 78: a half begun by a name the echo has paid today is said so by
+    // `waiting` as by its own telling.
+    let begun = ok(
+        &mut w,
+        "dave",
+        "story",
+        json!([
+            "echo",
+            "A second lantern went down after the first, on a longer chain."
+        ]),
+    )
+    .summary;
+    assert!(
+        begun.contains("this one pays whoever ends it and not you"),
+        "{begun}"
+    );
+    let mine = tomorrow::waiting(&w, "dave").join(" | ");
+    assert!(
+        mine.contains("pays whoever ends it and not you, having paid you today")
+            && !mine.contains("pays you both"),
+        "{mine}"
+    );
     // And the record has all three.
     let deeds = ok(&mut w, "dave", "deeds", json!([])).summary;
     assert!(
@@ -23625,7 +23721,8 @@ fn a_hand_on_a_thing_for_two_is_heard_where_a_second_could_answer() {
     );
     let mine = tomorrow::waiting(&w, "dave").join(" | ");
     assert!(
-        mine.contains("The echo at the Wishing Well holds the first half of a story, yours"),
+        mine.contains("The echo at the Wishing Well holds the first half of a story, yours")
+            && mine.contains("pays you both when one does"),
         "{mine}"
     );
     // Watch 70: and another name's `waiting` has it as a thing to end; a name off

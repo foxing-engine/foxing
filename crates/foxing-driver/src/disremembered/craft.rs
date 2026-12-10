@@ -337,7 +337,7 @@ pub const RECIPES: &[Recipe] = &[
         name: "a tallow candle",
         of: &["a tallow end", "rag thread"],
         chunk_at_least: 0.0,
-        does: "keeps the map in your memory three times as long while carried, as a lantern does, and asks no memory to make. A tallow end is gathered where a lantern or a lamp burns, in the Lean Weeks only (`almanac`)",
+        does: "keeps the map in your memory three times as long while carried, as a lantern does, and asks no memory to make. A tallow end is there to `gather` where a lantern or a lamp burns, in the Lean Weeks only (`almanac`)",
         uses: 0,
         fixed: false,
         takes_lines: false,
@@ -742,7 +742,7 @@ impl From<&Recipe> for Rx {
 /// keeps a past; what it is made of is what a creature leaves. Three a name.
 /// D27 a: where the materials are, said with the recipes (a maker of 11-10 never
 /// found rag thread, which the Midden gives to the hand).
-pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard Wall and the Stile (and the mothwings; the Orchard itself gives only its fruit, in the Ripe Week); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers; a bookworm's thread, a silver scale, a nibbled corner and a twist of dust, the Stacks' bookworms, silverfish, shelf mouse and dust devil (the Overdue Desk, the Catalogue, Lost Things, the Stairwell). A proof mark, an erratum slip, a held breath and a black bar, the Reading Rooms' proofreaders, errata, shushers and redactor (up the stair from the Archive). The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
+pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a tallow end, where a lantern or a lamp burns, in the Lean Weeks only; a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard Wall and the Stile (and the mothwings; the Orchard itself gives only its fruit, in the Ripe Week); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers; a bookworm's thread, a silver scale, a nibbled corner and a twist of dust, the Stacks' bookworms, silverfish, shelf mouse and dust devil (the Overdue Desk, the Catalogue, Lost Things, the Stairwell). A proof mark, an erratum slip, a held breath and a black bar, the Reading Rooms' proofreaders, errata, shushers and redactor (up the stair from the Archive). The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
 /// R208: where a first-tier making is, said beside "You lack" (the whole list is at
 /// the foot of `recipes`, and a newcomer read the first line and not the foot).
 fn making_is(m: &str) -> Option<&'static str> {
@@ -1663,6 +1663,105 @@ pub fn carries(world: &World, citizen: EntityId, recipe: &str) -> Option<EntityI
                 && super::places::at_work(world, citizen, e.id)
         })
         .map(|e| e.id)
+}
+
+/// Where a making is found, from the list `recipes` ends on ([`FOUND`]): the
+/// clauses that name it. `where rag thread` was refused (Watch 77), and the Docent
+/// could not say where a thing comes from that the list does (R255).
+pub fn found_where(arg: &str) -> Option<String> {
+    let a = arg.trim().trim_matches('"').to_lowercase();
+    let a = a
+        .trim_start_matches("the ")
+        .trim_start_matches("a ")
+        .trim_start_matches("an ")
+        .trim();
+    if a.chars().count() < 4 {
+        return None;
+    }
+    let body = FOUND.split_once("): ").map(|(_, b)| b)?;
+    let named = |clause: &str| {
+        let low = clause.to_lowercase();
+        low.match_indices(a).any(|(i, _)| {
+            !low[..i]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric)
+                && !low[i + a.len()..]
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_alphanumeric() && c != 's')
+        })
+    };
+    // The list's clauses, split at "; " and ". " outside a parenthesis.
+    let mut clauses: Vec<String> = Vec::new();
+    let (mut cur, mut depth) = (String::new(), 0i32);
+    let chars: Vec<char> = body.chars().collect();
+    let mut k = 0;
+    while k < chars.len() {
+        let c = chars[k];
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 && (c == ';' || c == '.') && chars.get(k + 1).map_or(true, |n| *n == ' ') {
+            clauses.push(std::mem::take(&mut cur).trim().to_string());
+            k += 2;
+            continue;
+        }
+        cur.push(c);
+        k += 1;
+    }
+    if !cur.trim().is_empty() {
+        clauses.push(cur.trim().to_string());
+    }
+    // A clause is a making (or a few) and then where: only the makings are asked
+    // of, so `where Midden` is still the room's.
+    let makings = |c: &str| -> String {
+        let cut = [", the ", ", where "]
+            .iter()
+            .filter_map(|m| c.find(m))
+            .min()
+            .or_else(|| c.find(", "))
+            .unwrap_or(c.len());
+        c[..cut].to_string()
+    };
+    let hits: Vec<&str> = clauses
+        .iter()
+        .map(String::as_str)
+        .filter(|c| !c.starts_with("The second tier"))
+        .filter(|c| named(&makings(c)))
+        .collect();
+    if hits.is_empty() {
+        // The second tier's makings are not on that list one by one; each is said
+        // in the recipe that takes it ("(a brine pearl is what a great low leaves in
+        // the wing's deepest rooms)"), and that is what is said here.
+        let mut said: Vec<&str> = Vec::new();
+        for r in RECIPES {
+            let mut rest = r.does;
+            while let Some(open) = rest.find('(') {
+                let Some(close) = rest[open..].find(')') else {
+                    break;
+                };
+                let inner = &rest[open + 1..open + close];
+                if inner.contains(" is what ") && named(inner) && !said.contains(&inner) {
+                    said.push(inner);
+                }
+                rest = &rest[open + close + 1..];
+            }
+        }
+        if said.is_empty() {
+            return None;
+        }
+        return Some(format!(
+            "That is a making, and not a room. What `recipes` says of it: {}. (A felled creature may leave one; the second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing.)",
+            said.join("; ")
+        ));
+    }
+    Some(format!(
+        "That is a making, and not a room. Where it is found: {}. (`gather` takes one from a room that has it, once an hour; a felled creature may leave one. `recipes` ends on the whole list.)",
+        hits.join("; ")
+    ))
 }
 
 /// D35: as [`carries`], but only a thing of the second tier or better: what its

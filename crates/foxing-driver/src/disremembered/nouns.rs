@@ -354,6 +354,49 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
         &["tally", "tallies", "mark", "marks", "wall", "walls", "rope", "pit", "count"],
         "The marks go round the wall in fives, gate and bar, gate and bar, at the height of a hand held out. A long way round they stop being fives: sixes, a seven, a row of strokes with no bar at all, and then bare stone, where whoever it was went on standing here and no longer counted. The rope you came down is the only thing in the pit that is not the Keeper's, and the Keeper has noticed that. Under the last mark, in another hand and cut deeper: THIS IS THE BOTTOM OF THE DRY PART. THERE IS A WING UNDER THE WATER. THE UNDERTOW KNOWS THE WAY DOWN.",
     ),
+    // R252, the batch of 12-10 by day: the Dark Reading Room, the Stair of Indices
+    // and the rooms past it, and the Namery. (The Book Nobody Is Reading is `study`'s
+    // and the plaque's; the Register of Names is the Namery's own book.)
+    (
+        "dark-reading-room",
+        &["lamp", "lamps", "shade", "shades", "table", "tables", "chair", "chairs"],
+        "The lamp at the nearest place has a green shade and a brass chain, and the bead on the end of the chain is still in its twist of paper. You pull it. Nothing lights, and the print on the open page under it is no less clear than it was. The chair at that place is pushed back the width of somebody standing up, and so is the next, and the next, all down the table, each by the same width.",
+    ),
+    (
+        "index-stair",
+        &["step", "steps", "stair", "stairs", "letter", "letters", "index", "indices"],
+        "The letters are cut into the risers, A at your foot. After Z the stair goes on, AA and AB and then letters you were never taught, cut by the same chisel and as worn. Each riser has an entry under its letter, the way an index does, and every one you stoop to read says the same thing in the same hand: see below.",
+    ),
+    (
+        "acid-room",
+        &["page", "pages", "paper", "book", "books", "shelf", "shelves"],
+        "You take down the nearest book and it opens where it has been opened before. The page is the color of tea at its edges and going that way toward the middle while you hold it, and a line you have just read is harder to read the second time. Your thumb has left a print browner than the page. Under the shelf you took it from, something pale lets go a little, and takes hold again.",
+    ),
+    (
+        "censor-office",
+        &["stamp", "wastebasket", "basket", "desk", "lamp", "chair"],
+        "The stamp is the size of a hand and heavier than it should be. Its face reads, backward, STRUCK, with a ruled space under it for a reason, which is clean: no reason has ever been inked. The wastebasket is full of strips, the middles of sentences cut out neat, each one still good and none of them saying whose it was. The pad is wet, and the chair is warm.",
+    ),
+    (
+        "pulp-sump",
+        &["slurry", "pulp", "water", "sentence", "sentences", "book", "books"],
+        "You lift a handful and let it run through your fingers. Most of it is gray and was never anything. What stays in your palm is four words still holding to one another, \"was returned in good\", and then those let go as well. Under the surface, something turns toward where your hand went in.",
+    ),
+    (
+        "the-leak",
+        &["water", "wall", "sheet", "leak", "shelf", "shelves", "book", "books"],
+        "The water comes down the wall without a sound. The shelves beside it have swollen until no book on them can be drawn out, and the spines have split along their titles, so that every title now reads as two shorter ones. You try one anyway. It does not come, and behind it, in the wet, something draws further back.",
+    ),
+    (
+        "strongroom",
+        &["book", "books", "name", "names", "shelf", "shelves", "door"],
+        "The first book you open has a stranger's name in the front, in pencil, pressed hard: the hand of someone who meant it. The second has two names, the first struck through. The third opens at {you}, in the hand you write in, over a date stamp too faint to read. You do not remember borrowing it. It is a good book, as far as you get. The steel door has no lock on this side and never had.",
+    ),
+    (
+        "namery",
+        &["pigeonhole", "pigeonholes", "hole", "holes", "slip", "slips"],
+        "You draw a slip from a pigeonhole at the height of your eye. It has one name on it in brown ink and nothing else, and the name is not yours and not anyone's you have met: it is for a creature that has not yet done the thing that earns it. You put it back, and it goes in more easily than it came out. The hole beside it is empty, with dust in it the shape of a slip.",
+    ),
 ];
 
 /// What `read <a thing this room's text names>` gives, if the room names it.

@@ -1752,6 +1752,11 @@ pub fn register(world: &mut World, curves: Curves) {
                     json!({"who": who, "matches": said}),
                 ));
             } else {
+                // A making asked after: where it is found, from the list `recipes`
+                // ends on (Watch 77: "`where rag thread` is refused").
+                if let Some(said) = super::craft::found_where(&who) {
+                    return Ok(Outcome::new(said, json!({"who": who, "making": true})));
+                }
                 // A traveler asked after, and none of that name in the world.
                 if let Some(k) = super::travelers::named(&who) {
                     let other = super::travelers::whereabouts(w).map(|s| format!(" ({s} just now.)")).unwrap_or_default();
