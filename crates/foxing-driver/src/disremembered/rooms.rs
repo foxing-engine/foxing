@@ -4444,10 +4444,21 @@ pub fn first_stop(
         // And a room walked through where something hunts stops a walk that was not
         // said with `anyway` (Watch 60: `travel "The Specimen Hall"`, offered plain,
         // "and stop: something here has noticed you", in the Undertow).
-        if i + 1 < path.len()
-            && !super::combat::spared(world, citizen)
-            && super::combat::hunter_in(world, to).is_some()
-        {
+        // (Watch 75, the gate: a walk the dry run said would stop in the Gallery
+        // went through it. What hunts there knew the walker, and a creature that
+        // knows a name does not notice it: the walk itself has always left those
+        // out, and this had not.)
+        let actor = world.store.entity(citizen).and_then(|e| e.owner.clone());
+        let notices = super::combat::creatures_in(world, to).into_iter().any(|c| {
+            super::combat::is_aggressive(world, c.0)
+                && !super::mind::shaken(world, c.0)
+                && !actor.as_deref().is_some_and(|a| {
+                    super::mind::keepers(world, c.0).iter().any(|k| k == a)
+                        || super::mind::told_by(world, c.0, a)
+                        || super::errand::did_for(world, c.0, a)
+                })
+        });
+        if i + 1 < path.len() && !super::combat::spared(world, citizen) && notices {
             return Some((
                 plain_str(world, to, ROOM, "name")
                     .unwrap_or("a room")
