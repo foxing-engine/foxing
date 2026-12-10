@@ -123,7 +123,6 @@ From the Watch of six, 11-13, the night the second door opened (a newcomer, a fa
 - **R249** (S) What is left from the Watches of 11-16: a wounded wisp that `retreat` left did not drift off in a minute, so R169 is still unseen; the one-story-an-hour refusal that says when the hour turns was not reached (the wanted-story refusal came first), so it is unseen live, as are "holding nothing now" and the line for taking back what a fall gave a creature.
 - **R248** (S) Unseen live: a strike on a hidden word and its pay (the wait between weighed guesses is three minutes).
 - **R247** (S) Unseen live: the doubled line (two testers, three rounds, one room, did not recur).
-- **R246** (S) Nothing said aloud by a neighbor was there to test the doubled line (R242) on the live world: still unseen.
 - R209 was met again by this Watch (`mine` after a fall says "nothing touched any of it").
 From the live Watch of 11-13 (a fighter, a teller, a maker on a kept name, a postmaster seventy minutes late; see T14):
 From the live Watch of 11-12 (a guide reader, a teller, a mender, a latecomer):
