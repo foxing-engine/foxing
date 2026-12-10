@@ -3213,7 +3213,9 @@
     const meterOf = (name) => { const m = meterBy[keyOf(name)]; return m ? meterSay(m) : ""; };
     const setWants = (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const k of Object.keys(meterBy)) delete meterBy[k]; for (const r of rows || []) if (r.story) { wantsBy[r.name] = r.story; if (r.meter) meterBy[r.name] = r.meter; } };
     // (Watch 69, a phone: "double" on the Wants tab, the card and the writing sheet, and the creature had been filled by another teller since the list was fetched: "a refusal under a 'double' shown on three screens". A sheet that shows the meter asks for it afresh as it opens.)
-    const freshWants = () => quiet("wants").then((r) => { const rows = r && r.result && r.result.wants; if (rows) setWants(rows); return !!rows; }).catch(() => false);
+    /* R373: the fights this name remembers come with the wants (R369 left: "a telling sheet opened from a creature's own menu, with the card on something else, still does not list the fights"). null until the world has said. */
+    let fightsKnown = null;
+    const freshWants = () => quiet("wants").then((r) => { const rows = r && r.result && r.result.wants; if (rows) setWants(rows); if (r && r.result && Array.isArray(r.result.fights)) fightsKnown = r.result.fights.map(String); return !!rows; }).catch(() => false);
     let writing = null;
     function openWrite(fill, target) {
       // The words go where the line left room for them: an open quote, an empty
@@ -3222,7 +3224,10 @@
       const hit = WHY.find(([re]) => re.test(prefix));
       let [title, why, min] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
       /* R369 (Watch 69, a phone: the telling sheet says "a fight you still remember, naming what you fought" and not which those are, and the first telling was refused for it). The card has the list when its line is this telling; the sheet says it too. */
-      const remembered = () => { if (!/^story /.test(prefix)) return ""; const m = /You remember: ([^.(]+)/.exec($("first-why").textContent || ""); return m && ($("first-code").textContent || "").trim().startsWith(prefix.trim()) ? " You remember: " + m[1].trim() + "." : ""; };
+      const remembered = () => { if (!/^story /.test(prefix)) return ""; const m = /You remember: ([^.(]+)/.exec($("first-why").textContent || ""); if (m && ($("first-code").textContent || "").trim().startsWith(prefix.trim())) return " You remember: " + m[1].trim() + ".";
+        /* R373: from any door, by what the world says with the wants; and with none remembered, that, before a dozen words are written for a telling it will refuse. */
+        if (!/^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.test(prefix) || !fightsKnown) return "";
+        return fightsKnown.length ? " You remember: " + fightsKnown.join(", ") + " (the most vivid first)." : " You remember no fight just now, and it will not take a telling of one you do not: fell something outside these rooms first, and come back with the memory."; };
       why += remembered();
       writing = { prefix, min };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;

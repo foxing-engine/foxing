@@ -387,7 +387,19 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         )));
     }
     let summary = format!("{summary}{}", super::bard::wants_foot(world, actor));
-    Ok(json!({"summary": summary, "wants": rows, "scarcity": scarcity, "awake": awake}))
+    // R373: the fights this name still remembers, the most vivid first, for the
+    // page's telling sheet (which asked for "a fight you still remember" and could
+    // say which only when the card's own line happened to be that telling).
+    let fights: Vec<String> = super::find_citizen(world, actor)
+        .map(|f| {
+            let mut all = super::reading::fights(world, &f);
+            all.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+            all.into_iter().take(6).map(|(k, _)| k).collect()
+        })
+        .unwrap_or_default();
+    Ok(
+        json!({"summary": summary, "wants": rows, "scarcity": scarcity, "awake": awake, "fights": fights}),
+    )
 }
 
 /// Your footprint and what happened to it since you were last here.

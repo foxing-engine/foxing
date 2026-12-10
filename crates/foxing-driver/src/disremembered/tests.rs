@@ -23366,3 +23366,24 @@ fn a_hand_on_a_thing_for_two_is_heard_where_a_second_could_answer() {
         "{heard}"
     );
 }
+
+/// R373: `wants` carries the fights a name still remembers, the most vivid first,
+/// for the page's telling sheet.
+#[test]
+fn wants_carries_the_fights_a_name_remembers() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let none = ok(&mut w, "dave", "wants", json!([]));
+    assert_eq!(none.result["fights"], json!([]));
+    admin(&mut w, "dave", "earn", json!(["wisp", 12, 0.4]));
+    admin(&mut w, "dave", "earn", json!(["hollow", 20, 0.9]));
+    admin(
+        &mut w,
+        "dave",
+        "earn",
+        json!(["a walk in the fog", 20, 0.95]),
+    );
+    let some = ok(&mut w, "dave", "wants", json!([]));
+    assert_eq!(some.result["fights"], json!(["hollow", "wisp"]));
+}
