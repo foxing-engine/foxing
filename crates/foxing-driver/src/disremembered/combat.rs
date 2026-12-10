@@ -2736,6 +2736,41 @@ pub fn leave_reached(world: &mut World, actor: &str, citizen: EntityId) {
     if plain_num(world, citizen, super::CITIZEN, "leave_reached_in").is_none() {
         leave_by_level(world, actor, citizen);
     }
+    leave_near(world, actor, citizen);
+}
+
+/// The level from which a sheltered name is told that 100 ends its leave.
+pub const LEAVE_WARNED_AT: f64 = 75.0;
+
+/// R272 (the twenty-eighth Watch: "a new name can reach level 100 inside fifteen
+/// minutes"; the twenty-sixth: "told the leave ended in one line"; Watch 71: "level
+/// 100 ended a newcomer's leave on an echo's pay, unwarned"). How fast a name climbs
+/// is David's to rule; that the climb has an edge can be said before it, once: at
+/// three quarters of the way, while the leave still holds and the hour is not out.
+fn leave_near(world: &mut World, actor: &str, citizen: EntityId) {
+    if plain_num(world, citizen, super::CITIZEN, "leave_warned").is_some()
+        || plain_num(world, citizen, super::CITIZEN, "leave_reached_in").is_some()
+        || !sheltered(world, citizen)
+        || super::tutorial::on_road(world, actor)
+    {
+        return;
+    }
+    let Some(f) = super::find_citizen(world, actor) else {
+        return;
+    };
+    let level = super::memory::level(world, f.window);
+    if level < LEAVE_WARNED_AT {
+        return;
+    }
+    let mut changes = BTreeMap::new();
+    changes.insert("leave_warned".into(), Field::Plain(json!(world.now().0)));
+    if super::set_citizen_fields(world, actor, citizen, changes).is_ok() {
+        narrate(
+            world,
+            actor,
+            format!("You are at level {level:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a wanted story, a thing done by two, a hard fight) can carry you past it in one step. `look` says what hunts in a room, and what it would do to you, before you fight there."),
+        );
+    }
 }
 
 /// Marks the leave ended for a name that has reached level 100 inside its first

@@ -2264,9 +2264,15 @@ fn a_standing_greeting_meets_whoever_arrives_and_the_room_says_who_is_at_a_keybo
         .all(|t| !t.contains("says to you as you arrive")));
     // R270: one word that is a name standing here (or a letter off it) was meant
     // for that name, and sets nothing.
-    let e = call(&mut w, "dave", ActorKind::Citizen, "greet", json!(["Wrenn"]))
-        .unwrap_err()
-        .to_string();
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "greet",
+        json!(["Wrenn"]),
+    )
+    .unwrap_err()
+    .to_string();
     assert!(
         e.contains("reads as Wren, who is here") && e.contains("`tell Wren \"…\"`"),
         "{e}"
@@ -15533,6 +15539,32 @@ fn the_leave_holds_past_one_hundred_while_the_docent_walks_a_name_down_a_road() 
         !combat::sheltered(&w, f.citizen),
         "not got back by taking it up"
     );
+}
+
+/// R272: at three quarters of the way to it, a sheltered name is told once that
+/// level 100 ends its leave.
+#[test]
+fn a_sheltered_name_is_told_at_seventy_five_that_a_hundred_ends_its_leave() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    let head = events(&w);
+    super::memory::earn_chunk(&mut w, "dave", f.window, "a story", 50.0, 1.0, &curves()).unwrap();
+    ok(&mut w, "dave", "look", json!([]));
+    let told = |w: &World| {
+        narrative(w, "dave", head)
+            .iter()
+            .filter(|l| l.contains("the leave ends for good in the next room you walk into"))
+            .count()
+    };
+    assert_eq!(told(&w), 0, "not at 50");
+    super::memory::earn_chunk(&mut w, "dave", f.window, "a story", 30.0, 1.0, &curves()).unwrap();
+    ok(&mut w, "dave", "look", json!([]));
+    assert_eq!(told(&w), 1, "{:?}", narrative(&w, "dave", head));
+    ok(&mut w, "dave", "look", json!([]));
+    assert_eq!(told(&w), 1, "once");
+    assert!(combat::sheltered(&w, f.citizen));
 }
 
 #[test]
