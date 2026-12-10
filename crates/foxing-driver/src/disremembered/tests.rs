@@ -14863,6 +14863,12 @@ fn a_room_answers_read_for_the_things_its_text_names() {
         ("lost-things", "name tag", "says dave"),
         ("wing-scriptorium", "desks", "wrist"),
         ("wing-scriptorium", "footprints", "vault clicks"),
+        // R252: the Stacks' deep rooms.
+        ("stairwell", "the doors", "struck flush and neat"),
+        ("cistern", "echo", "gets the end of it wrong"),
+        ("undertow", "the current", "what stands up, up there"),
+        ("gallery", "portraits", "only where a name was"),
+        ("oubliette", "tally marks", "no longer counted"),
     ] {
         let room = rooms::room_by_key(&w, key).unwrap();
         w.record(

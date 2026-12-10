@@ -327,6 +327,33 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
         &["chair", "chairs", "light", "lights", "carrel", "desk"],
         "The reading light in the nearest carrel is on and warm. On the desk, scratched with a pin where a bored hand would scratch: a tally, five-barred, row on row, and beside the last row the words NEXT ONE OVER. The chair's worn shape is nobody's in particular. You sit, to see, and the light in the next carrel comes on.",
     ),
+    // R252, a batch of what D41 left: the Stacks' deep rooms and the Wilds' two last.
+    // Each says only what its own room and its neighbors already say.
+    (
+        "stairwell",
+        &["door", "doors", "landing", "landings", "brick", "bricks", "stair", "stairs", "step", "steps", "mortar"],
+        "You stop at a landing and put a hand to its door. The bricks are on the far side, laid from there, and the mortar has been struck flush and neat, the way a mason leaves the face that will be looked at. Whoever walled these up did not mean them to be seen from the stair. The treads go on down to the water, and nothing on the way opens but the way.",
+    ),
+    (
+        "cistern",
+        &["echo", "echoes", "water", "sound", "sounds", "ceiling", "hall", "dark"],
+        "You say your name at the water. It comes back as you said it, and then again, a little lower and from further in, as somebody would say it who had heard it only the once. The second voice gets the end of it wrong. The water is at your waist and does not move when you do; what stands in it stands very still, until it does not.",
+    ),
+    (
+        "undertow",
+        &["current", "water", "light", "surface", "sand", "shape", "shapes"],
+        "The current has a direction and keeps it: down, under the floor, toward the wing the water took. Hold a hand in it and it takes the warmth and gives nothing back. The light is the Shallows' light, green by the time it gets here, and by it you can make out the shapes on the sand: long, face down, patient. They are what stands up, up there. Here they are resting.",
+    ),
+    (
+        "gallery",
+        &["portrait", "portraits", "frame", "frames", "hook", "hooks", "picture", "pictures", "canvas", "wall", "face", "faces"],
+        "You turn one a hand's width from the wall, as far as its wire allows. The back of the canvas has a name in pencil, rubbed at with a thumb until it is only where a name was. The frame is dusted, the hook is bright and new, and the wall behind is paler where the picture has always hung this way round. You let go and it swings back to the wall by itself, like a door that knows which way it shuts. Further down the hall, one frame is not quite full.",
+    ),
+    (
+        "oubliette",
+        &["tally", "tallies", "mark", "marks", "wall", "walls", "rope", "pit", "count"],
+        "The marks go round the wall in fives, gate and bar, gate and bar, at the height of a hand held out. A long way round they stop being fives: sixes, a seven, a row of strokes with no bar at all, and then bare stone, where whoever it was went on standing here and no longer counted. The rope you came down is the only thing in the pit that is not the Keeper's, and the Keeper has noticed that.",
+    ),
 ];
 
 /// What `read <a thing this room's text names>` gives, if the room names it.
