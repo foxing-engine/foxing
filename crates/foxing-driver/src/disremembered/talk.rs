@@ -902,6 +902,51 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
         .to_string();
     let t = text.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| t.contains(w));
+    // R291 ("`tell <creature> \"who have you felled?\"`", from B24): the names whose
+    // falls it still holds, each at what that memory is worth now. `deeds` tells a
+    // name who holds what of its own; this is the holder's side of the same book.
+    if has(&[
+        "have you felled",
+        "have you killed",
+        "did you fell",
+        "did you kill",
+        "felled anyone",
+        "whose fall",
+    ]) {
+        let now = world.now();
+        let held: Vec<String> = mind::window_of(world, creature)
+            .map(|w| {
+                world
+                    .store
+                    .children(w)
+                    .filter(|e| e.kind == "chunk")
+                    .filter_map(|e| {
+                        let who = plain_str(world, e.id, super::CHUNK, "source")?
+                            .strip_prefix("felling ")?
+                            .to_string();
+                        let worth = world
+                            .store
+                            .read_field(e.id, super::CHUNK, "value", now)
+                            .ok()?
+                            .as_f64()?;
+                        Some(format!("{who} (worth {worth:.0} now)"))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        return Some(if held.is_empty() {
+            "No one whose fall I still hold. What I took, if I took any, has faded or been taken back.".into()
+        } else {
+            format!(
+                "I hold the fall of {}. Whoever fells me takes the largest thing I hold away with them.",
+                match held.split_last() {
+                    Some((last, rest)) if !rest.is_empty() =>
+                        format!("{} and {last}", rest.join(", ")),
+                    _ => held.join(""),
+                }
+            )
+        });
+    }
     // The fourth level: what it has taken up, in its own words when the desk gave
     // it some.
     if has(&[

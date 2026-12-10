@@ -6216,6 +6216,15 @@ fn the_killer_keeps_what_you_lost_and_may_learn_from_it() {
     if lost >= 60.0 {
         assert!(mind::name(&w, rag).is_some(), "named off a death");
     }
+    // R291: asked, it says whose fall it holds.
+    if mind::name(&w, rag).is_some() {
+        let said = super::talk::reply(&w, rag, "dave", "who have you felled?").unwrap();
+        assert!(
+            said.starts_with("I hold the fall of dave (worth ")
+                && said.contains("Whoever fells me"),
+            "{said}"
+        );
+    }
     // Back at the Threshold; the room says what the ragpicker keeps and learned.
     ok(&mut w, "dave", "travel", json!(["east"]));
     let look = ok(&mut w, "dave", "travel", json!(["south"]));
