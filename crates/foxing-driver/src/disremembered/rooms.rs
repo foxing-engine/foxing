@@ -4815,6 +4815,15 @@ fn walk(
             Some((head, rest)) => format!("{head}.{said} {rest}"),
             None => format!("{}{said}", out.summary),
         };
+    } else if anyway && stopped.is_none() && taken.len() > 1 {
+        // (Watch 77, a fighter at a keyboard: "the text never says whether the
+        // hollow's one blow landed". A walk said with `anyway` that met no blow
+        // says so.)
+        let said = " Nothing that hunts struck you as you passed.";
+        out.summary = match out.summary.split_once(". ") {
+            Some((head, rest)) => format!("{head}.{said} {rest}"),
+            None => format!("{}{said}", out.summary),
+        };
     }
     out.result["walked"] = json!(taken);
     out.result["to_go"] = json!(rest);

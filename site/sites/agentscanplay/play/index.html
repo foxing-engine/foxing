@@ -1639,6 +1639,8 @@
       const c = cards[at];
       box.replaceChildren();
       box.append(el("h3", "", c.head), el("p", "", c.text));
+      // (Watch 77, a newcomer's phone in the first dark hour: "the welcome card said nothing about night". Said on the last card, when the page knows it is dark.)
+      { const L = window.disLight; if (c.key === "go" && L && L.on && L.dark && L.turnAt - (Date.now() - L.skew) > 0) box.append(el("p", "", "It is night in the world just now. Out of doors, without a light, two of your blows in three land where three in four would; a candle is cheap (recipes candle). Nothing that hunts by night strikes a new name first in its first hour.")); }
       if (c.ask) box.append(el("div", "ask", c.ask));
       const picks = el("div", "picks" + (c.four ? " four" : ""));
       for (const [val, label, why, fig] of c.picks) {
