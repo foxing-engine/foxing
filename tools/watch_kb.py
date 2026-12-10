@@ -94,7 +94,9 @@ FIND_JS = r"""(want) => {
   for (const exact of [true, false]) for (const p of pools) {
     const root = document.querySelector(p); if (!root || (p !== 'body' && !vis(root))) continue;
     for (const e of root.querySelectorAll(kinds)) {
-      if (!vis(e)) continue; const t = label(e); if (!t) continue;
+      // In a sheet or the dock, a button below the fold is one drag away: it counts.
+      const shown = (x) => { const r = x.getBoundingClientRect(); const cs = getComputedStyle(x); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+      if (!(vis(e) || ((p === '#thumb-sheet.open' || p === '#thumb-dock') && shown(e)))) continue; const t = label(e); if (!t) continue;
       const hit = exact ? (t === want || bare(t) === want || t.toLowerCase() === want.toLowerCase() || bare(t).toLowerCase() === want.toLowerCase()) : t.toLowerCase().includes(want.toLowerCase());
       if (!hit) continue;
       let r = e.getBoundingClientRect(); let dragged = false;

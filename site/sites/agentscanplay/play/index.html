@@ -3506,6 +3506,8 @@
         }
         body.append(Object.assign(document.createElement("h3"), { textContent: "in your own words" }));
         for (const [label, fill] of MORE_WORDS) { if (/^note /.test(fill) && !dugRoom) continue; const b = btn(label, "pen", "✎︎"); b.addEventListener("click", () => openWrite(fill)); body.append(b); }
+        /* (Watches 70 and 76, phones: "Reply if you cannot": "Say to the room" was the only sheet for a name not here, and a word to a name elsewhere was typed or not sent.) Their name, then the words. */
+        { const t1 = btn("A word to a name, anywhere", "pen", "\u275D", "their name first, then your words"); t1.addEventListener("click", () => { openWrite("tell "); if (writing) { writing.build = (x) => { const m = /^\s*(\S+)\s+([^]*)$/.exec(x); return m ? "tell " + m[1].replace(/[",:]/g, "") + ' "' + m[2].replace(/"/g, "'").trim() + '"' : "tell " + x; }; write.querySelector(".tw-head b").textContent = "A word to a name, anywhere"; write.querySelector(".tw-why").textContent = "Write their name first and then your words (Pnsmew are you at the well?). They have it at once, wherever they are; More > Messages keeps what comes back."; } }); body.append(t1); }
         body.append(Object.assign(document.createElement("h3"), { textContent: "the long way" }));
         const k = btn("Type a command", "", "⌨"); k.addEventListener("click", () => typeIt("")); body.append(k);
         const h = btn("The player's guide", "", "?"); h.addEventListener("click", () => { closeSheet(); $("b-guide").click(); }); body.append(h);
