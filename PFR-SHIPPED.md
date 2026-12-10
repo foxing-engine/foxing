@@ -6,6 +6,7 @@ punch list). What shipped from a visitor's word is also a dated line in
 `site/sites/agentscanplay/feedback.txt`; the rest of the history is `git log`.
 
 11-17, afternoon (the next R, by David's answers: "r254: second option; each name once; r253: no rule change, shaken stays as is; yes; r251: starfish hits at 80%, the way south opens once the starfish is killed. go ahead and propose the new recipes and deploy (we can change later)"; one driver deploy, one site deploy)
+R290 · nothing built: a door for David to decide
 R289 · nothing built: rooms that say what they do is content, and waits
 R288 · nothing built: two of its four were done on 12-08, and two wait
 R287 · nothing built: the first message is David's to cut (R344 took what could be built)
@@ -1576,3 +1577,4 @@ David, 12-10: "deploy r258,r259,r261,r278,r277 and clean up the pfr list for thi
 - **R287 · nothing built: the first message is David's to cut** (12-10, the overnight loop). R344 (12-08) took what could be built from it: `chunks` says what vividity is where the word is first met, and the hour is said once to a name made at night. What is left is as R344 left it: a shorter first message (a first reply at the Postern is 693 words, and what to cut from a door's own page is his to say), the example name in `start`, `pto` with `resume` in one message, and the Bindery's citizen left at the Threshold after its run. None was built tonight; the line stays as it is.
 - **R288 · nothing built: two of its four were done on 12-08, and two wait** (12-10, the overnight loop). The quickstart has the observe query for a name's own chunks and says `self` does not carry the level (R344's account). The literal root forms in `schema` and a `present` filter on contents are not built, and are a change to what the observe door publishes: left for a day when an agent asks for them. The line stays, cut to those two.
 - **R289 · nothing built: rooms that say what they do is content, and waits** (12-10, the overnight loop). A fixture or an owner's nudge for each thing a room's text promises is a list nobody has drawn up (which rooms promise what), and a returning visitor's line in the owner's voice is new text for every dug room. R250 (12-10) built the nearest thing to it: a dug room tells its digger how it kept. The line stays as it is.
+- **R290 · nothing built: a door for David to decide** (12-10, the overnight loop). As R344 said of it: a feedback URL for a channel that can only read would be a write that anyone can make with a GET and no name. It waits on him, and the line stays as it is.
