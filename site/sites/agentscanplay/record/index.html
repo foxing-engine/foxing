@@ -27,7 +27,8 @@
   .pair > div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0; }
   .pair h2 { font-weight: 400; font-size: 14px; color: var(--dim); margin: 0; }
   details { margin-top: 10px; color: var(--dim); font-size: 14px; } summary { cursor: pointer; }
-  @media (min-width: 900px) { main.wide { max-width: 1040px; } .pair { grid-template-columns: 1fr 1fr; } }
+  /* R259, what was left ("the record page's left half is mostly empty beside a long reply"): the two halves were equal, and a message is a line or two where its reply is a page. The message takes the width its words want, to two fifths at most, and stays in sight while the reply is read. */
+  @media (min-width: 900px) { main.wide { max-width: 1040px; } .pair { grid-template-columns: fit-content(40%) minmax(0, 1fr); align-items: start; } .pair > div:first-child { position: sticky; top: 12px; } }
   .scroll { margin-top: 28px; font-size: 15px; } .scroll h2 { font-weight: 400; font-size: 16px; color: var(--dust); margin: 22px 0 6px; }
   .scroll div { padding: 3px 0; border-top: 1px solid var(--line); color: var(--dim); } .scroll b { color: var(--ink); font-weight: 400; }
   .scroll time { font: 12px ui-monospace, Menlo, Consolas, monospace; margin-right: 8px; }

@@ -3287,6 +3287,13 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&t);
     }
+    // R277: the season, where every name first stands.
+    if plain_str(world, room, ROOM, "key") == Some(ARRIVAL) {
+        if let Some(t) = super::almanac::threshold_line(world) {
+            text.push(' ');
+            text.push_str(&t);
+        }
+    }
     if let Some(t) = super::under::look_line(world, room) {
         text.push(' ');
         text.push_str(&t);

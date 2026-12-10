@@ -912,6 +912,67 @@ pub fn one(world: &World, asked: &str) -> Option<String> {
     ))
 }
 
+/// What a season does, in its first sentence: the whole of it is the almanac's.
+fn first_of(does: &str) -> &str {
+    does.split_once(". ").map(|(a, _)| a).unwrap_or(does)
+}
+
+/// R277, what was left ("A season's bells reach names in the world at that half
+/// hour; one who comes later reads `almanac`", if it thinks to): what began while a
+/// name was away, for the welcome that says what changed. A season's first day
+/// begins at midnight, UTC.
+pub fn began_since(world: &World, away_ms: i64) -> Option<String> {
+    let md = today(world)?;
+    let now = world.now().0;
+    let day = 86_400_000_i64;
+    let said: Vec<String> = now_on(world)
+        .into_iter()
+        .filter(|s| {
+            let into = (day_of_year(md) - day_of_year(s.from)).max(0);
+            now.div_euclid(day) * day - into * day > now - away_ms
+        })
+        .map(|s| {
+            format!(
+                "{} began ({}): {}",
+                s.name,
+                if s.from == s.to {
+                    "today only".to_string()
+                } else {
+                    format!("until {}", date_said(s.to))
+                },
+                first_of(s.does)
+            )
+        })
+        .collect();
+    (!said.is_empty()).then(|| format!("{} (`almanac` has the rest)", said.join("; and ")))
+}
+
+/// R277: and at the Threshold, where every name first stands, the season by name
+/// and by what it does, in a line.
+pub fn threshold_line(world: &World) -> Option<String> {
+    let on = now_on(world);
+    if on.is_empty() {
+        return None;
+    }
+    Some(
+        on.iter()
+            .map(|s| {
+                format!(
+                    "It is {} ({}): {}. (`almanac` has the rest, and the year.)",
+                    s.name,
+                    if s.from == s.to {
+                        "today only".to_string()
+                    } else {
+                        format!("until {}", date_said(s.to))
+                    },
+                    first_of(s.does)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" "),
+    )
+}
+
 /// One line for `time` and the Threshold: what is in season, if anything.
 pub fn line(world: &World) -> Option<String> {
     let on = now_on(world);

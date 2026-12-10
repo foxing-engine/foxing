@@ -1565,7 +1565,14 @@ export default function install(m) {
       }
       // Speech bubble.
       const b = bubbles.get((t.given || t.name || "").toLowerCase()) || (t.kind === "docent" ? bubbles.get("docent") : null) || (t.kind === "you" ? bubbles.get("you") : null);
-      if (b && b.until > now) bubble(b.text, x, y, b.until - now);
+      if (b && b.until > now) {
+        // R258, what was left ("a speech bubble… still sits over whoever stands above
+        // the speaker; it could move to a clear row"): where a figure stands in the
+        // two rows over the speaker and none in the two under, the bubble hangs
+        // under the speaker, and its tail points up.
+        const near = (dy0, dy1) => things.some(o => { if (o === t || o.kind === "fixture" || o.kind === "item" || o.kind === "ghost") return false; const [ox, oy] = o.kind === "docent" ? walk : o.tile; return Math.abs(ox - x) <= 3 && oy - y >= dy0 && oy - y <= dy1; });
+        bubble(b.text, x, y, b.until - now, near(-2.5, -0.5) && !near(0.5, 2.5) && y + 2 < ROWS);
+      }
     }
     // Atmosphere under the dark: dust that rises through whatever light there is, and
     // in a room of fog or water, banks that drift across it.
@@ -1683,9 +1690,17 @@ export default function install(m) {
     const since = now - fadeAt;
     if (since < 450) { ctx.fillStyle = "rgba(18,26,37," + (1 - since / 450).toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   }
-  function bubble(text, x, y, left) {
+  function bubble(text, x, y, left, under) {
     const fade = left < 600 ? left / 600 : 1;
     // R258: a bubble let the figures under it show (it covered whoever stood above).
+    if (under) {
+      const ty = y * T + T + 5;
+      say("b|" + text, text, x * T + 8, ty, { size: 5, min: 11, font: SANS, color: NIGHT, bg: "rgba(236,229,211,.9)", wrap: 120, valign: "top", clamp: true, alpha: fade });
+      ctx.globalAlpha = fade * 0.9; ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.moveTo((x * T + 6) * SCALE, ty * SCALE); ctx.lineTo((x * T + 10) * SCALE, ty * SCALE); ctx.lineTo((x * T + 8) * SCALE, (ty - 3) * SCALE); ctx.fill();
+      ctx.globalAlpha = 1;
+      return;
+    }
     say("b|" + text, text, x * T + 8, Math.max(26, y * T - 8 - LIFT), { size: 5, min: 11, font: SANS, color: NIGHT, bg: "rgba(236,229,211,.9)", wrap: 120, valign: "bottom", clamp: true, alpha: fade });
     ctx.globalAlpha = fade * 0.9; ctx.fillStyle = INK;
     const by = Math.max(26, y * T - 8 - LIFT) * SCALE;

@@ -474,6 +474,11 @@ pub fn since(world: &World, actor: &str, away_ms: i64) -> Option<String> {
             });
         }
     }
+    // R277: a season that began while the name was gone (its bells rang for whoever
+    // was in the world that half hour).
+    if let Some(s) = super::almanac::began_since(world, away_ms) {
+        out.push(s);
+    }
     (!out.is_empty()).then(|| format!("Since you left: {}.", out.join("; ")))
 }
 

@@ -12758,6 +12758,29 @@ fn the_almanac_s_seasons_change_the_world_while_they_are_on() {
         said.contains("Nothing is in season") && said.contains("the Fog Month"),
         "{said}"
     );
+    assert!(!ok(&mut w, "dave", "look", json!(["here"]))
+        .summary
+        .contains("`almanac` has the rest"));
+    // R277: the Threshold says the season to whoever stands there, in its first
+    // sentence; and a name that was away when the bells rang is told with its
+    // welcome, and not one that was here for them.
+    almanac::DATE.with(|c| c.set(Some((12, 10))));
+    let looked = ok(&mut w, "dave", "look", json!(["here"])).summary;
+    assert!(
+        looked.contains("It is the Lean Weeks (until 14 December): the stores run down and a favor is worth more: a want met, a story a creature wanted or a word carried for it, pays half again as much. (`almanac` has the rest, and the year.)"),
+        "{looked}"
+    );
+    assert!(!looked.contains("what burns is tallow"), "{looked}");
+    let day = 86_400_000_i64;
+    assert!(almanac::began_since(&w, 3_600_000).is_none());
+    let began = almanac::began_since(&w, 3 * day).unwrap();
+    assert!(
+        began.starts_with("the Lean Weeks began (until 14 December): the stores run down"),
+        "{began}"
+    );
+    assert!(tomorrow::since(&w, "dave", 3 * day)
+        .unwrap()
+        .contains("the Lean Weeks began (until 14 December)"));
     // The Ripe Week, in the Fog Month: an hour falls in the Orchard, three at most.
     almanac::DATE.with(|c| c.set(Some((11, 18))));
     let orchard = rooms::room_by_key(&w, "orchard").unwrap();
