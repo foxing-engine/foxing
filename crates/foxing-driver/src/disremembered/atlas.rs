@@ -1501,7 +1501,8 @@ fn said_way(world: &World, from: EntityId, path: &[String]) -> String {
         };
         if plain_str(world, to, ROOM, "key") == Some("lower-stacks") && step == "down" {
             stair =
-                " (the stair down is for level 100 or so, and stops nobody: `travel down anyway`)";
+                // (Watch 75: "`where` said it stops nobody; it stopped me", at level 98.)
+                " (the stair down is for level 100 or so, and stops a name under that the first time: `travel down anyway` goes in)";
         } else if let Some(need) =
             rooms::gate_of(world, to).filter(|n| *n > rooms::gate_of(world, at).unwrap_or(0.0))
         {
@@ -1516,7 +1517,7 @@ fn said_way(world: &World, from: EntityId, path: &[String]) -> String {
         String::new()
     } else {
         format!(
-            " (doors on it that ask a level: {}; a door above your level stops a walk once, and `anyway` after the same line goes in)",
+            " (doors on it that ask a level: {}; a door above your level stops a walk the first time and never again, and `anyway` after the same line goes in)",
             doors.join("; ")
         )
     };

@@ -987,6 +987,13 @@ pub fn run_checked(
             // (Watch 72, the gate: this is the arm a `remember <memory> item-N`
             // takes, and R377 had counted what is fed in another: "holds 58" again.)
                             match my_chunk(&arg(0)) {
+                                // (Watch 75, the gate: "dry said it feeds; real
+                                // said a passing name does not remember a chunk
+                                // into a thing".)
+                                Ok(_) if passing => (
+                                    false,
+                                    "refused: a passing name does not remember a memory into a thing; `keep` first".to_string(),
+                                ),
                                 Ok(ch) => {
                                     if let Some(i) = existing.as_ref().and_then(|f| {
                                         obj_in(world, f.citizen, room, &who).ok()

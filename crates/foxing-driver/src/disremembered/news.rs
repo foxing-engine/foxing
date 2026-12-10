@@ -80,7 +80,17 @@ pub fn lines(world: &World) -> Vec<String> {
         })
         .collect();
     if !fell.is_empty() {
-        out.push(format!("Fallen: {}.", fell.join("; ")));
+        // (Watch 75: "news lists 3 falls, deeds lists 5, and news does not say
+        // it is capped".)
+        out.push(format!(
+            "Fallen{}: {}.",
+            if fell.len() == EACH {
+                " (the newest three; `deeds` has five)"
+            } else {
+                ""
+            },
+            fell.join("; ")
+        ));
     }
     // C4: what two names did together, and what waits for a second.
     let pairs = super::pairs::deeds(world, EACH);

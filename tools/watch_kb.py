@@ -22,6 +22,8 @@ Special lines:
                    third of a screen, -300 back up
   @write:WORDS     type into the writing sheet that is open, and send it
   @card            print the card whole: its line, its reason, its buttons
+                   ('@click:the card' taps the card itself: a card that has folded to a
+                   sliver opens)
   @key:ArrowUp     press one key (ArrowUp, Tab, Escape, ...)
   @wait:N          wait N seconds (40 at most), and print what came
   @shot            take a screenshot now (one is always taken at the end of a call)
@@ -61,7 +63,9 @@ STATE_JS = r"""() => {
   const one = (sel) => { const e = document.querySelector(sel); return e && vis(e) ? e.textContent.trim().replace(/\s+/g, ' ') : ''; };
   const out = [];
   const code = one('#first-code'), why = one('#first-why') || (txt('#first-steps code').length ? 'pick one: ' + txt('#first-steps code').join(' | ') : '');
-  if (code || why) out.push('[the card reads: ' + code + ' :: ' + (why.length > 230 ? why.slice(0, 230) + '… (@card has all of it)' : why) + ' || card buttons: ' + (txt('#first button').join(' | ') || 'none') + ']');
+  const folded = (document.querySelector('#first') || { classList: { contains: () => false } }).classList.contains('stale');
+  if (folded) out.push('[the card has folded itself to a sliver, six of your lines having left it unchanged: it still reads "' + (document.querySelector('#first-code') || {}).textContent + '". Its buttons cannot be tapped while it is folded; \'@click:the card\' taps the sliver, which opens it]');
+  else if (code || why) out.push('[the card reads: ' + code + ' :: ' + (why.length > 230 ? why.slice(0, 230) + '… (@card has all of it)' : why) + ' || card buttons: ' + (txt('#first button').join(' | ') || 'none') + ']');
   const ask = [...document.querySelectorAll('.ask')].filter(vis)[0];
   if (ask) out.push('[a row asks: ' + ask.textContent.trim().replace(/\s+/g, ' ').slice(0, 120) + ' || its buttons: ' + [...ask.querySelectorAll('button')].map(b => b.textContent.trim()).join(' | ') + ']');
   const sheet = document.querySelector('#thumb-sheet.open');
@@ -84,6 +88,7 @@ FIND_JS = r"""(want) => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; };
   const label = (e) => e.textContent.trim().replace(/\s+/g, ' ');
   const bare = (t) => t.replace(/^[^A-Za-z0-9"`]+/, '').trim();
+  if (/^(the )?card$/i.test(want)) { const c = document.querySelector('#first'); if (c && vis(c)) { const r = c.getBoundingClientRect(); return { x: r.left + Math.min(40, r.width / 2), y: r.top + Math.min(6, r.height / 2), text: 'the card', lands: '', dragged: false }; } return null; }
   const pools = ['#thumb-write', '#thumb-sheet.open', '#welcome', '#first', '#thumb-dock', '#thumb-tabs', 'body'];
   const kinds = 'button, [role=button], a, summary, select, .tb, .cmd, code.run, label';
   for (const exact of [true, false]) for (const p of pools) {
@@ -132,9 +137,15 @@ def daemon(folder, name, port, phone):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True) if phone else browser.new_context(viewport={"width": 1400, "height": 900})
 
     def lines():
-        return st["page"].evaluate("() => [...document.querySelectorAll('#log .line')].map(l => [l.className, l.textContent])")
+        # A word set in another face (italic, small capitals, blackletter, turned) is
+        # marked as the page's own label for it says, since a transcript has no faces:
+        # [italic: l]. (Watches 72 and 75: "5 of 9 sheets are unsolvable by text".)
+        return st["page"].evaluate("() => [...document.querySelectorAll('#log .line')].map(l => { const c = l.cloneNode(true); for (const f of c.querySelectorAll('.lf')) { f.textContent = '[' + (f.getAttribute('aria-label') || f.textContent) + ']'; } return [l.className, c.textContent]; })")
 
-    def settle(first_ms=700, quiet_ms=900, most_s=15):
+    # (Watches 72 and 75: "the card still said solve" just after a slip was solved. The
+    # page asks for the card's next line a second and a fifth after a reply, and the
+    # tool had read the card at nine tenths of a second of quiet.)
+    def settle(first_ms=700, quiet_ms=1800, most_s=15):
         g = st["page"]
         g.wait_for_timeout(first_ms)
         t0 = time.time(); last = None; since = time.time()

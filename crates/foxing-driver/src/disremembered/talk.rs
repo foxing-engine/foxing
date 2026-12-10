@@ -861,13 +861,18 @@ pub fn greet(world: &mut World, actor: &str, room: EntityId) {
         ) {
             continue;
         }
+        // (Watches 73 and 75: "Vaughn the keeper looks up and says your name", read
+        // on arrival in the Fogbank; "Isk the traveler looks up at you", and then
+        // "nothing here is called Isk". A walk passes through rooms, and what was
+        // said in one of them is read at the end of it: the line says where.)
+        let at = plain_str(world, room, ROOM, "name").unwrap_or("the room");
         let line = if mind::keepers(world, c).iter().any(|k| k == actor) {
-            format!("{name} looks up. \"You again, {actor}.\"")
+            format!("{name} looks up as you come into {at}. \"You again, {actor}.\"")
         } else if mind::told_by(world, c, actor) || super::errand::did_for(world, c, actor) {
             // R79: a creature that remembers you says your name before you speak.
-            format!("{name} looks up and says your name before you speak: \"{actor}.\"")
+            format!("{name} looks up as you come into {at}, and says your name before you speak: \"{actor}.\"")
         } else {
-            format!("{name} looks up at you, and does not look away.")
+            format!("{name} looks up at you as you come into {at}, and does not look away.")
         };
         narrate(world, actor, line);
     }

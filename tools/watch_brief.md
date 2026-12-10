@@ -83,7 +83,8 @@ the words; (5) the one change that would have removed the most confusion; (6) th
                      "2 / 7 ›" (next page), '@click:‹' the page before, '@click:⤢' the whole screen.
     @clickxy:X,Y     tap a point (from a screenshot); the tool says what the point holds
     @write:WORDS     type WORDS into the writing sheet when one is open, and tap Send
-    @card            the card whole: its line, its reason, its buttons
+    @card            the card whole: its line, its reason, its buttons ('@click:the card' taps
+                     the card itself; one folded to a sliver opens)
     @scroll:300      drag the open sheet (or the words) down a third of a screen; -300 back up
     @shot            a screenshot (one is always taken at the end of a call)
   After each tap the tool says what is on screen in words: the card as it reads NOW, the dock's

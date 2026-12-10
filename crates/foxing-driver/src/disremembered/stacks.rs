@@ -99,7 +99,9 @@ pub fn trick_said(t: Trick) -> &'static str {
         Trick::Venom => "its bite works for a minute after",
         Trick::Usher => "one hit in two shows you to another room",
         Trick::Forget => "one hit in two halves one of your three largest chunks",
-        Trick::Enter => "it enters a chunk of yours into the minutes, five minutes",
+        // (Watch 75, a trader: "it does not say it shelves a chunk of mine", and
+        // each blow took 2 to 18 off his level.)
+        Trick::Enter => "a blow of its enters a memory of yours into the minutes: it goes to your shelf and out of your level, and `reminisce` has it back after five minutes",
         Trick::Below => "it shows you below the bar",
         Trick::Clip => "it shaves a tenth off a chunk",
         Trick::Sweat => "it shakes a twentieth off every chunk",
