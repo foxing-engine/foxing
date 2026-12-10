@@ -983,7 +983,11 @@ pub fn register(world: &mut World) {
                 format!("Deeds, the newest first: {}", felled.join("; "))
             });
             if !fell.is_empty() {
-                parts.push(format!("Falls: {}", fell.join("; ")));
+                // R381 (Watch 66 left: "the fourth fall" over a grave against two in
+                // `deeds`): these are the world's newest five, anyone's, and a fall's
+                // own card counts one name's in twelve hours. Said, so the two are
+                // not read as one count.
+                parts.push(format!("Falls (anyone's, the newest five of the day): {}", fell.join("; ")));
             }
             // C4: what two names did together.
             let pairs = super::pairs::deeds(w, 5);

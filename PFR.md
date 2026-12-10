@@ -76,10 +76,9 @@ a release after Y1 has run.
 - **The batch before it** (R371 to R375): a hand on a thing for two is not on the page's map or its who-is-about tab; `read bell`, `read lock` and the paddock's book are under Read; the card's line for a walk does not carry the hunters' sum; the page's strip and the card do not say what is held on a story being weighed.
 - **Watch 69** (R365): the keyboard's card stale through fights; `find Teague` against rows that say "mottled picnicker"; a debt of "6 and 9 more" beside `look`'s "holding 16", which are two sums.
 - **Watch 68** (R362, R363): the debt's figure still moves as the holder's memory fades and each fall adds to it, which a meter of its own would say; what shelving keeps, said by a rule of thumb the auditor could not reproduce ("about 4" against his 1.6); "holds 5" stories beside "holding 45"; "mothh", "wisph".
-- **Watch 67** (R361): the card in a room of one's own, holding what a lamp is made of, says to walk elsewhere; a sheet covers the tab bar; a door word (`loft`) that two rooms answer to.
-- **Watch 66** (R359): "the fourth fall" in the voice over a grave against two in `deeds`; the gate cuts a twenty-statement message's receipts.
-- **Watch 65** (R358): the pager lies over the last line of a short window; the level a door is read against moves by tens in a first ten minutes.
-- **Watch 63** (R350): a making that asks a memory worth 38.7 of a keeper whose best is 0.3.
+- **Watch 67** (R361): the card in a room of one's own, holding what a lamp is made of, says to walk elsewhere; a door word (`loft`) that two rooms answer to.
+- **Watch 66** (R359): the gate cuts a twenty-statement message's receipts.
+- **Watch 65** (R358): the level a door is read against moves by tens in a first ten minutes.
 - **R277, what is not a batch**: thirteen of the sixteen seasons still turn a number and nothing else, and the next is the First Pages, 1 January. December's three had their things by your yes (11-29: "yes to all 3"); say `R277 propose` and Claude proposes one for the First Pages.
 
 **Watches 41 to 59 and the batches between** (R294 to R336, 12-06 to 12-08) are in the ledger as they stood. What they left was swept into D101 to D129 on 12-07 and 12-08 and into the batches R318 to R320 and R341 to R346; those entries were not read again item by item on 12-10, so a small thing one of them left and no later R took is there and not here.

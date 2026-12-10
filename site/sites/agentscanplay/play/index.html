@@ -159,6 +159,8 @@
   #pager { align-self: flex-end; flex: none; position: relative; z-index: 2; height: 26px; margin: -34px 18px 8px 0; display: flex; gap: 6px; pointer-events: none; }
   #pager button { pointer-events: auto; height: 26px; padding: 0 14px; font: 12px/1 var(--mono); color: var(--ink); background: #1a2330; border: 1px solid var(--dust); border-radius: 999px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
   #pager button[hidden] { display: none; }
+  /* (Watch 65, at a desk: "the pager lies over the last line of a short window".) While there is a page to turn, the words end a pager's height above the bottom, so the last line is read clear of it. */
+  body:not(.thumb):has(#pager button:not([hidden])) #log { padding-bottom: 36px; }
   #pageback, #pagewhole { padding: 0 10px; }
   #lane span.fell { background: rgba(208,115,95,.22); border-radius: 4px; box-shadow: 0 0 0 3px rgba(208,115,95,.22); }
   #first-more { display: none; }
