@@ -365,6 +365,50 @@ pub fn run_checked(
                                     "refused: the gate in the east bank is shut; two names open it, one at each of its locks (`take key` at the Picnic That Waited and at the Lookout)".to_string(),
                                 )
                             }
+                            // R212, what was left of the dry run against the gate: a
+                            // nineteen-statement message was tried against it 12-10, and
+                            // "goes up to The Mezzanine" was said of a door for level 50
+                            // to a name of level 12, where the world stops the step and
+                            // gives the word that goes on. One step is asked as a walk is.
+                            Some(_)
+                                if !anyway
+                                    && !retrace
+                                    && existing
+                                        .as_ref()
+                                        .and_then(|f| {
+                                            rooms::first_stop(
+                                                world,
+                                                f.citizen,
+                                                f.window,
+                                                room?,
+                                                std::slice::from_ref(&dest),
+                                            )
+                                        })
+                                        .is_some() =>
+                            {
+                                let stop = existing.as_ref().and_then(|f| {
+                                    rooms::first_stop(
+                                        world,
+                                        f.citizen,
+                                        f.window,
+                                        room?,
+                                        std::slice::from_ref(&dest),
+                                    )
+                                });
+                                let (at_name, need) = stop.unwrap_or_default();
+                                let level = existing
+                                    .as_ref()
+                                    .map(|f| super::memory::level(world, f.window))
+                                    .unwrap_or(0.0);
+                                (
+                                    false,
+                                    if need > 0.0 {
+                                        format!("refused: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}; it stops a first step and says so, and `travel {dest} anyway` goes in. The lines after this one would run from {}", room_name_in(&dug_names, room))
+                                    } else {
+                                        format!("refused: {at_name} is hunted, and is not a room for you as you stand; the step is stopped once, and `travel {dest} anyway` goes in. The lines after this one would run from {}", room_name_in(&dug_names, room))
+                                    },
+                                )
+                            }
                             Some(to) => {
                                 match trail.iter().rposition(|r| *r == to) {
                                     Some(i) => trail.truncate(i),

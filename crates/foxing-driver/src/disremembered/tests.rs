@@ -23577,4 +23577,14 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
         said[0].starts_with("true goes north to The Stile"),
         "{said:?}"
     );
+    // R212: and one step through a level door is stopped as a walk is.
+    let said = dry(&w, &["travel north", "look"]);
+    assert!(
+        said[0].starts_with(
+            "false refused: the door of The Stile is for level 75 or so, and yours is 0"
+        ) && said[0].contains("`travel north anyway` goes in")
+            && said[0].ends_with("would run from The Orchard of Unripe Hours"),
+        "{said:?}"
+    );
+    assert_eq!(said[1], "true shows The Orchard of Unripe Hours");
 }
