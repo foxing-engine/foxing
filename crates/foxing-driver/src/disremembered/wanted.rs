@@ -251,7 +251,18 @@ fn settle(
             None => String::new(),
         }
     } else if by_words && !about {
-        format!("{name} has thought about your story (\"{gist}\"). The story is close: it had the words of what it wanted and was about something else.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
+        // (Watch 70, the returner's worst line: a "close" under a "double", and
+        // then "plain, once; double again in 59m": "a close spends the double;
+        // nothing warned". The rule stands, an hour begins with the first story a
+        // creature pays for; the verdict says where that leaves the teller.)
+        let hour = match super::exchange::meter(world, &from, creature) {
+            super::exchange::Meter::Double => String::new(),
+            m => format!(
+                " Its hour with you began with that story, so its want is now, {}.",
+                m.said(world)
+            ),
+        };
+        format!("{name} has thought about your story (\"{gist}\"). The story is close: it had the words of what it wanted and was about something else.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.{hour}")
     } else if score == Some(1) {
         // (Watch 47: called "close", beside a line that had heard none of its words:
         // a likeness on the surface is not close, here as in the other weighing.)

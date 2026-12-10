@@ -334,14 +334,25 @@ pub fn run_checked(
                 }
                 "travel" => match room.map(|r| exits_now_in(&dug, &dug_names, r)) {
                     Some(exits) => {
-                        let retrace = arg(0) == "back"
+                        // (Watch 70, the gate: the stop said "`travel north anyway`
+                        // goes in", and the dry run of it, "no exit north anyway".)
+                        let typed = arg(0);
+                        let anyway = arg(1).trim() == "anyway" || typed.trim().ends_with(" anyway");
+                        let dest = typed
+                            .trim()
+                            .trim_end_matches("anyway")
+                            .trim()
+                            .trim_matches('"')
+                            .to_string();
+                        let dest = if dest.is_empty() { typed.clone() } else { dest };
+                        let retrace = dest == "back"
                             && trail
                                 .last()
                                 .is_some_and(|from| exits.values().any(|to| to == from));
                         match if retrace {
                             trail.last().copied()
                         } else {
-                            exits.get(&arg(0)).copied()
+                            exits.get(&dest).copied()
                         } {
                             // R370: the gate for two, shut, as `travel` finds it.
                             Some(to)
@@ -368,7 +379,7 @@ pub fn run_checked(
                                     true,
                                     format!(
                                         "{} to {}",
-                                        rooms::went(&arg(0))
+                                        rooms::went(&dest)
                                             .trim_end_matches('.')
                                             .replacen("You go", "goes", 1)
                                             .replacen("You take", "takes", 1),
@@ -379,7 +390,7 @@ pub fn run_checked(
                             // H16: a room's name walks the way to it. The dry run
                             // said "no exit Shallows" of a walk the gate would take.
                             None if room.is_some()
-                                && super::atlas::room_named(world, &arg(0))
+                                && super::atlas::room_named(world, &dest)
                                     .filter(|t| Some(*t) != room)
                                     .and_then(|t| {
                                         // The way the gate would walk it: the least
@@ -395,7 +406,7 @@ pub fn run_checked(
                                     })
                                     .is_some_and(|p| !p.is_empty()) =>
                             {
-                                let target = super::atlas::room_named(world, &arg(0));
+                                let target = super::atlas::room_named(world, &dest);
                                 let path = target
                                     .and_then(|t| {
                                         // The way the gate would walk it: the least
@@ -410,6 +421,48 @@ pub fn run_checked(
                                         )
                                     })
                                     .unwrap_or_default();
+                                // (Watch 70, the gate: "dry run said ok for the walk
+                                // and the echo, but the walk stopped: The Stile is for
+                                // names of about level 75, and yours is 27"; three
+                                // testers had been told by then that the echo was
+                                // begun.) The first door or hunted room that would
+                                // stop this name, as the card's walk is told it.
+                                let stop = existing.as_ref().filter(|_| !anyway).and_then(|f| {
+                                    rooms::first_stop(world, f.citizen, f.window, room?, &path)
+                                });
+                                if let Some((at_name, need)) = stop {
+                                    // Where the walk would leave the name standing.
+                                    let mut at = room;
+                                    for step in &path {
+                                        let next = at.and_then(|r| rooms::exits_of(world, r).get(step).copied());
+                                        if next.is_some_and(|n| plain_str(world, n, super::ROOM, "name") == Some(at_name.as_str())) {
+                                            break;
+                                        }
+                                        at = next;
+                                    }
+                                    let stood = room_name_in(&dug_names, at);
+                                    let from_here = if at == room {
+                                        "does not set out".to_string()
+                                    } else {
+                                        format!("gets as far as {stood} and stops")
+                                    };
+                                    if let (Some(r), true) = (room, at != room) {
+                                        trail.push(r);
+                                    }
+                                    room = at;
+                                    let level = existing
+                                        .as_ref()
+                                        .map(|f| super::memory::level(world, f.window))
+                                        .unwrap_or(0.0);
+                                    (
+                                        false,
+                                        if need > 0.0 {
+                                            format!("refused: the walk toward {} {from_here}: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}. `travel \"{dest}\" anyway` walks on through it; the lines after this one would run from {stood}", room_name_in(&dug_names, target))
+                                        } else {
+                                            format!("refused: the walk toward {} {from_here}: {at_name} is hunted{}. `travel \"{dest}\" anyway` walks on through, at a blow from each hunter in a room passed; the lines after this one would run from {stood}", room_name_in(&dug_names, target), if need < 0.0 { ", and a walk stops where something notices" } else { ", and is not a room for you as you stand" })
+                                        },
+                                    )
+                                } else {
                                 // The rooms passed, as the walk itself says them.
                                 let mut at = room;
                                 let path: Vec<String> = path
@@ -441,12 +494,13 @@ pub fn run_checked(
                                         room_name_in(&dug_names, target)
                                     ),
                                 )
+                                }
                             }
                             None => (
                                 false,
                                 format!(
                                     "refused: no exit {} from {}; exits: {}",
-                                    arg(0),
+                                    dest,
                                     room_name_in(&dug_names, room),
                                     exits
                                         .iter()

@@ -128,11 +128,24 @@ fn by_the_tower(world: &World, room: EntityId) -> Vec<(String, bool)> {
 pub fn waiting_said(world: &World, actor: &str) -> Option<String> {
     let st = state(world);
     let (by, left) = held(world, &st["half"], None, HALF_HOLD_MS)?;
-    (by == actor).then(|| {
+    Some(if by == actor {
         format!(
             "The echo at the Wishing Well holds the first half of a story, yours, for {} more (until {}). It waits for another name to end it there, and pays you both when one does; it will not take the ending from you",
             super::combat::human(left),
             super::exchange::clock_in(world, left)
+        )
+    } else {
+        // (Watch 70, the returner's one change: "tell a name when another begins
+        // a two-name thing, and show it in waiting".)
+        format!(
+            "The echo at the Wishing Well holds the first half of a story, {by}'s, for {} more (until {}): end it there (`story echo \"…\"`, {HALF_WORDS} words or more) and it pays you both{}",
+            super::combat::human(left),
+            super::exchange::clock_in(world, left),
+            if paid_today(world, actor, "echo") {
+                " (it has paid you today; the telling goes on the record all the same)"
+            } else {
+                ""
+            }
         )
     })
 }
@@ -392,7 +405,7 @@ fn turn(
             let (theirs, mine) = done(
                 world,
                 "gate",
-                "opening the paddock gate on the Trail",
+                "opening the gate in the Hollow Way",
                 &by,
                 actor,
                 room,
@@ -769,6 +782,10 @@ pub fn reads(world: &World, room: EntityId) -> &'static [&'static str] {
 
 /// Another name's words, as they may be said back to a second: letters, figures and
 /// plain stops only, a hundred characters, quoted and named where it is used.
+/// How much of a half the echo says back. (Watch 70, a keyboard: "the echo's replay
+/// cut off my story", at a hundred letters of a story of twenty words.)
+const QUOTED: usize = 220;
+
 fn quoted(text: &str) -> String {
     let kept: String = text
         .chars()
@@ -781,8 +798,8 @@ fn quoted(text: &str) -> String {
         })
         .collect();
     let mut out = kept.split_whitespace().collect::<Vec<_>>().join(" ");
-    if out.chars().count() > 100 {
-        out = out.chars().take(100).collect::<String>();
+    if out.chars().count() > QUOTED {
+        out = out.chars().take(QUOTED).collect::<String>();
         out.push('…');
     }
     out
@@ -862,13 +879,32 @@ pub fn voice(
             st["half"] = json!({"by": actor, "at": world.now().0, "text": kept});
             put(world, st);
             // R371: a half begun is heard along the Trail, where its ending is.
+            // (Watch 70: and by every name about, since it waits an hour and the
+            // Trail is ten minutes' walk: two of four were told of a half only by
+            // another tester's `tell`, and one ended it before the tell came.)
+            let mut told: Vec<String> = Vec::new();
             for (n, at) in on_trail(world, &[actor]) {
+                told.push(n.clone());
                 let said = if at == "trail-well" {
                     format!("{actor} says half a story down the well, and the echo holds it: \"{}\". End it within the hour (`story echo \"…\"`, {HALF_WORDS} words or more) and the echo says both halves over as one, and pays you both.", quoted(text))
                 } else {
                     format!("Something is said down the Wishing Well and does not come back up: {actor} has begun a story in two voices there, and the echo holds the half for an hour. Another name ends it (`story echo \"…\"` at the well, {HALF_WORDS} words or more; `travel \"The Wishing Well\"` walks there), and the echo pays you both.")
                 };
                 super::combat::narrate(world, &n, said);
+            }
+            let about: Vec<String> = world
+                .store
+                .of_kind("citizen")
+                .filter(|e| super::presence::is_here(world, e.id))
+                .filter_map(|e| e.owner.clone())
+                .filter(|n| n != actor && !told.contains(n))
+                .collect();
+            for n in about {
+                super::combat::narrate(
+                    world,
+                    &n,
+                    format!("Word comes down from the Wistful Trail: {actor} has begun a story in two voices at the Wishing Well, and the echo there holds the half for an hour (until {}). Another name ends it (`story echo \"…\"` at the well, {HALF_WORDS} words or more), and the echo pays you both. `travel \"The Wishing Well\"` walks there; the Stile on the way is for level 75 or so, and says how to go on if you hold less.", super::exchange::clock_in(world, HALF_HOLD_MS)),
+                );
             }
             Ok(Outcome::new(
                 format!(
@@ -992,7 +1028,7 @@ pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> 
             None if at_well => {
                 return Some((
                     "story echo \"".into(),
-                    format!("The echo here takes a story only in two voices. Begin one, {HALF_WORDS} words or more: it holds your half an hour, and whoever ends it in that time is paid with you."),
+                    format!("The echo here takes a story only in two voices. Begin one, {HALF_WORDS} words or more: it holds your half for an hour, and whoever ends it in that time is paid with you."),
                 ));
             }
             _ => {}

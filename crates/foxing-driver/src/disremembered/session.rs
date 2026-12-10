@@ -63,8 +63,12 @@ pub fn begin(world: &mut World, actor: &str) -> Result<(), String> {
 
 fn ago(world: &World, at: i64) -> String {
     let ms = (world.now().0 - at).max(0);
-    if ms < 60_000 {
+    // (Watch 70, the gate: "the same line stayed 'just now' over several polls, so
+    // I could not tell its age", with a rope's minute running.)
+    if ms < 10_000 {
         "just now".to_string()
+    } else if ms < 60_000 {
+        format!("{}s ago", ms / 1000)
     } else {
         format!("{} ago", super::combat::human(ms))
     }
@@ -366,6 +370,11 @@ pub fn messages(world: &World, actor: &str, count: usize) -> Outcome {
                 && p["text"].as_str().is_some_and(|t| {
                     t.contains(" has turned your story over (")
                         || t.contains(" has not weighed your story after all")
+                        // (Watch 70, a phone: a half left with the echo was ended
+                        // and paid, and "`messages` said nothing about it".)
+                        || t.contains(" You told it together. ")
+                        || t.contains(" You rang it together. ")
+                        || t.contains(" has turned the other at ")
                 }) =>
             {
                 json!({"at": e.at.0, "from": "a creature", "text": p["text"], "kind": "docent"})

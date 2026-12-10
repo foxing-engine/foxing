@@ -3191,6 +3191,7 @@
       [/^story /, (t0) => { const t = keyOf(t0); return /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]; }],
+      [/^help /, () => ["What does a word mean?", "One word of the world's that stopped you: vividity, level, window, shelf, meter, meaning, hour, fade, night, passing, debt, want, two. Or the word a memory is called by (peat, loam, tulip): it says which memory that is.", 0]],
       [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text (Look says it again). A right answer climbs a ladder of prizes. A first wrong one costs nothing and is answered plainer; a second can cloud most of what you hold for twenty minutes: your level drops until it lifts. Saying nothing costs nothing.", 0]],
       [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
@@ -3476,7 +3477,8 @@
       ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["What is waiting?", "waiting", "⧗"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
       ["What I have learned", "lore", "❧"], ["Deeds and falls", "deeds", "✠"], ["My standing", "repute", "❧"],
     ];
-    const MORE_WORDS = [["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
+    /* Watch 70, two phones: `help <word>` explains the world's words, and "there is no 'ask a word' button": it was typed, through More, each time. */
+    const MORE_WORDS = [["What does a word mean?", 'help "'], ["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
     function more() {
       openSheet("More", "", (body) => {
         for (const [label, line, icon] of MORE) { const b = btn(label, "", icon); b.addEventListener("click", () => { if (line === "@recipes") { closeSheet(); recipes(); } else if (line.charAt(0) === "@") { closeSheet(); tab(line.slice(1)); } else send(line); }); body.append(b); }
@@ -3551,7 +3553,9 @@
       // for the word in a reply. The row is this room's, and a verb that wants words
       // is not a button by itself.
       const yous = document.querySelectorAll("#log .line.you").length;
-      if (yous !== saidAt.yous) saidAt = { yous, room: st.room };
+      /* Watch 70, a newcomer's phone: a walk stopped at the Stile said "`travel north anyway` goes in", and no button said it ("No button gets you through", and the well was reached by typing). The words a reply offers were kept for the room the line was sent FROM, and a walk's reply lands four rooms on. A room that changes within a few seconds of the line is the room the reply is about. */
+      if (yous !== saidAt.yous) saidAt = { yous, room: st.room, at: Date.now() };
+      else if (saidAt.room !== st.room && saidAt.at && Date.now() - saidAt.at < 8000) saidAt.room = st.room;
       // (In a fight, only the "anyway" a warning asked for: at 1 hit point Retreat
       // answered "retreat anyway turns all the same", and no button said it.)
       const said = saidAt.room !== st.room ? [] : replyCmds().filter(t => !st.fight || /^(retreat|attack|travel \S+) anyway$/.test(t)).filter(t => !entries.some(e => e.fill === t || e.label.toLowerCase() === t.toLowerCase()) && (/\s/.test(t) || WHOLE.test(t)) && !(/^take /.test(t) && entries.some(e => /^take /.test(e.label) && e.label.toLowerCase().endsWith(t.toLowerCase().split(" ").pop()))));
@@ -5572,6 +5576,8 @@
     // stands: by hand open, it folds itself no more this visit.
     const phone = window.matchMedia("(max-width: 560px)");
     let auto = false, keepOpen = false, sawRoom = null, done = 0;
+    /* Watch 70, a newcomer's phone: a 21-page `wants` under the whole picture ("P7: FALSE"). D136 a folds the picture for a reply of more than three pages unless it is being kept open, and a name that answered "Show me" at the door is kept open for good: so the fold reached returning names and no newcomer who had asked for the picture. The decision has one exception, a tap on the picture's bar, for the room; `byHand` is that tap, and "Show me" no longer stands in for it. */
+    let byHand = false;
     const roomName = () => { const r = subs.room && subs.room.root; const c = r && r.components && r.components["disremembered.room"]; return (c && c.name) || ""; };
     function foldLabel() {
       const on = main.classList.contains("collapsed");
@@ -5595,14 +5601,14 @@
         // Opened by hand, it stays open in that room; in the next it folds for a
         // long reply again (it stayed open for the whole visit, and the Watch of
         // 11-25 read a long reply four lines at a time under it).
-        if (sawRoom !== null && name && name !== sawRoom) { sawRoom = name; keepOpen = pinned; autoFold(false); return; }
+        if (sawRoom !== null && name && name !== sawRoom) { sawRoom = name; keepOpen = pinned; byHand = false; autoFold(false); return; }
         if (name) sawRoom = name;
         // D66 b, kept at last (Watch 42, 43: "the picture is a strip at rest whenever
         // a reply is long", which on a phone is always): a long reply no longer folds
         // the picture by itself. It is whole until a thumb scrolls the words back.
         scrolledBack = false; auto = false; clearTimeout(readT);
         // D136 a (David, 12-09; sixteen phones of twenty in Watches 60 to 69 lost in a long page, "the welcome is a 14-page pager"): a reply of more than three pages, counted under the whole picture, folds the picture to its strip until the reply is read. It comes back a few seconds after the last page is reached, at the next thing done, in another room, or at a tap on its bar, which keeps it whole for the room.
-        if (!keepOpen && !main.classList.contains("collapsed")) { main.classList.remove("strip"); if (pages().total > 3) auto = true; }
+        if (!byHand && !main.classList.contains("collapsed")) { main.classList.remove("strip"); if (pages().total > 3) auto = true; }
         foldLabel(); stripFor();
       }));
     });
@@ -5612,12 +5618,12 @@
     for (const ev of ["touchmove", "wheel"]) log.addEventListener(ev, () => { scrolledBack = true; }, { passive: true });
     // D66 b: the keyboard up, or the words scrolled back: a strip; neither: the picture.
     const stripFor = () => {
-      if (!phone.matches || !actor || keepOpen) return;
-      const reading = scrolledBack && log.scrollHeight - log.scrollTop - log.clientHeight >= 48;
+      if (!phone.matches || !actor || (keepOpen && !auto)) return;
+      const reading = !keepOpen && scrolledBack && log.scrollHeight - log.scrollTop - log.clientHeight >= 48;
       // Watch 41: the line has the focus from the first moment, so the picture was a
       // strip always. The keyboard is up when the visible page is much shorter than
       // the window.
-      const vv = window.visualViewport, keys = !!vv && vv.height < window.innerHeight * 0.78;
+      const vv = window.visualViewport, keys = !keepOpen && !!vv && vv.height < window.innerHeight * 0.78;
       const was = main.classList.contains("strip");
       main.classList.toggle("strip", auto || reading || keys);
       if (was !== main.classList.contains("strip")) { const sc = $("scene"); if (sc) sc.scrollTop = 0; }
@@ -5629,14 +5635,14 @@
     input.addEventListener("focus", () => setTimeout(stripFor, 350));
     input.addEventListener("blur", () => setTimeout(stripFor, 200));
     log.addEventListener("scroll", () => { clearTimeout(stripFor.t); stripFor.t = setTimeout(stripFor, 120); }, { passive: true });
-    on_("observation", () => { if (phone.matches) { const name = roomName(); if (sawRoom !== null && name && name !== sawRoom) { sawRoom = name; autoFold(false); } else foldLabel(); } });
-    on_("login", () => { auto = false; keepOpen = pinned; sawRoom = null; done = 0; $("first").classList.remove("tuck"); foldLabel(); });
+    on_("observation", () => { if (phone.matches) { const name = roomName(); if (sawRoom !== null && name && name !== sawRoom) { sawRoom = name; byHand = false; autoFold(false); } else foldLabel(); } });
+    on_("login", () => { auto = false; keepOpen = pinned; byHand = false; sawRoom = null; done = 0; $("first").classList.remove("tuck"); foldLabel(); });
     fold.addEventListener("click", (e) => {
       e.stopPropagation();
       // D66 b: a tap on the bar over a strip brings the whole picture back, to stay.
-      if (main.classList.contains("strip") && !main.classList.contains("collapsed")) { auto = false; keepOpen = true; main.classList.remove("strip"); foldLabel(); return; }
+      if (main.classList.contains("strip") && !main.classList.contains("collapsed")) { auto = false; keepOpen = true; byHand = true; main.classList.remove("strip"); foldLabel(); return; }
       const open = main.classList.contains("collapsed");
-      if (auto && open) { auto = false; keepOpen = true; main.classList.remove("collapsed"); fold.setAttribute("aria-expanded", "true"); foldLabel(); return; }
+      if (auto && open) { auto = false; keepOpen = true; byHand = true; main.classList.remove("collapsed"); fold.setAttribute("aria-expanded", "true"); foldLabel(); return; }
       auto = false; if (!open) pin(false); setFolded(!open); foldLabel();
     });
     // The story keeps its last line in view when the furniture under it grows (the verb

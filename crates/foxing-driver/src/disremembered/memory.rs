@@ -365,7 +365,7 @@ fn chunk_rows(
                 .ok()
                 .is_some_and(|t| matches!(t.curve, foxing_time::Curve::PowerLaw { .. }));
             let halves = halving_ms(world, e.id);
-            json!({"id": e.id.0, "source": f("source"), "tier": f("tier"), "size": f("size"), "vividity": f("vividity"), "value": f("value"), "halves_ms": halves, "slow_until": fresh(world, e.id).map(|f| f.0), "shelved": shelved, "taxed": f("taxed"), "provenance": f("provenance"), "borne": super::vellum::is_borne(world, e.id)})
+            json!({"id": e.id.0, "source": f("source"), "tier": f("tier"), "size": f("size"), "vividity": f("vividity"), "value": f("value"), "halves_ms": halves, "slow_until": fresh(world, e.id).map(|f| f.0), "slow_ms": fresh(world, e.id).map(|f| (f.0 - world.now().0).max(0)), "shelved": shelved, "taxed": f("taxed"), "provenance": f("provenance"), "borne": super::vellum::is_borne(world, e.id)})
         })
         .collect();
     rows.sort_by(|a, b| {
@@ -454,9 +454,23 @@ fn rows_text(rows: &[Value]) -> Vec<String> {
                 r["halves_ms"]
                     .as_i64()
                     .map(|ms| format!(
-                        "  halves {} {}",
+                        "  halves {} {}{}",
                         if r["shelved"] == true { "in" } else { "every" },
-                        super::combat::human(ms)
+                        super::combat::human(ms),
+                        // (Watch 70, three testers: the row printed the plain rate
+                        // through the slow first hour, a memory lost half what the
+                        // row said, and only the paragraph under the rows knew why.
+                        // The page's row has said it since R368.)
+                        match r["slow_ms"]
+                            .as_i64()
+                            .filter(|left| *left > 0 && r["shelved"] != true)
+                        {
+                            Some(left) => format!(
+                                " (at half that speed for {} more: its first hour)",
+                                super::combat::human(left)
+                            ),
+                            None => String::new(),
+                        }
                     ))
                     .unwrap_or_else(|| if r["borne"] == true {
                         "  does not fade (the bearer keeps it)".to_string()

@@ -1086,11 +1086,13 @@ the gate for a quarter of an hour (`travel gate`; `read lock`). The
 echo down the Wishing Well takes a story only in two voices: one name
 begins it (`story echo "eight words or more"`), another ends it within
 the hour, and it will not take the ending from the voice that began.
-A hand on one is heard where a second could answer it: a key turned and
-a half begun, by every name on the Trail, with the walk to the other
-end; a rope held, by a name one door from the bell that the door would
-let in. A dry run of `take rope`, `take key` or `story echo` says who
-has the other end now, and for how long.
+A hand on one is heard where a second could answer it: a key turned,
+by every name on the Trail, with the walk to the other end; a half
+begun with the echo, by every name about, and it is in everyone's
+`waiting` for its hour; a rope held, by a name one door from the bell
+that the door would let in. A dry run of `take rope`, `take key` or
+`story echo` says who has the other end now, and for how long; a dry
+run of a walk says the first door or hunted room that would stop it.
 
 A creature that has heard six stories in an hour, from anyone, is
 full for that hour and says so: a bound for a crowd, which two or

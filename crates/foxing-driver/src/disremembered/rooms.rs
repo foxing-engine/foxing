@@ -4406,9 +4406,9 @@ pub fn first_stop(
 
 /// R374: what `anyway` would cost on the rest of a walk, said where the walk stops
 /// for a hunter. Watch 65 left it: "a walk `anyway` says each hunter takes one blow
-/// and not that there are six on the way". The rooms passed through are the one
-/// stood in and each before the last; a blow is the hunter's attack and up to two
-/// more, so its middle is counted. `(how many would strike, the sentence)`.
+/// and not that there are six on the way". The rooms passed through are each one
+/// after the room stood in and before the last; a blow is the hunter's attack and
+/// up to two more, so its middle is counted. `(how many would strike, the sentence)`.
 fn anyway_costs(
     w: &World,
     actor: &str,
@@ -4429,7 +4429,10 @@ fn anyway_costs(
     }
     let (mut count, mut harm) = (0usize, 0.0f64);
     let mut said: Vec<String> = Vec::new();
-    for (i, r) in through.iter().enumerate() {
+    // The room stood in is not passed through: what has noticed there strikes when
+    // its own moment comes, and not a name that has gone on. (Watch 70: the first
+    // cut counted it, "3 blows: 3 sighs here", and none landed.)
+    for r in through.iter().skip(1) {
         let mut kinds: Vec<(String, usize)> = Vec::new();
         for c in super::combat::creatures_in(w, *r) {
             if !super::combat::is_aggressive(w, c.0)
@@ -4461,24 +4464,21 @@ fn anyway_costs(
             })
             .collect();
         said.push(format!(
-            "{} {}",
+            "{} in {}",
             them.join(" and "),
-            if i == 0 {
-                "here".to_string()
-            } else {
-                format!("in {}", super::door::room_name(w, *r))
-            }
+            super::door::room_name(w, *r)
         ));
     }
     let (have, whole) = (
         super::combat::hp(w, citizen).ceil(),
         super::combat::max_hp(w, citizen),
     );
+    let here = " What has noticed you here strikes only if you are still here when its moment comes: walking on at once costs nothing from it.";
     let line = if count == 0 {
-        String::new()
+        format!("{here} Nothing else hunts on the rest of this way")
     } else {
         format!(
-            " On the rest of this way that is {count} blow{}: {}. About {harm:.0} hit points in all, and you have {have:.0} of {whole:.0}{}",
+            "{here} On the rest of this way that is {count} blow{}: {}. About {harm:.0} hit points in all, and you have {have:.0} of {whole:.0}{}",
             if count == 1 { "" } else { "s" },
             said.join("; "),
             if harm >= have {

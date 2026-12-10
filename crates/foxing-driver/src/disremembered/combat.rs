@@ -2530,8 +2530,26 @@ pub fn sized_up(
     // blows", in a room whose things a blade goes through. One fought by telling
     // is sized as that.)
     if super::mind::name(world, c.0).is_none() && super::reading::is_told(&c.1) {
+        // (Watch 70, a keyboard, in the Lamp Table: "Nothing said which fights I
+        // remember. I had none. Not unstuck." The card has said them since R369.)
+        let mine = world
+            .store
+            .entity(citizen)
+            .and_then(|e| e.owner.clone())
+            .and_then(|n| super::find_citizen(world, &n))
+            .map(|f| {
+                let mut all = super::reading::fights(world, &f);
+                all.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+                all.into_iter().take(6).map(|(k, _)| k).collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let mine = if mine.is_empty() {
+            ". You remember no fight just now, so you have nothing to tell it: fell something outside these rooms first".to_string()
+        } else {
+            format!(". You remember: {}", mine.join(", "))
+        };
         return Some(format!(
-            "Sized up, as you stand now: {who} is fought by telling, not by the blade, which lands a quarter on it (`story {} \"…\"`, of a fight you remember, naming what you fought); you fall in about {stand:.0} of its blows{clock}",
+            "Sized up, as you stand now: {who} is fought by telling, not by the blade, which lands a quarter on it (`story {} \"…\"`, of a fight you remember, naming what you fought); you fall in about {stand:.0} of its blows{clock}{mine}",
             c.1
         ));
     }

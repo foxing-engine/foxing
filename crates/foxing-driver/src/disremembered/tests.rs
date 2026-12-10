@@ -20302,6 +20302,11 @@ fn a_want_is_read_by_what_a_story_is_about() {
         said.contains("had the words of what it wanted and was about something else. It keeps"),
         "{said}"
     );
+    // Watch 70: and where that leaves the teller's hour with it.
+    assert!(
+        said.contains("Its hour with you began with that story, so its want is now, from you: plain, once, and double again at "),
+        "{said}"
+    );
     assert!(level(&mut w, "dave") <= before + 0.01);
     assert!(
         mind::regard(&w, rag, "dave")
@@ -21500,8 +21505,13 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
         .and_then(|n| n.parse().ok())
         .unwrap_or_else(|| panic!("{said}"));
     assert!(
-        said.contains(" here") && said.contains("hit points in all, and you have "),
-        "{said}"
+        said.contains("in The Undertow")
+            && said.contains("hit points in all, and you have ")
+            && stopped
+                .summary
+                .contains("What has noticed you here strikes only if you are still here"),
+        "{}",
+        stopped.summary
     );
     admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
     let hp_before = combat::hp(&w, find_citizen(&w, "dave").unwrap().citizen);
@@ -21523,9 +21533,15 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
     assert!(through.result["struck"]
         .as_array()
         .is_some_and(|a| !a.is_empty()));
-    // The count it gave is the count that struck.
+    // The count it gave is the count that struck in the rooms past the one the
+    // walk had stopped in. (Watch 70: the sum counted the room stood in, whose
+    // hunters do not strike a name that walks on before their moment: "3 blows: 3
+    // sighs here. About 9 hit points", and none landed.)
     assert_eq!(
-        through.result["struck"].as_array().map(Vec::len),
+        through.result["struck"].as_array().map(|a| a
+            .iter()
+            .filter(|s| !s.as_str().unwrap_or("").contains("(Shallows)"))
+            .count()),
         Some(told),
         "{} / {said}",
         through.summary
@@ -22847,6 +22863,15 @@ fn a_memory_fades_at_half_speed_for_its_first_hour() {
     assert!(half > 60_000, "{half}");
     // It is said by the halving it keeps.
     assert_eq!(super::memory::halving_ms(&w, id), Some(half));
+    // Watch 70: and its row in `chunks` says the hour beside the rate (three
+    // testers measured half the fade the row gave, and the row did not say why).
+    let rows = ok(&mut w, "dave", "chunks", json!([])).summary;
+    assert!(
+        rows.contains("(at half that speed for 1h 0m more: its first hour)")
+            || rows.contains("(at half that speed for 1h more: its first hour)")
+            || rows.contains("(at half that speed for 60m"),
+        "{rows}"
+    );
     let at = |w: &World, id| {
         w.store
             .read_field(id, CHUNK, "value", w.now())
@@ -22877,6 +22902,9 @@ fn a_memory_fades_at_half_speed_for_its_first_hour() {
     w.tick();
     assert!(super::memory::fresh(&w, id).is_none());
     assert!((at(&w, id) - before).abs() < 0.01);
+    assert!(!ok(&mut w, "dave", "chunks", json!([]))
+        .summary
+        .contains("more: its first hour)"));
     assert_eq!(super::memory::halving_ms(&w, id), Some(half));
     w.fixed_now = Some(t0.plus(Duration::seconds(3_660)).plus(Duration(half)));
     assert!(
@@ -23148,7 +23176,7 @@ fn three_things_take_two_names_and_pay_them_both() {
     let deeds = ok(&mut w, "dave", "deeds", json!([])).summary;
     assert!(
         deeds.contains("Done by two: dave and tyler, telling the echo a story in two voices")
-            && deeds.contains("opening the paddock gate on the Trail")
+            && deeds.contains("opening the gate in the Hollow Way")
             && deeds.contains("ringing the Clocktower's bell"),
         "{deeds}"
     );
@@ -23357,6 +23385,7 @@ fn a_hand_on_a_thing_for_two_is_heard_where_a_second_could_answer() {
     );
     // A half down the well.
     put(&mut w, "dave", "trail-well");
+    put(&mut w, "carol", "orchard");
     let head = events(&w);
     ok(
         &mut w,
@@ -23373,14 +23402,27 @@ fn a_hand_on_a_thing_for_two_is_heard_where_a_second_could_answer() {
             && far.contains("`travel \"The Wishing Well\"` walks there"),
         "{far}"
     );
+    let off = narrative(&w, "carol", head).join(" ");
+    assert!(
+        off.contains(
+            "Word comes down from the Wistful Trail: dave has begun a story in two voices"
+        ) && off.contains("the Stile on the way is for level 75 or so"),
+        "{off}"
+    );
     let mine = tomorrow::waiting(&w, "dave").join(" | ");
     assert!(
         mine.contains("The echo at the Wishing Well holds the first half of a story, yours"),
         "{mine}"
     );
-    assert!(!tomorrow::waiting(&w, "tyler")
-        .join(" ")
-        .contains("The echo at the Wishing Well"));
+    // Watch 70: and another name's `waiting` has it as a thing to end; a name off
+    // the Trail is told too, with the door on the way.
+    assert!(
+        tomorrow::waiting(&w, "tyler")
+            .join(" ")
+            .contains("holds the first half of a story, dave's"),
+        "{:?}",
+        tomorrow::waiting(&w, "tyler")
+    );
     // A rope: a name a door away is told only if the door would let it in; the
     // ring is heard by anyone there.
     put(&mut w, "dave", "clocktower");
@@ -23431,4 +23473,85 @@ fn wants_carries_the_fights_a_name_remembers() {
     );
     let some = ok(&mut w, "dave", "wants", json!([]));
     assert_eq!(some.result["fights"], json!(["hollow", "wisp"]));
+}
+
+/// What Watch 70 found in the words and the dry run: `help fade` was refused at
+/// every door (the checker's glossary had "fade" as another word's alias);
+/// `help night` said only the keep; a dry run said "ok" of a walk a level door
+/// stops, and "no exit north anyway" of the word the stop had given.
+#[test]
+fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let checker = crate::gate::checker();
+    for word in [
+        "fade", "night", "vividity", "level", "window", "shelf", "meter", "meaning", "hour",
+        "passing", "debt", "want", "two", "decay",
+    ] {
+        let r = checker.check(&format!(
+            "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: h-1\n\n[DO] dave MUST help {word}.\n"
+        ));
+        assert_eq!(r.verdict, "PASS", "help {word}: {:?}", r.findings);
+        assert!(
+            !ok(&mut w, "dave", "help", json!([word])).summary.is_empty(),
+            "help {word}"
+        );
+    }
+    let night = ok(&mut w, "dave", "help", json!(["night"])).summary;
+    assert!(
+        night.contains("five of light and two of dark") && night.contains("the night's keep"),
+        "{night}"
+    );
+    let hour = ok(&mut w, "dave", "help", json!(["hour"])).summary;
+    assert!(hour.contains("double, again"), "{hour}");
+    // A walk from the Orchard to the Wishing Well stops at the Stile for a name
+    // of level 0; said with `anyway`, the dry run walks it.
+    let f = find_citizen(&w, "dave").unwrap();
+    let orchard = rooms::room_by_key(&w, "orchard").unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(orchard),
+        },
+    )
+    .unwrap();
+    let dry = |w: &World, lines: &[&str]| -> Vec<String> {
+        let body: String = lines
+            .iter()
+            .map(|l| format!("[DO] dave MUST {l}.\n"))
+            .collect();
+        let r = checker.check(&format!(
+            "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-1\n\n{body}"
+        ));
+        assert_eq!(r.verdict, "PASS", "{:?}", r.findings);
+        preview::run(w, "dave", false, &r.message)["statements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| format!("{} {}", l["ok"], l["what"].as_str().unwrap()))
+            .collect()
+    };
+    let said = dry(
+        &w,
+        &[
+            "travel \"The Wishing Well\"",
+            "story echo \"A woman lowered a lantern into the well to see who answered.\"",
+        ],
+    );
+    assert!(
+        said[0].starts_with("false refused: the walk toward The Wishing Well does not set out: the door of The Stile is for level 75 or so, and yours is 0")
+            && said[0].contains("`travel \"The Wishing Well\" anyway` walks on through it"),
+        "{said:?}"
+    );
+    // What follows runs from where the walk left the name, and says so.
+    assert!(said[1].starts_with("false refused"), "{said:?}");
+    let said = dry(&w, &["travel \"The Wishing Well\" anyway"]);
+    assert!(said[0].starts_with("true walks "), "{said:?}");
+    let said = dry(&w, &["travel north anyway"]);
+    assert!(
+        said[0].starts_with("true goes north to The Stile"),
+        "{said:?}"
+    );
 }

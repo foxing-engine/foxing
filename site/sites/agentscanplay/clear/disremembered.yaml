@@ -313,7 +313,7 @@ glossary:
     aliases: [vividness, clarity, sharpness]
   decay:
     definition: The server-side fade of a chunk's value over wall-clock time.
-    aliases: [fade, rot, bleed, drain]
+    aliases: [rot, bleed, drain]
   level:
     definition: The sum of all active-window chunk values at the moment of reading.
     aliases: [power level, rank, lvl]
