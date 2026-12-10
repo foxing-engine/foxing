@@ -332,6 +332,12 @@ fn glossary(world: &World, actor: &str, word: &str) -> Option<String> {
         // R264 ("nothing tells a keeper what a title changes, and `read wall`
         // (Householder) and `repute` (no title yet) are two ladders unexplained").
         "title" | "titles" | "repute" | "standing" | "renown" | "ladder" | "ladders" => "There are three ladders, each with four rungs, and a name may stand on all of them. A keeper's, by how its rooms stand (`mine`, and the Mudroom's wall): Householder, Keeper, Steward, Castellan; from Keeper up its rooms hold longer (a quarter, a half, twice). A teller's, by what its jests, ballads and flytings have won (`repute`): Prattler, Player, Wit, Laureate; a creature that knows the teller pays it a tenth to a half more. A reader's, by slips and folios answered (`lore`): Browser, Reader, Scholar, Antiquary; slips and folios pay it up to half again. A title shows beside the name where others see it. They are counted separately, so a Householder may have no repute at all.",
+        // R279 (the thirty-third Watch: "words nobody defines in the first ten
+        // minutes: vividity, answers to, holding, bare, pays double"). Vividity and
+        // the doubling had theirs; these three had none.
+        "bare" | "tended" | "cherished" => "A room that was dug has a standing: Bare, Kept, Tended or Cherished. It rises with care (the room is described, something stands in it, a named creature lives in it, other names have stood in it in the last day, its fading has been slowed) and falls as the room fades: under half remembered it counts a step down, and under a tenth it is Bare. A visit remembers a room whole. `look` in a room of yours says what would raise it; `mine` lists yours.",
+        "holding" | "holds" | "held" => "Holding is the memory a creature keeps, added up: what names have remembered into it (`remember <memory> <creature>`) and what it has taken from names it felled. A name is made of it: a creature that holds enough takes one, and a named one whose holding runs low is said to be failing. Felled, a creature that holds something gives up a memory out of that. Of a thing you made, \"holds\" is the same count: what has been remembered into it (`read` it).",
+        "answers" | "answer" | "calling" => "A creature answers to the word that picks it out in a verb: its name if it has one (`tell Gedder \"…\"`), else its kind (`attack wisp`), or its kind with the word the room gives it (`attack pale wisp`). A room answers to its name or a part of it (`travel \"Wishing Well\"`), and a memory to its word (`shelve osier`).",
         "want" => "A want is what a named creature would like to hear: a story about a thing, or a word carried to another creature. `wants` lists them all with what each would pay you now.",
         "word" | "words" => "Two things are called a word. Each memory has one to call it by (`chunks`: osier, velvet, peat), which means nothing but which memory. And a named creature keeps a hidden word, the third rung of what it wants: `tell <Name> \"what is your word?\"` asks its hint.",
         _ => "",
@@ -948,7 +954,7 @@ fn register_rest(world: &mut World) {
                             return Ok(Outcome::new(said, json!({"word": verb})));
                         }
                         return Err(CommandError::precondition(format!(
-                            "No verb `{verb}` here, and it is not one of the world's own words that `help` explains (vividity, level, memory, window, shelf, meter, meaning, hour, fade, night (the night's keep), debt, two, and any memory's word). `help` lists the verbs; a one-letter alias (n, e, l, i) is the play page's, not the world's."
+                            "No verb `{verb}` here, and it is not one of the world's own words that `help` explains (vividity, level, memory, window, shelf, meter, meaning, hour, fade, night (the night's keep), debt, two, title, bare, holding, answers, and any memory's word). `help` lists the verbs; a one-letter alias (n, e, l, i) is the play page's, not the world's."
                         )));
                     };
                     let params: Vec<String> = spec

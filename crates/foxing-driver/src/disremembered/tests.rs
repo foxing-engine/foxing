@@ -23619,7 +23619,7 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
     let checker = crate::gate::checker();
     for word in [
         "fade", "night", "vividity", "level", "window", "shelf", "meter", "meaning", "hour",
-        "passing", "debt", "want", "two", "decay",
+        "passing", "debt", "want", "two", "decay", "title", "bare", "holding", "answers",
     ] {
         let r = checker.check(&format!(
             "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: h-1\n\n[DO] dave MUST help {word}.\n"
