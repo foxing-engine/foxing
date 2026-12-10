@@ -79,6 +79,7 @@ disremembered.citizen.home
 disremembered.citizen.ignoring
 disremembered.citizen.jest
 disremembered.citizen.leave_reached_in
+disremembered.citizen.leave_warned
 disremembered.citizen.lore
 disremembered.citizen.name
 disremembered.citizen.named_at
