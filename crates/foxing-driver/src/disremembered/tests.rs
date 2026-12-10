@@ -6864,6 +6864,17 @@ fn a_made_thing_can_be_named_once_it_holds_sixty_and_a_fixture_stands_in_a_room_
     let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
     let made = ok(&mut w, "tyler", "craft", json!(["lantern", &c]));
     let lantern = made.result["item"].as_u64().unwrap();
+    let read = ok(&mut w, "tyler", "read", json!([format!("item-{lantern}")])).summary;
+    // R213: the making and the reading say the same of what it holds.
+    assert!(
+        made.summary.contains("it holds nothing yet"),
+        "{}",
+        made.summary
+    );
+    assert!(
+        read.contains(&format!("It holds nothing yet: remember memories into it (`remember`, a memory's word, then item-{lantern}), and at 60 it takes a name.")),
+        "{read}"
+    );
     let err = call(
         &mut w,
         "tyler",
@@ -6880,6 +6891,12 @@ fn a_made_thing_can_be_named_once_it_holds_sixty_and_a_fixture_stands_in_a_room_
         "tyler",
         "remember",
         json!([&big, format!("item-{lantern}")]),
+    );
+    assert!(
+        ok(&mut w, "tyler", "read", json!([format!("item-{lantern}")]))
+            .summary
+            .contains("It holds 70, enough to take a name (`name \"…\" item-"),
+        "the reading after a memory is given"
     );
     assert!(
         out.summary.contains("a lantern keeps it. It holds 70 now."),

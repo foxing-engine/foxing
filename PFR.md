@@ -126,7 +126,6 @@ From the Watch of six, 11-13, the night the second door opened (a newcomer, a fa
 - **R246** (S) Nothing said aloud by a neighbor was there to test the doubled line (R242) on the live world: still unseen.
 - R209 was met again by this Watch (`mine` after a fall says "nothing touched any of it").
 From the live Watch of 11-13 (a fighter, a teller, a maker on a kept name, a postmaster seventy minutes late; see T14):
-- **R213** (S) Unchecked since: a new lantern's reply against its `read` (the line "it holds nothing yet" is no longer in the code).
 From the live Watch of 11-12 (a guide reader, a teller, a mender, a latecomer):
 From the live Watch of 11-11 (a walker, a maker, a teller, a newcomer):
 

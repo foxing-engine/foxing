@@ -3839,9 +3839,29 @@ pub fn register(world: &mut World, curves: Curves) {
                     } else {
                         does
                     };
+                    // R213 ("unchecked since: a new lantern's reply against its
+                    // `read`"): checked 12-10, and they did not agree. The making says
+                    // "it holds nothing yet… at 60 it takes a name", and `read` said
+                    // what the thing does and who made it and not a word of what it
+                    // holds. A made thing reads with what it holds.
+                    let holds = if tier >= 3 || plain_str(w, item, ITEM, "origin").is_none() {
+                        String::new()
+                    } else {
+                        let h = held(w, item);
+                        let named = plain_str(w, item, ITEM, "given_name").is_some();
+                        if h < 0.5 {
+                            format!(" It holds nothing yet: remember memories into it (`remember`, a memory's word, then item-{}), and at {NAME_AT:.0} it takes a name.", item.0)
+                        } else if named {
+                            format!(" It holds {h:.0}.")
+                        } else if h >= NAME_AT {
+                            format!(" It holds {h:.0}, enough to take a name (`name \"…\" item-{}`).", item.0)
+                        } else {
+                            format!(" It holds {h:.0}, and takes a name at {NAME_AT:.0}.")
+                        }
+                    };
                     return Ok(Outcome::new(
                         format!(
-                            "{called} (item-{}){}:{does} {past}",
+                            "{called} (item-{}){}:{does} {past}{holds}",
                             item.0,
                             if text.is_empty() { String::new() } else { format!(", \"{text}\"") }
                         ),
