@@ -700,6 +700,7 @@ pub(crate) mod tests {
         );
         w.tick();
         Shared {
+            kept: Arc::new(crate::kept::Kept::new(Arc::clone(&w.writes))),
             world: Arc::new(Mutex::new(w)),
             admin_token: None,
             budget: Arc::new(Mutex::new(crate::observe::Budget::new(30, 10_000))),

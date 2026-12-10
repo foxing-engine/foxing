@@ -47,6 +47,9 @@ pub struct World {
     pub units: bool,
     /// S16: the event this boot's checkpoint held the world as of, if it used one.
     pub from_checkpoint: Option<u64>,
+    /// S4: how many events this world has written since it opened, raised under the
+    /// world's lock and read without it: what tells a kept answer the world moved.
+    pub writes: Arc<std::sync::atomic::AtomicU64>,
     pub folds:
         std::sync::Mutex<std::collections::HashMap<&'static str, Box<dyn std::any::Any + Send>>>,
     /// The command registry. Shared so a handler running inside [`World::call`] can
@@ -247,6 +250,7 @@ impl World {
         let started = now_ms();
         let mut world = World {
             folds: Default::default(),
+            writes: Arc::default(),
             from_checkpoint: None,
             units: std::env::var("FOXING_LOG_UNITS").is_ok_and(|v| v == "1"),
             id,
@@ -735,6 +739,8 @@ impl World {
     }
 
     fn log_took(&mut self) {
+        self.writes
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if self.log_failures >= LOG_FAILURES_SAID {
             let secs = self
                 .log_failing_since

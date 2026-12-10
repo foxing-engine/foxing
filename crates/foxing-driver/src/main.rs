@@ -28,6 +28,7 @@ mod checkpoint;
 mod disremembered;
 mod gate;
 mod jobs;
+mod kept;
 mod mcp;
 mod net;
 mod notify;
@@ -366,6 +367,7 @@ fn main() {
         .and_then(|p| p.parent().map(|d| d.join("hour-budget.json")));
     let budget_file_tick = budget_file.clone();
     let shared = net::Shared {
+        kept: Arc::new(kept::Kept::new(Arc::clone(&world.writes))),
         world: Arc::new(Mutex::new(world)),
         admin_token: env::var("FOXING_ADMIN_TOKEN"),
         budget: Arc::new(Mutex::new(observe::Budget::new(30, 10_000))),

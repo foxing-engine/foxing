@@ -31,6 +31,8 @@ use tokio::net::{TcpListener, TcpStream};
 #[derive(Clone)]
 pub struct Shared {
     pub world: Arc<Mutex<World>>,
+    /// S4: the public answers as last made, so a reader does not wait on a writer.
+    pub kept: Arc<crate::kept::Kept>,
     pub admin_token: Option<String>,
     /// Per-actor observation budget.
     pub budget: Arc<Mutex<crate::observe::Budget>>,
@@ -738,6 +740,8 @@ async fn ops(State(s): State<Shared>, headers: HeaderMap) -> Reply {
     v["since_boot_seconds"] = json!(uptime);
     v["events"] = json!(events);
     v["entities"] = json!(entities);
+    // S4: the public reads, and how many of them the world was walked for.
+    v["public_reads"] = s.kept.report();
     Ok(Json(v))
 }
 
@@ -767,6 +771,54 @@ fn err_json(status: StatusCode, msg: impl Into<String>) -> (StatusCode, Json<Val
 }
 
 pub(crate) type Reply = Result<Json<Value>, (StatusCode, Json<Value>)>;
+
+/// S4: a public read answered from what is kept (see `kept`): the bytes as they
+/// were last written out, shared by everyone who asks.
+type KeptReply = Result<axum::response::Response, (StatusCode, Json<Value>)>;
+
+fn kept_reply<F>(s: &Shared, key: &str, stands: crate::kept::Stands, make: F) -> KeptReply
+where
+    F: FnOnce(&World) -> Result<Value, (StatusCode, Json<Value>)> + Send + 'static,
+{
+    use crate::kept::Refused;
+    use axum::response::IntoResponse;
+    let answer = if key.len() > crate::kept::LONGEST_KEY {
+        crate::kept::Kept::unkept(&s.world, make)
+    } else {
+        s.kept.answer(key, stands, &s.world, make)
+    };
+    match answer {
+        Ok(a) => Ok((
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            a.body.clone(),
+        )
+            .into_response()),
+        Err(Refused::Make(e)) => Err(e),
+        Err(Refused::Poisoned) => Err(err_json(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "world lock poisoned",
+        )),
+    }
+}
+
+/// How long each kept answer stands: at least, and at most (seconds).
+mod stands {
+    use crate::kept::Stands;
+    /// Rooms and exits: they change when someone digs.
+    pub const MAP: Stands = Stands::secs(1, 60);
+    /// The board reads the whole record: fifteen seconds, as it was kept before.
+    pub const BOARD: Stands = Stands::secs(15, 60);
+    /// The rates and the light are as of now, and a page sets its clock by them.
+    pub const ECONOMY: Stands = Stands::secs(1, 5);
+    /// The dashboard as of this minute reads the day's log: five minutes, as before.
+    pub const ECONOMY_LIVE: Stands = Stands::secs(300, 300);
+    pub const CONCLAVE: Stands = Stands::secs(1, 30);
+    /// Who stands in the Threshold, and what has faded.
+    pub const CLOAK: Stands = Stands::secs(1, 5);
+    /// The registry's: the same from boot to boot, but for the values a root may take.
+    pub const SCHEMA: Stands = Stands::secs(5, 300);
+    pub const LOG: Stands = Stands::secs(1, 10);
+}
 
 /// The client's address: the first of nginx's `X-Forwarded-For`, else `X-Real-IP`, else
 /// nothing (the driver does not see the socket behind the proxy).
@@ -825,14 +877,15 @@ async fn health(State(s): State<Shared>) -> Reply {
     ))
 }
 
-async fn commands(State(s): State<Shared>, Query(q): Query<HashMap<String, String>>) -> Reply {
-    let kind = match q.get("kind").map(String::as_str) {
-        Some("admin") => ActorKind::Admin,
-        Some("familiar") => ActorKind::Familiar,
-        _ => ActorKind::Citizen,
+async fn commands(State(s): State<Shared>, Query(q): Query<HashMap<String, String>>) -> KeptReply {
+    let (kind, key) = match q.get("kind").map(String::as_str) {
+        Some("admin") => (ActorKind::Admin, "commands:admin"),
+        Some("familiar") => (ActorKind::Familiar, "commands:familiar"),
+        _ => (ActorKind::Citizen, "commands:citizen"),
     };
-    let w = lock(&s)?;
-    Ok(Json(json!({"commands": w.commands_for(kind)})))
+    kept_reply(&s, key, stands::SCHEMA, move |w| {
+        Ok(json!({"commands": w.commands_for(kind)}))
+    })
 }
 
 /// `GET /v0/citizens` (admin): every citizen, with when they first came and by what
@@ -985,18 +1038,20 @@ pub(crate) fn citizens_report(w: &World, since: i64) -> Vec<Value> {
 }
 
 /// `GET /v0/openapi.json`: the HTTP API described, from the registry.
-async fn openapi(State(s): State<Shared>) -> Reply {
-    let w = lock(&s)?;
-    Ok(Json(crate::openapi::document(&s, &w)))
+async fn openapi(State(s): State<Shared>) -> KeptReply {
+    let shared = s.clone();
+    kept_reply(&s, "openapi", stands::SCHEMA, move |w| {
+        Ok(crate::openapi::document(&shared, w))
+    })
 }
 
 /// `GET /v0/vocabulary`: the CLEAR vocabulary the Gate checks against, merged (base
 /// and world), as JSON. An editor compiles its own checker from this, so the words it
 /// offers and the words the world accepts are one list.
-async fn vocabulary(State(s): State<Shared>) -> Reply {
-    Ok(Json(
-        json!({"name": s.world.lock().map(|w| w.id.0.clone()).unwrap_or_default(), "vocabulary": crate::gate::disremembered_vocabulary()}),
-    ))
+async fn vocabulary(State(s): State<Shared>) -> KeptReply {
+    kept_reply(&s, "vocabulary", stands::SCHEMA, |w| {
+        Ok(json!({"name": w.id.0.clone(), "vocabulary": crate::gate::disremembered_vocabulary()}))
+    })
 }
 
 /// `GET /v0/schema`: what an observation can ask for. The component schemas (fields,
@@ -1004,77 +1059,52 @@ async fn vocabulary(State(s): State<Shared>) -> Reply {
 /// with the public values a root argument may take, the entity kinds the world holds,
 /// and the limits a query is checked against. A client builds queries from this
 /// instead of knowing the world.
-async fn schema(State(s): State<Shared>) -> Reply {
-    schema_value(&s).map(Json)
+async fn schema(State(s): State<Shared>) -> KeptReply {
+    let limits = s.limits;
+    kept_reply(&s, "schema", stands::SCHEMA, move |w| {
+        Ok(schema_of(w, &limits))
+    })
 }
 
 /// `GET /v0/map`: the whole map laid out on a grid, with the coherence report (rooms
 /// shoved off their compass cell, one-way exits). Public: room names and exits are the
 /// cloak's to show already; what a citizen remembers of it is `map`, theirs alone.
-async fn map(State(s): State<Shared>) -> Reply {
-    let w = lock(&s)?;
-    Ok(Json(crate::disremembered::atlas::layout(&w).to_json()))
+async fn map(State(s): State<Shared>) -> KeptReply {
+    kept_reply(&s, "map", stands::MAP, |w| {
+        Ok(crate::disremembered::atlas::layout(w).to_json())
+    })
 }
 
 /// `GET /v0/board`: the leaderboard. Public: what each name holds now and what the
 /// record says it earned, kept, gave, told and carried.
-async fn board(State(s): State<Shared>) -> Reply {
-    kept(&BOARD_KEPT, 15, || {
-        let w = lock(&s)?;
-        Ok(crate::disremembered::board::to_json(&w))
+async fn board(State(s): State<Shared>) -> KeptReply {
+    kept_reply(&s, "board", stands::BOARD, |w| {
+        Ok(crate::disremembered::board::to_json(w))
     })
 }
 
-/// A public read that is dear to make, kept for a while: asked for again inside
-/// `secs`, the kept answer goes out without the world's lock being taken at all.
-/// The board reads the whole log, and held every player's command for as long as
-/// that took, each time anyone opened the page.
-type Kept = Mutex<Option<(std::time::Instant, Value)>>;
-static BOARD_KEPT: Kept = Mutex::new(None);
-static ECONOMY_KEPT: Kept = Mutex::new(None);
 /// The day's strikes and the last dashboard, kept from one strike to the next.
 static ECONOMY_DAY: Mutex<Option<crate::disremembered::economy::Day>> = Mutex::new(None);
 
-fn kept(
-    slot: &Kept,
-    secs: u64,
-    make: impl FnOnce() -> Result<Value, (StatusCode, Json<Value>)>,
-) -> Reply {
-    if let Ok(g) = slot.lock() {
-        if let Some((at, v)) = g.as_ref() {
-            if at.elapsed().as_secs() < secs {
-                return Ok(Json(v.clone()));
-            }
-        }
-    }
-    let v = make()?;
-    if let Ok(mut g) = slot.lock() {
-        *g = Some((std::time::Instant::now(), v.clone()));
-    }
-    Ok(Json(v))
-}
-
 /// `GET /v0/economy`: the rates, the dashboard the Clocktower reads, and its last
 /// strikes. Public.
-async fn economy(State(s): State<Shared>, Query(q): Query<HashMap<String, String>>) -> Reply {
+async fn economy(State(s): State<Shared>, Query(q): Query<HashMap<String, String>>) -> KeptReply {
     // `?live=1`: the dashboard as of this minute, which reads the day's log under
     // the world's lock; kept five minutes, since it holds every command while it does.
     if q.contains_key("live") {
-        return kept(&ECONOMY_KEPT, 300, || {
-            let w = lock(&s)?;
-            Ok(crate::disremembered::economy::to_json(&w))
+        return kept_reply(&s, "economy:live", stands::ECONOMY_LIVE, |w| {
+            Ok(crate::disremembered::economy::to_json(w))
         });
     }
-    let w = lock(&s)?;
-    let mut day = ECONOMY_DAY.lock().map_err(|_| {
-        err_json(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "the economy's day is lost",
-        )
-    })?;
-    Ok(Json(crate::disremembered::economy::to_json_kept(
-        &w, &mut day,
-    )))
+    kept_reply(&s, "economy", stands::ECONOMY, |w| {
+        let mut day = ECONOMY_DAY.lock().map_err(|_| {
+            err_json(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "the economy's day is lost",
+            )
+        })?;
+        Ok(crate::disremembered::economy::to_json_kept(w, &mut day))
+    })
 }
 
 /// The admin token from the request: `X-Foxing-Admin`, or `X-Moondial-Admin` from a
@@ -1087,9 +1117,10 @@ fn admin_header(headers: &HeaderMap) -> Option<&str> {
 }
 
 /// `GET /v0/conclave`: the statutes, the hoards, the enactments. Public.
-async fn conclave(State(s): State<Shared>) -> Reply {
-    let w = lock(&s)?;
-    Ok(Json(crate::disremembered::conclave::to_json(&w)))
+async fn conclave(State(s): State<Shared>) -> KeptReply {
+    kept_reply(&s, "conclave", stands::CONCLAVE, |w| {
+        Ok(crate::disremembered::conclave::to_json(w))
+    })
 }
 
 /// The Bindery's candidates, for the operator's tool: admin only.
@@ -1133,6 +1164,10 @@ async fn bindery(State(s): State<Shared>, headers: HeaderMap) -> Reply {
 /// The schema, as `GET /v0/schema` serves it.
 pub(crate) fn schema_value(s: &Shared) -> Result<Value, (StatusCode, Json<Value>)> {
     let w = lock(s)?;
+    Ok(schema_of(&w, &s.limits))
+}
+
+fn schema_of(w: &World, limits: &foxing_query::Limits) -> Value {
     let registry = w.store.registry();
     let mut roots = crate::disremembered::roots();
     if let Some(list) = roots.as_array_mut() {
@@ -1167,15 +1202,15 @@ pub(crate) fn schema_value(s: &Shared) -> Result<Value, (StatusCode, Json<Value>
     let mut kinds: Vec<&str> = w.store.entities().map(|e| e.kind.as_str()).collect();
     kinds.sort_unstable();
     kinds.dedup();
-    Ok(json!({
+    json!({
         "world": w.id.0,
         "components": registry.schemas().collect::<Vec<_>>(),
         "relations": registry.relations().collect::<Vec<_>>(),
         "roots": roots,
         "kinds": kinds,
         "notes": crate::disremembered::schema_notes(),
-        "limits": s.limits,
-    }))
+        "limits": limits,
+    })
 }
 
 #[derive(Deserialize)]
@@ -1271,18 +1306,30 @@ struct PassphraseBody {
 
 /// `GET /v0/cloak`, or `POST /v0/cloak {query?}`: the Threshold as no one, with nothing
 /// written. See `disremembered::cloak`.
-async fn cloak_get(State(s): State<Shared>) -> Reply {
-    let w = lock(&s)?;
-    disremembered::cloak::view(&w, None, &s.limits)
-        .map(Json)
-        .map_err(|e| err_json(StatusCode::INTERNAL_SERVER_ERROR, e))
+async fn cloak_get(State(s): State<Shared>) -> KeptReply {
+    let limits = s.limits;
+    kept_reply(&s, "cloak", stands::CLOAK, move |w| {
+        disremembered::cloak::view(w, None, &limits)
+            .map_err(|e| err_json(StatusCode::INTERNAL_SERVER_ERROR, e))
+    })
 }
 
-async fn cloak_post(State(s): State<Shared>, Body(body): Body<Value>) -> Reply {
-    let w = lock(&s)?;
-    disremembered::cloak::view(&w, body.get("query").cloned(), &s.limits)
-        .map(Json)
-        .map_err(|e| err_json(StatusCode::BAD_REQUEST, e))
+async fn cloak_post(State(s): State<Shared>, Body(body): Body<Value>) -> KeptReply {
+    let limits = s.limits;
+    let query = body.get("query").cloned();
+    // Kept by the query as asked: a hundred watchers of one room ask the same words.
+    let key = match &query {
+        Some(q) => format!("{}cloak {q}", crate::kept::ASKED),
+        None => "cloak".to_string(),
+    };
+    let status = if query.is_some() {
+        StatusCode::BAD_REQUEST
+    } else {
+        StatusCode::INTERNAL_SERVER_ERROR
+    };
+    kept_reply(&s, &key, stands::CLOAK, move |w| {
+        disremembered::cloak::view(w, query, &limits).map_err(|e| err_json(status, e))
+    })
 }
 
 /// `POST /v0/passphrase {actor, passphrase, new}`: change your passphrase. Not a gate
@@ -1634,7 +1681,8 @@ async fn log(
     State(s): State<Shared>,
     headers: HeaderMap,
     Query(q): Query<HashMap<String, String>>,
-) -> Reply {
+) -> KeptReply {
+    use axum::response::IntoResponse;
     let after: u64 = q.get("after").and_then(|v| v.parse().ok()).unwrap_or(0);
     let limit: usize = q
         .get("limit")
@@ -1642,22 +1690,34 @@ async fn log(
         .unwrap_or(100)
         .min(1000);
     let token = admin_header(&headers);
+    let admin = s.is_admin(token);
+    if !admin && !q.contains_key("actor") {
+        // S4: as no one, a page is the same for everyone who asks for it, and the
+        // watchers of the record all ask for the page at its head.
+        let key = format!("{}log {after} {limit}", crate::kept::ASKED);
+        return kept_reply(&s, &key, stands::LOG, move |w| {
+            Ok(log_page(w, &Viewer::anonymous(), after, limit))
+        });
+    }
     let mut w = lock(&s)?;
-    let viewer = if s.is_admin(token) {
+    let viewer = if admin {
         Viewer::admin()
-    } else if let Some(actor) = q.get("actor") {
+    } else {
+        let actor = q.get("actor").cloned().unwrap_or_default();
         http_auth(
             &mut w,
             &headers,
-            actor,
+            &actor,
             q.get("passphrase").map(String::as_str).unwrap_or(""),
             "http",
             false,
         )?;
-        Viewer::actor(actor.clone())
-    } else {
-        Viewer::anonymous()
+        Viewer::actor(actor)
     };
+    Ok(Json(log_page(&w, &viewer, after, limit)).into_response())
+}
+
+fn log_page(w: &World, viewer: &Viewer, after: u64, limit: usize) -> Value {
     let now = w.now();
     let raw = w
         .log
@@ -1666,10 +1726,10 @@ async fn log(
     let cursor = raw.last().map(|e| e.seq.0).unwrap_or(after);
     let events: Vec<_> = raw
         .into_iter()
-        .filter(|e| crate::observe::visible(&w, &viewer, now, e))
-        .map(|e| crate::observe::redacted(&w, &viewer, e))
+        .filter(|e| crate::observe::visible(w, viewer, now, e))
+        .map(|e| crate::observe::redacted(w, viewer, e))
         .collect();
-    Ok(Json(json!({"events": events, "cursor": cursor})))
+    json!({"events": events, "cursor": cursor})
 }
 
 /// Where a browser at the bare address is sent: the page that plays this world.

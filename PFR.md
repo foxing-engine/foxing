@@ -191,9 +191,17 @@ page keep these by verb. One world behind one lock is still the shape; what is l
   world stays up. a) **lean**: turn it on (set the variable in the driver's
   environment, or say the word and it becomes the default in the code); b) leave it
   off: 3 to 7 ms a command is already not what a player feels.
-- **S4 · Readers do not wait on writers** (L). Public reads (`/v0/map`, `/v0/board`,
-  cloak, observe) served from a snapshot swapped in after each write, so a read never
-  takes the world's lock: what lets a hundred watchers cost nothing.
+- **S4b · The reads S4 left** (L; **waits**, with S15). S4 is live for the public
+  reads (12-10; the ledger has it). Still under the world's lock: a read as someone
+  (`/v0/observe`, a page of the log with a name, `/v0/view`), the MCP door's cloak,
+  start and commands, and `/health`. Each checks a passphrase, spends a name's
+  budget, tells the operator who looked in or asks the log itself, and so they are
+  not answers that can be kept and handed to everyone. What would free them is a
+  world that can be read while it is written: a) S15 a's read-write lock (readers
+  side by side, still behind a writer); b) the store shared by structure, so the
+  whole world as of the last write is swapped in and any read runs on that (the
+  store's maps become persistent ones, and every fold is touched). No lean until a
+  load run says the lock is what is felt.
 - **S6 · The load tests, what is left** (the record of every run, twenty names to five hundred, is in the ledger). Five hundred names are answered, every one, about a second apiece, on an empty load world (11-15): degraded and usable, which met alpha's first gate. Load tests run on the load world (`tools/loadtest.sh <names> <minutes>`, or the `Load test` workflow) and write nothing to the live log; `WORLD=live` is for one last rehearsal, David's to call. The harness's read of the load world's `ops` was mended on 11-15 and has not been run since.
 - **S15 · Quick, and not only usable, at five hundred** (L; **waits**, for after alpha). What was left when the runs stopped was structural, and David's to choose: (a) the world behind a read-write lock, so observations run side by side on the box's four cores and only commands take it whole; (b) a box with dedicated cores; (c) serve a name trimmed out of a packed room from the shared run with its own node put in.
 - **S16 · The log's archive, what is owed** (the checkpoint, the verifier and the second table are live, 11-15 and 11-16; the design and the record of each step are in the ledger). The nightly backup looked at, as root: does it carry `events_archive` and the checkpoints? The dump taken before the move (`events-before-archive-20261116T012858Z.dump`, 409 MB, beside the data and inside what the backup copies) removed when David is content. A restore from that dump tried once on the load database (`pg_restore --clean` is the way back and has not been rehearsed). The archive run again when `events` has grown: by hand for now (`Server check` → `archive-live`, David's go each time), to be automated. `verify-checkpoint` run after each deploy that touches a fold or the store's `apply`. Not explained: a process that replayed the whole log peaked at 4.3 GB over ten hours where the next peaked at 270 MB (look at the board's fold and the citizens' report when next it is seen). Decisions inside it, Claude's unless David says otherwise: the tail is 60,000 events; checkpoints daily and at boot; two kept; load-test events archived with the rest.
@@ -211,7 +219,7 @@ page keep these by verb. One world behind one lock is still the shape; what is l
   the new build (read-only, beside the running driver) before the switch, and stop
   there if it fails. It needs memory for two drivers at boot (2.5 GB each on a
   7.7 GB box), so it wants S7's look at boot memory first.
-- Order: S4, S9; S15 after alpha. S2b when you choose.
+- Order: S9; S15 and S4b after alpha. S2b when you choose.
 
 ## Content (C): expansions, planned 11-12 at David's ask; C3, C9, C10 and C11 are live in a first cut
 
