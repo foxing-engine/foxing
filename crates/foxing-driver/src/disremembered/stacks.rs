@@ -103,7 +103,9 @@ pub fn trick_said(t: Trick) -> &'static str {
         // each blow took 2 to 18 off his level.)
         Trick::Enter => "a blow of its enters a memory of yours into the minutes: it goes to your shelf and out of your level, and `reminisce` has it back after five minutes",
         Trick::Below => "it shows you below the bar",
-        Trick::Clip => "it shaves a tenth off a chunk",
+        // (Watch 77: footpads took 16.9 and 15.2 off a memory worth 171, and "it
+        // shaves a tenth off a chunk" was read after, with "chunk" unexplained.)
+        Trick::Clip => "a blow of its shaves a tenth off one memory of yours (a chunk: `chunks` lists them), and that comes off your level",
         Trick::Sweat => "it shakes a twentieth off every chunk",
         Trick::Pinch => "it clouds a chunk for a few minutes",
         Trick::Chatter => "it says your name back wrong",

@@ -19752,7 +19752,7 @@ fn the_world_keeps_a_seven_hour_day_when_it_is_switched_on() {
     let said = ok(&mut w, "dave", "time", json!([])).summary;
     assert!(
         said.contains("seven hours long, 5 of light and 2 of dark")
-            && said.contains("first hour of dark; dawn in 1h 30m"),
+            && said.contains("first hour of dark in the world; dawn in 1h 30m"),
         "{said}"
     );
     // The fog holds a wisp more by night (D119 a), and a sigh is a day thing (D116 a).
@@ -21595,6 +21595,35 @@ fn the_dashboard_has_the_levers_rows_and_the_exergue_has_its_two_things() {
     }
 }
 
+/// Watch 77 (the gate, at level 106 in its first hour): the leave of a name that
+/// reached level 100 holds only in the room where it was reached, so a dry run of
+/// a walk from there counts the hunters on the way: it said "nothing that hunts on
+/// this way strikes you while your leave lasts" of a way the leave ended on.
+#[test]
+fn a_dry_run_of_a_walk_knows_the_leave_ends_at_its_first_step() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    admin(&mut w, "dave", "earn", json!(["wisp", 400, 0.9]));
+    call(&mut w, "dave", ActorKind::Citizen, "look", json!([])).unwrap();
+    let c = find_citizen(&w, "dave").unwrap().citizen;
+    assert!(combat::spared(&w, c), "spared where the level was reached");
+    assert!(!combat::spared_walking(&w, c), "and not a step on");
+    let checker = crate::gate::checker();
+    let r = checker.check(
+        "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-1\n\n[DO] dave MUST travel Cistern anyway.\n",
+    );
+    assert_eq!(r.verdict, "PASS", "{:?}", r.findings);
+    let l = &preview::run(&w, "dave", false, &r.message)["statements"][0];
+    let what = l["what"].as_str().unwrap();
+    assert!(
+        what.contains("On the rest of this way that is ")
+            && !what.contains("while your leave lasts"),
+        "{what}"
+    );
+}
+
 /// D91 b (David, 12-06): a walk said with `anyway` goes on through a hunted room,
 /// and each hunter that noticed takes its one blow as you pass.
 #[test]
@@ -21626,6 +21655,14 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
     .unwrap();
     assert!(
         stopped.summary.contains("has noticed you") && stopped.summary.contains("anyway"),
+        "{}",
+        stopped.summary
+    );
+    // Watch 77: and which line goes on from here, and how far.
+    assert!(
+        stopped.summary.contains(
+            "`travel The Cistern` again goes on as far as the next room where something notices you, and `travel \"The Cistern\" anyway` the whole way."
+        ),
         "{}",
         stopped.summary
     );

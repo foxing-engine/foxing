@@ -884,10 +884,15 @@ pub fn greet(world: &mut World, actor: &str, room: EntityId) {
     if let Some(p) = picnicker {
         if world.greeted(&format!("picnic-{}", p.0), actor) {
             let who = mind::display(world, p);
+            // (Watch 77: the one greeting left that named no room, and it was read
+            // two rooms on.)
+            let at = plain_str(world, room, ROOM, "name").unwrap_or("the room");
             narrate(
                 world,
                 actor,
-                format!("{who} sets another place at the cloth without a word, and pours."),
+                format!(
+                    "In {at}, {who} sets another place at the cloth without a word, and pours."
+                ),
             );
         }
     }

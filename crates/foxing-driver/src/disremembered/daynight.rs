@@ -472,7 +472,17 @@ pub fn lit_said(world: &World, actor: &str, room: EntityId) -> Option<String> {
     let lands = if (hit - 0.75).abs() < 0.01 {
         "three of your blows in four land".to_string()
     } else if (hit - 0.9).abs() < 0.01 {
-        "nine of your blows in ten land".to_string()
+        // (Watch 77, four of four: "by your tallow candle: nine of your blows in
+        // ten land", where `recipes candle` and `help night` say three in four.
+        // The nine was a glowworm's, from a kept room walked through, and no line
+        // said so: two guessed it.)
+        if super::tending::lit(world, f.citizen)
+            && super::craft::carries_fine(world, f.citizen, "lantern").is_none()
+        {
+            "nine of your blows in ten land while a glowworm's light is still on you (it lasts ten minutes from the kept room you left; three in four after)".to_string()
+        } else {
+            "nine of your blows in ten land".to_string()
+        }
     } else {
         format!("about {:.0} of your blows in a hundred land", hit * 100.0)
     };
@@ -519,7 +529,7 @@ pub fn time_said(world: &World) -> Option<String> {
     } else {
         let dark_hours = if h.dark { h.of } else { DAY_HOURS - h.of };
         format!(
-            "It is the {} hour of {}; {} in {}. (The world's own day is seven hours long, {} of light and {} of dark, and nobody has said why.)",
+            "It is the {} hour of {} in the world; {} in {}. (The world's own day is seven hours long, {} of light and {} of dark, and nobody has said why.)",
             ord(h.nth),
             if h.dark { "dark" } else { "light" },
             if h.dark { "dawn" } else { "dusk" },

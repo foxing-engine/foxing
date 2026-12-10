@@ -2726,6 +2726,16 @@ pub fn spared(world: &World, citizen: EntityId) -> bool {
         && leave_holds_here(world, citizen)
 }
 
+/// What `spared` will answer once this name has taken a step. The leave of a name
+/// that reached level 100 holds only in the room where it was reached (D75 b), so
+/// the later doors and rooms of a walk meet a name that is hunted. (Watch 77, the
+/// gate, at level 106: a dry run said "nothing stops it" of a walk the Hollow Way's
+/// door then stopped, and "nothing that hunts on this way strikes you while your
+/// leave lasts" of a way the leave ended on at its first step.)
+pub fn spared_walking(world: &World, citizen: EntityId) -> bool {
+    sheltered(world, citizen) || away(world, citizen)
+}
+
 /// D75 b (David, 12-05): the sparing ends at the next room walked into, not in the
 /// room where level 100 was reached (a 35 XP kill up the stair ended it mid-fight).
 fn leave_holds_here(world: &World, citizen: EntityId) -> bool {

@@ -4427,7 +4427,11 @@ pub fn first_stop(
         }
         // D103 a: and a room that is not this name's as it stands asks the same word.
         if !super::combat::sheltered(world, citizen)
-            && !super::combat::spared(world, citizen)
+            && !(if i == 0 {
+                super::combat::spared(world, citizen)
+            } else {
+                super::combat::spared_walking(world, citizen)
+            })
             && matches!(
                 super::combat::sized_up_hunt(world, citizen, window, to),
                 Some((_, _, true))
@@ -4458,7 +4462,7 @@ pub fn first_stop(
                         || super::errand::did_for(world, c.0, a)
                 })
         });
-        if i + 1 < path.len() && !super::combat::spared(world, citizen) && notices {
+        if i + 1 < path.len() && !super::combat::spared_walking(world, citizen) && notices {
             return Some((
                 plain_str(world, to, ROOM, "name")
                     .unwrap_or("a room")
@@ -4516,7 +4520,7 @@ pub(crate) fn anyway_sum(
 ) -> (usize, String) {
     // (Watch 73, the gate: "4 blows … 15 hit points" of a walk that cost a new
     // name nothing: what hunts leaves a name in its leave alone.)
-    if super::combat::spared(w, citizen) {
+    if super::combat::spared_walking(w, citizen) {
         return (
             0,
             "Nothing that hunts on this way strikes you while your leave lasts (a first hour, under level 100)".to_string(),
@@ -4775,10 +4779,25 @@ fn walk(
             if rest.is_empty() {
                 String::new()
             } else {
-                format!(
-                    "Still to go: {}; `travel {target}` again goes on. ",
-                    rest.join(", ")
-                )
+                // (Watch 77, a keyboard, four times: "`travel The Ossuary` again goes
+                // on", and the same line stopped at the same door again. Where the
+                // stop itself offers `anyway`, that is the line that goes on.)
+                if why.starts_with("the next door") && why.contains("anyway") {
+                    format!(
+                        "Still to go: {}; `travel \"{target}\" anyway` goes on from here (the same line without it stops at this door again). ",
+                        rest.join(", ")
+                    )
+                } else if why.starts_with("something here has noticed you") {
+                    format!(
+                        "Still to go: {}; `travel {target}` again goes on as far as the next room where something notices you, and `travel \"{target}\" anyway` the whole way. ",
+                        rest.join(", ")
+                    )
+                } else {
+                    format!(
+                        "Still to go: {}; `travel {target}` again goes on. ",
+                        rest.join(", ")
+                    )
+                }
             }
         ),
     };
