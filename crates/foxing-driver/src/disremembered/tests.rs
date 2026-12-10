@@ -23666,3 +23666,22 @@ fn where_says_a_name_is_also_a_room() {
     let room = ok(&mut w, "dave", "where", json!([format!("The {name}")])).summary;
     assert!(!room.contains("is also a room"), "{room}");
 }
+
+/// R262: a bare `attack` passes over a room's own (a keeper, a sitter, an hourhand)
+/// and says so in its own words; "an officer of the house" is the Conclave's.
+#[test]
+fn a_bare_attack_calls_a_keeper_the_room_s_own_and_not_an_officer() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "oubliette"]));
+    let no = call(&mut w, "dave", ActorKind::Citizen, "attack", json!([]))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        no.contains("is this room's own, and a bare `attack` never picks it")
+            && no.contains("(`attack keeper`)")
+            && !no.contains("officer of the house"),
+        "{no}"
+    );
+}

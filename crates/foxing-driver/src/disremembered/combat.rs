@@ -3858,7 +3858,17 @@ pub fn register(world: &mut World, curves: Curves) {
                 let where_ = format!("{where_}{refill}{elsewhere}{stacks_hint}");
                 let officers: Vec<String> = here.iter().filter(|c| super::mind::name(w, c.0).is_none() && plain_str(w, c.0, CREATURE, "name").is_some_and(|k| OFFICERS.contains(&k))).map(|c| super::mind::display(w, c.0)).collect();
                 return Err(CommandError::precondition(if here.is_empty() { format!("There is nothing here to fight.{where_}") } else if args.str("creature").map_or(true, str::is_empty) && !officers.is_empty() {
-                    format!("Nothing here is struck by accident: {} {} an officer of the house, and a bare `attack` never picks one. Name the one you mean (`attack {}`), or leave it alone.", officers.join(" and "), if officers.len() == 1 { "is" } else { "are" }, officers[0])
+                    // R262 ("a bare `attack` refuses the Oubliette's keeper as 'an officer
+                    // of the house'"): the list a bare blow passes over holds the
+                    // Conclave's officers and also the rooms' own (a keeper, a sitter,
+                    // an hourhand, a warden), and all of them were called officers.
+                    const HOUSE: [&str; 8] = ["crier", "clerk", "bailiff", "tipstaff", "engrosser", "cataloguer", "censor", "usher"];
+                    let house = here.iter().any(|c| super::mind::name(w, c.0).is_none() && HOUSE.contains(&c.1.as_str()));
+                    if house {
+                        format!("Nothing here is struck by accident: {} {} an officer of the house, and a bare `attack` never picks one. Name the one you mean (`attack {}`), or leave it alone.", officers.join(" and "), if officers.len() == 1 { "is" } else { "are" }, officers[0])
+                    } else {
+                        format!("Nothing here is struck by accident: {} {} this room's own, and a bare `attack` never picks {}. Name it to strike it (`attack {}`); `look` sizes the fight first.", officers.join(" and "), if officers.len() == 1 { "is" } else { "are" }, if officers.len() == 1 { "it" } else { "one" }, officers[0])
+                    }
                 } else if args.str("creature").map_or(true, str::is_empty) && here.iter().all(|c| super::mind::shaken(w, c.0)) {
                     // Down and up again: not itself yet, not nameless. "has a name" was
                     // said of a hollow that had none, and the visitor guessed at names.
