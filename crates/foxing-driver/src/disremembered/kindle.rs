@@ -54,6 +54,14 @@ const SYLLABLES: &[(&str, &[&str])] = &[
     ("sitter", &["sit", "ter"]),
     ("hourhand", &["hour", "hand"]),
     ("keeper", &["kee", "per"]),
+    // R383: the kinds of the rooms where chains most often close.
+    ("lampmoth", &["lamp", "moth"]),
+    ("lamplighter", &["lamp", "light", "er"]),
+    ("bookworm", &["book", "worm"]),
+    ("glowworm", &["glow", "worm"]),
+    ("silverfish", &["sil", "ver", "fish"]),
+    ("mudskipper", &["mud", "skip", "per"]),
+    ("picnicker", &["pic", "nick", "er"]),
 ];
 
 /// Pairs that deserve a better word than the rule gives.
@@ -95,7 +103,15 @@ fn syllables(kind: &str) -> Vec<String> {
         }
     }
     if !cur.is_empty() {
-        out.push(cur);
+        // R383 (Watch 68 left "mothh", "wisph"; Watch 73 met them, and "a lamt"):
+        // letters left over with no vowel among them are not a syllable, and a kind
+        // that ended in two consonants gave its last one alone ("lampmoth": lam,
+        // pmot, h), so a wisp crossed with a lampmoth was a "wisph". They belong to
+        // the syllable before.
+        match out.last_mut() {
+            Some(last) if !cur.chars().any(is_v) => last.push_str(&cur),
+            _ => out.push(cur),
+        }
     }
     if out.is_empty() {
         vec![kind.to_string()]

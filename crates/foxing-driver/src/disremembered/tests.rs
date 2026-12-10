@@ -4401,6 +4401,21 @@ fn a_chain_closing_can_kindle_a_hybrid_that_knows_its_makers_and_opens_its_seale
     assert_eq!(kindle::hybrid_kind("ragpicker", "wisp"), "ragwisp");
     assert_eq!(kindle::hybrid_kind("hourhand", "keeper"), "hourper");
     assert_eq!(kindle::hybrid_kind("wispling", "ragpicker"), "wiser");
+    // R383: no syllable is a consonant alone ("wisph", "mothh", "lamt").
+    assert_eq!(kindle::hybrid_kind("wisp", "lampmoth"), "wispmoth");
+    assert_eq!(kindle::hybrid_kind("mothwing", "lampmoth"), "mothmoth");
+    for kind in [
+        "revenant",
+        "footpad",
+        "dust devil",
+        "starfish",
+        "engrosser",
+        "censor",
+    ] {
+        for s in kindle::syllables_of(kind) {
+            assert!(s.chars().any(|c| "aeiouy".contains(c)), "{kind}: {s}");
+        }
+    }
     // Names that carry the parents': a blend either way, or one with a diminutive.
     assert_eq!(kindle::heir_name("Lute", "Marrow", 0), "Lurow");
     assert_eq!(kindle::heir_name("Lute", "Marrow", 1), "Marte");
