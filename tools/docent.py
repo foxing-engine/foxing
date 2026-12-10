@@ -396,6 +396,27 @@ def sieve(text, verbs):
     return t, None
 
 
+def routes_for(text, routes, nearest=40):
+    """The routes the Docent is shown: the nearest forty, and any room the question names.
+
+    R254 (and Watch 70: "The Wishing Well is not on any signed route from the Threshold",
+    while `where` gave seven steps). The world sends every route, nearest first, and the
+    forty nearest were shown: a room eight doors off was not among them, and the Docent,
+    told never to say no route is held, said the nearest true thing it could. A room whose
+    name the question carries (its words of four letters or more, without "the") is shown
+    wherever it stands in the list.
+    """
+    shown = list(routes[:nearest])
+    asked = (text or "").lower()
+    for r in routes[nearest:]:
+        name = str(r.get("room") or "").lower()
+        bare = name[4:] if name.startswith("the ") else name
+        words = [w for w in bare.replace("'", " ").split() if len(w) >= 4 and w not in ("room", "that", "with", "hall", "stair")]
+        if bare and (bare in asked or any(w in asked for w in words)):
+            shown.append(r)
+    return shown
+
+
 def context(q):
     room = q.get("room") or {}
     lines = [
@@ -462,7 +483,7 @@ def context(q):
     if routes:
         stands = q.get("routes_from")
         lines.append(f"Signed routes from where the asker stands NOW{' (' + stands + ')' if stands else ''}, which is where your answer finds them; give every way from there, never from the room they asked in (the world's own rooms, nearest first): " + "; ".join(
-            f"{r.get('room')}: {', '.join(r.get('way') or [])}" for r in routes[:40]))
+            f"{r.get('room')}: {', '.join(r.get('way') or [])}" for r in routes_for(q.get("text"), routes)))
     if q.get("remembered"):
         lines.append("Rooms the asker remembers walking: " + ", ".join(q["remembered"][:30]) + ".")
     homes = q.get("homes") or []
