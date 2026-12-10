@@ -14869,6 +14869,8 @@ fn a_room_answers_read_for_the_things_its_text_names() {
         ("undertow", "the current", "what stands up, up there"),
         ("gallery", "portraits", "only where a name was"),
         ("oubliette", "tally marks", "no longer counted"),
+        // R263: and the pit points on.
+        ("oubliette", "the wall", "THE UNDERTOW KNOWS THE WAY DOWN"),
     ] {
         let room = rooms::room_by_key(&w, key).unwrap();
         w.record(

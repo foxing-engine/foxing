@@ -352,7 +352,7 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
     (
         "oubliette",
         &["tally", "tallies", "mark", "marks", "wall", "walls", "rope", "pit", "count"],
-        "The marks go round the wall in fives, gate and bar, gate and bar, at the height of a hand held out. A long way round they stop being fives: sixes, a seven, a row of strokes with no bar at all, and then bare stone, where whoever it was went on standing here and no longer counted. The rope you came down is the only thing in the pit that is not the Keeper's, and the Keeper has noticed that.",
+        "The marks go round the wall in fives, gate and bar, gate and bar, at the height of a hand held out. A long way round they stop being fives: sixes, a seven, a row of strokes with no bar at all, and then bare stone, where whoever it was went on standing here and no longer counted. The rope you came down is the only thing in the pit that is not the Keeper's, and the Keeper has noticed that. Under the last mark, in another hand and cut deeper: THIS IS THE BOTTOM OF THE DRY PART. THERE IS A WING UNDER THE WATER. THE UNDERTOW KNOWS THE WAY DOWN.",
     ),
 ];
 
