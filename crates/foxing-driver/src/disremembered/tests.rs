@@ -23901,3 +23901,24 @@ fn a_bare_attack_just_after_a_kill_strikes_nothing() {
     w.fixed_now = Some(t0.plus(Duration::seconds(3)));
     ok(&mut w, "dave", "attack", json!([]));
 }
+
+/// R380: a kind whose trick ends a fight has it in the sized-up line, beside the
+/// count the trick can cut short.
+#[test]
+fn the_sized_up_line_says_a_shove_can_end_the_fight_first() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "wing-catalogue"]));
+    let f = find_citizen(&w, "dave").unwrap();
+    let room = rooms::room_by_key(&w, "wing-catalogue").unwrap();
+    assert!(combat::creatures_in(&w, room)
+        .iter()
+        .any(|c| c.1 == "mudskipper"));
+    let line = combat::sized_up(&w, f.citizen, f.window, room).unwrap();
+    assert!(
+        line.contains("a mudskipper falls in about ")
+            && line.ends_with("and that count is only if it does not end the fight first: it shoves: a blow of its may put you through a door you could have walked (one blow in two does), the fight over"),
+        "{line}"
+    );
+}

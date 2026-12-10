@@ -2565,8 +2565,20 @@ pub fn sized_up(
             c.1
         ));
     }
+    // R380 (Watch 63 left "the shove's odds in the sized-up line"; Watch 73, the
+    // returner: "a mudskipper falls in about 2 of your blows… After one blow it
+    // shoved me out of the fight. The shove is not in that line"). A trick that
+    // ends the fight before the count runs out is part of the sizing: the count is
+    // how the fight goes only if the trick does not land first.
+    let ends = match super::stacks::trick_of(world, c.0) {
+        Some(t @ (super::stacks::Trick::Shove | super::stacks::Trick::Usher)) => format!(
+            "; and that count is only if it does not end the fight first: {}",
+            super::stacks::trick_said(t)
+        ),
+        _ => String::new(),
+    };
     Some(format!(
-        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict})"
+        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict}){ends}"
     ))
 }
 
