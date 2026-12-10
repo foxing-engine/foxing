@@ -3795,6 +3795,13 @@ pub fn register(world: &mut World) {
                             ));
                         }
                     }
+                    // (Watch 74, the gate: `look lamp`, "nothing here is called lamp",
+                    // beside "Standing here: a lamp".)
+                    if super::craft::resolve_object(w, &ctx.actor, f.citizen, at).is_ok() {
+                        return Err(foxing_registry::CommandError::precondition(format!(
+                            "`look` is for the room, its doors and its creatures, and {at} is a thing: `read {at}` reads it (what it is, what it holds, who made it)."
+                        )));
+                    }
                     if super::morphos::is_named(at) && super::morphos::present(w) == Some(room) {
                         if let Some(line) = super::morphos::look_line(w, room, &ctx.actor) {
                             return Ok(Outcome::new(

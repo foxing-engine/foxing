@@ -66,12 +66,19 @@ pub fn heard_this_hour(world: &World, creature: EntityId) -> usize {
 /// refusal gave minutes and this one said "until that hour turns").
 pub fn room_in(world: &World, creature: EntityId) -> Option<i64> {
     let now = world.now();
-    stories(world)
+    // (Watch 74, two testers at one creature: "nothing until 12:00 UTC (1m)", and
+    // at 12:00 "until that hour turns (in 42 minutes)". A creature can hold more
+    // than its six in an hour, the story it wants and one that carries its word
+    // being heard past the six; the first of them to age out then leaves it full
+    // still. There is room when enough have aged out to bring it under six.)
+    let mut left: Vec<i64> = stories(world)
         .iter()
         .filter(|e| e.kind == STORY && e.payload["creature"] == creature.0)
         .map(|e| STORY_COOLDOWN_MS - now.since(e.at).0)
         .filter(|ms| *ms > 0)
-        .min()
+        .collect();
+    left.sort_unstable();
+    left.get(left.len().saturating_sub(STORIES_AN_HOUR))
         .map(|ms| (ms + 59_999) / 60_000)
 }
 

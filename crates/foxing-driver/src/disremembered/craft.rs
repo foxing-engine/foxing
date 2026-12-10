@@ -1968,6 +1968,21 @@ pub fn resolve_object(
     arg: &str,
 ) -> Result<EntityId, CommandError> {
     let room = rooms::room_of(world, citizen).ok_or_else(|| internal("citizen has no room"))?;
+    let _ = actor;
+    resolve_object_in(world, citizen, room, arg)
+}
+
+/// The same, for a name taken to stand in `room`: a dry run walks ahead of where
+/// the name is, and a thing standing in the room it has walked to is found there
+/// (Watch 74, the gate: "no lamp in The Bittern Reeds", four times, of a lamp that
+/// stood in it, in a message that walked home first).
+pub fn resolve_object_in(
+    world: &World,
+    citizen: EntityId,
+    room: EntityId,
+    arg: &str,
+) -> Result<EntityId, CommandError> {
+    let actor = "";
     if let Some(s) = world
         .store
         .children(citizen)

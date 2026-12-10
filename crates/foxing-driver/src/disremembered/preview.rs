@@ -214,6 +214,19 @@ pub fn run_checked(
             v => v.to_string(),
         })
         .collect();
+        // `remember <memory> here` is the bare verb: the room (Watch 74: "no here in
+        // The Bittern Reeds", three times, of the line the card had offered).
+        let args: Vec<String> = if verb.eq_ignore_ascii_case("remember")
+            && args.get(1).is_some_and(|a| {
+                matches!(
+                    a.trim().to_lowercase().as_str(),
+                    "here" | "room" | "this room" | "the room"
+                )
+            }) {
+            args.into_iter().take(1).collect()
+        } else {
+            args
+        };
         let arg = |i: usize| args.get(i).cloned().unwrap_or_default();
         let room_name_in = |dn: &std::collections::BTreeMap<EntityId, String>,
                             r: Option<EntityId>| {
@@ -645,6 +658,29 @@ pub fn run_checked(
                         ("story", Some(c)) if super::pairs::is_echo(world, c) => {
                             super::pairs::would_voice(world, actor, &arg(1))
                         }
+                        // (Watch 74: "no lamplighter in the Keeper's Loft", of a
+                        // blow the world refuses for what a lamplighter is, wherever
+                        // it is.)
+                        ("attack", _)
+                            if super::antics::is_walker(
+                                who.trim().trim_start_matches("the ").to_lowercase().as_str(),
+                            ) =>
+                        {
+                            (
+                                false,
+                                format!("refused: the {} is about its round and is not fought", who.trim().trim_start_matches("the ")),
+                            )
+                        }
+                        ("attack", _)
+                            if super::tending::is_resident_kind(
+                                who.trim().trim_start_matches("the ").to_lowercase().as_str(),
+                            ) =>
+                        {
+                            (
+                                false,
+                                format!("refused: the {} belongs to the room, and is not fought", who.trim().trim_start_matches("the ")),
+                            )
+                        }
                         ("attack", Some(c)) if super::pairs::is_echo(world, c) => (
                             false,
                             "refused: the echo is a voice down a well, and is not fought; it takes a story in two voices (`story echo \"…\"`)".to_string(),
@@ -945,7 +981,7 @@ pub fn run_checked(
                         }
                         ("remember", None)
                             if existing.as_ref().is_some_and(|f| {
-                                super::craft::resolve_object(world, actor, f.citizen, &who).is_ok()
+                                obj_in(world, f.citizen, room, &who).is_ok()
                             }) =>
                         {
             // (Watch 72, the gate: this is the arm a `remember <memory> item-N`
@@ -953,7 +989,7 @@ pub fn run_checked(
                             match my_chunk(&arg(0)) {
                                 Ok(ch) => {
                                     if let Some(i) = existing.as_ref().and_then(|f| {
-                                        super::craft::resolve_object(world, actor, f.citizen, &who).ok()
+                                        obj_in(world, f.citizen, room, &who).ok()
                                     }) {
                                         let worth = world
                                             .store
@@ -999,6 +1035,33 @@ pub fn run_checked(
                     room.and_then(|r| super::pairs::would_take(world, actor, r, &arg(0)))
                         .unwrap_or((false, "refused: nothing to take".into()))
                 }
+                // (Watch 74, the gate: "ok runs invite", of an officer of the house,
+                // whom the world refuses.)
+                "invite" => match mind::find_named(world, arg(0).trim()) {
+                    None => (
+                        false,
+                        format!("refused: no named creature is called {}", arg(0).trim()),
+                    ),
+                    Some((c, _))
+                        if plain_str(world, c, super::CREATURE, "name")
+                            .is_some_and(|k| super::combat::OFFICERS.contains(&k)) =>
+                    {
+                        (
+                            false,
+                            format!(
+                                "refused: {} is an officer of the house and keeps to it",
+                                mind::display(world, c)
+                            ),
+                        )
+                    }
+                    Some((c, _)) => (
+                        true,
+                        format!(
+                            "asks {} to live in this room, if the room is one you dug and it knows you",
+                            mind::display(world, c)
+                        ),
+                    ),
+                },
                 "take" => {
                     let wanted = arg(0).trim().trim_start_matches("item-").to_lowercase();
                     let here = room
@@ -1027,18 +1090,13 @@ pub fn run_checked(
                         // name is weighed with it (Watch 71: "holds 58", of a
                         // candle the line before had brought past 60).
                         if verb == "remember" && !arg(1).trim().is_empty() {
-                            let item = match arg(1)
-                                .trim()
-                                .trim_start_matches("item-")
-                                .parse::<u64>()
-                            {
-                                Ok(i) => Some(i),
-                                Err(_) => existing.as_ref().and_then(|f| {
-                                    super::craft::resolve_object(world, actor, f.citizen, &arg(1))
-                                        .ok()
-                                        .map(|i| i.0)
-                                }),
-                            };
+                            let item =
+                                match arg(1).trim().trim_start_matches("item-").parse::<u64>() {
+                                    Ok(i) => Some(i),
+                                    Err(_) => existing.as_ref().and_then(|f| {
+                                        obj_in(world, f.citizen, room, &arg(1)).ok().map(|i| i.0)
+                                    }),
+                                };
                             if let Some(i) = item {
                                 let worth = world
                                     .store
@@ -1055,9 +1113,9 @@ pub fn run_checked(
                 },
                 "give" | "trade"
                     if my_chunk(&arg(0)).is_err()
-                        && existing.as_ref().is_some_and(|f| {
-                            super::craft::resolve_object(world, actor, f.citizen, &arg(0)).is_ok()
-                        }) =>
+                        && existing
+                            .as_ref()
+                            .is_some_and(|f| obj_in(world, f.citizen, room, &arg(0)).is_ok()) =>
                 {
                     // R212: a thing in the satchel is given and traded as the gate
                     // does it; what the other carries the dry run cannot see.
@@ -1119,10 +1177,11 @@ pub fn run_checked(
                             && (arg(1).trim().eq_ignore_ascii_case("here")
                                 || arg(1).trim().eq_ignore_ascii_case("room"))) =>
                 {
-                    match existing.as_ref().ok_or(()).and_then(|f| {
-                        super::craft::resolve_object(world, actor, f.citizen, &arg(1))
-                            .map_err(|_| ())
-                    }) {
+                    match existing
+                        .as_ref()
+                        .ok_or(())
+                        .and_then(|f| obj_in(world, f.citizen, room, &arg(1)).map_err(|_| ()))
+                    {
                         Err(()) => (
                             false,
                             format!(
@@ -1325,4 +1384,18 @@ fn gate_way(
         .and_then(|c| super::atlas::best_way(world, c, from, to, hl).map(|(p, _)| p))
         .or_else(|| super::atlas::way_seeded(world, from, to))
         .or_else(|| super::errand::route(world, from, to))
+}
+
+/// A thing by its name or number, in the satchel or standing where the dry run has
+/// walked the name to.
+fn obj_in(
+    world: &World,
+    citizen: EntityId,
+    room: Option<EntityId>,
+    arg: &str,
+) -> Result<EntityId, foxing_registry::CommandError> {
+    let room = room
+        .or_else(|| rooms::room_of(world, citizen))
+        .ok_or_else(|| foxing_registry::CommandError::precondition("no room"))?;
+    super::craft::resolve_object_in(world, citizen, room, arg)
 }

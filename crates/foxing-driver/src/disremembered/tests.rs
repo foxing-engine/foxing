@@ -6141,7 +6141,7 @@ fn death_costs_a_share_of_the_window_on_a_curve_of_level() {
     );
     assert!(
         d.said()
-            .contains("The second fall today: it takes half the share the first did"),
+            .contains("The second fall in twelve hours: it takes half the share the first did"),
         "{}",
         d.said()
     );
@@ -23673,6 +23673,8 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
         "householder",
         "anyway",
         "rung",
+        "shove",
+        "item",
     ] {
         let r = checker.check(&format!(
             "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: h-1\n\n[DO] dave MUST help {word}.\n"
@@ -23780,6 +23782,15 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
     assert!(
         said[0].starts_with("true digs gnook from The Mudroom to Candle Nook"),
         "{said:?}"
+    );
+    // Watch 74: `remember <memory> here` is the bare verb, the room ("no here in
+    // The Bittern Reeds"); an officer of the house is not invited, dry or sent.
+    let said = dry(&w, &[&format!("remember {word} here")]);
+    assert!(said[0].starts_with("true runs remember on "), "{said:?}");
+    let said = dry(&w, &["attack lamplighter"]);
+    assert_eq!(
+        said[0],
+        "false refused: the lamplighter is about its round and is not fought"
     );
 }
 

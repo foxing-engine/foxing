@@ -3208,7 +3208,7 @@
       [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text (Look says it again). A right answer climbs a ladder of prizes. A first wrong one costs nothing and is answered plainer; a second can cloud most of what you hold for twenty minutes: your level drops until it lifts. Saying nothing costs nothing.", 0]],
       [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
-      [/^tell /, (t) => ["Say something to " + t, "A word to them alone. One of the Kept House's six answers at once and again a minute later; More > Messages keeps what was said.", 0]],
+      [/^tell /, (t) => ["Say something to " + t, "A word to them alone. Another name has it at once, wherever they are. A named creature answers in a line; the six who keep the Kept House answer at once and again a minute later. More > Messages keeps what was said.", 0]],
       [/^say /, () => ["Say to the room", "Everyone here hears it.", 0]],
       [/^describe /, () => ["Describe this room", "What a visitor reads when they look. It is yours to write.", 0]],
       [/^append /, () => ["Write in the book", "A line under the others, signed with your name.", 0]],
@@ -3373,7 +3373,7 @@
       const lacks = (x) => x.could_make ? -1 : ((x.missing && x.missing.length) || 0);
       list.sort((a, b) => lacks(a) - lacks(b));
       const far = list.filter((x) => lacks(x) >= 2), near = list.filter((x) => lacks(x) < 2);
-      openSheet("Recipes", "What can be made at any bench, of what creatures leave and one memory. The ones you could make now come first, then the ones that lack one thing.", (body) => {
+      openSheet("Recipes", "What can be made, wherever you stand, of what creatures leave and one memory; a fixture (a lamp, a book, a plaque) is made while standing in a room of your own, and stays there. The ones you could make now come first, then the ones that lack one thing.", (body) => {
         const rows = (some) => { for (const x of some) {
           // P5 (David, 12-08): every button that spends says what it spends, before the tap.
           const asks = Number(x.chunk_at_least) || 0, best = Number(x.best) || 0;

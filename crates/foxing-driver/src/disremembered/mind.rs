@@ -335,7 +335,13 @@ pub fn near_named(world: &World, typed: &str) -> Option<String> {
         .of_kind("creature")
         .filter_map(|e| name(world, e.id))
         .map(|n| (distance(&want, &n.to_ascii_lowercase()), n))
-        .filter(|(d, n)| *d > 0 && (*d <= 2 || n.to_ascii_lowercase().starts_with(&want)))
+        // (Watch 74: `attack wisp`, in a room with no wisp, was asked "Did you
+        // mean Isk?": two letters off is most of a name of three. A short name is
+        // near only at one letter.)
+        .filter(|(d, n)| {
+            let near = if n.len() >= 5 { 2 } else { 1 };
+            *d > 0 && (*d <= near || n.to_ascii_lowercase().starts_with(&want))
+        })
         .min_by_key(|(d, _)| *d)
         .map(|(_, n)| n)
 }

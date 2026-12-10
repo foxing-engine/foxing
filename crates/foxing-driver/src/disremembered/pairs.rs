@@ -124,6 +124,17 @@ fn by_the_tower(world: &World, room: EntityId) -> Vec<(String, bool)> {
     out
 }
 
+/// (Watch 74, a keeper: "ending Pnknot's echo as a favour paid me nothing: 'It pays
+/// a name once a day and has paid you today'. The message said it pays you both.")
+/// What a name the echo has paid today is told with the news of a half begun.
+fn paid_caveat(world: &World, name: &str, by: &str) -> String {
+    if paid_today(world, name, "echo") {
+        format!(" (The echo has paid you today: ending this one pays {by} and not you, and goes on the record all the same.)")
+    } else {
+        String::new()
+    }
+}
+
 /// R371: what `waiting` says of a half this name left with the echo.
 pub fn waiting_said(world: &World, actor: &str) -> Option<String> {
     let st = state(world);
@@ -890,6 +901,7 @@ pub fn voice(
                 } else {
                     format!("Something is said down the Wishing Well and does not come back up: {actor} has begun a story in two voices there, and the echo holds the half for an hour. Another name ends it (`story echo \"…\"` at the well, {HALF_WORDS} words or more; `travel \"The Wishing Well\"` walks there), and the echo pays you both.")
                 };
+                let said = format!("{said}{}", paid_caveat(world, &n, actor));
                 super::combat::narrate(world, &n, said);
             }
             let about: Vec<String> = world
@@ -903,7 +915,7 @@ pub fn voice(
                 super::combat::narrate(
                     world,
                     &n,
-                    format!("Word comes down from the Wistful Trail: {actor} has begun a story in two voices at the Wishing Well, and the echo there holds the half for an hour (until {}). Another name ends it (`story echo \"…\"` at the well, {HALF_WORDS} words or more), and the echo pays you both. `travel \"The Wishing Well\"` walks there; the Stile on the way is for level 75 or so, and says how to go on if you hold less.", super::exchange::clock_in(world, HALF_HOLD_MS)),
+                    format!("Word comes down from the Wistful Trail: {actor} has begun a story in two voices at the Wishing Well, and the echo there holds the half for an hour (until {}). Another name ends it (`story echo \"…\"` at the well, {HALF_WORDS} words or more), and the echo pays you both. `travel \"The Wishing Well\"` walks there; the Stile on the way is for level 75 or so, and says how to go on if you hold less.{}", super::exchange::clock_in(world, HALF_HOLD_MS), paid_caveat(world, &n, actor)),
                 );
             }
             Ok(Outcome::new(

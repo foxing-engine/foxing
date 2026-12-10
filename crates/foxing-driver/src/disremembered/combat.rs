@@ -3201,7 +3201,7 @@ impl Death {
         // something was lost, and the free fall says why it was free.
         if self.fall > 1 && self.lost.is_some() {
             out.push_str(&format!(
-                " The {} fall today: it takes {} the first did (a share of what you hold now, so more held is more taken).",
+                " The {} fall in twelve hours: it takes {} the first did (a share of what you hold now, so more held is more taken).",
                 super::death::ordinal(self.fall),
                 match self.fall {
                     2 => "half the share",
@@ -3212,7 +3212,7 @@ impl Death {
         } else if self.lost.is_none() && self.fall > 1 {
             // `mine` had said half a point; "nothing at yours" read as a level's rule.
             out.push_str(&format!(
-                " The {} fall today took no memory: its share came to less than one point, and a share that small takes nothing.",
+                " The {} fall in twelve hours took no memory: its share came to less than one point, and a share that small takes nothing.",
                 super::death::ordinal(self.fall)
             ));
         } else if self.lost.is_none() {
@@ -3240,7 +3240,7 @@ impl Death {
             human(self.shaken_ms),
             // (D71 b: in a first hour it does not grow, and the line said it did.)
             if self.fall > 1 && self.shaken_ms > SHAKEN_PER_FALL_MS {
-                " (longer with each fall of the day, whatever the memory cost)"
+                " (longer with each fall inside twelve hours, whatever the memory cost)"
             } else {
                 ""
             }

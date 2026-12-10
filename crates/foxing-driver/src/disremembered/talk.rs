@@ -81,6 +81,16 @@ pub fn register(world: &mut World, curves: super::Curves) {
                         "`greet` sets what you say to whoever ARRIVES where you are, and \"{text}\" reads as {them}, who is here. To speak to {them}: `tell {them} \"…\"`. Nothing was set. (A greeting is a sentence, `greet \"Welcome in.\"`; `greet \"\"` clears one.)"
                     )));
                 }
+                // (Watch 74: "with Corran absent it silently set the greeting to
+                // Corran". A name that is somebody's, wherever they are.)
+                let elsewhere = super::mind::find_named(w, &word)
+                    .and_then(|(c, _)| super::mind::name(w, c))
+                    .or_else(|| super::canonical_name(w, &word).filter(|n| n != &ctx.actor));
+                if let Some(them) = elsewhere {
+                    return Err(CommandError::precondition(format!(
+                        "`greet` sets what you say to whoever ARRIVES where you are, and \"{text}\" is a name: {them}'s, who is not in this room. `tell {them} \"…\"` leaves them a word (`where {them}` says where they are). Nothing was set. (A greeting is a sentence, `greet \"Welcome in.\"`; `greet \"\"` clears one.)"
+                    )));
+                }
             }
             let mut fields = BTreeMap::new();
             fields.insert(
