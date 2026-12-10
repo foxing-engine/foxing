@@ -148,14 +148,16 @@ pub fn waiting_said(world: &World, actor: &str) -> Option<String> {
     } else {
         // (Watch 70, the returner's one change: "tell a name when another begins
         // a two-name thing, and show it in waiting".)
+        // (Watch 76: `waiting` said "pays you both (it has paid you today…)" where
+        // the telling of the same half had said "pays Pnredshank and not you".)
         format!(
-            "The echo at the Wishing Well holds the first half of a story, {by}'s, for {} more (until {}): walk there (`travel \"The Wishing Well\"`) and end it (`story echo \"…\"`, {HALF_WORDS} words or more) and it pays you both{}",
+            "The echo at the Wishing Well holds the first half of a story, {by}'s, for {} more (until {}): walk there (`travel \"The Wishing Well\"`) and end it (`story echo \"…\"`, {HALF_WORDS} words or more) and it pays {}",
             super::combat::human(left),
             super::exchange::clock_in(world, left),
             if paid_today(world, actor, "echo") {
-                " (it has paid you today; the telling goes on the record all the same)"
+                format!("{by} and not you: it has paid you today (the telling goes on the record all the same)")
             } else {
-                ""
+                "you both".to_string()
             }
         )
     })
@@ -920,9 +922,16 @@ pub fn voice(
             }
             Ok(Outcome::new(
                 format!(
-                    "The echo takes your half down the well and holds it: \"{}\". It gives nothing back for half a story. Another name, ending it here within the hour (until {}; `story echo \"…\"`, {HALF_WORDS} words or more), makes it whole: the echo says both halves over as one and pays you both, once a day each. It will not take the ending from you.",
+                    "The echo takes your half down the well and holds it: \"{}\". It gives nothing back for half a story. Another name, ending it here within the hour (until {}; `story echo \"…\"`, {HALF_WORDS} words or more), makes it whole: the echo says both halves over as one and pays you both, once a day each.{} It will not take the ending from you.",
                     quoted(text),
-                    super::exchange::clock_in(world, HALF_HOLD_MS)
+                    super::exchange::clock_in(world, HALF_HOLD_MS),
+                    // (Watch 76: "I began a second half without being told the
+                    // echo had already paid me that day".)
+                    if paid_today(world, actor, "echo") {
+                        " It has paid you today, so this one pays whoever ends it and not you; it goes on the record all the same."
+                    } else {
+                        ""
+                    }
                 ),
                 json!({"echo": "half", "for_ms": HALF_HOLD_MS}),
             ))

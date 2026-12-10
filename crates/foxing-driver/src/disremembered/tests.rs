@@ -23690,6 +23690,8 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
         "rung",
         "shove",
         "item",
+        "fixture",
+        "folio",
     ] {
         let r = checker.check(&format!(
             "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: h-1\n\n[DO] dave MUST help {word}.\n"

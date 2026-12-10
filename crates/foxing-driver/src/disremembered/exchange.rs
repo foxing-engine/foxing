@@ -82,6 +82,23 @@ pub fn room_in(world: &World, creature: EntityId) -> Option<i64> {
         .map(|ms| (ms + 59_999) / 60_000)
 }
 
+/// The same to the millisecond, for the meter's clock: a count of whole minutes
+/// turned into a clock time lost up to a minute twice over (Watch 76: one creature
+/// read "13:49", "13:47" and "13:48" in three places, and "until 13:49" was a
+/// minute early for a teller who came at 13:49:12).
+pub fn room_in_ms(world: &World, creature: EntityId) -> Option<i64> {
+    let now = world.now();
+    let mut left: Vec<i64> = stories(world)
+        .iter()
+        .filter(|e| e.kind == STORY && e.payload["creature"] == creature.0)
+        .map(|e| STORY_COOLDOWN_MS - now.since(e.at).0)
+        .filter(|ms| *ms > 0)
+        .collect();
+    left.sort_unstable();
+    left.get(left.len().saturating_sub(STORIES_AN_HOUR))
+        .copied()
+}
+
 /// How long until `actor`'s hour with `creature` turns: the time left on the newest
 /// paid story (none when nothing is on the clock).
 pub fn ready_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
@@ -209,7 +226,7 @@ pub fn meter(world: &World, actor: &str, creature: EntityId) -> Meter {
             Meter::Plain(ms)
         }
     } else if heard_this_hour(world, creature) >= STORIES_AN_HOUR {
-        Meter::Full(room_in(world, creature).map_or(STORY_COOLDOWN_MS, |m| m * 60_000))
+        Meter::Full(room_in_ms(world, creature).unwrap_or(STORY_COOLDOWN_MS))
     } else {
         Meter::Double
     }
