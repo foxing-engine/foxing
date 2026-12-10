@@ -351,7 +351,8 @@ pub fn plural(kind: &str) -> String {
         format!("{stem}mice")
     } else if let Some(stem) = kind.strip_suffix("fly") {
         format!("{stem}flies")
-    } else if kind.ends_with('s') || kind.ends_with("sh") || kind.ends_with("ch") {
+    } else if kind.ends_with('s') || kind.ends_with("sh") || kind.ends_with("ch") || kind == "echo"
+    {
         format!("{kind}es")
     } else {
         format!("{kind}s")
