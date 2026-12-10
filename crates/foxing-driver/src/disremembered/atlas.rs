@@ -1826,6 +1826,16 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
                 _ => said,
             };
+            // R255 ("`where Bindery` answers as of an absent visitor"): a word that is
+            // somebody's name and also a room's answered for the somebody, and the
+            // room, which is the likelier thing to be walking to, went unsaid.
+            let said = match room_named(w, &who).filter(|r| !is_room && *r != room) {
+                Some(r) => {
+                    let rname = plain_str(w, r, ROOM, "name").unwrap_or("a room");
+                    format!("{said} ({rname} is also a room: `where \"{rname}\"` gives the way to it.)")
+                }
+                None => said,
+            };
             let way_said = path.clone().or(signed);
             Ok(Outcome::new(said, json!({"who": what, "room": room.0, "room_name": name, "way": way_said, "signed": path.is_none() && way_said.is_some()})))
         }),

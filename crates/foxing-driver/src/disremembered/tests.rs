@@ -23642,3 +23642,27 @@ fn a_dug_room_tells_its_digger_how_it_kept() {
         "{home}"
     );
 }
+
+/// R255: a word that is a name's and a room's answers for the name, and says the
+/// room is one too.
+#[test]
+fn where_says_a_name_is_also_a_room() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    // (The Bindery's own name is the world's, and no visitor's; any room's will do.)
+    let name = ["Cistern", "Reserve", "Undertow", "Landing"]
+        .into_iter()
+        .find(|n| login(&mut w, n, "test", PASS).is_ok())
+        .expect("a room's name that a visitor may take");
+    let said = ok(&mut w, "dave", "where", json!([name])).summary;
+    assert!(
+        said.contains(&format!("{name} is here"))
+            && said.contains(&format!(
+                "(The {name} is also a room: `where \"The {name}\"` gives the way to it.)"
+            )),
+        "{said}"
+    );
+    let room = ok(&mut w, "dave", "where", json!([format!("The {name}")])).summary;
+    assert!(!room.contains("is also a room"), "{room}");
+}
