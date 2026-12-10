@@ -742,7 +742,7 @@ impl From<&Recipe> for Rx {
 /// keeps a past; what it is made of is what a creature leaves. Three a name.
 /// D27 a: where the materials are, said with the recipes (a maker of 11-10 never
 /// found rag thread, which the Midden gives to the hand).
-pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard and the Stile (and the mothwings); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers; a bookworm's thread, a silver scale, a nibbled corner and a twist of dust, the Stacks' bookworms, silverfish, shelf mouse and dust devil (the Overdue Desk, the Catalogue, Lost Things, the Stairwell). A proof mark, an erratum slip, a held breath and a black bar, the Reading Rooms' proofreaders, errata, shushers and redactor (up the stair from the Archive). The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
+pub const FOUND: &str = "Where the makings are (`gather` takes one from a room that has it, once an hour; a felled creature may leave one): rag thread, the Midden (and its ragpickers); a wisp ember, Lantern Row and Lamplighter's Lane (and the Fogbank's wisps); hollow water, the Fogbank, the Shallows, the Undertow and the Court of Lethe; moth dust, the Orchard Wall and the Stile (and the mothwings; the Orchard itself gives only its fruit, in the Ripe Week); river weed, the Cistern (and its drowned); a dab of ink, the Unfiled Archive; grave dust, the Ossuary (and its revenants); a sitter's patience, the Gallery's sitters; a small key, the Oubliette's keepers; a bookworm's thread, a silver scale, a nibbled corner and a twist of dust, the Stacks' bookworms, silverfish, shelf mouse and dust devil (the Overdue Desk, the Catalogue, Lost Things, the Stairwell). A proof mark, an erratum slip, a held breath and a black bar, the Reading Rooms' proofreaders, errata, shushers and redactor (up the stair from the Archive). The second tier's makings are left only in the Stacks, the Exergue District and the Drowned Wing; what is made of them is for fights.";
 /// R208: where a first-tier making is, said beside "You lack" (the whole list is at
 /// the foot of `recipes`, and a newcomer read the first line and not the foot).
 fn making_is(m: &str) -> Option<&'static str> {
@@ -752,7 +752,9 @@ fn making_is(m: &str) -> Option<&'static str> {
         "hollow water" => "the Fogbank, the Shallows, the Undertow, the Court of Lethe",
         "lamprey's tooth" => "the lampreys of the Acid Room, the Pulp Sump and the Leak leave one, down the Stacks stair (for level 250 or so)",
         "spare minute" => "the Clocktower's hourhands leave one",
-        "moth dust" => "the Orchard, the Stile",
+        // R265 ("the Orchard gives a ripe hour in Ripe Week where `recipes` says
+        // moth dust"): the Orchard gives its fruit and nothing else since 11-20.
+        "moth dust" => "the Orchard Wall, the Stile",
         "river weed" => "the Cistern",
         "dab of ink" => "the Unfiled Archive",
         "grave dust" => "the Ossuary",
