@@ -9232,7 +9232,11 @@ fn the_exergue_weighs_money_stories_mirrors_the_coinage_and_guards_the_purse() {
         json!([format!("creature-{}", wardens[0]), "purse-room"]),
     );
     let err = call(&mut w, "dave", ActorKind::Citizen, "attack", json!([])).unwrap_err();
-    assert!(err.to_string().contains("officer of the house"), "{err}");
+    // (R262: a Warden is the room's own, and "an officer of the house" is the Conclave's.)
+    assert!(
+        err.to_string().contains("the warden is this room's own"),
+        "{err}"
+    );
     // The plaque at the bottom stamps the hour.
     ok(&mut w, "dave", "travel", json!(["down"]));
     let out = ok(
@@ -23681,7 +23685,7 @@ fn a_bare_attack_calls_a_keeper_the_room_s_own_and_not_an_officer() {
         .unwrap_err()
         .to_string();
     assert!(
-        no.contains("is this room's own, and a bare `attack` never picks it")
+        no.contains("the keeper is this room's own, and a bare `attack` never picks it")
             && no.contains("(`attack keeper`)")
             && !no.contains("officer of the house"),
         "{no}"

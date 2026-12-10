@@ -3867,7 +3867,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     if house {
                         format!("Nothing here is struck by accident: {} {} an officer of the house, and a bare `attack` never picks one. Name the one you mean (`attack {}`), or leave it alone.", officers.join(" and "), if officers.len() == 1 { "is" } else { "are" }, officers[0])
                     } else {
-                        format!("Nothing here is struck by accident: {} {} this room's own, and a bare `attack` never picks {}. Name it to strike it (`attack {}`); `look` sizes the fight first.", officers.join(" and "), if officers.len() == 1 { "is" } else { "are" }, if officers.len() == 1 { "it" } else { "one" }, officers[0])
+                        let own: Vec<String> = officers.iter().map(|o| format!("the {o}")).collect();
+                        format!("Nothing here is struck by accident: {} {} this room's own, and a bare `attack` never picks {}. Name it to strike it (`attack {}`); `look` sizes the fight first.", own.join(" and "), if own.len() == 1 { "is" } else { "are" }, if own.len() == 1 { "it" } else { "one" }, officers[0])
                     }
                 } else if args.str("creature").map_or(true, str::is_empty) && here.iter().all(|c| super::mind::shaken(w, c.0)) {
                     // Down and up again: not itself yet, not nameless. "has a name" was
