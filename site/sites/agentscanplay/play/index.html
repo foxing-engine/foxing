@@ -2520,7 +2520,10 @@
   /* D132 a (David, 12-09): the one meter. What the story a creature wants would be paid to you now, and until when, in your own clock: the wants rows, a creature's sheet and the writing sheet say it in the same words the room and the card do. */
   function meterSay(m) {
     if (!m || !m.state) return "";
-    const at = m.until ? new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : ""; /* (Watch 69: "12:40 PM" on the Wants tab beside "20:40 UTC" in the words: "two clocks, no zone on the first".) */
+    /* (Watch 69: "12:40 PM" on the Wants tab beside "20:40 UTC" in the words: "two clocks, no zone on the first". Watch 71, three of four: "2:22 AM PST" here and "10:22 UTC" in the reply, and no way to tell they are one moment. D132 a keeps your own clock first; the world's follows it where the two differ.) */
+    const utcAt = (ms) => { const d = new Date(ms); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") + " UTC"; };
+    const mine = m.until ? new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "";
+    const at = !m.until ? "" : new Date(m.until).getTimezoneOffset() === 0 ? utcAt(m.until) : mine + ", " + utcAt(m.until);
     const left = m.until ? Math.max(1, Math.ceil((m.until - Date.now()) / 60000)) : 0;
     if (m.until && m.until <= Date.now()) return "from you: double";
     return m.state === "double" ? "from you: double"
@@ -3282,6 +3285,8 @@
       sheet.querySelector(".ts-head b").textContent = title; sheet.querySelector(".ts-sub").textContent = sub || "";
       const body = sheet.querySelector(".ts-body"); body.className = "ts-body" + (grid ? " grid" : ""); body.replaceChildren(); build(body);
       veil.classList.add("open"); sheet.classList.add("open");
+      /* (Watch 71, a phone: "More opens where I left it, its top under the tab bar".) A sheet opens at its top. */
+      body.scrollTop = 0; sheet.scrollTop = 0;
     }
     function closeSheet(keepVeil) { sheet.classList.remove("open"); if (!keepVeil && !write.classList.contains("open")) veil.classList.remove("open"); }
     sheet.querySelector(".ts-head button").addEventListener("click", () => closeSheet());
@@ -3815,6 +3820,8 @@
     // but a verb in the room's own sentence. The label is what the hand does; the
     // world's reply says who has the other end, or that nobody has.
     if (hereName === "The Stopped Clocktower") add("lean on a bell rope", "take rope", true);
+    /* (Watch 71, two phones: the Reading Bench is in the Postern's sentence, `story bench "…"`, and nothing under a thumb said it: "no button for the bench; I typed it".) Until this name's one story is told to it. */
+    { const mineCz = subs.me && subs.me.root && subs.me.root.components && subs.me.root.components["disremembered.citizen"]; if (hereName === "The Postern" && mineCz && !mineCz.bench) add("story bench", 'story bench "'); }
     if (hereName === "The Picnic That Waited" || hereName === "The Lookout") add("turn the key", "take key", true);
     // (Watch 54: a newcomer tapped Look and got "as you left it". On a phone the button asks for the whole page.)
     add("look", phone ? "look here" : "look", true);

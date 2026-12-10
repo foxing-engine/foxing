@@ -77,7 +77,9 @@ STATE_JS = r"""() => {
 }"""
 
 FIND_JS = r"""(want) => {
-  const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  // A chip in a row that scrolls sideways counts as on screen: a thumb would
+  // drag the row, and the tap below brings the chip under it first.
+  const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; };
   const label = (e) => e.textContent.trim().replace(/\s+/g, ' ');
   const bare = (t) => t.replace(/^[^A-Za-z0-9"`]+/, '').trim();
   const pools = ['#thumb-write', '#thumb-sheet.open', '#welcome', '#first', '#thumb-dock', '#thumb-tabs', 'body'];
@@ -88,10 +90,12 @@ FIND_JS = r"""(want) => {
       if (!vis(e)) continue; const t = label(e); if (!t) continue;
       const hit = exact ? (t === want || bare(t) === want || t.toLowerCase() === want.toLowerCase() || bare(t).toLowerCase() === want.toLowerCase()) : t.toLowerCase().includes(want.toLowerCase());
       if (!hit) continue;
-      const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      let r = e.getBoundingClientRect(); let dragged = false;
+      if (r.left + r.width / 2 < 0 || r.left + r.width / 2 > innerWidth) { e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); dragged = true; }
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
       const top = document.elementFromPoint(x, y);
       const lands = top && (top === e || e.contains(top) || top.contains(e)) ? '' : (top ? (top.id ? '#' + top.id + ' ' : '') + label(top).slice(0, 80) : 'nothing');
-      return { x, y, text: t.slice(0, 120), lands };
+      return { x, y, text: t.slice(0, 120), lands, dragged };
     }
   }
   return null;
@@ -169,7 +173,7 @@ def daemon(folder, name, port, phone):
         if line == "@shot":
             return shot()
         if line == "@card":
-            return g.evaluate("() => { const t = (s) => { const e = document.querySelector(s); return e ? e.textContent.trim().replace(/\\s+/g, ' ') : ''; }; return 'THE CARD: ' + t('#first-code') + '\\nWHY: ' + t('#first-why') + '\\nBUTTONS: ' + [...document.querySelectorAll('#first button')].filter(b => b.getBoundingClientRect().width > 2).map(b => b.textContent.trim()).join(' | '); }")
+            return g.evaluate("() => { const t = (s) => { const e = document.querySelector(s); return e ? e.textContent.trim().replace(/\\s+/g, ' ') : ''; }; return 'THE CARD: ' + t('#first-code') + '\\nWHY: ' + (t('#first-why') || t('#first-now') || t('#first') || '(the card shows no reason)') + '\\nBUTTONS: ' + [...document.querySelectorAll('#first button')].filter(b => b.getBoundingClientRect().width > 2).map(b => b.textContent.trim()).join(' | '); }")
         if line.startswith("@wait:"):
             g.wait_for_timeout(min(40, max(1, int(float(line[6:] or 1)))) * 1000)
             return new_words()
@@ -192,7 +196,7 @@ def daemon(folder, name, port, phone):
             if not hit:
                 return "(nothing on screen reads \"%s\")" % want
             tap(hit["x"], hit["y"]); settle()
-            note = "(tapped \"%s\"%s)" % (hit["text"], "; BUT the tap landed on: " + hit["lands"] if hit["lands"] else "")
+            note = "(tapped \"%s\"%s%s)" % (hit["text"], ", after dragging its row sideways to reach it" if hit.get("dragged") else "", "; BUT the tap landed on: " + hit["lands"] if hit["lands"] else "")
             return note + "\n" + new_words()
         if line.startswith("@write:"):
             words = line[7:]
@@ -218,7 +222,16 @@ def daemon(folder, name, port, phone):
         ok = g.evaluate("() => { const e = document.querySelector('#in'); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight; }")
         if not ok:
             return "(the prompt is not on screen: nothing was typed. On a phone it is under More > \"Type a command\".)"
-        g.click("#in"); g.keyboard.type(line, delay=12); g.keyboard.press("Enter"); settle()
+        # Something over the prompt (a welcome, a grave card) takes the click a
+        # person would make: say what it is at once, and type nothing.
+        over = g.evaluate("() => { const e = document.querySelector('#in'); const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!top || top === e || e.contains(top) || top.contains(e)) return ''; const box = top.closest('#welcome, #grave, .overlay, dialog, #thumb-sheet, #thumb-write') || top; return (box.id ? '#' + box.id : box.tagName.toLowerCase()) + ' \"' + box.textContent.trim().replace(/\\s+/g, ' ').slice(0, 120) + '\"'; }")
+        if over:
+            return "(something lies over the prompt, and nothing was typed: %s. Close it with its own button first.)" % over
+        try:
+            g.click("#in", timeout=4000)
+        except Exception:
+            return "(the prompt did not take a click in four seconds: nothing was typed. @shot shows what is over it.)"
+        g.keyboard.type(line, delay=12); g.keyboard.press("Enter"); settle()
         return new_words()
 
     def run(lines_in):

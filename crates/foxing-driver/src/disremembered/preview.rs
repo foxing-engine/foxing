@@ -125,7 +125,7 @@ pub fn run_checked(
     // step forward; a dug room's way out is a door like any other (R84).
     let mut trail: Vec<EntityId> = world.came_from(actor).into_iter().collect();
     let mut next_virtual = u64::MAX - 1;
-    let mut fed: std::collections::BTreeSet<u64> = Default::default();
+    let mut fed: std::collections::BTreeMap<u64, f64> = Default::default();
     let ctx = CallContext {
         actor: actor.to_string(),
         kind: ActorKind::Citizen,
@@ -480,6 +480,13 @@ pub fn run_checked(
                                     for step in &path {
                                         let next = at.and_then(|r| rooms::exits_of(world, r).get(step).copied());
                                         if next.is_some_and(|n| plain_str(world, n, super::ROOM, "name") == Some(at_name.as_str())) {
+                                            // A door and a room not for this name stop
+                                            // the step before them; a hunter's notice
+                                            // stops the walk in its own room. (Watch
+                                            // 71: the dry run stood one room short.)
+                                            if need < 0.0 {
+                                                at = next;
+                                            }
                                             break;
                                         }
                                         at = next;
@@ -507,6 +514,21 @@ pub fn run_checked(
                                         },
                                     )
                                 } else {
+                                // Said with `anyway`: what the rooms ahead would
+                                // cost, as the stop of a walk sums it. (Watch 71,
+                                // the gate: "the dry run of `travel X anyway` says
+                                // it walks on, and names no blow".)
+                                let cost = match (&existing, room) {
+                                    (Some(f), Some(r)) if anyway => {
+                                        let (n, sum) = rooms::anyway_sum(world, actor, f.citizen, r, &path);
+                                        if n == 0 {
+                                            ". Said with `anyway`: nothing hunts in a room on this way now".to_string()
+                                        } else {
+                                            format!(". Said with `anyway`, as the rooms stand now: {sum}")
+                                        }
+                                    }
+                                    _ => String::new(),
+                                };
                                 // The rooms passed, as the walk itself says them.
                                 let mut at = room;
                                 let path: Vec<String> = path
@@ -533,9 +555,11 @@ pub fn run_checked(
                                 (
                                     true,
                                     format!(
-                                        "walks {} to {}, if the way is one you remember or the signs give, and nothing stops it (a hunter in a room on the way, a fight, a door that asks a word or a level)",
+                                        "walks {} to {}, if the way is one you remember or the signs give, and nothing stops it ({}a fight, a door that asks a word{}){cost}",
                                         path.join(", "),
-                                        room_name_in(&dug_names, target)
+                                        room_name_in(&dug_names, target),
+                                        if anyway { "" } else { "a hunter in a room on the way, " },
+                                        if anyway { "" } else { " or a level" }
                                     ),
                                 )
                                 }
@@ -801,18 +825,28 @@ pub fn run_checked(
                         }
                         ("tell", None) => match super::canonical_name(world, &who) {
                             Some(cz) => {
-                                let here = super::find_citizen(world, &cz).is_some_and(|f| {
+                                let them = super::find_citizen(world, &cz);
+                                let here = them.as_ref().is_some_and(|f| {
                                     rooms::room_of(world, f.citizen) == room
                                         && presence::is_here(world, f.citizen)
                                 });
+                                // (Watch 71, the gate: "the dry run says a tell
+                                // reaches them when they next arrive, and it was
+                                // with them at once": a name in the world, in
+                                // another room, has the word with its next reply.)
+                                let about = them
+                                    .as_ref()
+                                    .is_some_and(|f| presence::is_here(world, f.citizen));
                                 (
                                     true,
                                     format!(
                                         "reaches {cz}{}",
                                         if here {
                                             ", who is here"
+                                        } else if about {
+                                            ", who is in the world, in another room: the word is with them at once (on their page now, or with their next reply through the gate)"
                                         } else {
-                                            " when they next arrive"
+                                            ", who is not in the world now, when they next arrive"
                                         }
                                     ),
                                 )
@@ -922,13 +956,32 @@ pub fn run_checked(
                     }
                 }
                 "shelve" | "reminisce" | "remember" => match my_chunk(&arg(0)) {
-                    Ok(_) => {
+                    Ok(ch) => {
                         // R212: what this message remembers into a thing, for a
-                        // `name` further down it.
-                        if verb == "remember" {
-                            if let Ok(i) = arg(1).trim().trim_start_matches("item-").parse::<u64>()
+                        // `name` further down it; and what it is worth, so the
+                        // name is weighed with it (Watch 71: "holds 58", of a
+                        // candle the line before had brought past 60).
+                        if verb == "remember" && !arg(1).trim().is_empty() {
+                            let item = match arg(1)
+                                .trim()
+                                .trim_start_matches("item-")
+                                .parse::<u64>()
                             {
-                                fed.insert(i);
+                                Ok(i) => Some(i),
+                                Err(_) => existing.as_ref().and_then(|f| {
+                                    super::craft::resolve_object(world, actor, f.citizen, &arg(1))
+                                        .ok()
+                                        .map(|i| i.0)
+                                }),
+                            };
+                            if let Some(i) = item {
+                                let worth = world
+                                    .store
+                                    .read_field(ch, super::CHUNK, "value", world.now())
+                                    .ok()
+                                    .and_then(|v| v.as_f64())
+                                    .unwrap_or(0.0);
+                                *fed.entry(i).or_insert(0.0) += worth;
                             }
                         }
                         (true, format!("runs {verb} on {}", arg(0)))
@@ -1024,10 +1077,24 @@ pub fn run_checked(
                                 },
                                 "name" => match super::craft::name_check(world, actor, item) {
                                     Ok(()) => (true, format!("names {called}")),
-                                    Err(e) if fed.contains(&item.0) && e.to_string().contains(" holds ") => (
-                                        true,
-                                        format!("names {called}, if what this message remembers into it brings it to {:.0}: the dry run does not add a chunk to what a thing holds", super::craft::NAME_AT),
-                                    ),
+                                    Err(e)
+                                        if fed.contains_key(&item.0)
+                                            && e.to_string().contains(" holds ") =>
+                                    {
+                                        let with = super::craft::held(world, item)
+                                            + fed.get(&item.0).copied().unwrap_or(0.0);
+                                        if with >= super::craft::NAME_AT {
+                                            (
+                                                true,
+                                                format!("names {called}: with what this message remembers into it, it holds {:.0}, and a name takes {:.0}", with.floor(), super::craft::NAME_AT),
+                                            )
+                                        } else {
+                                            (
+                                                false,
+                                                format!("refused: with what this message remembers into it, {called} would hold {:.0}, and a name takes {:.0}", with.floor(), super::craft::NAME_AT),
+                                            )
+                                        }
+                                    }
                                     Err(e) => (
                                         false,
                                         format!("refused: {}", e.to_string().trim_end_matches('.')),

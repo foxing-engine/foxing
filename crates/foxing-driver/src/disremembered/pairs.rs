@@ -138,7 +138,7 @@ pub fn waiting_said(world: &World, actor: &str) -> Option<String> {
         // (Watch 70, the returner's one change: "tell a name when another begins
         // a two-name thing, and show it in waiting".)
         format!(
-            "The echo at the Wishing Well holds the first half of a story, {by}'s, for {} more (until {}): end it there (`story echo \"…\"`, {HALF_WORDS} words or more) and it pays you both{}",
+            "The echo at the Wishing Well holds the first half of a story, {by}'s, for {} more (until {}): walk there (`travel \"The Wishing Well\"`) and end it (`story echo \"…\"`, {HALF_WORDS} words or more) and it pays you both{}",
             super::combat::human(left),
             super::exchange::clock_in(world, left),
             if paid_today(world, actor, "echo") {

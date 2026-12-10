@@ -21561,11 +21561,43 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
             && said.contains("hit points in all, and you have ")
             && stopped
                 .summary
-                .contains("What has noticed you here strikes only if you are still here"),
+                .contains("What has noticed you here strikes in about ")
+            && stopped.summary.contains(
+                " if you are still here then: walk on before that and it costs nothing from it."
+            ),
         "{}",
         stopped.summary
     );
+    let stood = door::room_name(
+        &w,
+        rooms::room_of(&w, find_citizen(&w, "dave").unwrap().citizen).unwrap(),
+    );
     admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    // Watch 71: the dry run of the same walk stops in the room the walk stopped in
+    // (it stood one room short), and said with `anyway` it gives the same sum.
+    let checker = crate::gate::checker();
+    let dry = |w: &World, line: &str| -> String {
+        let r = checker.check(&format!(
+            "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-1\n\n[DO] dave MUST {line}.\n"
+        ));
+        assert_eq!(r.verdict, "PASS", "{:?}", r.findings);
+        let l = &preview::run(w, "dave", false, &r.message)["statements"][0];
+        format!("{} {}", l["ok"], l["what"].as_str().unwrap())
+    };
+    let plain = dry(&w, "travel Cistern");
+    assert!(
+        plain.contains(&format!("gets as far as {stood} and stops")),
+        "{plain}"
+    );
+    let anyway = dry(&w, "travel Cistern anyway");
+    assert!(
+        anyway.starts_with("true walks ")
+            && anyway.contains(
+                "Said with `anyway`, as the rooms stand now: On the rest of this way that is "
+            )
+            && anyway.contains("in The Undertow"),
+        "{anyway}"
+    );
     let hp_before = combat::hp(&w, find_citizen(&w, "dave").unwrap().citizen);
     let through = call(
         &mut w,
@@ -23326,6 +23358,13 @@ fn the_dry_run_knows_the_things_for_two() {
     let said = dry(&w, &["take rope"]);
     assert!(
         said[0].starts_with("true takes one of the bell's two ropes and holds it a minute"),
+        "{said:?}"
+    );
+    // Watch 71: a word to a name in the world, in another room, is with it at
+    // once, and the dry run said "when they next arrive".
+    let said = dry(&w, &["tell tyler \"the bell wants two\""]);
+    assert!(
+        said[0].contains("who is in the world, in another room: the word is with them at once"),
         "{said:?}"
     );
     put(&mut w, "tyler", "clocktower");

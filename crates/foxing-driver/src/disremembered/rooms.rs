@@ -4436,6 +4436,37 @@ fn anyway_costs(
     from: EntityId,
     rest: &[String],
 ) -> (usize, String) {
+    // (Watch 71, two of four: "walking on at once costs nothing", and a blow landed
+    // while the line was being read. The moment is a job with an hour on it: say
+    // how many seconds are left of it.)
+    let now = w.now().0;
+    let soonest = w
+        .jobs
+        .pending()
+        .filter(|j| j.kind == super::combat::JOB_AMBUSH && j.payload["citizen"] == citizen.0)
+        .map(|j| (j.due.0 - now).max(0) / 1000)
+        .min();
+    let here = match soonest {
+        Some(s) => format!(
+            " What has noticed you here strikes in about {s} second{} if you are still here then: walk on before that and it costs nothing from it.",
+            if s == 1 { "" } else { "s" }
+        ),
+        None => " What has noticed you here strikes only if you are still here when its moment comes: walking on at once costs nothing from it.".to_string(),
+    };
+    let (count, sum) = anyway_sum(w, actor, citizen, from, rest);
+    (count, format!("{here} {sum}"))
+}
+
+/// The sum alone: the blows on the rooms ahead and what they come to, for the stop
+/// of a walk and for a dry run of one said with `anyway` (Watch 71: the dry run of
+/// `travel "X" anyway` said "walks on" and named no blow).
+pub(crate) fn anyway_sum(
+    w: &World,
+    actor: &str,
+    citizen: EntityId,
+    from: EntityId,
+    rest: &[String],
+) -> (usize, String) {
     let mut through = vec![from];
     let mut at = from;
     for step in rest.iter().take(rest.len().saturating_sub(1)) {
@@ -4493,12 +4524,11 @@ fn anyway_costs(
         super::combat::hp(w, citizen).ceil(),
         super::combat::max_hp(w, citizen),
     );
-    let here = " What has noticed you here strikes only if you are still here when its moment comes: walking on at once costs nothing from it.";
     let line = if count == 0 {
-        format!("{here} Nothing else hunts on the rest of this way")
+        "Nothing else hunts on the rest of this way".to_string()
     } else {
         format!(
-            "{here} On the rest of this way that is {count} blow{}: {}. About {harm:.0} hit points in all, and you have {have:.0} of {whole:.0}{}",
+            "On the rest of this way that is {count} blow{}: {}. About {harm:.0} hit points in all, and you have {have:.0} of {whole:.0}{}",
             if count == 1 { "" } else { "s" },
             said.join("; "),
             if harm >= have {

@@ -1433,9 +1433,10 @@ pub fn round(
     // or any other statement draws (a faller went from 30 to 0 on those, unwarned).
     let warn = match plain_num(world, creature, CREATURE, "attack").filter(|a| *a > 0.0) {
         Some(a) if !over && hp(world, citizen) <= a + 2.0 => format!(
-            " Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): every statement you write here draws one, a read (`look`, `chunks`) as much as `rest` or `retreat`: write nothing after a blow that you would not write at one hit point.",
+            " Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): every statement you write here draws one, a read (`look`, `chunks`) as much as `rest` or `retreat`: write nothing after a blow that you would not write at one hit point.{}",
             a,
-            a + 2.0
+            a + 2.0,
+            edge_clock(world, citizen, creature)
         ),
         _ => String::new(),
     };
@@ -2354,6 +2355,17 @@ pub fn blows_each(world: &World, citizen: EntityId, creature: EntityId) -> (f64,
         .unwrap_or(10)
         .max(1);
     (1.0 + (4.0 / secs as f64).min(1.0), Some(secs))
+}
+
+/// The same clock, said at the edge (Watch 71, the hunter: "the warning counts
+/// statements, and the keeper strikes every 7 seconds whether I write or not").
+fn edge_clock(world: &World, citizen: EntityId, creature: EntityId) -> String {
+    match blows_each(world, citizen, creature).1 {
+        Some(secs) => format!(
+            " And it strikes on its own clock, one every {secs} seconds, whether you write or not."
+        ),
+        None => String::new(),
+    }
 }
 
 /// "…, and once a fight is on it lands one when struck and one every 8 seconds besides".
@@ -4540,9 +4552,10 @@ pub fn register(world: &mut World, curves: Curves) {
             if let Some(a) = plain_num(w, creature, CREATURE, "attack").filter(|a| *a > 0.0) {
                 if engaged_with(w, f.citizen) == Some(creature) && hp(w, f.citizen) <= a + 2.0 {
                     lines.push(format!(
-                        "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here but a killing strike draws one, `rest` and `retreat` among them; a jar of fog covers a retreat (`recipes` says what one is made of).",
+                        "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here but a killing strike draws one, `rest` and `retreat` among them; a jar of fog covers a retreat (`recipes` says what one is made of).{}",
                         a,
-                        a + 2.0
+                        a + 2.0,
+                        edge_clock(w, f.citizen, creature)
                     ));
                 }
             }

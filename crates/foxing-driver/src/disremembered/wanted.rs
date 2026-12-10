@@ -256,7 +256,13 @@ fn settle(
         // nothing warned". The rule stands, an hour begins with the first story a
         // creature pays for; the verdict says where that leaves the teller.)
         let hour = match super::exchange::meter(world, &from, creature) {
-            super::exchange::Meter::Double => String::new(),
+            // (Watch 71: under a "double" that stayed double the verdict said
+            // nothing of the hour, and the planner could not tell kept from spent.)
+            m @ super::exchange::Meter::Double => format!(
+                " Its want is still, {}{}.",
+                m.said(world),
+                super::exchange::double_why(world, &from, creature)
+            ),
             m => format!(
                 " Its hour with you began with that story, so its want is now, {}.",
                 m.said(world)
