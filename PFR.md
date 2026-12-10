@@ -129,7 +129,6 @@ From the live Watch of 11-13 (a fighter, a teller, a maker on a kept name, a pos
 - **R212** (S) What is left of the dry run against the gate: `name` after a `remember` in the same message passes with an "if" (the dry run does not add the chunk to what the thing holds); a refused message now names each rule with where and why, and a message of nineteen statements has not been tried against it since.
 - **R213** (S) Unchecked since: a new lantern's reply against its `read` (the line "it holds nothing yet" is no longer in the code).
 From the live Watch of 11-12 (a guide reader, a teller, a mender, a latecomer):
-- **R208** (S) What is left: a gardener's bite never bled in six bites for one of two testers (the code gives one bite in two, so one chance in sixty-four: chance, most likely, and the row now says the odds).
 From the live Watch of 11-11 (a walker, a maker, a teller, a newcomer):
 
 
