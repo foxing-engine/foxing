@@ -363,6 +363,140 @@ fn turn(
     }
 }
 
+/// R370: what the dry run says of `take` in a room with a rope or a key, by the
+/// same readings `take` makes and changing nothing. The dry run asked the room's
+/// things for a "rope" and a "key", found neither lying there, and answered
+/// "refused: there is no rope here to take" of the one verb that rings the bell.
+/// `(whether it would be done, what would happen)`; nothing where the room has
+/// neither, or the word is another thing's.
+pub fn would_take(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<(bool, String)> {
+    let a = plain(arg);
+    let key = key_of(world, room)?.to_string();
+    let st = state(world);
+    if key == BELL_ROOM && (a.contains("rope") || a == "bell") {
+        return Some(match held(world, &st["bell"], Some(room), ROPE_HOLD_MS) {
+            Some((by, left)) if by == actor => (
+                false,
+                format!(
+                    "refused: you have a rope already, for {}s more; the bell wants a second name on the other",
+                    (left + 999) / 1000
+                ),
+            ),
+            Some((by, left)) => (
+                true,
+                format!(
+                    "takes the other rope and rings the bell with {by}, who has one for {}s more{}",
+                    (left + 999) / 1000,
+                    if paid_today(world, actor, "bell") {
+                        "; it has paid you today already, and goes on the record all the same"
+                    } else {
+                        "; both are paid, once a day"
+                    }
+                ),
+            ),
+            None => (
+                true,
+                "takes one of the bell's two ropes and holds it a minute; nobody has the other, so it rings only if another name here sends `take rope` inside that minute. Nothing is spent either way".to_string(),
+            ),
+        });
+    }
+    if KEY_ROOMS.contains(&key.as_str()) && a.contains("key") {
+        let other_key = KEY_ROOMS
+            .iter()
+            .copied()
+            .find(|k| *k != key)
+            .unwrap_or(KEY_ROOMS[0]);
+        let other_name = room_name(world, other_key);
+        if let Some(left) = gate_open_for(world, &st) {
+            return Some((
+                false,
+                format!(
+                    "refused: the key is turned over already; the gate in the Hollow Way stands open, for {} more",
+                    super::combat::human(left)
+                ),
+            ));
+        }
+        if let Some((by, left)) = held(world, &st["keys"][&key], Some(room), KEY_HOLD_MS) {
+            return Some((
+                false,
+                if by == actor {
+                    format!(
+                        "refused: you have it turned already, for {} more; its twin is at {other_name}, and wants another name",
+                        super::combat::human(left)
+                    )
+                } else {
+                    format!(
+                        "refused: {by} has this key turned, for {} more; the one at {other_name} is yours to turn",
+                        super::combat::human(left)
+                    )
+                },
+            ));
+        }
+        let there = super::rooms::room_by_key(world, other_key);
+        return Some(match held(world, &st["keys"][other_key], there, KEY_HOLD_MS) {
+            Some((by, left)) if by != actor => (
+                true,
+                format!(
+                    "turns the key and opens the gate in the Hollow Way with {by}, who has the other turned at {other_name} for {} more{}",
+                    super::combat::human(left),
+                    if paid_today(world, actor, "gate") {
+                        "; it has paid you today already, and goes on the record all the same"
+                    } else {
+                        "; both are paid, once a day"
+                    }
+                ),
+            ),
+            _ => (
+                true,
+                format!(
+                    "turns the key and holds it, five minutes at most and only while you stand here; nobody has its twin turned at {other_name}, so the gate opens only if another name turns that one in the time. Nothing is spent either way"
+                ),
+            ),
+        });
+    }
+    None
+}
+
+/// R370: and of `story echo "…"`, which the dry run answered as a story told to a
+/// creature with no name ("will not understand").
+pub fn would_voice(world: &World, actor: &str, text: &str) -> (bool, String) {
+    let text = text.trim().trim_matches('"').trim();
+    let words = text.split_whitespace().count();
+    if words < HALF_WORDS {
+        return (
+            false,
+            format!(
+                "refused: the echo takes a half of {HALF_WORDS} words or more, and that is {words}"
+            ),
+        );
+    }
+    let st = state(world);
+    match held(world, &st["half"], None, HALF_HOLD_MS) {
+        Some((by, left)) if by == actor => (
+            false,
+            format!(
+                "refused: the echo has your half already, for {} more, and takes the ending from another voice",
+                super::combat::human(left)
+            ),
+        ),
+        Some((by, _)) => (
+            true,
+            format!(
+                "ends the story {by} began; the echo says it over whole{}",
+                if paid_today(world, actor, "echo") {
+                    ", and has paid you today already: it goes on the record all the same"
+                } else {
+                    " and pays you both, once a day"
+                }
+            ),
+        ),
+        None => (
+            true,
+            "gives the echo the first half of a story, which it holds an hour and pays nothing for until another name ends it".to_string(),
+        ),
+    }
+}
+
 /// The gate between the Hollow Way and the paddock: shut unless it was opened. It
 /// opens from the inside always, so nobody is shut in.
 pub fn bars(world: &World, from: EntityId, to: EntityId) -> Option<String> {

@@ -23157,3 +23157,107 @@ fn help_explains_the_worlds_own_words() {
         "{no}"
     );
 }
+
+/// R370: the dry run of a message that does a thing for two says what the world
+/// would do. It asked the room's things for a rope, found none lying there, and
+/// refused the one verb that rings the bell; it told a story to the echo as to a
+/// creature with no name; and it walked through the shut gate.
+#[test]
+fn the_dry_run_knows_the_things_for_two() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    let put = |w: &mut World, name: &str, key: &str| {
+        let f = find_citizen(w, name).unwrap();
+        let room = rooms::room_by_key(w, key).unwrap();
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(room),
+            },
+        )
+        .unwrap();
+    };
+    let checker = crate::gate::checker();
+    let dry = |w: &World, lines: &[&str]| -> Vec<String> {
+        let body: String = lines
+            .iter()
+            .map(|l| format!("[DO] dave MUST {l}.\n"))
+            .collect();
+        let r = checker.check(&format!(
+            "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: d-1\n\n{body}"
+        ));
+        assert_eq!(r.verdict, "PASS", "{:?}", r.findings);
+        preview::run(w, "dave", false, &r.message)["statements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| format!("{} {}", l["ok"], l["what"].as_str().unwrap()))
+            .collect()
+    };
+    put(&mut w, "dave", "clocktower");
+    let said = dry(&w, &["take rope"]);
+    assert!(
+        said[0].starts_with("true takes one of the bell's two ropes and holds it a minute"),
+        "{said:?}"
+    );
+    put(&mut w, "tyler", "clocktower");
+    ok(&mut w, "tyler", "take", json!(["rope"]));
+    let said = dry(&w, &["take rope"]);
+    assert!(
+        said[0].starts_with("true takes the other rope and rings the bell with tyler")
+            && said[0].ends_with("both are paid, once a day"),
+        "{said:?}"
+    );
+    // Nothing was rung by asking.
+    assert!(ok(&mut w, "dave", "look", json!([]))
+        .summary
+        .contains("tyler has one of them"));
+    // A key: alone, then with the twin held, then the wrong hand.
+    put(&mut w, "dave", "trail-picnic");
+    let said = dry(&w, &["take key"]);
+    assert!(
+        said[0].starts_with("true turns the key and holds it")
+            && said[0].contains("nobody has its twin turned at The Lookout"),
+        "{said:?}"
+    );
+    put(&mut w, "tyler", "trail-lookout");
+    ok(&mut w, "tyler", "take", json!(["key"]));
+    let said = dry(&w, &["take key"]);
+    assert!(
+        said[0].starts_with("true turns the key and opens the gate in the Hollow Way with tyler"),
+        "{said:?}"
+    );
+    // The gate, shut, is not walked through; the echo is told half a story.
+    put(&mut w, "dave", "trail-hollow-way");
+    let said = dry(&w, &["travel gate"]);
+    assert!(
+        said[0].starts_with("false refused: the gate in the east bank is shut"),
+        "{said:?}"
+    );
+    put(&mut w, "dave", "trail-well");
+    let said = dry(
+        &w,
+        &[
+            "story echo \"A woman lowered a lantern into the well to see who answered.\"",
+            "story echo \"Too short a half.\"",
+            "attack echo",
+            "attack",
+        ],
+    );
+    assert!(
+        said[0].starts_with("true gives the echo the first half of a story"),
+        "{said:?}"
+    );
+    assert!(
+        said[1].starts_with("false refused: the echo takes a half of 8 words or more"),
+        "{said:?}"
+    );
+    assert!(
+        said[2].starts_with("false refused: the echo is a voice down a well"),
+        "{said:?}"
+    );
+    assert!(!said[3].contains("echo"), "{said:?}");
+}

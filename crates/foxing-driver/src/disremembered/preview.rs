@@ -343,6 +343,17 @@ pub fn run_checked(
                         } else {
                             exits.get(&arg(0)).copied()
                         } {
+                            // R370: the gate for two, shut, as `travel` finds it.
+                            Some(to)
+                                if room
+                                    .and_then(|r| super::pairs::bars(world, r, to))
+                                    .is_some() =>
+                            {
+                                (
+                                    false,
+                                    "refused: the gate in the east bank is shut; two names open it, one at each of its locks (`take key` at the Picnic That Waited and at the Lookout)".to_string(),
+                                )
+                            }
                             Some(to) => {
                                 match trail.iter().rposition(|r| *r == to) {
                                     Some(i) => trail.truncate(i),
@@ -477,6 +488,18 @@ pub fn run_checked(
                                 (true, "tells the Reading Bench a first story, if it is a dozen different words".to_string())
                             }
                         }
+                        // R370: the echo takes half a story, and no blow or memory.
+                        ("story", Some(c)) if super::pairs::is_echo(world, c) => {
+                            super::pairs::would_voice(world, actor, &arg(1))
+                        }
+                        ("attack", Some(c)) if super::pairs::is_echo(world, c) => (
+                            false,
+                            "refused: the echo is a voice down a well, and is not fought; it takes a story in two voices (`story echo \"…\"`)".to_string(),
+                        ),
+                        ("remember", Some(c)) if super::pairs::is_echo(world, c) => (
+                            false,
+                            "refused: the echo keeps no memory; what is given it comes back up the chain".to_string(),
+                        ),
                         ("story", Some(c)) => match mind::name(world, c) {
                             // R212: inside its hour with the teller the gate still hears
                             // the story it wants (once, at plain pay) and one that
@@ -710,7 +733,9 @@ pub fn run_checked(
                                 .unwrap_or_default()
                                 .into_iter()
                                 .find(|c| {
-                                    mind::name(world, c.0).is_none() && !mind::shaken(world, c.0)
+                                    mind::name(world, c.0).is_none()
+                                        && !mind::shaken(world, c.0)
+                                        && c.1 != super::pairs::ECHO
                                 });
                             match unnamed {
                                 Some(c) => (true, format!("strikes the {}", c.1)),
@@ -767,6 +792,16 @@ pub fn run_checked(
                         "leaves; the room remembers you a while, and the name stays kept".into()
                     },
                 ),
+                // R370: a rope and a key are taken by the hand and lie in no room's
+                // list of things.
+                "take"
+                    if room
+                        .and_then(|r| super::pairs::would_take(world, actor, r, &arg(0)))
+                        .is_some() =>
+                {
+                    room.and_then(|r| super::pairs::would_take(world, actor, r, &arg(0)))
+                        .unwrap_or((false, "refused: nothing to take".into()))
+                }
                 "take" => {
                     let wanted = arg(0).trim().trim_start_matches("item-").to_lowercase();
                     let here = room
