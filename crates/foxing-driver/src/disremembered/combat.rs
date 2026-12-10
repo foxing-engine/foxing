@@ -3666,6 +3666,32 @@ pub fn register(world: &mut World, curves: Curves) {
                     ));
                 }
             }
+            // R268 ("a bare `attack` after a kill starts a new fight"; Watch 66: "a bare
+            // `attack` after a kill turns on the next sleeper"). A blow with no name on
+            // it, sent in the second and a half after this name's own kill in this
+            // room, was meant for what has just come apart: a key pressed once too
+            // often, or the fourth `attack` of a message whose third did the work. It
+            // strikes nothing, and says what would begin a new fight.
+            if !sure
+                && args.str("creature").map_or(true, |s| s.trim().is_empty())
+                && engaged_with(w, f.citizen).is_none()
+                // (Only where a bare blow would find something else to land on.)
+                && here.iter().any(|c| super::mind::name(w, c.0).is_none() && !super::mind::shaken(w, c.0))
+            {
+                let now = w.now().0;
+                let last = super::lately::events(w, FELLED)
+                    .iter()
+                    .rev()
+                    .find(|e| e.payload["by"] == ctx.actor.as_str())
+                    .map(|e| (e.at.0, e.payload["kind"].as_str().unwrap_or("creature").to_string(), e.payload["room"].as_u64()));
+                if let Some((at, kind, at_room)) = last {
+                    if now - at < 1_500 && at_room == Some(room.0) {
+                        return Err(CommandError::precondition(format!(
+                            "The {kind} is down, and that blow was meant for it: nothing was struck, and nothing is spent. `attack <a kind>` begins a new fight with what else stands here (a bare `attack` does too, a moment from now); `look` sizes it first."
+                        )));
+                    }
+                }
+            }
             let mut retargeted: Option<String> = None;
             let target = match args.str("creature") {
                 Some(name) if !name.is_empty() => {

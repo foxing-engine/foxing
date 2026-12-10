@@ -23691,3 +23691,47 @@ fn a_bare_attack_calls_a_keeper_the_room_s_own_and_not_an_officer() {
         "{no}"
     );
 }
+
+/// R268: a bare `attack` in the moment after a kill strikes nothing and says so;
+/// a kind named, or a moment later, begins the new fight. And a kind a letter off
+/// is asked after (R266).
+#[test]
+fn a_bare_attack_just_after_a_kill_strikes_nothing() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    admin(&mut w, "dave", "earn", json!(["a long road", 900, 0.9]));
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_by_key(&w, "fogbank").unwrap();
+    let before = combat::creatures_in(&w, fog).len();
+    assert!(before >= 2, "the Fogbank has wisps");
+    let typo = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "attack",
+        json!(["wips"]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(typo.contains("(Did you mean `attack wisp`?)"), "{typo}");
+    for _ in 0..40 {
+        let out = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        if out.result["killed"] == true {
+            break;
+        }
+    }
+    assert_eq!(combat::creatures_in(&w, fog).len(), before - 1);
+    let dave = find_citizen(&w, "dave").unwrap().citizen;
+    let no = call(&mut w, "dave", ActorKind::Citizen, "attack", json!([]))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        no.contains("The wisp is down, and that blow was meant for it: nothing was struck"),
+        "{no}"
+    );
+    assert!(combat::engaged_with(&w, dave).is_none());
+    // A moment later the same word begins a fight.
+    w.fixed_now = Some(t0.plus(Duration::seconds(3)));
+    ok(&mut w, "dave", "attack", json!([]));
+}
