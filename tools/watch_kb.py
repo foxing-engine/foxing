@@ -62,6 +62,8 @@ STATE_JS = r"""() => {
   const out = [];
   const code = one('#first-code'), why = one('#first-why') || (txt('#first-steps code').length ? 'pick one: ' + txt('#first-steps code').join(' | ') : '');
   if (code || why) out.push('[the card reads: ' + code + ' :: ' + (why.length > 230 ? why.slice(0, 230) + '… (@card has all of it)' : why) + ' || card buttons: ' + (txt('#first button').join(' | ') || 'none') + ']');
+  const ask = [...document.querySelectorAll('.ask')].filter(vis)[0];
+  if (ask) out.push('[a row asks: ' + ask.textContent.trim().replace(/\s+/g, ' ').slice(0, 120) + ' || its buttons: ' + [...ask.querySelectorAll('button')].map(b => b.textContent.trim()).join(' | ') + ']');
   const sheet = document.querySelector('#thumb-sheet.open');
   if (sheet && vis(sheet)) out.push('[a sheet is open: ' + (one('#thumb-sheet .ts-head') || '?') + ' :: ' + one('#thumb-sheet .ts-sub').slice(0, 200) + ' || its buttons: ' + txt('#thumb-sheet.open button').join(' | ') + ']');
   const w = document.querySelector('#thumb-write');
@@ -204,6 +206,11 @@ def daemon(folder, name, port, phone):
             hit = g.evaluate(FIND_JS, want)
             if not hit:
                 return "(nothing on screen reads \"%s\")" % want
+            # Something lies over it: a person cannot see it to tap it, and a tap there
+            # would be a tap on whatever is on top (a sheet over the tab bar once
+            # walked a tester through a door). Say so, and tap nothing.
+            if hit["lands"]:
+                return "(\"%s\" is on the page, but something lies over it and it cannot be seen or tapped: %s. Nothing was tapped: close or drag what is over it first.)\n%s" % (hit["text"], hit["lands"], g.evaluate(STATE_JS))
             tap(hit["x"], hit["y"]); settle()
             note = "(tapped \"%s\"%s%s)" % (hit["text"], ", after dragging its row or the dock to reach it" if hit.get("dragged") else "", "; BUT the tap landed on: " + hit["lands"] if hit["lands"] else "")
             return note + "\n" + new_words()

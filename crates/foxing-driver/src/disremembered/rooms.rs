@@ -3783,6 +3783,26 @@ pub fn register(world: &mut World) {
                             "Nothing here bears the name {at} now: the {kind} here had it, and its name has failed and gone back to the Register of Names. It answers to its kind: `look {kind}`."
                         )));
                     }
+                    // (Watches 72 and 73: `look morphos` and `look gleaner`, "nothing
+                    // here is called gleaner", of one the room's own text said was
+                    // here. A traveler and Morphos are looked at as the room shows
+                    // them, and spoken to with `tell`.)
+                    if let Some(k) = super::travelers::named(&at).filter(|k| super::travelers::here(w, k.key, room)) {
+                        if let Some(line) = super::travelers::look_line(w, room) {
+                            return Ok(Outcome::new(
+                                format!("{} `tell {} \"…\"` speaks to it.", line.trim(), k.handles.first().copied().unwrap_or(k.key)),
+                                json!({"traveler": k.key}),
+                            ));
+                        }
+                    }
+                    if super::morphos::is_named(&at) && super::morphos::present(w) == Some(room) {
+                        if let Some(line) = super::morphos::look_line(w, room, &ctx.actor) {
+                            return Ok(Outcome::new(
+                                format!("{} `tell morphos \"…\"` answers it.", line.trim()),
+                                json!({"morphos": true}),
+                            ));
+                        }
+                    }
                     let names: Vec<&str> = exits.keys().map(|e| e.as_str()).collect();
                     return Err(foxing_registry::CommandError::precondition(format!(
                         "`look` alone is the room; `look <exit>` looks through a door and `look <creature>` at one that is here, and nothing here is called \"{at}\". The doors: {}. (`read <thing>` reads a thing in the room.)",
@@ -4476,6 +4496,14 @@ pub(crate) fn anyway_sum(
     from: EntityId,
     rest: &[String],
 ) -> (usize, String) {
+    // (Watch 73, the gate: "4 blows … 15 hit points" of a walk that cost a new
+    // name nothing: what hunts leaves a name in its leave alone.)
+    if super::combat::spared(w, citizen) {
+        return (
+            0,
+            "Nothing that hunts on this way strikes you while your leave lasts (a first hour, under level 100)".to_string(),
+        );
+    }
     let mut through = vec![from];
     let mut at = from;
     for step in rest.iter().take(rest.len().saturating_sub(1)) {

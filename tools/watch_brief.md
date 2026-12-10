@@ -97,7 +97,8 @@ the words; (5) the one change that would have removed the most confusion; (6) th
     python3 $T/watch_gate.py $W/<name> <Name> <n> 'look' 'wants'
     MODE=check python3 $T/watch_gate.py $W/<name> <Name> <n> 'take rope'      (a dry run: free)
   Each quoted argument is one statement; <n> is any number you raise each time. Replies are
-  appended to $W/<name>/log.txt. Sixty messages an hour; reads are free.
+  appended to $W/<name>/log.txt. Sixty messages an hour; reads are free. A line that begins
+  "ASK:" is sent as a question ('ASK: What is the way to the Fogbank?').
   python3 $T/watch_gate.py --tool quickstart   is the manual (long). Do not use the keyboard tool.
 
 ## Your report

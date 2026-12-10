@@ -3792,6 +3792,15 @@ pub fn register(world: &mut World, curves: Curves) {
                     Some(p) => (format!(" Its page: {}", p.summary), p.result),
                     None => (String::new(), Value::Null),
                 };
+                // (Watch 73: the Orchard Wall listed "the wall; the wall".)
+                {
+                    let mut seen: Vec<String> = Vec::new();
+                    names.retain(|n| {
+                        let fresh = !seen.contains(n);
+                        seen.push(n.clone());
+                        fresh
+                    });
+                }
                 let also = if names.is_empty() { String::new() } else { format!(" Also to read here: {}.", names.join("; ")) };
                 return Ok(Outcome::new(
                     format!("{name}, whole: {text}{who}{}{page_said}{also}", bound_said(bound)),

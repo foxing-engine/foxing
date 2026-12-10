@@ -550,7 +550,9 @@ pub fn run_checked(
                                 let cost = match (&existing, room) {
                                     (Some(f), Some(r)) if anyway => {
                                         let (n, sum) = rooms::anyway_sum(world, actor, f.citizen, r, &path);
-                                        if n == 0 {
+                                        if n == 0 && sum.starts_with("Nothing that hunts on this way strikes you") {
+                                            format!(". Said with `anyway`: {}", sum.replacen("Nothing", "nothing", 1))
+                                        } else if n == 0 {
                                             ". Said with `anyway`: nothing hunts in a room on this way now".to_string()
                                         } else {
                                             format!(". Said with `anyway`, as the rooms stand now: {sum}")
@@ -909,6 +911,13 @@ pub fn run_checked(
                                     mind::name(world, c.0).is_none()
                                         && !mind::shaken(world, c.0)
                                         && c.1 != super::pairs::ECHO
+                                        // (Watch 73, the gate: "strikes the
+                                        // engrosser", of a blow the world refuses:
+                                        // a bare `attack` never picks an officer,
+                                        // a keeper, a walker or a room's resident.)
+                                        && !super::combat::OFFICERS.contains(&c.1.as_str())
+                                        && !super::antics::is_walker(&c.1)
+                                        && !super::tending::is_resident_kind(&c.1)
                                 });
                             match unnamed {
                                 Some(c) => (true, format!("strikes the {}", c.1)),

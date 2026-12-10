@@ -6,6 +6,8 @@
     watch_gate.py --tool quickstart                             the manual (long); also: invitation, vocabulary, commands
 
 Each quoted argument is one statement, what follows "MUST": 'look', 'travel north', 'story Gedder "…"'.
+A line that begins "ASK:" is a question instead ('ASK: What is the way to the Fogbank?'); the
+manual (--tool quickstart) lists the questions the world answers.
 <n> is any number you raise each time (it goes in the REF). The passphrase is kept in
 <YourFolder>/pass.txt (made on the first call); every reply is appended to <YourFolder>/log.txt.
 """
@@ -44,7 +46,14 @@ def main():
     if not os.path.exists(pf):
         open(pf, "w").write("watch-" + secrets.token_hex(8) + "\n")
     pw = open(pf).read().strip()
-    msg = "FROM: %s\nTO: disremembered\nINTENT: REQUEST\nREF: %s-%s\n\n" % (name, name.lower(), n) + "".join("[DO] %s MUST %s.\n" % (name, l) for l in lines)
+    # A line that begins "ASK:" is a question, sent as the manual writes one
+    # (`[ASK] What is the way to the Fogbank?`); a message of questions alone is a
+    # QUERY. (Watch 73: "the [ASK] question could not be sent: the tool wraps every
+    # line as DO".)
+    asks = [l[4:].strip() for l in lines if l.upper().startswith("ASK:")]
+    dos = [l for l in lines if not l.upper().startswith("ASK:")]
+    intent = "QUERY" if asks and not dos else "REQUEST"
+    msg = "FROM: %s\nTO: disremembered\nINTENT: %s\nREF: %s-%s\n\n" % (name, intent, name.lower(), n) + "".join("[DO] %s MUST %s.\n" % (name, l) for l in dos) + "".join("[ASK] %s\n" % (q if q.endswith("?") else q + "?") for q in asks)
     mode = os.environ.get("MODE", "gate")
     text = call(mode, {"actor": name, "passphrase": pw, "passing": True, "message": msg})
     if mode == "check":

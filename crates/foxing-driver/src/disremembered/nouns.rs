@@ -447,7 +447,9 @@ pub fn in_text(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
         .collect::<Vec<_>>()
         .join(" ");
     Some(Outcome::new(
-        format!("Of the {a}, {name} says only what is written of it: {said}"),
+        // (Watches 72 and 73: "`read bucket/chain/roof` gives the room line again":
+        // it does, and the line now says first that there is nothing more.)
+        format!("Nothing more is written of the {a} than {name}'s own words for it, and reading it closer finds no more: {said}"),
         json!({"read": a, "from_text": true, "sentences": hits}),
     ))
 }

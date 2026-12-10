@@ -59,9 +59,17 @@ pub fn lines(world: &World) -> Vec<String> {
     if !decided.is_empty() {
         out.push(format!("The Conclave: {}.", decided.join("; ")));
     }
-    // Who fell.
-    let fell: Vec<String> = latest(super::combat::DIED)
-        .into_iter()
+    // Who fell. (Watch 73, a phone: the Fogbank's slip asks which name fell last and
+    // points here, "if it lists none, no one has fallen"; `news` listed none, "no
+    // one" was refused, and `deeds` had a fall 39 minutes old. The news read the
+    // last six thousand events, which four names at play fill in half an hour; the
+    // slip reads the day. The falls are now read from the day, as the slip's are.)
+    let day_falls = super::lately::events(world, super::combat::DIED);
+    let fell: Vec<String> = day_falls
+        .iter()
+        .rev()
+        .filter(|e| e.at.0 >= since)
+        .take(EACH)
         .map(|e| {
             format!(
                 "{} fell in {}, {} ago",

@@ -3937,11 +3937,25 @@ pub fn register(world: &mut World, curves: Curves) {
                     // an hourhand, a warden), and all of them were called officers.
                     const HOUSE: [&str; 8] = ["crier", "clerk", "bailiff", "tipstaff", "engrosser", "cataloguer", "censor", "usher"];
                     let house = here.iter().any(|c| super::mind::name(w, c.0).is_none() && HOUSE.contains(&c.1.as_str()));
+                    // (Watch 73, the gate: "engrosser and engrosser and engrosser and
+                    // engrosser are an officer of the house". Each kind once, counted.)
+                    let mut kinds: Vec<(String, usize)> = Vec::new();
+                    for o in &officers {
+                        match kinds.iter_mut().find(|k| &k.0 == o) {
+                            Some(k) => k.1 += 1,
+                            None => kinds.push((o.clone(), 1)),
+                        }
+                    }
+                    let many = officers.len() > 1;
+                    let said: Vec<String> = kinds
+                        .iter()
+                        .map(|(k, n)| if *n == 1 { format!("the {k}") } else { format!("the {n} {}", plural(k)) })
+                        .collect();
                     if house {
-                        format!("Nothing here is struck by accident: {} {} an officer of the house, and a bare `attack` never picks one. Name the one you mean (`attack {}`), or leave it alone.", officers.join(" and "), if officers.len() == 1 { "is" } else { "are" }, officers[0])
+                        format!("Nothing here is struck by accident: {} {} of the house, and a bare `attack` never picks one. Name the one you mean (`attack {}`), or leave it alone.", said.join(" and "), if many { "are officers" } else { "is an officer" }, officers[0])
                     } else {
-                        let own: Vec<String> = officers.iter().map(|o| format!("the {o}")).collect();
-                        format!("Nothing here is struck by accident: {} {} this room's own, and a bare `attack` never picks {}. Name it to strike it (`attack {}`); `look` sizes the fight first.", own.join(" and "), if own.len() == 1 { "is" } else { "are" }, if own.len() == 1 { "it" } else { "one" }, officers[0])
+                        let own: Vec<String> = said.clone();
+                        format!("Nothing here is struck by accident: {} {} this room's own, and a bare `attack` never picks {}. Name it to strike it (`attack {}`); `look` sizes the fight first.", own.join(" and "), if many { "are" } else { "is" }, if many { "one" } else { "it" }, officers[0])
                     }
                 } else if args.str("creature").map_or(true, str::is_empty) && here.iter().all(|c| super::mind::shaken(w, c.0)) {
                     // Down and up again: not itself yet, not nameless. "has a name" was
@@ -4074,7 +4088,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0}));
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and the thing does not wait while you decide. `retreat` costs one such blow; `rest` or a bandage, away from it, mends.",
+                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and the thing does not wait while you decide. `retreat` costs one such blow, and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing and draws a blow.",
                             have.ceil(), reach - 2.0, reach
                         )));
                     }

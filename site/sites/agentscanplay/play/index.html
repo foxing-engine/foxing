@@ -2549,6 +2549,8 @@
     yes.addEventListener("click", (e) => { e.stopPropagation(); closeAsk(); go(); });
     no.addEventListener("click", (e) => { e.stopPropagation(); closeAsk(); });
     ask.append(q, yes, no); row.append(ask); row.classList.add("asking");
+    /* (Watches 71 and 73, phones: "tap to walk there, 7 steps… did nothing and said nothing": the question it asks was added under the row, below the panel's edge.) */
+    if (ask.scrollIntoView) ask.scrollIntoView({ block: "nearest" });
     walkAsk = { row, t: setTimeout(closeAsk, 20000) };
   }
   function drawWants(res) {
@@ -3177,7 +3179,10 @@
     let off = false; try { off = localStorage.getItem("thumb-off") === "1"; } catch (e) {}
     const on = () => mq.matches && !off;
     const dock = $("thumb-dock"), tabs = $("thumb-tabs"), sheet = $("thumb-sheet"), veil = $("thumb-veil"), write = $("thumb-write");
-    const dockMore = () => { dock.scrollTop = 0; requestAnimationFrame(() => dock.classList.toggle("more", dock.scrollHeight - dock.clientHeight - dock.scrollTop > 8)); };
+    /* (Watches 72 and 73, phones: "the dock's recipes button turned into rest between taps, so my tap walked me through a door I never chose".) A tap that lands within a third of a second of the dock being redrawn with other buttons was aimed at what was there before, and is not taken. */
+    let dockAt = 0;
+    dock.addEventListener("click", (e) => { if (Date.now() - dockAt < 330) { e.stopPropagation(); e.preventDefault(); } }, true);
+    const dockMore = () => { dockAt = Date.now(); dock.scrollTop = 0; requestAnimationFrame(() => dock.classList.toggle("more", dock.scrollHeight - dock.clientHeight - dock.scrollTop > 8)); };
     dock.addEventListener("scroll", () => dock.classList.toggle("more", dock.scrollHeight - dock.clientHeight - dock.scrollTop > 8), { passive: true });
     const ta = write.querySelector("textarea"), sendB = write.querySelector(".tw-send"), count = write.querySelector(".tw-count");
     const sync = () => { document.body.classList.toggle("thumb", on()); if (!on()) { closeSheet(); closeWrite(); tab(""); } };
@@ -4880,6 +4885,12 @@
     if (alias) {
       const mapped = alias(rest);
       if (mapped) { print("(" + mapped.join(" ") + ")", "sys"); await run(mapped[0], mapped.slice(1)); return; }
+    }
+    /* (Watch 73, a wanderer at the Orchard Wall: the door `keep`, typed bare, answered "Pnruff is a kept name already."; the thirty-ninth Watch had left the same line.) A door of this room whose word is also a verb, typed bare by a name the verb has nothing to do for: `keep` for a name already kept is the door. */
+    if (actor && !rest.length && verb.toLowerCase() === "keep") {
+      const mine = subs.me && subs.me.root && subs.me.root.components && subs.me.root.components["disremembered.citizen"];
+      const door = ((subs.room && subs.room.root && subs.room.root.relations && subs.room.root.relations.exits) || []).map(ex => ex.via).find(v => v.toLowerCase() === "keep");
+      if (door && mine && !mine.passing) { print("(travel " + door + ")", "sys"); await run("travel", [door]); return; }
     }
     // A room off the map, typed as a person types it: its legend code ("02") or its
     // name ("the fog bank"). Not a verb, so it is a walk over the exits remembered.

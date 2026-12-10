@@ -1489,6 +1489,12 @@ fn said_way(world: &World, from: EntityId, path: &[String]) -> String {
     // a word dead-ended a new name four steps in (the Watch of 11-07).
     let mut at = from;
     let mut stair = "";
+    // (Watch 73, a wanderer and an agent: a way of ten steps was given whole, and
+    // three of its doors asked a level nobody had mentioned: "the Docent never
+    // mentioned levels or `anyway`". Every door on the way that is for a level, in
+    // the order met; the way is said without knowing who walks it, so the levels
+    // are the doors' and the reader has their own.)
+    let mut doors: Vec<String> = Vec::new();
     for step in path {
         let Some(&to) = rooms::exits_of(world, at).get(step) else {
             break;
@@ -1496,9 +1502,25 @@ fn said_way(world: &World, from: EntityId, path: &[String]) -> String {
         if plain_str(world, to, ROOM, "key") == Some("lower-stacks") && step == "down" {
             stair =
                 " (the stair down is for level 100 or so, and stops nobody: `travel down anyway`)";
+        } else if let Some(need) =
+            rooms::gate_of(world, to).filter(|n| *n > rooms::gate_of(world, at).unwrap_or(0.0))
+        {
+            doors.push(format!(
+                "{step}, into {}, is for level {need:.0} or so",
+                plain_str(world, to, ROOM, "name").unwrap_or("a room")
+            ));
         }
         at = to;
     }
+    let doors = if doors.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " (doors on it that ask a level: {}; a door above your level stops a walk once, and `anyway` after the same line goes in)",
+            doors.join("; ")
+        )
+    };
+    let stair = format!("{stair}{doors}");
     let hunts = hunts_on(world, from, path);
     match path.len() {
         0 => "you are there".to_string(),
