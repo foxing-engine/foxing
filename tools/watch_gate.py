@@ -7,7 +7,8 @@
 
 Each quoted argument is one statement, what follows "MUST": 'look', 'travel north', 'story Gedder "…"'.
 A line that begins "ASK:" is a question instead ('ASK: What is the way to the Fogbank?'); the
-manual (--tool quickstart) lists the questions the world answers.
+manual (--tool quickstart) lists the questions the world answers. Send questions in a call
+of their own: beside statements, the world runs the statements and does not answer the questions.
 <n> is any number you raise each time (it goes in the REF). The passphrase is kept in
 <YourFolder>/pass.txt (made on the first call); every reply is appended to <YourFolder>/log.txt.
 """

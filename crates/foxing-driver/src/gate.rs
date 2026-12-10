@@ -1086,7 +1086,32 @@ fn pass_whole(
 
     let intent = msg.field("INTENT").unwrap_or("");
     match intent {
-        "REQUEST" => run_request(world, msg, actor, kind, &mut report, &mut outcomes),
+        "REQUEST" => {
+            run_request(world, msg, actor, kind, &mut report, &mut outcomes);
+            // (Watch 76, an agent holding the manual to the world: questions sent
+            // beside commands in one REQUEST were dropped, twice, with no word. A
+            // REQUEST runs actions; a question it carries is named, and where it
+            // belongs.)
+            let asked: Vec<String> = msg
+                .statements
+                .iter()
+                .filter(|s| s.r#type.as_deref() == Some("ASK"))
+                .map(|s| s.index.to_string())
+                .collect();
+            if !asked.is_empty() {
+                report.fact(
+                    format!(
+                        "Statement {} asked a question and was not answered, because a REQUEST runs actions only",
+                        asked.join(" and ")
+                    ),
+                    "gate",
+                );
+                report.fact(
+                    "A question is answered in a message of its own whose INTENT is QUERY",
+                    "gate",
+                );
+            }
+        }
         "QUERY" => run_query(world, msg, actor, asks, &mut report),
         "PROPOSE" => {
             report.fact("The world does not take proposals in this version", "gate");
@@ -2461,6 +2486,23 @@ mod tests {
             &msg("lantern-7", "REQUEST", "[DO] lantern-7 MUST look."),
         );
         assert!(p.ok, "{}", p.prose);
+        // Watch 76: a question beside a command in a REQUEST is not dropped unsaid.
+        let p = send(
+            &mut w,
+            &checker,
+            &mut budget,
+            "lantern-7",
+            &msg(
+                "lantern-7",
+                "REQUEST",
+                "[DO] lantern-7 MUST look.\n[ASK] Where is me?",
+            ),
+        );
+        assert!(
+            p.reply.contains("Statement 2 asked a question and was not answered, because a REQUEST runs actions only"),
+            "{}",
+            p.reply
+        );
         let text = msg(
             "lantern-7",
             "QUERY",
