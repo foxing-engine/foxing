@@ -819,7 +819,10 @@ pub fn remembered_map(
             if r["here"] == true {
                 continue;
             }
-            let d = r["district"].as_str().unwrap_or("off the map");
+            // R282 (the thirty-seventh Watch: "`map` says \"off the map\" of a room
+            // it draws"): a halt, the carriage or a way that belongs to no district
+            // is on this name's map all the same, and is listed as what it is.
+            let d = r["district"].as_str().unwrap_or("in no district");
             let order = rooms::DISTRICTS
                 .iter()
                 .position(|x| x.name == d)
