@@ -52,6 +52,10 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
     if let Some(l) = super::post::waiting_said(world, actor) {
         out.push(l);
     }
+    // R371: a half left with the echo, which waits on another name and an hour.
+    if let Some(l) = super::pairs::waiting_said(world, actor) {
+        out.push(l);
+    }
     // The room: how it stands, when it falls a rung, what it wants.
     if let Some(room) = world
         .store

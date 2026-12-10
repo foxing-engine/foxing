@@ -80,6 +80,63 @@ fn stands_in(world: &World, name: &str, room: EntityId) -> bool {
         .is_some_and(|r| r == room)
 }
 
+/// R371: the names on the Trail now, each with the key of the room it stands in,
+/// `but` aside. A hand on a thing for two was told to the room it was in and to no
+/// other, and of the three only the bell's second can be standing in that room: a
+/// key's twin is two rooms off, and a half held by the echo waits an hour for
+/// someone to walk up to a well with nothing to say there was anything in it.
+fn on_trail(world: &World, but: &[&str]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for def in super::rooms::ROOMS
+        .iter()
+        .filter(|d| d.key.starts_with("trail-"))
+    {
+        let Some(room) = super::rooms::room_by_key(world, def.key) else {
+            continue;
+        };
+        for n in super::talk::others_here(world, room, "") {
+            if !but.contains(&n.as_str()) {
+                out.push((n, def.key.to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// R371: the names a door away from the bell, with whether its door would let each
+/// in as it stands (the Clocktower's asks a level; a name that has been through
+/// once is let through after).
+fn by_the_tower(world: &World, room: EntityId) -> Vec<(String, bool)> {
+    let need = super::rooms::gate_of(world, room).unwrap_or(0.0);
+    let key = key_of(world, room).unwrap_or("").to_string();
+    let mut out = Vec::new();
+    for next in super::rooms::exits_of(world, room).into_values() {
+        for n in super::talk::others_here(world, next, "") {
+            let may = find_citizen(world, &n).is_some_and(|f| {
+                super::memory::level(world, f.window) >= need
+                    || super::rooms::gates_passed(world, f.citizen).contains(&key)
+            });
+            if !out.iter().any(|(o, _): &(String, bool)| *o == n) {
+                out.push((n, may));
+            }
+        }
+    }
+    out
+}
+
+/// R371: what `waiting` says of a half this name left with the echo.
+pub fn waiting_said(world: &World, actor: &str) -> Option<String> {
+    let st = state(world);
+    let (by, left) = held(world, &st["half"], None, HALF_HOLD_MS)?;
+    (by == actor).then(|| {
+        format!(
+            "The echo at the Wishing Well holds the first half of a story, yours, for {} more (until {}). It waits for another name to end it there, and pays you both when one does; it will not take the ending from you",
+            super::combat::human(left),
+            super::exchange::clock_in(world, left)
+        )
+    })
+}
+
 /// A hand on a thing: who, and how long it has left, while it is still held (the
 /// time not up, and the holder still standing where the thing is).
 fn held(world: &World, v: &Value, room: Option<EntityId>, hold_ms: i64) -> Option<(String, i64)> {
@@ -228,6 +285,17 @@ fn rope(
                     );
                 }
             }
+            // R371: "it is heard in the Orchard" was said to the two who rang it, and
+            // nobody in the Orchard heard it.
+            for (n, _) in by_the_tower(world, room) {
+                if n != by && n != actor {
+                    super::combat::narrate(
+                        world,
+                        &n,
+                        format!("The bell in the Stopped Clocktower rings, once: {by} and {actor} rang it together. (It is hung on two ropes, for two ringers: `take rope` there, two names within the minute.)"),
+                    );
+                }
+            }
             Ok(Outcome::new(
                 format!("You take the other rope and lean with {by}, and the bell goes over and rings: once, and it is heard in the Orchard. You rang it together. {mine}"),
                 json!({"bell": "rung", "with": by}),
@@ -243,6 +311,17 @@ fn rope(
                     other,
                     format!("{actor} has taken one of the bell's two ropes and is leaning on it; the bell swings out and hangs. `take rope` within the minute, and it rings for the two of you."),
                 );
+            }
+            // R371: and a name a door away, which the door would let in, is told
+            // while the minute runs.
+            for (n, may) in by_the_tower(world, room) {
+                if may && n != actor {
+                    super::combat::narrate(
+                        world,
+                        &n,
+                        format!("From the Stopped Clocktower, a creak and no bell: {actor} has one of the bell's two ropes and is leaning on it, for a minute. A second name there, sending `take rope` inside that minute, rings it, and both are paid."),
+                    );
+                }
             }
             Ok(Outcome::new(
                 format!(
@@ -335,6 +414,16 @@ fn turn(
                     );
                 }
             }
+            // R371: and the rest of the Trail, which the open gate is for.
+            for (n, at) in on_trail(world, &[by.as_str(), actor]) {
+                if at != GATE_ROOM && at != PADDOCK {
+                    super::combat::narrate(
+                        world,
+                        &n,
+                        format!("Two locks turn over along the trail, one after the other: {by} and {actor} have opened the gate in the Hollow Way, which has no keyhole. It stands open a quarter of an hour, for anyone: `travel gate` from the Hollow Way (`travel \"The Hollow Way\"` walks there)."),
+                    );
+                }
+            }
             Ok(Outcome::new(
                 format!("You turn the key, and it goes over the whole way and stays: {by} has the other turned at {other_name}. The gate in the Hollow Way is open. {open} {mine}"),
                 json!({"gate": "open", "with": by, "for_ms": GATE_OPEN_MS}),
@@ -352,6 +441,19 @@ fn turn(
             keys.insert(key.to_string(), json!({"by": actor, "at": world.now().0}));
             st["keys"] = Value::Object(keys);
             put(world, st);
+            // R371: a key turned is heard along the Trail, where its twin is. (The
+            // card said so to a name that asked it; five minutes is not long to ask.)
+            let here_name = room_name(world, key);
+            for (n, at) in on_trail(world, &[actor]) {
+                let said = if at == other_key {
+                    format!("The key in the post here shivers in its lock: {actor} has its twin turned at {here_name} and a hand on it, for five minutes. `take key` here in that time opens the gate in the Hollow Way, and both of you are paid.")
+                } else if at == key {
+                    format!("{actor} turns the key in the post and holds it there: it stays turned only under a hand, five minutes at most. Its twin is at {other_name}: another name turning that one in the time (`take key` there; `travel \"{other_name}\"` walks there) opens the gate in the Hollow Way, and both are paid.")
+                } else {
+                    format!("A lock turns over somewhere along the trail, and holds: {actor} has a key turned at {here_name} and a hand on it, for five minutes. Its twin is at {other_name}: turned in that time by another name (`take key` there; `travel \"{other_name}\"` walks there), the gate in the Hollow Way opens and both are paid.")
+                };
+                super::combat::narrate(world, &n, said);
+            }
             Ok(Outcome::new(
                 format!(
                     "You turn the key in the lock on the post. It goes half over and pushes back against your hand: it stays turned only while you stand here holding it, five minutes at most (until {}). It wants its twin turned in that time, and its twin is at {other_name}: another name has to turn that one, since this one needs your hand. When both are turned the gate in the Hollow Way opens for a quarter of an hour, and each of you is paid for it once a day. Walk away and it springs back; nothing is spent.",
@@ -741,6 +843,15 @@ pub fn voice(
                 &by,
                 format!("{actor} has ended the story you began at the Wishing Well, and the echo says it over whole, in both voices: {whole}. You told it together. {theirs}"),
             );
+            for n in super::talk::others_here(world, room, actor) {
+                if n != by {
+                    super::combat::narrate(
+                        world,
+                        &n,
+                        format!("{actor} ends a story {by} began, and the echo says it over whole, in both voices, up out of the well: {whole}."),
+                    );
+                }
+            }
             Ok(Outcome::new(
                 format!("The echo had the first half from {by}, and now it has yours. It says the story over whole, in both voices, up out of the well: {whole}. You told it together. {mine}"),
                 json!({"echo": "whole", "with": by}),
@@ -750,6 +861,15 @@ pub fn voice(
             let kept: String = text.chars().take(400).collect();
             st["half"] = json!({"by": actor, "at": world.now().0, "text": kept});
             put(world, st);
+            // R371: a half begun is heard along the Trail, where its ending is.
+            for (n, at) in on_trail(world, &[actor]) {
+                let said = if at == "trail-well" {
+                    format!("{actor} says half a story down the well, and the echo holds it: \"{}\". End it within the hour (`story echo \"…\"`, {HALF_WORDS} words or more) and the echo says both halves over as one, and pays you both.", quoted(text))
+                } else {
+                    format!("Something is said down the Wishing Well and does not come back up: {actor} has begun a story in two voices there, and the echo holds the half for an hour. Another name ends it (`story echo \"…\"` at the well, {HALF_WORDS} words or more; `travel \"The Wishing Well\"` walks there), and the echo pays you both.")
+                };
+                super::combat::narrate(world, &n, said);
+            }
             Ok(Outcome::new(
                 format!(
                     "The echo takes your half down the well and holds it: \"{}\". It gives nothing back for half a story. Another name, ending it here within the hour (until {}; `story echo \"…\"`, {HALF_WORDS} words or more), makes it whole: the echo says both halves over as one and pays you both, once a day each. It will not take the ending from you.",

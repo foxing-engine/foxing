@@ -23261,3 +23261,108 @@ fn the_dry_run_knows_the_things_for_two() {
     );
     assert!(!said[3].contains("echo"), "{said:?}");
 }
+
+/// R371: a hand on a thing for two is heard where a second could answer it: a key
+/// along the Trail, a half down the well along the Trail, a rope a door from the
+/// bell by a name the door would let in. And `waiting` has a half left with the echo.
+#[test]
+fn a_hand_on_a_thing_for_two_is_heard_where_a_second_could_answer() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    for n in ["dave", "tyler", "carol"] {
+        login(&mut w, n, "test", PASS).unwrap();
+    }
+    let put = |w: &mut World, name: &str, key: &str| {
+        let f = find_citizen(w, name).unwrap();
+        let room = rooms::room_by_key(w, key).unwrap();
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(room),
+            },
+        )
+        .unwrap();
+    };
+    // A key: its twin's room is told it is the one, and the rest of the Trail where.
+    put(&mut w, "dave", "trail-picnic");
+    put(&mut w, "tyler", "trail-meadow");
+    put(&mut w, "carol", "trail-lookout");
+    let head = events(&w);
+    ok(&mut w, "dave", "take", json!(["key"]));
+    let far = narrative(&w, "tyler", head).join(" ");
+    assert!(
+        far.contains("A lock turns over somewhere along the trail")
+            && far.contains("dave has a key turned at the Picnic That Waited")
+            && far.contains("`travel \"The Lookout\"` walks there"),
+        "{far}"
+    );
+    let twin = narrative(&w, "carol", head).join(" ");
+    assert!(
+        twin.contains("The key in the post here shivers") && twin.contains("`take key` here"),
+        "{twin}"
+    );
+    // Opened: the rest of the Trail hears that, too.
+    let head = events(&w);
+    ok(&mut w, "carol", "take", json!(["key"]));
+    let far = narrative(&w, "tyler", head).join(" ");
+    assert!(
+        far.contains("dave and carol have opened the gate in the Hollow Way"),
+        "{far}"
+    );
+    // A half down the well.
+    put(&mut w, "dave", "trail-well");
+    let head = events(&w);
+    ok(
+        &mut w,
+        "dave",
+        "story",
+        json!([
+            "echo",
+            "A woman lowered a lantern into the well to see who answered."
+        ]),
+    );
+    let far = narrative(&w, "tyler", head).join(" ");
+    assert!(
+        far.contains("dave has begun a story in two voices there")
+            && far.contains("`travel \"The Wishing Well\"` walks there"),
+        "{far}"
+    );
+    let mine = tomorrow::waiting(&w, "dave").join(" | ");
+    assert!(
+        mine.contains("The echo at the Wishing Well holds the first half of a story, yours"),
+        "{mine}"
+    );
+    assert!(!tomorrow::waiting(&w, "tyler")
+        .join(" ")
+        .contains("The echo at the Wishing Well"));
+    // A rope: a name a door away is told only if the door would let it in; the
+    // ring is heard by anyone there.
+    put(&mut w, "dave", "clocktower");
+    put(&mut w, "tyler", "orchard");
+    put(&mut w, "carol", "orchard");
+    admin(&mut w, "carol", "earn", json!(["a long road", 260, 0.5]));
+    let head = events(&w);
+    ok(&mut w, "dave", "take", json!(["rope"]));
+    assert!(
+        !narrative(&w, "tyler", head)
+            .join(" ")
+            .contains("a creak and no bell"),
+        "a name the door would refuse was told of the rope"
+    );
+    let near = narrative(&w, "carol", head).join(" ");
+    assert!(
+        near.contains("a creak and no bell: dave has one of the bell's two ropes"),
+        "{near}"
+    );
+    put(&mut w, "carol", "clocktower");
+    let head = events(&w);
+    ok(&mut w, "carol", "take", json!(["rope"]));
+    let heard = narrative(&w, "tyler", head).join(" ");
+    assert!(
+        heard.contains(
+            "The bell in the Stopped Clocktower rings, once: dave and carol rang it together"
+        ),
+        "{heard}"
+    );
+}

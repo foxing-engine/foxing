@@ -3587,7 +3587,7 @@ pub fn gate_of(world: &World, room: EntityId) -> Option<f64> {
 }
 
 /// The doors a name has gone through `anyway`.
-fn gates_passed(world: &World, citizen: EntityId) -> Vec<String> {
+pub(crate) fn gates_passed(world: &World, citizen: EntityId) -> Vec<String> {
     match world
         .store
         .entity(citizen)
