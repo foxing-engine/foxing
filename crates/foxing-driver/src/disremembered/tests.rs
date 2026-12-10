@@ -23620,6 +23620,7 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
     for word in [
         "fade", "night", "vividity", "level", "window", "shelf", "meter", "meaning", "hour",
         "passing", "debt", "want", "two", "decay", "title", "bare", "holding", "answers",
+        "revenge",
     ] {
         let r = checker.check(&format!(
             "FROM: dave\nTO: disremembered\nINTENT: REQUEST\nREF: h-1\n\n[DO] dave MUST help {word}.\n"
@@ -23665,6 +23666,12 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
             .map(|l| format!("{} {}", l["ok"], l["what"].as_str().unwrap()))
             .collect()
     };
+    // R283: the room stood in, asked for by a part of its name, is not "no exit".
+    let said = dry(&w, &["travel \"The Orchard\""]);
+    assert!(
+        said[0].contains("refused: The Orchard of Unripe Hours is where the name already stands"),
+        "{said:?}"
+    );
     let said = dry(
         &w,
         &[

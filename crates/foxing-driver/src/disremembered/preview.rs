@@ -431,6 +431,21 @@ pub fn run_checked(
                                     ),
                                 )
                             }
+                            // R283 (the thirty-eighth Watch: "`travel \"The
+                            // Orchard\"` is not found"): the room stood in, by its
+                            // name or a part of it, is refused as the walk itself
+                            // refuses it, and not as an exit that is missing.
+                            None if room.is_some()
+                                && super::atlas::room_named(world, &dest) == room =>
+                            {
+                                (
+                                    false,
+                                    format!(
+                                        "refused: {} is where the name already stands",
+                                        room_name_in(&dug_names, room)
+                                    ),
+                                )
+                            }
                             // H16: a room's name walks the way to it. The dry run
                             // said "no exit Shallows" of a walk the gate would take.
                             None if room.is_some()
