@@ -765,13 +765,37 @@ pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
     }
     // R264 (the twenty-first Watch: "a lapsed challenge says nothing to either
     // side"): a flyting left unanswered is said to have lapsed, to the one it was
-    // made of, in the looks of the five minutes after.
+    // made of, in the looks of the two minutes after (five, until Watch 81
+    // found the line in every room for minutes to be noise).
     else if let Some(v) = citizen_field(world, actor, "flyte") {
         if let (Some(by), Some(at)) = (v["by"].as_str(), v["at"].as_i64()) {
             let since = world.now().0 - at - CHALLENGE_MS;
-            if (0..5 * 60_000).contains(&since) {
+            if (0..2 * 60_000).contains(&since) {
                 out.push(format!(
                     "{by}'s flyting of you lapsed unanswered {} ago: nothing was won or lost by it",
+                    combat::human(since)
+                ));
+            }
+        }
+    }
+    // (Watch 81, the flyter: "tell the maker of a flyting what became of it…
+    // today the maker hears nothing".) And to the one who made it, of each name
+    // that let one lapse, in the looks of the same two minutes.
+    for c in world.store.of_kind("citizen") {
+        let Some(them) = c.owner.as_deref().filter(|o| *o != actor) else {
+            continue;
+        };
+        let Some(v) = citizen_field(world, them, "flyte") else {
+            continue;
+        };
+        if v["by"].as_str() != Some(actor) {
+            continue;
+        }
+        if let Some(at) = v["at"].as_i64() {
+            let since = world.now().0 - at - CHALLENGE_MS;
+            if (0..2 * 60_000).contains(&since) {
+                out.push(format!(
+                    "Your flyting of {them} lapsed unanswered {} ago: nothing was won or lost by it",
                     combat::human(since)
                 ));
             }
