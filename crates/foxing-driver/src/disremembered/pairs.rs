@@ -188,6 +188,13 @@ fn held(world: &World, v: &Value, room: Option<EntityId>, hold_ms: i64) -> Optio
 }
 
 /// Whether this thing has paid this name within the day.
+/// Whether any of the three has paid this name inside its day.
+pub fn paid_lately(world: &World, name: &str) -> bool {
+    ["echo", "bell", "gate"]
+        .iter()
+        .any(|w| paid_today(world, name, w))
+}
+
 fn paid_today(world: &World, name: &str, what: &str) -> bool {
     let since = world.now().0 - DAY_MS;
     super::lately::events(world, TOGETHER).iter().any(|e| {

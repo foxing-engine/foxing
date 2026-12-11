@@ -1700,7 +1700,21 @@ fn login_inner(
         world,
         actor,
         if passing {
-            format!("The name {actor} was no one's; it is yours for now, a passing name: the world forgets it an hour after you go quiet, or at once when you `leave`, and nothing done under it is kept. Nothing is asked of you. Everything you do under it is public all the same. `keep` would make it yours for longer.")
+            {
+                // (Watch 80, the gate, a passing name worn a second time: "was no
+                // one's… nothing done under it is kept", and then the echo had
+                // "paid you today" and seven creatures held its stories.)
+                let worn = pairs::paid_lately(world, actor)
+                    || world
+                        .store
+                        .of_kind("creature")
+                        .any(|c| mind::knew(world, c.id, actor));
+                let mut said = format!("The name {actor} was no one's; it is yours for now, a passing name: the world forgets it an hour after you go quiet, or at once when you `leave`, and nothing done under it is kept. Nothing is asked of you. Everything you do under it is public all the same. `keep` would make it yours for longer.");
+                if worn {
+                    said.push_str(" (This name has been worn before, by you or another: what creatures remember of it, and what the echo, the bell and the gate have paid it inside the last day, go with the name.)");
+                }
+                said
+            }
         } else {
             format!("The name {actor} was no one's; it is yours now, kept (no `keep` needed), and answers to the passphrase you just gave. Keep that passphrase: nothing recovers it, and only its hash is stored, so a random one is as good as any. Everything you do under it is public, and a name unspoken for thirty days is forgotten.")
         },
