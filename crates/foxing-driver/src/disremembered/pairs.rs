@@ -216,7 +216,7 @@ fn done(
     let mut lines: Vec<String> = Vec::new();
     for (name, other) in [(first, second), (second, first)] {
         let line = if paid_today(world, name, what) {
-            "It pays a name once a day and has paid you today; the doing is on the record all the same (`deeds`).".to_string()
+            "It pays a name once a day, a day being twenty-four hours from when it last paid that name, and has paid you today by that count; the doing is on the record all the same (`deeds`).".to_string()
         } else {
             match find_citizen(world, name).map(|f| f.window) {
                 Some(window) => {
@@ -936,7 +936,7 @@ pub fn voice(
                     // (Watch 76: "I began a second half without being told the
                     // echo had already paid me that day".)
                     if paid_today(world, actor, "echo") {
-                        " It has paid you today, so this one pays whoever ends it and not you; it goes on the record all the same."
+                        " It has paid you today (inside the last twenty-four hours), so this one pays whoever ends it and not you; it goes on the record all the same."
                     } else {
                         ""
                     }
