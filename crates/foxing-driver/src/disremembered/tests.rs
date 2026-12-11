@@ -15025,6 +15025,10 @@ fn a_room_answers_read_for_the_things_its_text_names() {
         ("oubliette", "tally marks", "no longer counted"),
         // R263: and the pit points on.
         ("oubliette", "the wall", "THE UNDERTOW KNOWS THE WAY DOWN"),
+        // R252, 12-11, the second: three of the Conclave's.
+        ("session-benches", "the clock", "in no hurry toward it"),
+        ("division-lobby", "the doors", "put on by one brush"),
+        ("engrossing-room", "a pen", "a word longer"),
         // R252, 12-11: four of the wing's.
         (
             "wing-wrack",

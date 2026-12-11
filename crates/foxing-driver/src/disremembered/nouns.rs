@@ -420,6 +420,24 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
         &["stone", "scorch", "wall", "walls", "corner", "corners"],
         "The scorch on the stone above the shelf is the shape of a flame as a child draws one, and your fingers come away clean: it is in the rock and not on it. Water runs down the wall beside it and parts around the mark. The shelf is dry, and so cold that it is a moment before you know it is not wet.",
     ),
+    // R252, the batch of 12-11, the second: three of the Conclave's rooms for what `conclave.rs` does
+    // not read already (it has the ticket machine, the order paper and the mace,
+    // the statute on the desks, the Book, the Roll, the Tally, the robing cards).
+    (
+        "session-benches",
+        &["robe", "robes", "clock", "carpet", "seat", "seats"],
+        "The robe on the nearest seat is folded the way a robe is folded by someone who means to come back for it, and there is no dust on it. The clock on the table below has one hour on its face and one hand, which is in no hurry toward it.",
+    ),
+    (
+        "division-lobby",
+        &["door", "doors", "aye", "paint", "gold"],
+        "You try AYE and then NO, and it is the same handle twice: behind the paint they are one leaf, and it opens on one passage. The gold on both words is fresh, and was put on by one brush.",
+    ),
+    (
+        "engrossing-room",
+        &["stool", "stools", "lamp", "lamps", "pen", "pens"],
+        "The stool at the nearest desk is higher than your knee and worn to a shine. The lamp over it is turned so low that the page is read by its own wet ink. The pen beside the page is warm. While you look at the lamp it is taken up from the next stool along, and when you look back the line is a word longer.",
+    ),
 ];
 
 /// What `read <a thing this room's text names>` gives, if the room names it.
