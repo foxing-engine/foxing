@@ -8953,6 +8953,26 @@ fn the_conclave_takes_petitions_and_always_decides_eventually() {
         "{}",
         r.summary
     );
+    // (Watch 81.) `news` says what lies on the table, and `waiting` what is this
+    // name's there, each with its stage.
+    assert!(
+        super::news::lines(&w)
+            .iter()
+            .any(|l| l.starts_with("On the Conclave's table: ")
+                && l.contains(&format!(
+                    "ticket {ticket}, of dave, upon the table (stage 1 of 5)"
+                ))),
+        "{:?}",
+        super::news::lines(&w)
+    );
+    assert!(
+        super::tomorrow::waiting(&w, "dave")
+            .iter()
+            .any(|l| l.starts_with("Before the Conclave, yours: ")
+                && l.contains(&format!("ticket {ticket}, upon the table (stage 1 of 5)"))),
+        "{:?}",
+        super::tomorrow::waiting(&w, "dave")
+    );
     // Divisions, one a half hour: the petitions climb, tabled or not, and are decided
     // within eight.
     let head = events(&w);
@@ -20540,11 +20560,11 @@ fn a_want_is_read_by_what_a_story_is_about() {
         "{held}"
     );
     assert!(
-        tomorrow::waiting(&w, "dave")
+        super::tomorrow::waiting(&w, "dave")
             .join(" ")
             .contains("is still weighing a story of yours"),
         "{:?}",
-        tomorrow::waiting(&w, "dave")
+        super::tomorrow::waiting(&w, "dave")
     );
     assert!(wanted::held_said(&w, "tyler").is_none());
     // What a reader says is lacking is said only in the want's own words.

@@ -871,6 +871,44 @@ fn resolutions(world: &World) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+/// (Watch 81, the returning petitioner and two others: the half-hour's division
+/// referred three petitions and `news` "says nothing about the 12:30 division";
+/// a petition's fate was "in the world but under four wrong doors".) What lies on
+/// the table and where each stands, for `news`; `mine` keeps to one name's, for
+/// `waiting`.
+pub fn table_said(world: &World, mine: Option<&str>) -> Option<String> {
+    let list: Vec<String> = petitions(world)
+        .iter()
+        .filter(|p| mine.map_or(true, |m| p["by"].as_str() == Some(m)))
+        .take(5)
+        .map(|p| {
+            let stage = stage_said(p["stage"].as_u64().unwrap_or(0));
+            match mine {
+                Some(_) => format!("ticket {}, {stage}", p["ticket"]),
+                None => format!(
+                    "ticket {}, of {}, {stage}",
+                    p["ticket"],
+                    p["by"].as_str().unwrap_or("someone")
+                ),
+            }
+        })
+        .collect();
+    if list.is_empty() {
+        return None;
+    }
+    let left = super::combat::human((next_division(world) - world.now().0).max(0));
+    Some(match mine {
+        Some(_) => format!(
+            "Before the Conclave, yours: {}. It divides again in {left}, and each division moves a petition a stage or tables it (`petitions`; what it said to you is in `messages`).",
+            list.join("; ")
+        ),
+        None => format!(
+            "On the Conclave's table: {}. It divides again in {left} (`petitions`).",
+            list.join("; ")
+        ),
+    })
+}
+
 /// "upon the table (stage 1 of 5)": the number, so the path the receipt gave can be
 /// followed on the table (a visitor lost it after the receipt).
 fn stage_said(stage: u64) -> String {

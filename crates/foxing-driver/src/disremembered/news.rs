@@ -59,6 +59,9 @@ pub fn lines(world: &World) -> Vec<String> {
     if !decided.is_empty() {
         out.push(format!("The Conclave: {}.", decided.join("; ")));
     }
+    if let Some(l) = super::conclave::table_said(world, None) {
+        out.push(l);
+    }
     // Who fell. (Watch 73, a phone: the Fogbank's slip asks which name fell last and
     // points here, "if it lists none, no one has fallen"; `news` listed none, "no
     // one" was refused, and `deeds` had a fall 39 minutes old. The news read the

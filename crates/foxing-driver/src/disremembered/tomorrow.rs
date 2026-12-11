@@ -101,6 +101,11 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
     if let Some(l) = super::pairs::waiting_said(world, actor) {
         out.push(l);
     }
+    // (Watch 81: a petitioner came back to "Welcome back" and no word of the
+    // petition.) What this name has before the Conclave, and where it stands.
+    if let Some(l) = super::conclave::table_said(world, Some(actor)) {
+        out.push(l);
+    }
     // The room: how it stands, when it falls a rung, what it wants.
     if let Some(room) = world
         .store
