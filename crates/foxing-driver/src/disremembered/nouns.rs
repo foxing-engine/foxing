@@ -397,6 +397,29 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
         &["pigeonhole", "pigeonholes", "hole", "holes", "slip", "slips"],
         "You draw a slip from a pigeonhole at the height of your eye. It has one name on it in brown ink and nothing else, and the name is not yours and not anyone's you have met: it is for a creature that has not yet done the thing that earns it. You put it back, and it goes in more easily than it came out. The hole beside it is empty, with dust in it the shape of a slip.",
     ),
+    // R252, the batch of 12-11: four of the wing's rooms, for the things their text
+    // names that the tide's own reads (`tide.rs`: the slate, the grate, the gauge,
+    // the ledger, the mosaic, the book) do not take.
+    (
+        "wing-wrack",
+        &["weed", "cork", "line", "wrack", "wall"],
+        "You follow the line along the wall with a finger: weed, a cork, a book-board swollen to twice its thickness with the cloth gone from it. Under your finger everything gives a little when pressed. Above it the plaster is only damp, and you can find no older line in it higher than this one.",
+    ),
+    (
+        "wing-sluice",
+        &["beard", "weed", "ticket", "tickets", "channel", "walkway"],
+        "You crouch where the channel meets the bars and pick through what the water left. Weed, a cork, a shelf-ticket gone soft with its class mark still on it, half a pencil. None of it is whole and none of it is worth carrying. The walkway under your knees is slick, and the channel is running the other way from when you came in.",
+    ),
+    (
+        "wing-vault",
+        &["barnacle", "barnacles", "lock", "locks", "crust", "door"],
+        "You rub a brass plate with your thumb until a name comes up, and a number after it. The lock that goes with it is somewhere inside a white crust the width of your hand. You press the crust and it does not give. A barnacle by your thumb shuts with a click, and then, since one has started it, so do the rest.",
+    ),
+    (
+        "wing-shelf",
+        &["stone", "scorch", "wall", "walls", "corner", "corners"],
+        "The scorch on the stone above the shelf is the shape of a flame as a child draws one, and your fingers come away clean: it is in the rock and not on it. Water runs down the wall beside it and parts around the mark. The shelf is dry, and so cold that it is a moment before you know it is not wet.",
+    ),
 ];
 
 /// What `read <a thing this room's text names>` gives, if the room names it.

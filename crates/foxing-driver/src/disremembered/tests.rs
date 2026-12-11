@@ -14479,6 +14479,22 @@ fn a_slip_in_every_district_pays_for_reading() {
     // to the gate, which `read` does not take: found by the first reader, 11-17).
     let card = ok(&mut w, "dave", "index", json!(["The Mudroom"]));
     assert!(card.summary.contains("In the Diggings"), "{}", card.summary);
+    // R263: the walkers and the travelers have cards, and a walker's comes before
+    // a name's ("lamplighter" was taken for a citizen).
+    for (asked, has) in [
+        (
+            "lamplighter",
+            "Its round: Lantern Row, The Lamplighter's Lane",
+        ),
+        ("the census taker", "that walks a round and is not fought"),
+        ("runner", "Its round: "),
+        ("tinker", "Its round: The Threshold, The Fogbank"),
+        ("tallyman", "A traveler: a thin clerk with a ledger"),
+        ("the Gleaner", "it keeps to its season (`almanac`)"),
+    ] {
+        let card = ok(&mut w, "dave", "index", json!([asked])).summary;
+        assert!(card.contains(has), "{asked}: {card}");
+    }
     let card = ok(&mut w, "dave", "read", json!(["index the moon"]));
     assert!(
         card.summary.contains("this one is empty"),
@@ -14992,6 +15008,15 @@ fn a_room_answers_read_for_the_things_its_text_names() {
         ("oubliette", "tally marks", "no longer counted"),
         // R263: and the pit points on.
         ("oubliette", "the wall", "THE UNDERTOW KNOWS THE WAY DOWN"),
+        // R252, 12-11: four of the wing's.
+        (
+            "wing-wrack",
+            "the line",
+            "no older line in it higher than this one",
+        ),
+        ("wing-sluice", "the beard", "half a pencil"),
+        ("wing-vault", "barnacles", "so do the rest"),
+        ("wing-shelf", "the scorch", "in the rock and not on it"),
         // R252, 12-10 by day: the Dark Reading Room, the stair and past it, the Namery.
         (
             "dark-reading-room",

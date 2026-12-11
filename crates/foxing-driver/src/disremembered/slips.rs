@@ -952,6 +952,60 @@ fn index(world: &World, subject: &str) -> Outcome {
             "creature",
         );
     }
+    // One of the world's walkers, before the names: "lamplighter" was taken for a
+    // citizen, and the index knew no runner, census taker or tinker (R263, the
+    // twentieth Watch).
+    let bare = want.trim_start_matches("the ").to_string();
+    if let Some((kind, round)) = super::antics::WALKERS
+        .iter()
+        .find(|(k, _)| norm(k) == bare || format!("{}s", norm(k)) == bare)
+    {
+        let mut stops: Vec<&str> = Vec::new();
+        for key in round.iter() {
+            if let Some(r) = super::rooms::ROOMS.iter().find(|r| r.key == *key) {
+                if !stops.contains(&r.name) {
+                    stops.push(r.name);
+                }
+            }
+        }
+        let now = world
+            .store
+            .of_kind("creature")
+            .find(|e| plain_str(world, e.id, CREATURE, "name") == Some(*kind))
+            .and_then(|e| e.parent)
+            .map(|r| room_name(world, r));
+        return card(
+            format!(
+                "The {kind}. One of the world's own, that walks a round and is not fought. Its round: {}. {}",
+                stops.join(", "),
+                match now {
+                    Some(r) => format!("Now in: {r}."),
+                    None => "Not on its round just now.".to_string(),
+                }
+            ),
+            "walker",
+        );
+    }
+    // A traveler: what it is, and where it is if it is in the world.
+    if let Some(k) = super::travelers::named(s) {
+        let name = k.name.trim_start_matches("the ");
+        return card(
+            format!(
+                "The {name}. A traveler: {}. {}",
+                k.line.trim_end_matches('.'),
+                match super::travelers::present(world) {
+                    Some((p, room)) if p.key == k.key =>
+                        format!("Now in: {}.", room_name(world, room)),
+                    _ => match k.season {
+                        Some(_) => "Not in the world just now; it keeps to its season (`almanac`)."
+                            .to_string(),
+                        None => "Not in the world just now.".to_string(),
+                    },
+                }
+            ),
+            "traveler",
+        );
+    }
     // A name.
     if let Some(f) =
         super::canonical_name(world, s).and_then(|n| find_citizen(world, &n).map(|f| (n, f)))
@@ -1063,7 +1117,7 @@ fn index(world: &World, subject: &str) -> Outcome {
         );
     }
     Outcome::new(
-        format!("You say \"{s}\" aloud and a drawer opens, never the one you said, and this one is empty. The index has cards for names, for creatures that have one, for kinds of creature, and for rooms, each under its name as written."),
+        format!("You say \"{s}\" aloud and a drawer opens, never the one you said, and this one is empty. The index has cards for names, for creatures that have one, for kinds of creature, for the walkers and the travelers, and for rooms, each under its name as written."),
         json!({"index": s, "card": Value::Null}),
     )
 }
