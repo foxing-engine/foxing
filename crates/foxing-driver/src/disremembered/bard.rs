@@ -1191,9 +1191,10 @@ pub fn register(world: &mut World) {
                 if let Some(n) = citizen.as_ref().filter(|n| super::moderation::ignores(w, n, &ctx.actor)) {
                     return Err(CommandError::precondition(super::moderation::refusal(n)));
                 }
-                if citizen.as_ref().and_then(|n| find_citizen(w, n)).is_some_and(|f| combat::sheltered(w, f.citizen)) {
+                if let Some(f) = citizen.as_ref().and_then(|n| find_citizen(w, n)).filter(|f| combat::sheltered(w, f.citizen)) {
                     return Err(CommandError::precondition(format!(
-                        "{butt} is in their first hour, and the world lets no jest stand on a name so new. Nothing is spent."
+                        "{butt} is in their first hour, which ends in {} or when they reach level 100, and the world lets no jest stand on a name so new. Nothing is spent.",
+                        combat::first_hour_left(w, f.citizen)
                     )));
                 }
             }
@@ -1382,9 +1383,10 @@ pub fn register(world: &mut World) {
                 if super::moderation::ignores(w, &them, &ctx.actor) {
                     return Err(CommandError::precondition(super::moderation::refusal(&them)));
                 }
-                if find_citizen(w, &them).is_some_and(|tf| combat::sheltered(w, tf.citizen)) {
+                if let Some(tf) = find_citizen(w, &them).filter(|tf| combat::sheltered(w, tf.citizen)) {
                     return Err(CommandError::precondition(format!(
-                        "{them} is in their first hour; the world lets a name that new alone."
+                        "{them} is in their first hour, which ends in {} or when they reach level 100; the world lets a name that new alone until then.",
+                        combat::first_hour_left(w, tf.citizen)
                     )));
                 }
                 // One challenge to a face in half an hour from the same name: a

@@ -2712,6 +2712,14 @@ pub fn sheltered(world: &World, citizen: EntityId) -> bool {
     level < LEAVE_ENDS_AT
 }
 
+/// (Watch 81, the flyter: "a name in its first hour cannot be flyted and the refusal
+/// gives no time".) How long a sheltered name's first hour has left, in words.
+pub fn first_hour_left(world: &World, citizen: EntityId) -> String {
+    let left = plain_num(world, citizen, super::CITIZEN, "named_at")
+        .map_or(0, |t| super::kindle::GRACE_MS - (world.now().0 - t as i64));
+    human(left.max(0))
+}
+
 /// Whether what hunts leaves this name be: it is sheltered, or (D75 b) it reached
 /// level 100 in its first hour in the room where it still stands.
 pub fn spared(world: &World, citizen: EntityId) -> bool {
