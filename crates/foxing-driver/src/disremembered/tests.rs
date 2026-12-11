@@ -15027,6 +15027,9 @@ fn a_room_answers_read_for_the_things_its_text_names() {
         ("oubliette", "the wall", "THE UNDERTOW KNOWS THE WAY DOWN"),
         // R252, 12-11, the second: three of the Conclave's.
         ("session-benches", "the clock", "in no hurry toward it"),
+        ("session-benches", "robes", "means to come back for it"),
+        ("engrossing-room", "the lamps", "read by its own wet ink"),
+        ("dark-reading-room", "the chairs", "each by the same width"),
         ("division-lobby", "the doors", "put on by one brush"),
         ("engrossing-room", "a pen", "a word longer"),
         // R252, 12-11: four of the wing's.

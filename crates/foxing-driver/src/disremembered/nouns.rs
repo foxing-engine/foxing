@@ -359,8 +359,13 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
     // and the plaque's; the Register of Names is the Namery's own book.)
     (
         "dark-reading-room",
-        &["lamp", "lamps", "shade", "shades", "table", "tables", "chair", "chairs"],
-        "The lamp at the nearest place has a green shade and a brass chain, and the bead on the end of the chain is still in its twist of paper. You pull it. Nothing lights, and the print on the open page under it is no less clear than it was. The chair at that place is pushed back the width of somebody standing up, and so is the next, and the next, all down the table, each by the same width.",
+        &["lamp", "lamps", "shade", "shades"],
+        "The lamp at the nearest place has a green shade and a brass chain, and the bead on the end of the chain is still in its twist of paper. You pull it. Nothing lights, and the print on the open page under it is no less clear than it was.",
+    ),
+    (
+        "dark-reading-room",
+        &["table", "tables", "chair", "chairs"],
+        "The chair at the nearest place is pushed back the width of somebody standing up, and so is the next, and the next, all down the table, each by the same width. None of them has been pushed in again.",
     ),
     (
         "index-stair",
@@ -425,8 +430,13 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
     // the statute on the desks, the Book, the Roll, the Tally, the robing cards).
     (
         "session-benches",
-        &["robe", "robes", "clock", "carpet", "seat", "seats"],
-        "The robe on the nearest seat is folded the way a robe is folded by someone who means to come back for it, and there is no dust on it. The clock on the table below has one hour on its face and one hand, which is in no hurry toward it.",
+        &["robe", "robes", "seat", "seats"],
+        "The robe on the nearest seat is folded the way a robe is folded by someone who means to come back for it, and there is no dust on it. You do not unfold it. The seat under it is cold, and the next one along, and the next.",
+    ),
+    (
+        "session-benches",
+        &["clock", "carpet"],
+        "The clock on the table at the bottom of the well has one hour on its face and one hand, which is in no hurry toward it. The green carpet around the table shows no path worn to it from any bench.",
     ),
     (
         "division-lobby",
@@ -435,8 +445,13 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
     ),
     (
         "engrossing-room",
-        &["stool", "stools", "lamp", "lamps", "pen", "pens"],
-        "The stool at the nearest desk is higher than your knee and worn to a shine. The lamp over it is turned so low that the page is read by its own wet ink. The pen beside the page is warm. While you look at the lamp it is taken up from the next stool along, and when you look back the line is a word longer.",
+        &["pen", "pens"],
+        "The pen beside the nearest page is warm. While you look away it is taken up from the next stool along, and when you look back the line is a word longer and the pen is somewhere down the row.",
+    ),
+    (
+        "engrossing-room",
+        &["stool", "stools", "lamp", "lamps"],
+        "The stool at the nearest desk is higher than your knee and worn to a shine. The lamp over it is turned so low that the page is read by its own wet ink.",
     ),
 ];
 
