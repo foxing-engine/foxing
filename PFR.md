@@ -49,7 +49,6 @@ Coming back (David, 12-08: "let's work on juicing our 'would come back' scores".
 
 From Watch 70 (12-10; R376 has the Watch):
 
-- **D141 · The card keeps a line nobody takes** (**waits**; the card's rules are P1's, 12-08, and yours). The card was 5 to 8 confusions an hour in each of Watches 71 to 74, and in three of them the worst line of a tester was one card for a whole visit: Watch 74's keeper read `travel "The Gallery of Faces Turned Away"` ("Vaughn the keeper holds 96… Look there first") about twelve times "while 6 creatures paid double beside me", and its storyteller "chunks" for six moves; Watch 72's fighter "tutorial hunt" ten times (that one is mended: R378); Watch 73's maker "tutorial / What did you come to do?" through twenty-five taps. The card turns only when its ↻ is pressed or a plain `next` is asked twice. (a) A line the card has led with through five of the name's own commands, untaken, is passed by as if turned, and comes back in twenty minutes as a turned line does; a fight's lines are exempt. (b) The same, and a debt's holder never leads while a creature in the room pays double. (c) As it is: the ↻ is there. Claude leans a: it is the card's own turning rule, done for a name that does not know the button is there, and (b) is a second rule that can follow if (a) is not enough.
 (D126 a and D128 a were decided 12-08 and are built: R351. D127 a, the leaving first, and D129 a, "and keep it whimsical", were decided 12-08 and are built: R352.)
 
 

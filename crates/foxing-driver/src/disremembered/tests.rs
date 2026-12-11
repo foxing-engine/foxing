@@ -22794,6 +22794,56 @@ fn a_name_whose_page_goes_dark_steps_back_from_its_fight() {
 /// so gone from the list the moment it was said) passed by the line then first,
 /// which had never been shown, and the card came round to its first idea again.
 #[test]
+fn a_line_the_card_led_with_five_times_untaken_is_passed_by() {
+    // D141 a.
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 30.0, 0.5, &curves()).unwrap();
+    w.tick();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let all = super::tutorial::ideas(&w, "dave");
+    assert!(all.len() > 1, "{all:?}");
+    let lead = all[0].0.clone();
+    let verb = lead.split(' ').next().unwrap().to_string();
+    assert!(
+        !["attack", "retreat", "rest"].contains(&verb.as_str()),
+        "{lead}"
+    );
+    // Four commands that are not the card's line leave it leading; the fifth passes it.
+    for n in 1..=4 {
+        super::tutorial::after(&mut w, "dave", "inventory-of-nothing", &json!(null));
+        assert_eq!(super::tutorial::ideas(&w, "dave")[0].0, lead, "after {n}");
+    }
+    super::tutorial::after(&mut w, "dave", "inventory-of-nothing", &json!(null));
+    let now = super::tutorial::ideas(&w, "dave");
+    assert_ne!(now[0].0, lead, "{now:?}");
+    assert!(
+        now.iter().any(|(l, _)| *l == lead),
+        "it went to the back: {now:?}"
+    );
+    // Taking the line the card leads with starts the count again.
+    let lead2 = now[0].0.clone();
+    let verb2 = lead2.split(' ').next().unwrap().to_string();
+    for _ in 0..3 {
+        super::tutorial::after(&mut w, "dave", "inventory-of-nothing", &json!(null));
+    }
+    super::tutorial::after(&mut w, "dave", &verb2, &json!(null));
+    if super::tutorial::ideas(&w, "dave")[0].0 == lead2 {
+        for _ in 0..4 {
+            super::tutorial::after(&mut w, "dave", "inventory-of-nothing", &json!(null));
+        }
+        assert_eq!(super::tutorial::ideas(&w, "dave")[0].0, lead2);
+    }
+    // And it comes back in twenty minutes, as a turned line does.
+    w.fixed_now = Some(w.now().plus(Duration::seconds(21 * 60)));
+    let later = super::tutorial::ideas(&w, "dave");
+    assert!(later.iter().any(|(l, _)| *l == lead), "{later:?}");
+}
+
+#[test]
 fn a_turn_from_a_line_since_gone_shows_what_is_now_first() {
     let t0 = Timestamp(1_000_000);
     let mut w = open(tempfile::tempdir().unwrap().path(), t0);

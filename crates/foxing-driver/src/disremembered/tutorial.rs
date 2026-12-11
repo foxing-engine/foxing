@@ -805,10 +805,9 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     }
     // A new name, not yet asked. Only in its first hour: a name that was here
     // before the tutorial was is not stopped at the door to be asked.
-    if st["asked"] != json!(true) {
-        if !combat::sheltered(world, f.citizen) {
-            return;
-        }
+    // (A name that was here before the tutorial was is not asked, and has no
+    // road: it goes on to the card's own rule below.)
+    if st["asked"] != json!(true) && combat::sheltered(world, f.citizen) {
         st["asked"] = json!(true);
         let q = question(&st);
         if write(world, name, st).is_ok() {
@@ -817,6 +816,47 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         return;
     }
     let Some(p) = st["path"].as_str().and_then(path) else {
+        // D141 a (David, 12-11). The card turned only when its ↻ was pressed or
+        // `next` asked twice, and kept one line for a whole visit for names that
+        // knew neither ("chunks" for six moves; a walk to a debt's holder twelve
+        // times "while 6 creatures paid double beside me"). A line the card has
+        // led with through five of the name's own commands, untaken, is passed
+        // by as if turned, and comes back in twenty minutes as a turned line
+        // does. A fight's lines are exempt.
+        const UNTAKEN: u64 = 5;
+        if combat::engaged_with(world, f.citizen).is_some() {
+            return;
+        }
+        let Some((lead, _)) = ideas(world, name).into_iter().next() else {
+            return;
+        };
+        let first = lead.split(' ').next().unwrap_or("");
+        if ["attack", "retreat", "rest"].contains(&first) {
+            return;
+        }
+        if first == verb {
+            if !st["led"].is_null() {
+                st["led"] = Value::Null;
+                let _ = write(world, name, st);
+            }
+            return;
+        }
+        let n = if st["led"]["line"].as_str() == Some(lead.as_str()) {
+            st["led"]["n"].as_u64().unwrap_or(0) + 1
+        } else {
+            1
+        };
+        if n >= UNTAKEN {
+            let t = world.now().0;
+            st["passed"][lead.as_str()] = json!(t);
+            if let Some(m) = st["passed"].as_object_mut() {
+                m.retain(|_, v| v.as_i64().is_some_and(|a| t - a < PASSED_MS));
+            }
+            st["led"] = Value::Null;
+        } else {
+            st["led"] = json!({"line": lead, "n": n});
+        }
+        let _ = write(world, name, st);
         return;
     };
     let mut i = st["step"].as_u64().unwrap_or(0) as usize;
