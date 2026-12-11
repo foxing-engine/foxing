@@ -69,6 +69,9 @@ fn kept(kind: &str) -> bool {
         || kind == super::economy::CLOCKTOWER
         // C4: a thing for two pays a name once a day, and `deeds` has the pairs.
         || kind == super::pairs::TOGETHER
+        // D139 b: a story read short of a want does not begin the hour, and the
+        // hour's rule asks which were.
+        || kind == super::wanted::READ
 }
 
 /// Every kept sort of the last day, in the order they happened.

@@ -112,10 +112,14 @@ pub fn ready_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
             && e.payload["early"] != true
             && now.since(e.at).0 < STORY_COOLDOWN_MS
     });
+    let short = super::wanted::read_short(world, actor, creature);
     let mut heard: Option<i64> = None;
     let mut misses: Vec<i64> = Vec::new();
     for e in mine {
         let left = STORY_COOLDOWN_MS - now.since(e.at).0;
+        if short.iter().any(|t| (e.at.0 - t).abs() <= 2_000) {
+            continue;
+        }
         if e.payload["missed"] == true {
             misses.push(left);
         } else {
@@ -138,6 +142,7 @@ pub fn ready_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
 /// hour does not slide forward with every telling.
 pub fn told_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
     let now = world.now();
+    let short = super::wanted::read_short(world, actor, creature);
     let mut misses = 0;
     for e in stories(world).iter().filter(|e| {
         e.kind == STORY
@@ -145,6 +150,10 @@ pub fn told_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
             && e.payload["creature"] == creature.0
             && now.since(e.at).0 < STORY_COOLDOWN_MS
     }) {
+        if short.iter().any(|t| (e.at.0 - t).abs() <= 2_000) {
+            // D139 b: read as close or not close, it did not begin the hour.
+            continue;
+        }
         if e.payload["struck"] == true || e.payload["early"] == true {
             // A story that struck the word under the others opens the next word: the
             // ladder is three, and an hour between rungs put the top out of a visit.
@@ -161,6 +170,7 @@ pub fn told_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
 /// How long until `told_this_hour` stops being true, when it is.
 pub fn hour_turns_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
     let now = world.now();
+    let short = super::wanted::read_short(world, actor, creature);
     let mut plain: Option<i64> = None;
     let mut misses: Vec<i64> = Vec::new();
     for e in stories(world).iter().filter(|e| {
@@ -170,7 +180,10 @@ pub fn hour_turns_in(world: &World, actor: &str, creature: EntityId) -> Option<i
             && now.since(e.at).0 < STORY_COOLDOWN_MS
     }) {
         let left = STORY_COOLDOWN_MS - now.since(e.at).0;
-        if e.payload["struck"] == true || e.payload["early"] == true {
+        if short.iter().any(|t| (e.at.0 - t).abs() <= 2_000)
+            || e.payload["struck"] == true
+            || e.payload["early"] == true
+        {
             continue;
         } else if e.payload["missed"] == true {
             misses.push(left);

@@ -20591,9 +20591,15 @@ fn a_want_is_read_by_what_a_story_is_about() {
     );
     // Watch 70: and where that leaves the teller's hour with it.
     assert!(
-        said.contains("Its hour with you began with that story, so its want is now, from you: plain, once, and double again at "),
+        said.contains("Its want is still, from you: double"),
         "{said}"
     );
+    // D139 b: a close did not begin the hour; the meter and the hour's own rule agree.
+    assert_eq!(
+        super::exchange::meter(&w, "dave", rag),
+        super::exchange::Meter::Double
+    );
+    assert!(!super::exchange::told_this_hour(&w, "dave", rag));
     assert!(level(&mut w, "dave") <= before + 0.01);
     assert!(
         mind::regard(&w, rag, "dave")

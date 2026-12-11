@@ -172,6 +172,24 @@ pub fn short_of(world: &World, creature: EntityId, actor: &str) -> Option<bool> 
     j["score"].as_u64().filter(|s| *s < 2).map(|_| true)
 }
 
+/// D139 b (David, 12-11): a story read as close or not close does not begin a
+/// creature's hour with its teller; the want stays at double until one is the
+/// story it wanted. When each such story of `actor`'s to `creature` was told, in
+/// the hour past: the hour's own rules leave those out.
+pub fn read_short(world: &World, actor: &str, creature: EntityId) -> Vec<i64> {
+    let now = world.now().0;
+    super::lately::events(world, READ)
+        .iter()
+        .filter(|e| {
+            e.payload["from"] == actor
+                && e.payload["creature"] == creature.0
+                && e.payload["about"] == false
+        })
+        .filter_map(|e| e.payload["told_at"].as_i64())
+        .filter(|t| now - t < super::exchange::STORY_COOLDOWN_MS)
+        .collect()
+}
+
 /// The reading is in (or never came: `score` None, and the words decide).
 fn settle(
     world: &mut World,
@@ -191,6 +209,7 @@ fn settle(
             "Story {id} was read already."
         )));
     }
+    let told_at = j["at"].as_i64();
     let (from, creature, name, want, story, held, by_words) = (
         j["from"].as_str().unwrap_or("").to_string(),
         EntityId(j["creature"].as_u64().unwrap_or(0)),
@@ -219,7 +238,18 @@ fn settle(
         None => by_words,
     };
     let gist = super::exchange::gist(&story);
-    let mut paid = 0.0;
+    // (Written before the verdict is worded: D139 b's line says how the hour
+    // stands with this reading counted.)
+    let paid = if about && held >= 0.5 && super::find_citizen(world, &from).is_some() {
+        held
+    } else {
+        0.0
+    };
+    let _ = world.note(
+        foxing_log::Actor::Driver,
+        READ,
+        json!({"id": id, "from": from, "creature": creature.0, "name": name, "score": score, "by_words": by_words, "paid": paid, "about": about, "told_at": told_at}),
+    );
     let said = if about && held >= 0.5 {
         match super::find_citizen(world, &from) {
             Some(f) => {
@@ -232,7 +262,6 @@ fn settle(
                     0.5,
                     curves,
                 )?;
-                paid = held;
                 // Not heard for its words: the want is met now, if it still stands.
                 if !by_words
                     && super::errand::of(world, creature)
@@ -253,8 +282,8 @@ fn settle(
     } else if by_words && !about {
         // (Watch 70, the returner's worst line: a "close" under a "double", and
         // then "plain, once; double again in 59m": "a close spends the double;
-        // nothing warned". The rule stands, an hour begins with the first story a
-        // creature pays for; the verdict says where that leaves the teller.)
+        // nothing warned". D139 b, 12-11: a close no longer begins the hour, so
+        // this says "still double" unless an earlier story of the hour began it.)
         let hour = match super::exchange::meter(world, &from, creature) {
             // (Watch 71: under a "double" that stayed double the verdict said
             // nothing of the hour, and the planner could not tell kept from spent.)
@@ -282,11 +311,6 @@ fn settle(
     if !said.is_empty() {
         super::combat::narrate(world, &from, said);
     }
-    let _ = world.note(
-        foxing_log::Actor::Driver,
-        READ,
-        json!({"id": id, "from": from, "creature": creature.0, "name": name, "score": score, "by_words": by_words, "paid": paid}),
-    );
     Ok(from)
 }
 
