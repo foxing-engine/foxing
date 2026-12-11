@@ -1496,11 +1496,10 @@ fn rejection(result: &CheckResult, report: &mut Report) {
         .iter()
         .any(|s| s.r#type.as_deref() == Some("ASK"))
     {
-        report.fact(
-            "The world answers: where is X; what is the level, hit points, attack or room of X; a count of creatures, citizens or chunks",
-            "gate",
-        );
-        report.fact("The world also answers what is the way to X", "gate");
+        report.fact(ANSWERS, "gate");
+        for f in ANSWERS_ALSO {
+            report.fact(*f, "gate");
+        }
     }
     // Watches 27, 29 and 33: `almanac lees` and `buy "moth dust" copper` were refused
     // with a rule's number, and help shows the page's unquoted form.
@@ -1996,11 +1995,10 @@ fn run_query(
         }
     }
     if unanswered {
-        report.fact(
-            "The world answers: where is X; what is the level, hit points, attack or room of X; a count of creatures, citizens or chunks",
-            "gate",
-        );
-        report.fact("The world also answers what is the way to X", "gate");
+        report.fact(ANSWERS, "gate");
+        for f in ANSWERS_ALSO {
+            report.fact(*f, "gate");
+        }
     }
 }
 
@@ -2023,6 +2021,20 @@ pub fn observe(
 }
 
 /// The words people reach for first, and the verb each means ("did you mean").
+/// What can be asked, said to a message whose question was refused or went
+/// unanswered. (Watch 81, the gate: "failed rule CL-A2" was "never explained", a
+/// creature's level was asked and "The world knows no citizen named Gedder the
+/// wisp", and "Which creature is full of stories?" got no word that no question
+/// asks it.)
+const ANSWERS: &str = "The world answers: where is X; what is the level, hit points, attack or room of X; a count of creatures, citizens or chunks";
+/// (Each fact is a statement of the reply, and the reply passes its own checker:
+/// one sentence, twenty-five words.)
+const ANSWERS_ALSO: &[&str] = &[
+    "The world also answers what is the way to X",
+    "The level, hit points, attack and room are of a name and not of a creature",
+    "Rule CL-A2 means a question in none of these shapes; `wants` and `look` say what a creature wants or holds and who is near",
+];
+
 pub(crate) const MEANT: &[(&str, &str)] = &[
     // (Watch 40: `use bandage`. A made thing works from the satchel or its
     // place, with nothing to send; `satchel` says what each does.)
