@@ -556,6 +556,7 @@ pub fn run_checked(
                                     } else {
                                         format!("gets as far as {stood} and stops")
                                     };
+                                    let room_before = room;
                                     if let (Some(r), true) = (room, at != room) {
                                         trail.push(r);
                                     }
@@ -564,12 +565,16 @@ pub fn run_checked(
                                         .as_ref()
                                         .map(|f| super::memory::level(world, f.window))
                                         .unwrap_or(0.0);
+                                    // (Watch 80, the gate: "a dry run of a walk
+                                    // that does set out part way is marked
+                                    // refused".)
+                                    let short = if at == room_before { "refused" } else { "stops short" };
                                     (
                                         false,
                                         if need > 0.0 {
-                                            format!("refused: the walk toward {} {from_here}: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}. `travel \"{dest}\" anyway` walks on through it; the lines after this one would run from {stood}", room_name_in(&dug_names, target))
+                                            format!("{short}: the walk toward {} {from_here}: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}. `travel \"{dest}\" anyway` walks on through it; the lines after this one would run from {stood}", room_name_in(&dug_names, target))
                                         } else {
-                                            format!("refused: the walk toward {} {from_here}: {at_name} is hunted{}. `travel \"{dest}\" anyway` walks on through, at a blow from each hunter in a room passed; the lines after this one would run from {stood}", room_name_in(&dug_names, target), if need < 0.0 { ", and a walk stops where something notices" } else { ", and is not a room for you as you stand" })
+                                            format!("{short}: the walk toward {} {from_here}: {at_name} is hunted{}. `travel \"{dest}\" anyway` walks on through, at a blow from each hunter in a room passed; the lines after this one would run from {stood}", room_name_in(&dug_names, target), if need < 0.0 { ", and a walk stops where something notices" } else { ", and is not a room for you as you stand" })
                                         },
                                     )
                                 } else {
@@ -638,7 +643,8 @@ pub fn run_checked(
                                     (
                                         false,
                                         format!(
-                                            "refused: the walk toward {} {}: the next room ({step}: {}) is under water now. `travel {step}` goes in all the same, and the Tide Table at the Wrack Line says when it clears. The lines after this one would run from where it stops",
+                                            "{}: the walk toward {} {}: the next room ({step}: {}) is under water now. `travel {step}` goes in all the same, and the Tide Table at the Wrack Line says when it clears. The lines after this one would run from where it stops",
+                                            if stood == start { "refused" } else { "stops short" },
                                             room_name_in(&dug_names, target),
                                             if stood == start { "does not set out".to_string() } else { format!("gets as far as {} and stops", room_name_in(&dug_names, stood)) },
                                             name.trim_start_matches("The "),
