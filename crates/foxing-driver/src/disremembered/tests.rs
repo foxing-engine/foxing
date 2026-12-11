@@ -14950,7 +14950,7 @@ fn where_says_where_a_making_is_found() {
         ("rag thread", "rag thread, the Midden (and its ragpickers)"),
         (
             "a tallow end",
-            "where a lantern or a lamp burns, in the Lean Weeks only",
+            "where a lantern or a lamp burns (Lantern Row and Lamplighter's Lane",
         ),
         (
             "moth dust",
