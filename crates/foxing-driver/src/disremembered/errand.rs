@@ -747,8 +747,20 @@ pub fn why_missed(world: &World, creature: EntityId, text: &str) -> Option<Strin
     // One word listened for reads as one ("listens for room, and did not hear it"),
     // not a list of one (the Watch of 11-07).
     let single = e.keywords.len() == 1;
+    // (Watch 79, three testers: a story told for the want `wants` had listed a few
+    // minutes before, and paid plain, "not close": the want had turned since, and
+    // only the card said so.)
+    let since = world.now().0 - e.story_at;
+    let turned = if (0..15 * 60_000).contains(&since) {
+        format!(
+            " Its want turned {} ago: a list read before that named the last one.",
+            super::combat::human(since)
+        )
+    } else {
+        String::new()
+    };
     Some(format!(
-        "Not the one it wanted: it listens for {listens}, and {}{}.",
+        "Not the one it wanted: it listens for {listens}, and {}{}.{turned}",
         if heard.is_empty() {
             if single {
                 "did not hear it".to_string()
