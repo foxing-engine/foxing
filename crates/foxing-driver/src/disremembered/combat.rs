@@ -2447,7 +2447,7 @@ pub fn sized_up_hunt(
     Some((
         hunters.len(),
         format!(
-            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict})",
+            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}). Once one has seen you, every line you send in the room is a round of the fight, a `look` or a `help` too",
             hunters.len(),
             said.join(", ")
         ),
