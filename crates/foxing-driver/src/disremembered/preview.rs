@@ -158,8 +158,20 @@ pub fn run_checked(
         .filter(|s| matches!(s.r#type.as_deref(), Some("DO") | Some("ASK")))
     {
         if st.r#type.as_deref() == Some("ASK") {
+            // (Watch 78, the gate: the dry run said "answers: the way to the Wishing
+            // Well is 9 steps" of a question beside commands, and the world then
+            // said it "was not answered, because a REQUEST runs actions only". The
+            // dry run says what the world will.)
+            let request = msg.header.iter().any(|(k, v)| {
+                k.eq_ignore_ascii_case("INTENT") && v.trim().eq_ignore_ascii_case("REQUEST")
+            });
             // Answered as the gate would answer it: an answer is only a read.
-            let (ok, what) = if st.pattern.is_none() {
+            let (ok, what) = if request {
+                (
+                    false,
+                    "not answered: a REQUEST runs actions only. Ask it in a message of its own whose INTENT is QUERY".to_string(),
+                )
+            } else if st.pattern.is_none() {
                 (
                     false,
                     "refused: matches no question pattern, so the gate cannot compile it"

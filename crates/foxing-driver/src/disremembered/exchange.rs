@@ -827,7 +827,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
                 let not_it = super::secret::miss_said(w, &ctx.actor, creature, &text);
                 return Err(CommandError::precondition(format!(
-                    "{name} has heard {STORIES_AN_HOUR} stories in its hour and is turning them over; it takes no more from anyone until that hour turns{}{} (every teller's stories count toward the {STORIES_AN_HOUR}, not yours alone). Another creature will still listen; `wants` lists them.{not_it}",
+                    "{name} has heard {STORIES_AN_HOUR} stories in its hour and is turning them over; it takes no more from anyone until that hour turns{}{} (every teller's stories count toward the {STORIES_AN_HOUR}, not yours alone, and the place that opens then goes to whoever tells first: if another name has it, this line comes again with the next minute). Another creature will still listen; `wants` lists them.{not_it}",
                     match room_in(w, creature) {
                         Some(m) => format!(" (in {m} minute{})", if m == 1 { "" } else { "s" }),
                         None => String::new(),

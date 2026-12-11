@@ -267,7 +267,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
                 None => String::new(),
             };
             want_said.push(if has_word {
-                format!("the word \u{201c}{w}\u{201d} carried to {to} (you have it from {name}{already})")
+                format!("the word \u{201c}{w}\u{201d} carried to {to} ({name} has given you the word{already})")
             } else {
                 format!("a word carried to {to} (be in the room with {name}, or `tell` it anything, and it gives you the word{already})")
             });

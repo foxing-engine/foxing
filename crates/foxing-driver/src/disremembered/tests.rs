@@ -3992,15 +3992,32 @@ fn the_dry_run_and_the_gate_agree_on_verbs_preconditions_and_asks() {
         what[6],
         "true leaves; the room remembers you a while, and the name stays kept"
     );
+    // Watch 78: a question beside commands is not answered by the world (a REQUEST
+    // runs actions only), and the dry run says that and not an answer.
+    for q in [&what[7], &what[8]] {
+        assert!(
+            q.starts_with("false not answered: a REQUEST runs actions only"),
+            "{q}"
+        );
+    }
+    // Alone, in a QUERY, the same questions are answered.
+    let r = checker.check("FROM: tyler\nTO: disremembered\nINTENT: QUERY\nREF: t-3q\n\n[ASK] How many citizens are here?\n[ASK] Where is dave?\n");
+    let p = preview::run(&w, "tyler", false, &r.message);
+    let asked: Vec<String> = p["statements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| format!("{} {}", s["ok"], s["what"].as_str().unwrap_or("")))
+        .collect();
     assert!(
-        what[7].starts_with("true answers: ") && what[7].contains("citizen"),
+        asked[0].starts_with("true answers: ") && asked[0].contains("citizen"),
         "{}",
-        what[7]
+        asked[0]
     );
     assert!(
-        what[8].starts_with("true answers: ") && what[8].contains("dave"),
+        asked[1].starts_with("true answers: ") && asked[1].contains("dave"),
         "{}",
-        what[8]
+        asked[1]
     );
     // A verb that is no verb at all: the checker refuses it (CL-I5), and so does the
     // dry run, in the same words the gate's reply uses.
@@ -4488,7 +4505,7 @@ fn a_chain_closing_can_kindle_a_hybrid_that_knows_its_makers_and_opens_its_seale
     ok(&mut w, "dave", "travel", json!(["north"]));
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(
-        wants.summary.contains("you have it from"),
+        wants.summary.contains("has given you the word"),
         "{}",
         wants.summary
     );
