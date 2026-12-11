@@ -1961,7 +1961,9 @@ pub(crate) fn resolve_item(
             .trim_start_matches("a ")
             .trim_start_matches("an ")
             .trim_start_matches("the ");
-        if n == want || bare == want {
+        // (Watch 80, the gate: "No diver bell jar here to pick up or read", of a
+        // diver's bell jar.) A possessive dropped is the same name.
+        if n == want || bare == want || bare.replace("'s ", " ") == want.replace("'s ", " ") {
             3
         } else if bare
             .split(|c: char| !c.is_alphanumeric() && c != '\'')
