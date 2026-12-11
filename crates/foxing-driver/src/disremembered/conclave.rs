@@ -2087,7 +2087,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.petition",
-            "Lay a petition before the Conclave, at the Petitioners' Gallery: take a ticket from the machine and say what you ask, in one sentence or three. The Conclave divides at half past each hour and moves it a stage at a time; a petition that names a statute and a direction (raise, lower) may move the statute; any other, granted, becomes a Resolution read at the Lectern. The Conclave always decides, eventually, and tells you wherever you are. One upon the table per name. Alone, your petition as it stands.",
+            "Lay a petition before the Conclave, at the Petitioners' Gallery: take a ticket from the machine and say what you ask, in one sentence or three. A kept name's (`keep` first: a passing name may watch and not petition). The Conclave divides at half past each hour and moves it a stage at a time; a petition that names a statute and a direction (raise, lower) may move the statute; any other, granted, becomes a Resolution read at the Lectern. The Conclave always decides, eventually, and tells you wherever you are. One upon the table per name. Alone, your petition as it stands.",
         )
         .param("text", ParamType::Text, false, "what you ask of the Conclave, quoted")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
