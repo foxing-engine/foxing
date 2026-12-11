@@ -1648,8 +1648,25 @@ pub fn register(world: &mut World, curves: Curves) {
             {
                 let present = super::presence::is_here(w, cz.citizen);
                 if !present {
+                    // (Watch 81: `where Gnsiskin`, of a kept name away, with a
+                    // passing Gnsiskinq standing in the room.) A name here that
+                    // begins with the one asked for is said.
+                    let low = spelled.to_lowercase();
+                    let near: Vec<String> = w
+                        .store
+                        .of_kind("citizen")
+                        .filter(|c| super::presence::is_here(w, c.id))
+                        .filter_map(|c| c.owner.clone())
+                        .filter(|n| n.to_lowercase().starts_with(&low) && n.to_lowercase() != low)
+                        .take(3)
+                        .collect();
+                    let near = if near.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" In the world now, and another name: {} (`where {}`).", near.join(", "), near[0])
+                    };
                     return Ok(Outcome::new(
-                        format!("{spelled} is not in the world now; the rooms remember them a while, and `messages` keeps what they said to you."),
+                        format!("{spelled} is not in the world now; the rooms remember them a while, and `messages` keeps what they said to you.{near}"),
                         json!({"who": spelled, "present": false}),
                     ));
                 }
