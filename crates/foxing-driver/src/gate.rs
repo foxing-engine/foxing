@@ -1486,6 +1486,22 @@ fn rejection(result: &CheckResult, report: &mut Report) {
         },
         "clear_check",
     );
+    // (Watch 78, the gate: a question alone in free words, "Which creature is full
+    // of stories now?", was refused at "0 Legibility" with no word on what can be
+    // asked.) A refused message that carried a question is told what the world
+    // answers, as an unanswered one is.
+    if result
+        .message
+        .statements
+        .iter()
+        .any(|s| s.r#type.as_deref() == Some("ASK"))
+    {
+        report.fact(
+            "The world answers: where is X; what is the level, hit points, attack or room of X; a count of creatures, citizens or chunks",
+            "gate",
+        );
+        report.fact("The world also answers what is the way to X", "gate");
+    }
     // Watches 27, 29 and 33: `almanac lees` and `buy "moth dust" copper` were refused
     // with a rule's number, and help shows the page's unquoted form.
     // Watch 37: `dig loft trefoil` was refused as "needs 2 arguments" with two words in it.
