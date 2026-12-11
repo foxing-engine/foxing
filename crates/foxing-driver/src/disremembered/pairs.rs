@@ -4,7 +4,7 @@
 //!
 //! - **The bell** in the Stopped Clocktower hangs on two ropes. One name on a rope
 //!   swings it and it does not sound; a second name on the other rope within the
-//!   minute rings it. `take rope`.
+//!   five minutes rings it (D138 a). `take rope`.
 //! - **The gate** in the Hollow Way's east bank has no keyhole. Its two locks stand
 //!   on posts at the Picnic That Waited and at the Lookout, each with its key in
 //!   it; a key stays turned only while a hand holds it, five minutes at most. Two
@@ -33,8 +33,11 @@ pub const GATE_ROOM: &str = "trail-hollow-way";
 pub const PADDOCK: &str = "trail-paddock";
 pub const ECHO: &str = "echo";
 
-/// How long one name can hold a rope of the bell.
-const ROPE_HOLD_MS: i64 = 60_000;
+/// How long one name can hold a rope of the bell: as long as a key (D138 a,
+/// David, 12-11; a minute until then, which "measured how fast two people can
+/// pass a message", and took two testers of Watch 70 three tries each). The hand
+/// holds only while it stands in the room, and the hourhand is what staying costs.
+const ROPE_HOLD_MS: i64 = KEY_HOLD_MS;
 /// How long a key stays turned under a hand.
 const KEY_HOLD_MS: i64 = 5 * 60_000;
 /// How long the gate stands open once both are turned.
@@ -329,8 +332,8 @@ fn rope(
     let mut st = state(world);
     match held(world, &st["bell"], Some(room), ROPE_HOLD_MS) {
         Some((by, left)) if by == actor => Err(CommandError::precondition(format!(
-            "You have a rope already, for {}s more, and both your hands are on it: the bell wants a second pair on the other. Nothing is spent.",
-            (left + 999) / 1000
+            "You have a rope already, for {} more, and both your hands are on it: the bell wants a second pair on the other. Nothing is spent.",
+            super::combat::human(left)
         ))),
         Some((by, _)) => {
             st["bell"] = Value::Null;
@@ -366,7 +369,7 @@ fn rope(
                     super::combat::narrate(
                         world,
                         &n,
-                        format!("The bell in the Stopped Clocktower rings, once: {by} and {actor} rang it together. (It is hung on two ropes, for two ringers: `take rope` there, two names within the minute.)"),
+                        format!("The bell in the Stopped Clocktower rings, once: {by} and {actor} rang it together. (It is hung on two ropes, for two ringers: `take rope` there, two names within five minutes.)"),
                     );
                 }
             }
@@ -383,7 +386,7 @@ fn rope(
                 super::combat::narrate(
                     world,
                     other,
-                    format!("{actor} has taken one of the bell's two ropes and is leaning on it; the bell swings out and hangs. `take rope` within the minute, and it rings for the two of you."),
+                    format!("{actor} has taken one of the bell's two ropes and is leaning on it; the bell swings out and hangs. `take rope` within five minutes, while they stand here, and it rings for the two of you."),
                 );
             }
             // R371: and a name a door away, which the door would let in, is told
@@ -393,13 +396,13 @@ fn rope(
                     super::combat::narrate(
                         world,
                         &n,
-                        format!("From the Stopped Clocktower, a creak and no bell: {actor} has one of the bell's two ropes and is leaning on it, for a minute. A second name there, sending `take rope` inside that minute, rings it, and both are paid."),
+                        format!("From the Stopped Clocktower, a creak and no bell: {actor} has one of the bell's two ropes and is leaning on it, for five minutes or until they leave the room. A second name there, sending `take rope` in that time, rings it, and both are paid."),
                     );
                 }
             }
             Ok(Outcome::new(
                 format!(
-                    "You take a rope and lean on it. The bell swings out, hangs, and does not sound: it is hung for two ringers, and the other rope is a pace further than an arm. You can hold this one a minute. Another name here, sending `take rope` in that minute, rings it, and each of you is paid for it once a day.{}",
+                    "You take a rope and lean on it. The bell swings out, hangs, and does not sound: it is hung for two ringers, and the other rope is a pace further than an arm. You can hold this one five minutes, for as long as you stand here (the hourhand is what standing here costs). Another name here, sending `take rope` in that time, rings it, and each of you is paid for it once a day.{}",
                     if others.is_empty() {
                         " Nobody else is in the room: the rope will slip back, and nothing is spent."
                     } else {
@@ -554,15 +557,15 @@ pub fn would_take(world: &World, actor: &str, room: EntityId, arg: &str) -> Opti
             Some((by, left)) if by == actor => (
                 false,
                 format!(
-                    "refused: you have a rope already, for {}s more; the bell wants a second name on the other",
-                    (left + 999) / 1000
+                    "refused: you have a rope already, for {} more; the bell wants a second name on the other",
+                    super::combat::human(left)
                 ),
             ),
             Some((by, left)) => (
                 true,
                 format!(
-                    "takes the other rope and rings the bell with {by}, who has one for {}s more{}",
-                    (left + 999) / 1000,
+                    "takes the other rope and rings the bell with {by}, who has one for {} more{}",
+                    super::combat::human(left),
                     if paid_today(world, actor, "bell") {
                         "; it has paid you today already, and goes on the record all the same"
                     } else {
@@ -572,7 +575,7 @@ pub fn would_take(world: &World, actor: &str, room: EntityId, arg: &str) -> Opti
             ),
             None => (
                 true,
-                "takes one of the bell's two ropes and holds it a minute; nobody has the other, so it rings only if another name here sends `take rope` inside that minute. Nothing is spent either way".to_string(),
+                "takes one of the bell's two ropes and holds it five minutes; nobody has the other, so it rings only if another name here sends `take rope` in that time. Nothing is spent either way".to_string(),
             ),
         });
     }
@@ -696,13 +699,13 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     if key == BELL_ROOM {
         let now = match held(world, &st["bell"], Some(room), ROPE_HOLD_MS) {
             Some((by, left)) => format!(
-                " {by} has one of them and is leaning on it, for {}s more: `take rope` rings it.",
-                (left + 999) / 1000
+                " {by} has one of them and is leaning on it, for {} more: `take rope` rings it.",
+                super::combat::human(left)
             ),
             None => String::new(),
         };
         return Some(format!(
-            "A bell hangs in the works on two ropes, hung for two ringers (`take rope`, two names within the minute; `read bell`).{now}"
+            "A bell hangs in the works on two ropes, hung for two ringers (`take rope`, two names within five minutes; `read bell`).{now}"
         ));
     }
     if KEY_ROOMS.contains(&key) {
@@ -781,7 +784,7 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
     let text = if key == BELL_ROOM && (a == "bell" || a.contains("rope")) {
         let rung = lately_done(world, "bell", 3);
         format!(
-            "A brass plate on the bell frame: \"HUNG FOR TWO. One ringer swings me and I keep my peace; two, each on a rope within the minute, and I speak once.\" `take rope` takes one. It pays each ringer once a day.{}",
+            "A brass plate on the bell frame: \"HUNG FOR TWO. One ringer swings me and I keep my peace; two, each on a rope within five minutes, and I speak once.\" `take rope` takes one. It pays each ringer once a day.{}",
             if rung.is_empty() {
                 " Nobody has rung it today.".to_string()
             } else {
@@ -1026,15 +1029,15 @@ pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> 
     let key = key_of(world, room).unwrap_or("").to_string();
     let st = state(world);
     let on_trail = key.starts_with("trail-");
-    // The bell: a minute, so only to a name in the room with the ringer.
+    // The bell: to a name in the room with the ringer.
     if key == BELL_ROOM {
         if let Some((by, left)) = held(world, &st["bell"], Some(room), ROPE_HOLD_MS) {
             if by != actor {
                 return Some((
                     "take rope".into(),
                     format!(
-                        "{by} is leaning on one rope of the bell, for {}s more: take the other and it rings, and both of you are paid{}.",
-                        (left + 999) / 1000,
+                        "{by} is leaning on one rope of the bell, for {} more: take the other and it rings, and both of you are paid{}.",
+                        super::combat::human(left),
                         if paid_today(world, actor, "bell") { " (you have had your pay for it today; the ringing is on the record all the same)" } else { "" }
                     ),
                 ));

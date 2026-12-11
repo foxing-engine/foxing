@@ -118,7 +118,7 @@ think it should be:
 - **Fairness**: did the world's rules, costs and refusals feel deserved?
 - **The surface**: the page at a keyboard, the page on a phone, or the gate, whichever is yours: was it easy to use?
 - **Polish**: text, pictures and layout free of faults?
-- **Would you come back tomorrow?** (1 = no, 10 = certainly); and then, in the same line: "I would come back for: <the ONE thing>", or "for nothing"
+- **Would you come back tomorrow?** (1 = no, 10 = certainly); and then, in the same line: "I would come back for: <the ONE thing>", or "for nothing". Rate this by whether it was fun and whether coming back would be FUN, not by whether anything is left that you have not done: a world you have seen all of and would gladly walk again is a 9, and a list of unfinished errands that were no fun is a 2. If you ARE a name that has come back, say whether what you came back for was fun today
 - **Overall**.
 Then one line: "What changed my ratings most:" and the single thing. Do not be kind; a 7 for
 everything tells us nothing.
