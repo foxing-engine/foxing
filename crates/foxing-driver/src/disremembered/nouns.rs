@@ -379,7 +379,7 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
     ),
     (
         "pulp-sump",
-        &["slurry", "pulp", "water", "sentence", "sentences", "book", "books"],
+        &["slurry", "pulp", "sump", "water", "sentence", "sentences", "book", "books"],
         "You lift a handful and let it run through your fingers. Most of it is gray and was never anything. What stays in your palm is four words still holding to one another, \"was returned in good\", and then those let go as well. Under the surface, something turns toward where your hand went in.",
     ),
     (

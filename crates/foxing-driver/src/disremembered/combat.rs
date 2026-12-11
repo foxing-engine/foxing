@@ -1202,7 +1202,7 @@ fn arrival(
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
             let said = format!(
-                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or `travel` on before it lands (after it, `retreat` is the way out).",
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or `travel` on before it lands (after it, `retreat` is the way out, and every line you send while it fights you is a round of the fight, a `look` or a `help` too).",
                 if many { "have" } else { "has" },
                 ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
             )
