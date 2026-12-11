@@ -4782,7 +4782,15 @@ fn walk(
                 // (Watch 77, a keyboard, four times: "`travel The Ossuary` again goes
                 // on", and the same line stopped at the same door again. Where the
                 // stop itself offers `anyway`, that is the line that goes on.)
-                if why.starts_with("the next door") && why.contains("anyway") {
+                if why.contains("is under water now") {
+                    // (Watch 79, a phone in the Drowned Wing: "`travel The Barnacle
+                    // Vault` again goes on", and the same line was refused at the
+                    // water.)
+                    format!(
+                        "Still to go: {}; the same line goes on once the water is out of that room, and not before. ",
+                        rest.join(", ")
+                    )
+                } else if why.starts_with("the next door") && why.contains("anyway") {
                     format!(
                         "Still to go: {}; `travel \"{target}\" anyway` goes on from here (the same line without it stops at this door again). ",
                         rest.join(", ")

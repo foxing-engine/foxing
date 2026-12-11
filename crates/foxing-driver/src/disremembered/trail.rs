@@ -383,7 +383,7 @@ fn whisper(world: &mut World, payload: &Value) -> Result<(), String> {
         // line was read fourteen minutes on, at the sayer's next word, and said
         // "arrives". Said as done, with when.)
         0 if heard.contains(&from) => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke, where you stood by then, and you heard yourself say it."),
-        0 => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke; no one was there to hear it, and the grass has it."),
+        0 => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke; no one was there to hear it."),
         1 => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke; {} heard it.", heard.iter().find(|h| **h != from).cloned().unwrap_or_default()),
         n => format!("Your whisper from the Hush arrived in {rname} a minute after you spoke; {n} heard it."),
     };

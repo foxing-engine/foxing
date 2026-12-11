@@ -365,7 +365,7 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
     (
         "index-stair",
         &["step", "steps", "stair", "stairs", "letter", "letters", "index", "indices"],
-        "The letters are cut into the risers, A at your foot. After Z the stair goes on, AA and AB and then letters you were never taught, cut by the same chisel and as worn. Each riser has an entry under its letter, the way an index does, and every one you stoop to read says the same thing in the same hand: see below.",
+        "The letters are cut into the risers, beginning at your foot with the first of them. After Z the stair goes on, AA and AB and then letters you were never taught, cut by the same chisel and as worn. Each riser has an entry under its letter, the way an index does, and every one you stoop to read says the same thing in the same hand: see below.",
     ),
     (
         "acid-room",

@@ -3043,7 +3043,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // Watch 41: "You could make this now" was said of a lamp to a name
                 // standing in no room of its own, where a fixture is not made.
                 let in_own_room = rooms::room_of(w, f.citizen).and_then(|r| w.store.entity(r)).and_then(|e| e.owner.clone()).is_some_and(|o| o == ctx.actor);
-                let status = if can && r.fixed && !in_own_room { " You have what it takes; a fixture is made standing in a room of yours (`mine` lists them; `dig` makes one).".to_string() } else if can { " You could make this now.".to_string() } else if !missing.is_empty() {
+                let status = if can && r.fixed && !in_own_room { " You have what it takes; a fixture is made standing in a room of yours (`mine` lists them; `dig` makes one).".to_string() } else if can { format!(" You could make this now: `craft {}`.", r.key) } else if !missing.is_empty() {
                         let said: Vec<String> = missing.iter().map(|m| match spent_lately.iter().find(|(sm, _)| sm == m) {
                             Some((_, made)) => format!("{m} (spent on {made} just now)"),
                             None => match making_is(m) {
