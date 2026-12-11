@@ -14966,6 +14966,12 @@ fn a_creature_full_for_the_hour_still_answers_a_guess_at_its_word() {
 /// `recipes` ends on, and a room of the same word is still the room.
 #[test]
 fn where_says_where_a_making_is_found() {
+    // (Watch 82.) A possessive dropped is the same making.
+    assert_eq!(
+        craft::found_where("bookworm thread"),
+        craft::found_where("bookworm's thread")
+    );
+    assert!(craft::found_where("bookworm thread").is_some());
     for (asked, has) in [
         ("rag thread", "rag thread, the Midden (and its ragpickers)"),
         (

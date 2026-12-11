@@ -1678,9 +1678,13 @@ pub fn found_where(arg: &str) -> Option<String> {
     if a.chars().count() < 4 {
         return None;
     }
+    // (Watch 82, four testers: `where bookworm thread` was "Nothing called…" where
+    // `where bookworm's thread` answered; R407 had mended `read` and `take` only.)
+    let a = &a.replace("'s ", " ");
+    let a = a.as_str();
     let body = FOUND.split_once("): ").map(|(_, b)| b)?;
     let named = |clause: &str| {
-        let low = clause.to_lowercase();
+        let low = clause.to_lowercase().replace("'s ", " ");
         low.match_indices(a).any(|(i, _)| {
             !low[..i]
                 .chars()
@@ -3022,7 +3026,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 let can = missing.is_empty() && !needs_room && if r.fixed { level > 0.0 } else { best + 1e-9 >= asks };
                 // A key asked for is that recipe alone (`recipes bandage` gave the
                 // surgeon's too); a word of a name finds every name with it.
-                let asked = !which.is_empty() && if by_key { r.key.to_lowercase() == which } else { r.name.to_lowercase().contains(&which) };
+                let asked = !which.is_empty() && if by_key { r.key.to_lowercase() == which } else { r.name.to_lowercase().contains(&which) || r.name.to_lowercase().replace("'s ", " ").contains(&which.replace("'s ", " ")) };
                 if !whole && !which.is_empty() && !asked {
                     continue;
                 }
