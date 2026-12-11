@@ -51,58 +51,7 @@ fn door_on_way(
     None
 }
 
-/// R255 (the fourteenth Watch: "`wants` sends a carrier toward the Carrels without
-/// saying the Stacks stair asks level 100"): the way, and the first door on it
-/// that is for a higher level than this name holds and has not been through.
 fn way_said(
-    world: &World,
-    citizen: EntityId,
-    here: EntityId,
-    to: Option<EntityId>,
-    hl: f64,
-) -> (Option<Vec<String>>, String) {
-    let (way, said) = way_plain(world, citizen, here, to, hl);
-    let Some(path) = way.as_ref().filter(|p| !p.is_empty()) else {
-        return (way, said);
-    };
-    let Some(window) = world
-        .store
-        .children(citizen)
-        .find(|c| c.kind == "window")
-        .map(|c| c.id)
-    else {
-        return (way, said);
-    };
-    let level = super::memory::level(world, window);
-    let passed = super::rooms::gates_passed(world, citizen);
-    let mut at = here;
-    for step in path {
-        let Some(&next) = super::rooms::exits_of(world, at).get(step) else {
-            break;
-        };
-        if let Some(need) = super::rooms::gate_of(world, next) {
-            let key = plain_str(world, next, super::ROOM, "key").unwrap_or("");
-            if level < need
-                && super::rooms::gate_of(world, at).unwrap_or(0.0) < need
-                && !passed.iter().any(|k| k == key)
-            {
-                let door = format!(
-                    "; on that way the door of {} is for level {need:.0} or so, and yours is {level:.0}: `anyway` goes in)",
-                    plain_str(world, next, super::ROOM, "name").unwrap_or("a room")
-                );
-                let said = match said.strip_suffix(')') {
-                    Some(open) => format!("{open}{door}"),
-                    None => said,
-                };
-                return (way, said);
-            }
-        }
-        at = next;
-    }
-    (way, said)
-}
-
-fn way_plain(
     world: &World,
     citizen: EntityId,
     here: EntityId,

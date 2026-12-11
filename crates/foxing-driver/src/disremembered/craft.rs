@@ -3079,6 +3079,14 @@ pub fn register(world: &mut World, curves: Curves) {
                 });
                 list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
             }
+            // (Watch 79, the gate: `recipes candle` named `gather` and never the
+            // verb that makes the thing; R391 said it only to one who could make it
+            // already.)
+            if !which.is_empty() && lines.len() == 1 && !lines[0].contains("`craft ") {
+                if let Some(key) = list.first().and_then(|r| r["recipe"].as_str()) {
+                    lines[0].push_str(&format!(" (`craft {key}` makes it.)"));
+                }
+            }
             if !which.is_empty() && !whole && lines.is_empty() {
                 return Err(foxing_registry::CommandError::precondition(format!(
                     "No recipe is called '{which}'. Bare `recipes` lists them by key; `recipes all` gives every one in full."
