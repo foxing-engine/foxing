@@ -1798,18 +1798,13 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
                 "The newest volume, dated tomorrow, is written out in full in a careful hand, and every line of it is a blank. Nothing has come before the Conclave yet; `petition` at the Petitioners' Gallery gives it a line.".to_string()
             } else {
                 let mut out = vec![format!(
-                    "The newest volume, dated tomorrow, holds {} page{} in a careful hand; the last three, the oldest of them first:",
+                    "The newest volume, dated tomorrow, holds {} page{} in a careful hand; the last three, the newest of them first:",
                     all.len(),
                     if all.len() == 1 { "" } else { "s" }
                 )];
-                for page in all
-                    .iter()
-                    .rev()
-                    .take(3)
-                    .collect::<Vec<_>>()
-                    .into_iter()
-                    .rev()
-                {
+                // (Watch 81, the petitioner: the room's `read` was 1,800 words
+                // with "my line last". The newest page is read first.)
+                for page in all.iter().rev().take(3) {
                     let at = page["at"].as_i64().unwrap_or(0);
                     // R139: two midnight sittings told apart by their day.
                     let (_, mo, d, _) = super::life::civil(at);
