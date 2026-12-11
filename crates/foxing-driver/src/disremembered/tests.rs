@@ -4191,17 +4191,25 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     // (Watch 69: "`look quillon` and `look wimble` show no meter".)
     let first = name.split(' ').next().unwrap().to_lowercase();
     let looked = ok(&mut w, "dave", "look", json!([first])).summary;
-    assert!(looked.contains("[from you: double]"), "{looked}");
+    // D140 a: the bracket carries what its word comes to, twelve words to sixty.
+    let (dlo, dhi) = exchange::pay_range(&w, true);
+    let (plo, phi) = exchange::pay_range(&w, false);
+    assert!(
+        dlo >= 1 && dhi > dlo && phi > plo && dhi >= phi,
+        "{dlo} {dhi} {plo} {phi}"
+    );
+    let double = format!("rom you: double: {dlo} to {dhi} in all, by its words");
+    assert!(looked.contains(&format!("[f{double}]")), "{looked}");
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(
-        wants.summary.contains("[from you: double]"),
+        wants.summary.contains(&format!("[f{double}]")),
         "{}",
         wants.summary
     );
     assert_eq!(wants.result["wants"][0]["meter"]["state"], "double");
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
-        look.summary.contains("(From you: double.)"),
+        look.summary.contains(&format!("(F{double}.)")),
         "{}",
         look.summary
     );
@@ -4219,7 +4227,7 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(
         wants.summary.contains(&format!(
-            "[from you: plain, once, and double again at {turns} (60m)]"
+            "[from you: plain, once: {plo} to {phi}, and double again at {turns} (60m)]"
         )),
         "{}",
         wants.summary
@@ -4238,16 +4246,17 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     assert_eq!(wants.result["wants"][0]["meter"]["state"], "plain");
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
-        look.summary
-            .contains("(From you: plain, once, and double again at "),
+        look.summary.contains(&format!(
+            "(From you: plain, once: {plo} to {phi}, and double again at "
+        )),
         "{}",
         look.summary
     );
     let waiting = ok(&mut w, "dave", "waiting", json!([]));
     assert!(
-        waiting
-            .summary
-            .contains("(from you: plain, once, and double again at "),
+        waiting.summary.contains(&format!(
+            "(from you: plain, once: {plo} to {phi}, and double again at "
+        )),
         "{}",
         waiting.summary
     );

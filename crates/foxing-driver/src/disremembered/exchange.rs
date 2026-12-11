@@ -309,6 +309,28 @@ pub fn clock_in(world: &World, ms: i64) -> String {
     )
 }
 
+/// What a telling comes to as the world stands: `(a point's part for each different
+/// word, how many tellings a wanted story is in all)`. `help meter` works a story
+/// out from these, and the meter's range is twelve words to sixty of them.
+pub fn telling_now(world: &World) -> (f64, f64) {
+    let rate = super::economy::rate(world, "pay");
+    let times =
+        2.0 * super::mind::scarcity(world).max(1.0) * super::almanac::wants(world).0.max(1.0);
+    (0.3 * rate, times)
+}
+
+/// D140 a (David, 12-11): the meter carries what its word comes to, for a story
+/// of twelve different words to sixty: `(least, most)` in whole points, a wanted
+/// story's in all when `wanted`, a telling's alone when not.
+pub fn pay_range(world: &World, wanted: bool) -> (u64, u64) {
+    let (per, times) = telling_now(world);
+    let by = if wanted { times } else { 1.0 };
+    (
+        (12.0 * per * by).round().max(1.0) as u64,
+        (60.0 * per * by).round().max(1.0) as u64,
+    )
+}
+
 impl Meter {
     /// How long until this meter reads otherwise; nothing for double, which stands.
     pub fn turns_in(&self) -> Option<i64> {
@@ -324,8 +346,17 @@ impl Meter {
     pub fn said(&self, world: &World) -> String {
         let when = |ms: i64| format!("{} ({}m)", clock_in(world, ms), (ms + 59_999) / 60_000);
         match *self {
-            Meter::Double => "from you: double".to_string(),
-            Meter::Plain(ms) => format!("from you: plain, once, and double again at {}", when(ms)),
+            Meter::Double => {
+                let (lo, hi) = pay_range(world, true);
+                format!("from you: double: {lo} to {hi} in all, by its words")
+            }
+            Meter::Plain(ms) => {
+                let (lo, hi) = pay_range(world, false);
+                format!(
+                    "from you: plain, once: {lo} to {hi}, and double again at {}",
+                    when(ms)
+                )
+            }
             Meter::Nothing(ms) => format!("from you: nothing until {}", when(ms)),
             Meter::Full(ms) => format!(
                 "from anyone: nothing until {}, it has heard its {STORIES_AN_HOUR} for the hour",
@@ -342,7 +373,13 @@ impl Meter {
             Meter::Nothing(ms) => ("nothing", Some(ms)),
             Meter::Full(ms) => ("full", Some(ms)),
         };
-        json!({"state": state, "until": ms.map(|ms| world.now().0 + ms), "said": self.said(world)})
+        let range = match *self {
+            Meter::Double => Some(pay_range(world, true)),
+            Meter::Plain(_) => Some(pay_range(world, false)),
+            _ => None,
+        };
+        json!({"state": state, "until": ms.map(|ms| world.now().0 + ms), "said": self.said(world),
+               "lo": range.map(|r| r.0), "hi": range.map(|r| r.1), "double": pay_range(world, true)})
     }
 }
 

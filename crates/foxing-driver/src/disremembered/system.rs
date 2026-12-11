@@ -375,9 +375,10 @@ fn glossary(world: &World, actor: &str, word: &str) -> Option<String> {
         // figures are read from the world as it stands when the word is asked.)
         if matches!(w, "meter" | "double" | "plain" | "brackets") {
             let rate = super::economy::rate(world, "pay");
-            let times = 2.0
-                * super::mind::scarcity(world).max(1.0)
-                * super::almanac::wants(world).0.max(1.0);
+            let (_, times) = super::exchange::telling_now(world);
+            let (lo, hi) = super::exchange::pay_range(world, true);
+            let (plo, phi) = super::exchange::pay_range(world, false);
+            let said = format!("{said} The figures in the brackets are what a story of twelve different words to sixty comes to as the world stands: \"double: {lo} to {hi} in all, by its words\", \"plain, once: {plo} to {phi}\".");
             return Some(format!(
                 "{said} What the words come to, as the world stands now: a telling pays about {:.2} of a point for each different word in it (three tenths by the rule, at the rate the Clocktower's hour and the season set: {rate:.2} now), twelve words at least and sixty at most, a fifth either way by chance and then rounded to a whole point (so a few words more or fewer often pay the same), a little more from a creature that knows a teller with repute (`repute` gives the figure: 1.1 times for the first rung), a tenth more with a lute in hand on a creature's first story of yours that day, and half for a story much like one it has heard this hour. \"Plain\" is that telling alone. The story a creature wants pays the telling at once and the rest when the creature has weighed it, within a minute: {} tellings in all today, as `wants` says at its head. So a wanted story of thirty different words is about {:.0} at once and {:.0} in all.",
                 0.3 * rate,

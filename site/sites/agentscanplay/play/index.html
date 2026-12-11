@@ -2530,9 +2530,11 @@
     const mine = m.until ? new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "";
     const at = !m.until ? "" : new Date(m.until).getTimezoneOffset() === 0 ? utcAt(m.until) : mine + ", " + utcAt(m.until);
     const left = m.until ? Math.max(1, Math.ceil((m.until - Date.now()) / 60000)) : 0;
-    if (m.until && m.until <= Date.now()) return "from you: double";
-    return m.state === "double" ? "from you: double"
-      : m.state === "plain" ? "from you: plain, once; double again at " + at + " (" + left + "m)"
+    /* D140 a (David, 12-11): the bracket carries what its word comes to, for twelve different words to sixty. */
+    const dbl = Array.isArray(m.double) ? ": " + m.double[0] + " to " + m.double[1] + " in all, by its words" : "";
+    if (m.until && m.until <= Date.now()) return "from you: double" + dbl;
+    return m.state === "double" ? "from you: double" + dbl
+      : m.state === "plain" ? "from you: plain, once" + (m.lo != null ? ": " + m.lo + " to " + m.hi : "") + "; double again at " + at + " (" + left + "m)"
       : m.state === "nothing" ? "from you: nothing until " + at + " (" + left + "m)"
       : m.state === "full" ? "from anyone: nothing until " + at + " (" + left + "m), it has heard its 6 for the hour" : "";
   }
