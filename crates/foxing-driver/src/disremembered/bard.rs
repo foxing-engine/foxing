@@ -763,6 +763,20 @@ pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
             combat::human(left)
         ));
     }
+    // R264 (the twenty-first Watch: "a lapsed challenge says nothing to either
+    // side"): a flyting left unanswered is said to have lapsed, to the one it was
+    // made of, in the looks of the five minutes after.
+    else if let Some(v) = citizen_field(world, actor, "flyte") {
+        if let (Some(by), Some(at)) = (v["by"].as_str(), v["at"].as_i64()) {
+            let since = world.now().0 - at - CHALLENGE_MS;
+            if (0..5 * 60_000).contains(&since) {
+                out.push(format!(
+                    "{by}'s flyting of you lapsed unanswered {} ago: nothing was won or lost by it",
+                    combat::human(since)
+                ));
+            }
+        }
+    }
     if out.is_empty() {
         None
     } else {
