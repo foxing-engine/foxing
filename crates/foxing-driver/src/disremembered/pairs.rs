@@ -205,9 +205,17 @@ fn pays_again(world: &World, name: &str, what: &str) -> String {
         .map(|e| e.at.0)
         .max()
         .map(|at| {
+            // (Watch 82, three testers: paid at 13:23:50 and told "again from
+            // 13:24 UTC", which read as a minute on. The day is said.)
+            let due = at + DAY_MS;
             format!(
-                " It pays you again from {}.",
-                super::exchange::clock_in(world, at + DAY_MS - now)
+                " It pays you again from {} {}, a day on from its paying you.",
+                super::exchange::clock_in(world, due - now),
+                if due.div_euclid(DAY_MS) == now.div_euclid(DAY_MS) {
+                    "today"
+                } else {
+                    "tomorrow"
+                }
             )
         })
         .unwrap_or_default()

@@ -877,9 +877,17 @@ fn resolutions(world: &World) -> Vec<Value> {
 /// the table and where each stands, for `news`; `mine` keeps to one name's, for
 /// `waiting`.
 pub fn table_said(world: &World, mine: Option<&str>) -> Option<String> {
-    let list: Vec<String> = petitions(world)
-        .iter()
+    let all: Vec<Value> = petitions(world)
+        .into_iter()
         .filter(|p| mine.map_or(true, |m| p["by"].as_str() == Some(m)))
+        .collect();
+    // (Watch 82: "news lists tickets 69, 70, 73, 75, 77 and not 78, mine".)
+    let more = match all.len().saturating_sub(5) {
+        0 => String::new(),
+        n => format!("; and {n} more"),
+    };
+    let list: Vec<String> = all
+        .iter()
         .take(5)
         .map(|p| {
             let stage = stage_said(p["stage"].as_u64().unwrap_or(0));
@@ -899,11 +907,11 @@ pub fn table_said(world: &World, mine: Option<&str>) -> Option<String> {
     let left = super::combat::human((next_division(world) - world.now().0).max(0));
     Some(match mine {
         Some(_) => format!(
-            "Before the Conclave, yours: {}. It divides again in {left}, and each division moves a petition a stage or tables it (`petitions`; what it said to you is in `messages`).",
+            "Before the Conclave, yours: {}{more}. It divides again in {left}, and each division moves a petition a stage or tables it (`petitions`; what it said to you is in `messages`)",
             list.join("; ")
         ),
         None => format!(
-            "On the Conclave's table: {}. It divides again in {left} (`petitions`).",
+            "On the Conclave's table: {}{more}. It divides again in {left} (`petitions`).",
             list.join("; ")
         ),
     })
