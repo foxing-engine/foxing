@@ -15065,6 +15065,14 @@ fn a_room_answers_read_for_the_things_its_text_names() {
         ("session-benches", "robes", "means to come back for it"),
         ("engrossing-room", "the lamps", "read by its own wet ink"),
         ("dark-reading-room", "the chairs", "each by the same width"),
+        // R252, 12-11, the third: the Kept House.
+        ("kept-hall", "coat hooks", "seventh card is blank"),
+        ("kept-parlour", "clocks", "runs backward so slowly"),
+        ("kept-kitchen", "the salt box", "shape of a thumb"),
+        ("kept-landing", "the sign", "It minds you back"),
+        ("kept-bedroom", "quilt", "stitching changes hands"),
+        ("kept-bedroom", "the basket", "holds nothing"),
+        ("kept-attic", "chart", "tonight's date"),
         ("division-lobby", "the doors", "put on by one brush"),
         ("engrossing-room", "a pen", "a word longer"),
         // R252, 12-11: four of the wing's.

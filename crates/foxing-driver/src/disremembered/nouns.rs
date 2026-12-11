@@ -453,6 +453,69 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
         &["stool", "stools", "lamp", "lamps"],
         "The stool at the nearest desk is higher than your knee and worn to a shine. The lamp over it is turned so low that the page is read by its own wet ink.",
     ),
+    // R252, 12-11, the third: the Kept House. (Watch 81: the Back Bedroom's quilt
+    // and basket both answered "Nothing more is written of".) The hall's book is
+    // the house's own code and is asked first.
+    (
+        "kept-hall",
+        &["hook", "hooks", "coat hooks", "coat", "coats", "seventh hook"],
+        "Seven hooks, and a name inked on a card under six of them. The seventh card is blank and has been wiped clean so often that it is thinner than the others. Whatever hangs there is dry by morning.",
+    ),
+    (
+        "kept-hall",
+        &["rug", "hem", "stairs", "stair"],
+        "The rug's mended hem is in a thread a shade too bright, and done in stitches too small to have been hurried. The stairs take the weight of a foot on the third step with a word of their own, and everyone in the house knows who is coming down by which word.",
+    ),
+    (
+        "kept-parlour",
+        &["clock", "clocks", "mantel", "four clocks"],
+        "Four clocks. One says ten past, one says twenty to, one has stopped at a time somebody liked, and the fourth runs backward so slowly that it is right more often than the others. Nobody winds them and none has run down.",
+    ),
+    (
+        "kept-parlour",
+        &["armchair", "armchairs", "chair", "chairs", "fire", "curtain", "curtains"],
+        "One armchair has kept the shape of whoever sits up; the other is kept for company and has kept no shape at all. The fire is banked under its own ash, and the curtains are drawn so that it is the same hour in here whenever you come.",
+    ),
+    (
+        "kept-kitchen",
+        &["pot", "range", "soup"],
+        "The pot is a third full. It was a third full yesterday. Something goes in when something comes out, and the range under it has not been cold in the time the table has been scrubbed pale.",
+    ),
+    (
+        "kept-kitchen",
+        &["salt box", "salt", "box", "lid", "table"],
+        "The salt box's lid is worn to the shape of a thumb, and not all the thumbs were the same size. A pinch from it goes into everything, and into the pot twice.",
+    ),
+    (
+        "kept-landing",
+        &["sign", "correction", "top step"],
+        "MIND THE STEP, in paint. Under it, in ink: \"which step?\" Under that, in pencil, smaller: \"the top one. It minds you back.\"",
+    ),
+    (
+        "kept-landing",
+        &["desk", "shelf", "letters", "letter", "window"],
+        "Other people's letters, a shelf of them, each waiting to be copied fair and sent on in a better hand than it came in. The one on the sloping desk stops halfway down the page at a word the copyist has not been able to read for some days.",
+    ),
+    (
+        "kept-bedroom",
+        &["quilt", "bed", "quilts"],
+        "A quilt made of other quilts: a corner of somebody's wedding, a square of a child's that was outgrown, a strip that was a curtain first. Where two of them meet the stitching changes hands.",
+    ),
+    (
+        "kept-bedroom",
+        &["basket", "work basket", "glove", "chair", "curtain", "button"],
+        "The work basket is full to the handle and in order. On top is the glove with one finger done; under it, things waiting their turn that have been waiting since before the glove. The button on the curtain is sewn on with eight neat stitches and holds nothing.",
+    ),
+    (
+        "kept-attic",
+        &["chart", "rafters", "pencil"],
+        "A printed chart of the sky, corrected in pencil until the print is the smaller part of it. Some stars are moved a finger's width, some struck out, and one is written in with a question mark and tonight's date, whatever tonight is.",
+    ),
+    (
+        "kept-attic",
+        &["skylight", "book", "east window", "window"],
+        "The skylight is propped on a book of tables, open face down, its spine broken at the page for this month. Through the east window the light is a little ahead: it is already a few minutes later over there.",
+    ),
 ];
 
 /// What `read <a thing this room's text names>` gives, if the room names it.
