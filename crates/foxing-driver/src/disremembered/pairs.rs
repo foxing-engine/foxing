@@ -188,6 +188,31 @@ fn held(world: &World, v: &Value, room: Option<EntityId>, hold_ms: i64) -> Optio
 }
 
 /// Whether this thing has paid this name within the day.
+/// When a thing that has paid this name inside its day pays it again, as a clock
+/// time (Watch 80, four testers: "neither line gives the clock time of the next
+/// pay").
+fn pays_again(world: &World, name: &str, what: &str) -> String {
+    let now = world.now().0;
+    super::lately::events(world, TOGETHER)
+        .iter()
+        .filter(|e| {
+            e.at.0 >= now - DAY_MS
+                && e.payload["what"] == what
+                && e.payload["paid"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|n| n == name))
+        })
+        .map(|e| e.at.0)
+        .max()
+        .map(|at| {
+            format!(
+                " It pays you again from {}.",
+                super::exchange::clock_in(world, at + DAY_MS - now)
+            )
+        })
+        .unwrap_or_default()
+}
+
 /// Whether any of the three has paid this name inside its day.
 pub fn paid_lately(world: &World, name: &str) -> bool {
     ["echo", "bell", "gate"]
@@ -223,7 +248,7 @@ fn done(
     let mut lines: Vec<String> = Vec::new();
     for (name, other) in [(first, second), (second, first)] {
         let line = if paid_today(world, name, what) {
-            "It pays a name once a day, a day being twenty-four hours from when it last paid that name, and has paid you today by that count; the doing is on the record all the same (`deeds`).".to_string()
+            format!("It pays a name once a day, a day being twenty-four hours from when it last paid that name, and has paid you today by that count; the doing is on the record all the same (`deeds`).{}", pays_again(world, name, what))
         } else {
             match find_citizen(world, name).map(|f| f.window) {
                 Some(window) => {
@@ -943,9 +968,9 @@ pub fn voice(
                     // (Watch 76: "I began a second half without being told the
                     // echo had already paid me that day".)
                     if paid_today(world, actor, "echo") {
-                        " It has paid you today (inside the last twenty-four hours), so this one pays whoever ends it and not you; it goes on the record all the same."
+                        format!(" It has paid you today (inside the last twenty-four hours), so this one pays whoever ends it and not you; it goes on the record all the same.{}", pays_again(world, actor, "echo"))
                     } else {
-                        ""
+                        String::new()
                     }
                 ),
                 json!({"echo": "half", "for_ms": HALF_HOLD_MS}),

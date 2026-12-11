@@ -23333,7 +23333,10 @@ fn three_things_take_two_names_and_pay_them_both() {
     ok(&mut w, "tyler", "take", json!(["rope"]));
     let before = level(&mut w, "dave");
     let twice = ok(&mut w, "dave", "take", json!(["rope"])).summary;
-    assert!(twice.contains("has paid you today"), "{twice}");
+    assert!(
+        twice.contains("has paid you today") && twice.contains("It pays you again from "),
+        "{twice}"
+    );
     assert!(level(&mut w, "dave") <= before + 0.01);
     // A rope let go of by walking out is not held.
     w.fixed_now = Some(t0.plus(Duration::seconds(300)));
