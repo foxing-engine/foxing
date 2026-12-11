@@ -4030,7 +4030,7 @@ fn the_dry_run_and_the_gate_agree_on_verbs_preconditions_and_asks() {
     let p = preview::run(&w, "tyler", false, &r.message);
     assert_eq!(
         p["statements"][0]["what"],
-        "refused: speak is not a verb this world runs; `commands` lists them"
+        "refused: speak is not a verb this world runs. Did you mean `tell`? (`commands` lists them)"
     );
     // And the world agrees on every one of them.
     assert!(call(&mut w, "tyler", ActorKind::Citizen, "move", json!(["east"])).is_err());

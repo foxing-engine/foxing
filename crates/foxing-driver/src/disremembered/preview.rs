@@ -270,7 +270,12 @@ pub fn run_checked(
         let (ok, what) = if spec.is_none() {
             (
                 false,
-                format!("refused: {verb} is not a verb this world runs; `commands` lists them"),
+                // (Watch 79, the gate: the dry run said only this of `make`, and
+                // the world's own refusal went on to "Did you mean `craft`?".)
+                match crate::gate::MEANT.iter().find(|(said, _)| *said == verb) {
+                    Some((_, m)) => format!("refused: {verb} is not a verb this world runs. Did you mean `{m}`? (`commands` lists them)"),
+                    None => format!("refused: {verb} is not a verb this world runs; `commands` lists them"),
+                },
             )
         } else if spec.is_some_and(|s| !s.allowed.contains(&ActorKind::Citizen)) {
             (
