@@ -4920,7 +4920,8 @@
     n: () => ["travel", "north"], s: () => ["travel", "south"], e: () => ["travel", "east"], w: () => ["travel", "west"], u: () => ["travel", "up"], d: () => ["travel", "down"],
     north: () => ["travel", "north"], south: () => ["travel", "south"], east: () => ["travel", "east"], west: () => ["travel", "west"], up: () => ["travel", "up"], down: () => ["travel", "down"],
     // (Watch 81: "The way back is out, or hall." and `out` answered "The world does not run out".)
-    out: () => ["travel", "out"], back: () => ["travel", "back"], "in": () => ["travel", "in"],
+    out: () => ["travel", "out"], back: () => ["travel", "back"],
+    // (Watch 83, three testers: `in` alone answered "travel wants one thing after it", the word being lost on its way to the world. It is not sent as a walk until that is mended.)
     go: (r) => r.length ? ["travel", DIRS_ALIAS[r[0].toLowerCase()] || r.join(" ")] : null, walk: (r) => r.length ? ["travel", DIRS_ALIAS[r[0].toLowerCase()] || r.join(" ")] : null, move: (r) => r.length ? ["travel", r.join(" ")] : null,
     l: () => ["look"], x: () => ["look"], examine: () => ["look"],
     make: (r) => r.length ? ["craft", ...r] : ["recipes"], build: (r) => r.length ? ["craft", ...r] : ["recipes"],
