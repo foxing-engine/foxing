@@ -572,6 +572,26 @@ pub fn run_checked(
                                 // cost, as the stop of a walk sums it. (Watch 71,
                                 // the gate: "the dry run of `travel X anyway` says
                                 // it walks on, and names no blow".)
+                                // (Watch 79, the gate, in the Drowned Wing: the dry
+                                // run said "ok walks east (Reading Pool), east" of a
+                                // walk the world refused at the water.) Where the
+                                // walk would meet a room under water from a dry one.
+                                let wet = {
+                                    let mut at = room;
+                                    let mut found = None;
+                                    for step in &path {
+                                        let next = at.and_then(|r| rooms::exits_of(world, r).get(step).copied());
+                                        if let (Some(h), Some(n)) = (at, next) {
+                                            if super::tide::flooded(world, n) && !super::tide::flooded(world, h) {
+                                                found = Some((at, step.clone(), room_name_in(&dug_names, Some(n))));
+                                                break;
+                                            }
+                                        }
+                                        at = next;
+                                    }
+                                    found
+                                };
+                                let start = room;
                                 let cost = match (&existing, room) {
                                     (Some(f), Some(r)) if anyway => {
                                         let (n, sum) = rooms::anyway_sum(world, actor, f.citizen, r, &path);
@@ -608,6 +628,18 @@ pub fn run_checked(
                                     trail.push(r);
                                 }
                                 room = target;
+                                if let Some((stood, step, name)) = wet {
+                                    room = stood;
+                                    (
+                                        false,
+                                        format!(
+                                            "refused: the walk toward {} {}: the next room ({step}: {}) is under water now. `travel {step}` goes in all the same, and the Tide Table at the Wrack Line says when it clears. The lines after this one would run from where it stops",
+                                            room_name_in(&dug_names, target),
+                                            if stood == start { "does not set out".to_string() } else { format!("gets as far as {} and stops", room_name_in(&dug_names, stood)) },
+                                            name.trim_start_matches("The "),
+                                        ),
+                                    )
+                                } else {
                                 (
                                     true,
                                     format!(
@@ -618,6 +650,7 @@ pub fn run_checked(
                                         if anyway { "" } else { " or a level" }
                                     ),
                                 )
+                                }
                                 }
                             }
                             None => (
