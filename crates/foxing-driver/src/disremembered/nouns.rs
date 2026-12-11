@@ -516,6 +516,120 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
         &["skylight", "book", "east window", "window"],
         "The skylight is propped on a book of tables, open face down, its spine broken at the page for this month. Through the east window the light is a little ahead: it is already a few minutes later over there.",
     ),
+    // R252, 12-11, the fourth: the Exergue District and the LetterForm Archive,
+    // beside the reads each has in its own code (the steps, the slate, the dies,
+    // the plate, the balance, the register, the Purse, the plaque; the sheets,
+    // the card, the ledger, the stick). No word here is one of theirs.
+    (
+        "exergue-stair",
+        &["press", "stone", "feet"],
+        "Put a palm flat to the wall and the press is there, one slow stroke and a long wait, as if each coin were thought about first. The stone has carried it so long that the steps are worn deepest where the beat is strongest.",
+    ),
+    (
+        "counting-bar",
+        &["glass", "glasses", "tapster"],
+        "The glass is thick at the foot and heavier than what is in it. The tapster fills it to a line a finger under the rim, every time, and has never been seen to top one up: what is short was weighed, and is owed to no one.",
+    ),
+    (
+        "die-room",
+        &["filings", "floor", "shears", "seams"],
+        "Steel filings in the seams of the floor, bright as a spilled word. Each is the edge of some coin that came out a hair too wide, trimmed back to what it was meant to be worth. Nobody sweeps them: they are counted where they lie.",
+    ),
+    (
+        "striking-floor",
+        &["beam", "beams", "dust", "floor"],
+        "The beams swing out and back, slow enough to count, and the count is never the same twice in an hour. The dust is metal, fine as flour and warm from the floor. It is on your sleeve already, and it will be on whatever you carry out.",
+    ),
+    (
+        "assay-office",
+        &["furnace", "bell", "glass bell", "loaf"],
+        "A furnace the size of a loaf, with a door the size of a thumb. It is never let go out, and what goes in is a pinch at a time. The glass bell over the balance is there for the same reason: a breath weighs something in here.",
+    ),
+    (
+        "mintmark-hall",
+        &["stool", "cushion", "clerk"],
+        "The clerk's stool, with the dent of a long sitting still in the cushion and still a little warm. The pen on the ledge beside it is wet. Whoever keeps the register has stepped out between one entry and the next, and has done so for as long as anyone has looked.",
+    ),
+    (
+        "purse-room",
+        &["door", "vault door", "vault"],
+        "A round door a forearm thick, standing open on hinges that have set that way. There are bolt holes all round its rim and no bolts in them. It was made to shut on the Purse, and the two beside the plinth were found to be cheaper.",
+    ),
+    (
+        "exergue",
+        &["press", "ceiling", "above", "quiet"],
+        "Overhead, where the press should be, nothing. It does not strike while anyone stands under it. Listen long enough and there is the tick of metal cooling, a coin at a time, and then not even that.",
+    ),
+    (
+        "specimen-hall",
+        &["drawer", "drawers", "fount", "founts", "label", "labels"],
+        "Flat drawers to the ceiling, each with a fount's name on a card in the brass: Bourgeois, Brevier, Long Primer, Great Primer. Most are stuck with the damp of a century. The one that opens holds a single letter, an e, worn to a shine by having been needed most.",
+    ),
+    (
+        "specimen-hall",
+        &["shade", "shades", "table", "doors"],
+        "Green shades down the long table, each over its own pool of light, so that whoever reads here reads alone in company. The four doors to the cabinets have no names on them: a compositor knows a fount by its look, and it was thought a visitor could learn.",
+    ),
+    (
+        "hellbox",
+        &["type", "sorts", "heap", "lamp", "steps"],
+        "Worn type by the bathful: an a with its bowl filled in, an h with a broken back, a comma ground down to a full stop. Every one was set in something once. By the one lamp somebody picks through them each night for the few that will still print, and finds enough.",
+    ),
+    (
+        "italic-cabinet",
+        &["drawers", "founts", "italics", "letters", "desk"],
+        "Every sort in the drawer leans the same way, a little farther than is safe, like people walking into wind. Set a line of them and the line seems to have already left. The desk is sloped to match, and nothing put down on it stays put down.",
+    ),
+    (
+        "capitals-cabinet",
+        &["letters", "wooden letters", "capitals", "wood"],
+        "Wooden letters a hand high, stacked on edge like plates, each black on its face and pale on its back where the ink never reached. An A at the front has been used so often its point is rounded. They were cut to be read from across a street, and in here they shout.",
+    ),
+    (
+        "blackletter-press",
+        &["press", "hand press", "ink", "iron"],
+        "An iron hand press with a bar worn bright where a hundred years of palms have pulled it. The ink on its frame has dried in layers like the rings of a tree. Pull the bar and it comes a little way, easily, and then stops against the weight of the last job.",
+    ),
+    (
+        "blackletter-press",
+        &["cases", "case", "floor"],
+        "Cases of blackletter, each sort as heavy as a key. The floor has sunk a finger's depth under them and the cases stand level all the same, on wedges somebody keeps adding to.",
+    ),
+    (
+        "old-style-case",
+        &["long s", "letter", "cabinet"],
+        "The long s, which stands inside a word like an f that has lost its bar, and gives way to the round one only at the word's end. A printer of those years set it without thinking. A later hand has to think every time, and it is in the thinking that a hand shows.",
+    ),
+    (
+        "case-room",
+        &["typewriter", "typewriters", "row", "keys"],
+        "A row of typewriters, each with a letter worn off its commonest key. Every stroke moves the carriage the same distance, for an i as for an m, so the machine never has to know what it is writing. The faces in the drawers were cut to look like that on purpose.",
+    ),
+    (
+        "small-capitals",
+        &["founts", "capitals", "small capitals", "cabinet", "drawers"],
+        "Two sizes in one drawer: capitals at their full height, and the small ones cut to stand no taller than an x. Set among lowercase, the small ones do not interrupt. They are how a careful printer says a thing twice without being caught at it.",
+    ),
+    (
+        "turned-sorts",
+        &["wall", "proofs", "proof", "pins"],
+        "Proofs pinned three deep, brown at the edges, each with one letter standing on its head and a ring of pencil round it. Some have a second ring in a different pencil, and a date, years after: an apprentice come back as a journeyman to look at his own.",
+    ),
+    (
+        "spacing-bench",
+        &["bench", "brass", "spaces", "paper"],
+        "Slips of brass thin enough to bend with a breath, and paper thinner than that, sorted by thickness into a tray of a dozen wells. None of them prints. A word is made wider by what is put between its letters, and a reader feels it before he sees it.",
+    ),
+    (
+        "dead-letters",
+        &["pigeonholes", "pigeonhole", "holes"],
+        "Pigeonholes with a name under each, and under some of the names a second name, where the first was forgotten and somebody else took it up. The letters lie as they were left. None is sealed: there was never anyone to keep them from.",
+    ),
+    (
+        "dead-letters",
+        &["table", "lamp", "stool", "sorting table"],
+        "The sorting table is bare and the lamp over it is lit. The stool has never been sat on, by the look of its rungs. What comes here is sorted the moment it comes, and then waits, which is the long part of the work.",
+    ),
 ];
 
 /// What `read <a thing this room's text names>` gives, if the room names it.
