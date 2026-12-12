@@ -630,6 +630,230 @@ const NOUNS: &[(&str, &[&str], &str)] = &[
         &["table", "lamp", "stool", "sorting table"],
         "The sorting table is bare and the lamp over it is lit. The stool has never been sat on, by the look of its rungs. What comes here is sorted the moment it comes, and then waits, which is the long part of the work.",
     ),
+    // R252, 12-11, the fifth and last (David: "lets finish r252"): the Conclave's
+    // other things, the branch line's halts and its carriage, the trail's four,
+    // the Vellum Way, the watch fire, the two tutorial offices, the shop and the
+    // Lees. No word here is one the rooms' own reads take.
+    (
+        "escapement-stair",
+        &["wheel", "wheels", "teeth", "tooth", "step", "steps"],
+        "Two toothed wheels, each taller than the stair is wide, turning against one another a tooth at a time. A step is held until its tooth passes and then given to you. Hurry and the stair is simply not there yet.",
+    ),
+    (
+        "escapement-stair",
+        &["bell", "ticking", "tick"],
+        "Under the ticking, a second sound that is not quite a sound: a bell struck for order long enough ago that only the last of its ring is left, and that has been the last of it for years.",
+    ),
+    (
+        "brass-rail",
+        &["rail", "brass rail", "brass"],
+        "Brass, at the height of a waist, polished by hands and by nothing else. It is warm along its whole length. Nothing is written on it and nothing needs to be: everyone who has come this far has known what it is for.",
+    ),
+    (
+        "brass-rail",
+        &["carpet", "floor", "line"],
+        "On this side the boards are worn in a line a foot from the rail, where people have stood and waited to be asked across. Past it the carpet is a red a little deeper, and has no wear on it at all.",
+    ),
+    (
+        "petition-gallery",
+        &["door", "doors", "double door", "wood"],
+        "A double door, shut, with no handle on this side. The wood at shoulder height is darker where people have leaned to listen. What comes through is a murmur with the shape of a sentence and none of its words.",
+    ),
+    (
+        "robing-room",
+        &["cord", "cords", "red cord"],
+        "A red cord at each shoulder, knotted once. The knots are all the same knot and were not all tied by the same hand: some are tight and small, some loose, and one has been retied so often the cord has gone pale there.",
+    ),
+    (
+        "tally-room",
+        &["tube", "brass tube", "scale", "desk"],
+        "The tube is brass and as wide as a wrist, and cold from the height it has come down. The scale under it has pans no bigger than a thumbnail. An hour's figures weigh what a moth weighs, and are weighed all the same, before a word of them is read.",
+    ),
+    (
+        "book-lectern",
+        &["ink"],
+        "Touch the margin and your finger comes away clean. The ink is wet only where a number stands, and stays wet for as long as you look at it.",
+    ),
+    (
+        "roll-hall",
+        &["chalk", "tray"],
+        "A whole stick of chalk in the tray, squared at both ends. Yesterday's is nowhere. Whether it was used up or only replaced, the tray does not say, and the dust under it is swept.",
+    ),
+    (
+        "minute-room",
+        &["shelves", "shelf", "spines", "spine", "gold"],
+        "Spines a finger wide, each dated in gold, and the gold brighter toward the door. The dates run in order with no day left out. At the far end of the lowest shelf there is room for a great many more, and no dust where they will stand.",
+    ),
+    (
+        "halt-postern",
+        &["bench", "paint"],
+        "The bench has been green, and brown, and a railway red, and green again; where the paint has chipped you can count them like the rings of a tree. Under all of it there may still be a bench.",
+    ),
+    (
+        "halt-postern",
+        &["pigeons", "pigeon", "rails", "lamp"],
+        "The pigeons walk the platform's edge to the end, turn, and walk back, and look down the line at each turn. They have the air of having been told a time.",
+    ),
+    (
+        "halt-namery",
+        &["labels", "label", "bench", "lamp"],
+        "BENCH, in a clerk's capitals, on a card tied to the bench. LAMP, on the lamp. Smaller cards hang from the larger: LABEL. Somebody was sent to do this once and has not been told to stop.",
+    ),
+    (
+        "halt-namery",
+        &["pigeons", "pigeon"],
+        "A card lies face up on the boards with a hole where its string was. PIGEONS, it says. Three of them are standing on it and will not be moved, which makes it truer than most of the others.",
+    ),
+    (
+        "halt-orchard",
+        &["clock", "station clock"],
+        "The station clock stands at a few minutes to, and is dusted. Its key hangs on a nail beside it. With the big one in sight above the trees, nobody has thought it polite to wind.",
+    ),
+    (
+        "halt-orchard",
+        &["waiting room", "roof", "branch", "boards", "bench"],
+        "A bench, and over it a branch that has been let grow where a roof would go. It keeps off about half the rain. Now and then an hour drops from it, green, and knocks once on the boards.",
+    ),
+    (
+        "halt-lookout",
+        &["rail", "wind"],
+        "An iron rail set into the hill, worn bright in one place by hands. The wind comes round the hill without warning and seems, each time, to have just thought of you.",
+    ),
+    (
+        "halt-lookout",
+        &["line", "rails", "circle"],
+        "From here the line runs out of the dark behind the Library, round by the orchard and the heap, and back under your feet. END OF THE LINE, says the board, and the rails go on past it without slowing.",
+    ),
+    (
+        "halt-midden",
+        &["wagon", "siding"],
+        "A wagon on the siding with its tarpaulin roped down and grass grown up through its wheels. The chalk on its side has weathered to a ghost of a word. The pigeons, who know what is in it, are not saying.",
+    ),
+    (
+        "halt-midden",
+        &["bench", "brick", "sleepers", "pigeons", "pigeon"],
+        "Three legs and a brick, and it sits level, which is more than the platform does. The pigeons here are a size larger than the ones up the line and have stopped walking anywhere.",
+    ),
+    (
+        "branch-carriage",
+        &["umbrella", "rack", "luggage rack"],
+        "A black umbrella, furled, in the rack. It is dry. It has gone round the line more times than any passenger, and each guard has left it for the one who must surely be coming back.",
+    ),
+    (
+        "branch-carriage",
+        &["sign", "window", "windows", "seats", "seat"],
+        "DO NOT LEAN OUT OF THE WINDOW. Under it, in the same paint and a smaller brush: IT KNOWS. The window is open a hand's width and will not go farther either way.",
+    ),
+    (
+        "trail-paddock",
+        &["trough", "leaf", "rain"],
+        "A stone trough, full to a finger under its lip with rain. One leaf floats in it, and it is always the one leaf, and it is never in the same place twice.",
+    ),
+    (
+        "trail-paddock",
+        &["gate", "grass"],
+        "The grass is as short as if cut this morning and has no blade bent. The gate hangs true and swings shut on its own weight, slowly, as a door is held for somebody a step behind.",
+    ),
+    (
+        "trail-well",
+        &["bucket", "chain", "roof", "coin"],
+        "The bucket comes up empty and cold, with a ring of wet where a coin might have lain. Let it down again and the chain runs out longer than the well can be deep, and then goes slack, gently, as if taken.",
+    ),
+    (
+        "trail-afternoon",
+        &["bees", "bee", "flowers", "flower", "sun", "wall", "shadows", "shadow"],
+        "A bee works along the row and is at the third flower. Look away and back and it is at the third flower. The shadow of the wall lies where it lay, with a sharp edge, on grass where the dew has neither dried nor come down.",
+    ),
+    (
+        "trail-lookout",
+        &["hill", "fog", "house"],
+        "A bald hill, with the grass worn off its top by standing. The fog and the house lie behind and below it, round the shoulder, where the plate does not point and the bench does not face.",
+    ),
+    (
+        "vellum-1",
+        &["accounts", "figures", "hide", "wall", "walls"],
+        "Columns, ruled, and at the foot of each a hollow in the hide where a total was pressed hard and scraped harder. The figures above can be guessed. What they came to was the part somebody wanted gone.",
+    ),
+    (
+        "vellum-2",
+        &["hand", "hide", "vein", "wall", "walls"],
+        "Two hands, one under the other. The older leans left and the newer right, and where they cross they make letters neither of them wrote.",
+    ),
+    (
+        "vellum-3",
+        &["prayer", "recipe", "wall", "walls"],
+        "Of the prayer, one capital, red, too deep to scrape. Of the recipe, a stain. The third thing that was to be written here was never begun, and the skin has been waiting for it with the patience of something already dead.",
+    ),
+    (
+        "vellum-4",
+        &["hole", "writing", "wall", "walls"],
+        "A hole the size of a thumb, its edge thickened like a healed cut. The first hand breaks a word either side of it. The second, a hundred years on, writes a smaller word that fits.",
+    ),
+    (
+        "vellum-5",
+        &["music", "debts", "face", "hide"],
+        "Staves of five lines, and on them names and sums where the notes should be. Under the sums a face, a brow and one eye and the start of a mouth, drawn by somebody who was called away or who saw that it was going to be a likeness.",
+    ),
+    (
+        "vellum-6",
+        &["writing", "skin", "wall", "walls"],
+        "Lines so close they touch, in a hand shrunk to save the skin. The scraper took them all the same and left the ruling, which was scored and cannot be taken.",
+    ),
+    (
+        "vellum-7",
+        &["light", "skin", "name", "date"],
+        "A name and a date, in the plainest hand of the five, and after them a space the width of a line. Everything this skin was made to hold later was written over that space. It is still the clearest thing here.",
+    ),
+    (
+        "vellum-8",
+        &["hide", "light", "wall", "walls"],
+        "No ink, and no ghost of ink. The scraper went over this one a last time with nothing to take off, as a hand smooths a sheet on a bed nobody is going to sleep in.",
+    ),
+    (
+        "vellum-9",
+        &["shadow", "pen", "wall", "walls"],
+        "Tilt your head and the furrows show, line under line, where a pen pressed on a word it meant. Your shadow lies over them on the far side like somebody reading across from you.",
+    ),
+    (
+        "vellum-end",
+        &["leaf", "skin", "blank"],
+        "Blank, and never ruled. A binder leaves one at the back so the last word of a book has something between it and the board. Nothing was meant to go here, and it is the only skin on the Way that has not been scraped.",
+    ),
+    (
+        "watch-fire",
+        &["fire", "stones", "ring"],
+        "The fire is the size it was. Nobody feeds it while you watch; turn to the water and back and there is a new log on, already caught. The stones of the ring are black on the inside and warm on the out.",
+    ),
+    (
+        "watch-fire",
+        &["blankets", "blanket", "kettle", "log"],
+        "Blankets folded in a stack, the top one still holding a little warmth. The kettle is full and not quite on the boil. Whoever sat here last left it as they found it, and so did whoever was before them.",
+    ),
+    (
+        "errata-desk",
+        &["desk", "heap", "errata", "corrections"],
+        "For \"the door\" read \"a door\". For \"was\" read \"had been\". For \"you\" read. The top one stops there, and is the one that is moving.",
+    ),
+    (
+        "blue-pencil",
+        &["files", "file", "desk", "blinds", "pencil"],
+        "A file lies open. Every third line is struck through in blue, straight, with a rule. What is left still reads as sentences, and they say something else.",
+    ),
+    (
+        "souvenir-shop",
+        &["counter", "lantern", "dust"],
+        "The counter is worn in two places, a hand's width apart, where things are set down to be looked at and where they are slid back. The side they are slid back on is worn deeper.",
+    ),
+    (
+        "lees",
+        &["cask", "tap"],
+        "A cask on its side, taller lying down than you are standing. The tap is open and nothing runs from it: what is left is below the tap, a finger deep, and has to be reached for.",
+    ),
+    (
+        "lees",
+        &["marks", "chalk", "stave", "chalk marks", "mark"],
+        "Twelve chalk marks on the stave in a row, eleven struck through with the same stroke. The twelfth is fainter than the others, as if drawn first.",
+    ),
 ];
 
 /// What `read <a thing this room's text names>` gives, if the room names it.
