@@ -111,7 +111,8 @@ pub const SOURCES: &[Source] = &[
         key: "seat",
         title: "the twelfth seat",
         room: "court-of-lethe",
-        words: &["seat", "seats", "m", "twelfth", "plan", "juror", "jury"],
+        // (Watch 91: `lore` says "the jury box", and `study jury box` was a miss.)
+        words: &["seat", "seats", "m", "twelfth", "plan", "juror", "jury", "jury box", "box"],
         folio: false,
         shown: "You turn the RESERVED card over again. Eleven blanks and an M, gone over until the pencil has shone the card. The twelfth cushion is the only one not dented: whoever sits there is not heavy, or is not there for long. Scratched under the rail in front of it, small, by somebody kept waiting through two sittings: comes twice a day, to wherever most of us are, and asks more than it answers. The Docent knows everyone's hours (`tell docent \"...\"`). Who is the twelfth juror?",
         answers: &["morphos"],
@@ -1173,7 +1174,7 @@ pub fn register(world: &mut World) {
             }
             if let Some(left) = shut_for(w, &name, s.key) {
                 return Err(CommandError::precondition(format!(
-                    "{} will not hear you again for {}: a wrong answer shuts it a while, so that the reading is cheaper than the guessing.",
+                    "{} will not hear you again for {}: an earlier wrong answer shut it a while, so that the reading is cheaper than the guessing. What you sent just now was not heard, right or wrong: send it again when it opens.",
                     cap(s.title),
                     combat::human(left)
                 )));
@@ -1200,9 +1201,12 @@ pub fn register(world: &mut World) {
                 write(w, &name, st)?;
                 return Ok(Outcome::new(
                     format!(
-                        "That is not it. {} will not hear you again for {} minutes; the answer is in the world, not on this page.",
+                        "That is not it. {} will not hear you again for {} minutes{}; the answer is in the world, not on this page.",
                         cap(s.title),
-                        retry_ms(w, &name, RETRY_MS) / 60_000
+                        retry_ms(w, &name, RETRY_MS) / 60_000,
+                        // (Watch 91: "`help study` says ten minutes, the folios say
+                        // 5", with the reason only in `lore`.)
+                        if retry_ms(w, &name, RETRY_MS) < RETRY_MS { " (less than the ten it shuts for a first reader: your standing as a reader shortens it)" } else { "" }
                     ),
                     json!({"lore": s.key, "right": false}),
                 ));

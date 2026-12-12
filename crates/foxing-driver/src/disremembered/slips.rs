@@ -747,7 +747,7 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
     }
     if let Some(left) = waits_for(world, &ctx.actor, &t, slip, asked.choice) {
         return Err(CommandError::precondition(format!(
-            "The slip will not hear you again for {}: a wrong answer is paid for in time. Where a reader might look meanwhile: {}.",
+            "The slip will not hear you again for {}: an earlier wrong answer is paid for in time, and what you sent just now was not heard, right or wrong. Where a reader might look meanwhile: {}.",
             super::combat::human(left),
             asked.look
         )));

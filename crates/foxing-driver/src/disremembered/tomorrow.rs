@@ -225,7 +225,21 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
                     m.said(world)
                 ),
                 match m.turns_in() {
-                    None => format!("{short} (double now)"),
+                    // (Watch 92, the returner: "Fenn (double now)", and not what
+                    // Fenn wants; two stories were told for wants an older list
+                    // had named.)
+                    None => {
+                        let about: String = s.trim_matches('"').chars().take(44).collect();
+                        format!(
+                            "{short} (double now, for {}{})",
+                            about.trim_end(),
+                            if s.chars().count() > 44 {
+                                "\u{2026}"
+                            } else {
+                                ""
+                            }
+                        )
+                    }
                     Some(ms) => format!("{short} ({})", super::exchange::clock_in(world, ms)),
                 },
             ))

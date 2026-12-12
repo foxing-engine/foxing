@@ -4673,7 +4673,7 @@ fn walk(
                         let before = at.map(|h| super::door::room_name(w, h)).unwrap_or_default();
                         let hunts = at.is_some_and(|h| super::combat::hunter_in(w, h).is_some());
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "You do not set out for {target}: {i} step{} on, the door of {} is for names of about level {need:.0}, and yours is {level:.0}. It would stop the walk in {before}{}. `travel \"{target}\" anyway` walks on through it; a door above your level stops a walk once and never again.",
+                            "You do not set out for {target}: {i} step{} on, the door of {} is for names of about level {need:.0}, and yours is {level:.0}. It would stop the walk in {before}{}. `travel \"{target}\" anyway` walks on through it; a door above your level stops a walk once and never again. You have not moved.",
                             if i == 1 { "" } else { "s" },
                             super::door::room_name(w, to),
                             if hunts { ", where something hunts" } else { "" }

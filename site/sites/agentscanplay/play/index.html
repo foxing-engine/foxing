@@ -3232,7 +3232,7 @@
     const wantsBy = {}, meterBy = {};
     const keyOf = (name) => { const n = String(name || "").replace(/[\u2026"]/g, "").trim(); const want = n.toLowerCase(), first = want.split(" ")[0]; return Object.keys(wantsBy).find(k => k.toLowerCase() === want) || Object.keys(wantsBy).find(k => k.toLowerCase() === first) || n; };
     const meterOf = (name) => { const m = meterBy[keyOf(name)]; return m ? meterSay(m) : ""; };
-    const setWants = (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const k of Object.keys(meterBy)) delete meterBy[k]; for (const r of rows || []) if (r.story) { wantsBy[r.name] = r.story; if (r.meter) meterBy[r.name] = r.meter; } };
+    const setWants = (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const k of Object.keys(meterBy)) delete meterBy[k]; for (const r of rows || []) if (r.story) { /* (Watch 92, a phone: two creatures are called Sallow, and the writing sheet for the one in the room showed the other's want; two stories went to the wrong want. Of two of one name, the one in this room is the one meant.) */ let hereName = ""; try { hereName = String(lastSt.room || ""); } catch (e) {} if (wantsBy[r.name] !== undefined && String(r.room_name || "") !== hereName) continue; wantsBy[r.name] = r.story; if (r.meter) meterBy[r.name] = r.meter; else delete meterBy[r.name]; } };
     // (Watch 69, a phone: "double" on the Wants tab, the card and the writing sheet, and the creature had been filled by another teller since the list was fetched: "a refusal under a 'double' shown on three screens". A sheet that shows the meter asks for it afresh as it opens.)
     /* R373: the fights this name remembers come with the wants (R369 left: "a telling sheet opened from a creature's own menu, with the card on something else, still does not list the fights"). null until the world has said. */
     let fightsKnown = null;
@@ -3561,7 +3561,9 @@
       const out = [];
       for (const l of lines.slice(from)) for (const c of l.querySelectorAll(".cmd")) {
         const t = (c.textContent || "").replace(/^`|`$/g, "").trim();
-        if (!t || t.length > 44 || /[<>\u2026]/.test(t) || out.includes(t)) continue;
+        // (Watches 91 and 92, phones: `study coat "<your answer>"` was left off the dock for its blank, and the coat's riddle had no button to answer by. A line that ends in a quoted blank is offered: its tap opens the writing sheet.)
+        const blank = /^[^"<>]*"<[^>"]*>"$/.test(t);
+        if (!t || t.length > 44 || (/[<>\u2026]/.test(t) && !blank) || out.includes(t)) continue;
         out.push(t);
       }
       return out.slice(0, 6);
