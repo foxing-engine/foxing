@@ -43,7 +43,7 @@ approved_verbs:
   stow: {params: [{name: thing, type: entity, required: true}]}
   help: {params: [{name: verb, type: string, required: false}]}
   where: {params: [{name: who, type: string, required: false}]}
-  wants: {params: []}
+  wants: {params: [{name: who, type: string, required: false}]}
   mine: {params: [{name: about, type: string, required: false}]}
   session: {params: []}
   news: {params: []}
