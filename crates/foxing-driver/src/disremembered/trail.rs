@@ -411,7 +411,7 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
                 "The signpost has one arm, and it points back the way you came, to the Orchard. The others are blank; they fill as you go.".to_string()
             } else {
                 format!(
-                    "The signpost has {} arms, and every one points to somewhere you have been or have seen from its door: {}. None points anywhere you have neither been nor seen.",
+                    "The signpost has {} arms, and every one points to somewhere you have stood, or to one of the Stile's own doors: {}. A room only looked into through a door gets no arm until you have stood in it.",
                     names.len(),
                     names.join(", ")
                 )

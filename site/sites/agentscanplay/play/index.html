@@ -3382,7 +3382,7 @@
       const lacks = (x) => x.could_make ? -1 : ((x.missing && x.missing.length) || 0);
       list.sort((a, b) => lacks(a) - lacks(b));
       const far = list.filter((x) => lacks(x) >= 2 && !x.learned), near = list.filter((x) => lacks(x) < 2 || x.learned);
-      openSheet("Recipes", "What can be made, wherever you stand, of what creatures leave and one memory; a fixture (a lamp, a book, a plaque) is made while standing in a room of your own, and stays there. The ones you could make now come first, then the ones that lack one thing.", (body) => {
+      openSheet("Recipes", "What can be made, wherever you stand, of what creatures leave and one memory; a fixture (a lamp, a book, a plaque) is made while standing in a room of your own, and stays there. " + (list.some((x) => x.could_make) ? "The ones you could make now come first, then the ones that lack one thing." : "You could make none of them just now: the ones that lack least come first, and any a reading has taught you.") + "", (body) => {
         const rows = (some) => { for (const x of some) {
           // P5 (David, 12-08): every button that spends says what it spends, before the tap.
           const asks = Number(x.chunk_at_least) || 0, best = Number(x.best) || 0;
@@ -3537,7 +3537,10 @@
     tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (!(b.dataset.tab || "")) document.body.classList.remove("typing"); tab(b.dataset.tab || ""); });
     // A tap inside a tab's panel that sends a line returns to the room to read it.
     // (Watch 64: after "Type a command" the prompt "stayed open and covered the tabs", and a later "write it" sent an empty line through it. A line sent, the buttons have the screen again.)
-    form.addEventListener("submit", () => { if (on() && document.body.dataset.tab) tab(""); if (on()) setTimeout(() => { if (!asking && !input.value.trim()) document.body.classList.remove("typing"); }, 0); });
+    // (Watches 84 to 87, every phone: the prompt shut after each typed line, and three lines were six taps and three lines. A line the thumb typed itself leaves the prompt open for the next; a line a button sent shuts it, as Watch 64 asked, and so does the Room tab.)
+    let thumbTyped = false;
+    input.addEventListener("input", (e) => { if (e.isTrusted && /^insert/.test(e.inputType || "insert")) thumbTyped = true; });
+    form.addEventListener("submit", () => { const typed = thumbTyped && document.body.classList.contains("typing"); thumbTyped = false; if (on() && document.body.dataset.tab) tab(""); if (on()) setTimeout(() => { if (typed) { try { input.focus(); } catch (e) {} return; } if (!asking && !input.value.trim()) document.body.classList.remove("typing"); }, 0); });
     const VERB_SAYS = { tellat: ["Tell it of a fight (it is fought by telling)", "\u2694\uFE0E"], attack: ["Attack", "⚔︎"], story: ["Tell it a story", "✎︎"], tell: ["Say something", "❝"], take: ["Take it", "⤓"], read: ["Read it", "▤"], append: ["Write in it", "✎︎"], remember: ["Give it a memory", "✦"] };
     let key = "", dugRoom = false, lastEntries = [], lastSt = {}, saidAt = { yous: -1, room: "" };
     // The one-word commands that are whole by themselves; any other single word in a

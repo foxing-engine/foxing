@@ -305,6 +305,21 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             "before": super::errand::still_counts(world, e.id).filter(|(was, _)| story.as_deref() != Some(was.as_str())).map(|(was, m)| json!({"story": was, "minutes": m})),
         }));
     }
+    // (Watches 84 to 88: "the one that knows me comes at 15 of 16". The ones that
+    // know this name come first, and of each lot the nearest first.)
+    {
+        let mut order: Vec<usize> = (0..lines.len().min(rows.len())).collect();
+        order.sort_by_key(|i| {
+            (
+                rows[*i]["knows_you"] != true,
+                rows[*i]["way"].as_array().map_or(usize::MAX, |w| w.len()),
+            )
+        });
+        if lines.len() == rows.len() {
+            lines = order.iter().map(|i| lines[*i].clone()).collect();
+            rows = order.iter().map(|i| rows[*i].clone()).collect();
+        }
+    }
     let mut summary = if lines.is_empty() {
         "No named creature wants anything just now. Feed an unnamed one to sixty and it will: `remember <chunk> <creature>` gives it one of your memories, in its room (`look` says who is here; a wisp east of the Threshold is the usual first)."
             .to_string()
@@ -332,7 +347,27 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
                     String::new()
                 }
             },
-            lines.join("\n")
+            {
+                // (Watches 84 to 87, LONG every time: "past the Lower Stacks's door,
+                // which is for level 100 or so" stood on seventeen rows of twenty.
+                // A door three rows or more go past is said once, over the list.)
+                let clause = |l: &str| l.find("; past ").and_then(|i| l[i..].find(" or so)").map(|j| l[i..i + j + 6].to_string()));
+                let mut seen: Vec<(String, usize)> = Vec::new();
+                for c in lines.iter().filter_map(|l| clause(l)) {
+                    match seen.iter_mut().find(|(k, _)| *k == c) {
+                        Some(e) => e.1 += 1,
+                        None => seen.push((c, 1)),
+                    }
+                }
+                let mut said = lines.join("\n");
+                let mut over = String::new();
+                for (c, _) in seen.iter().filter(|(_, n)| *n >= 3) {
+                    let door = c.trim_start_matches("; past ").split("'s door").next().unwrap_or("").to_string();
+                    said = said.replace(c.as_str(), &format!("; past {door}'s door"));
+                    over.push_str(&format!("(Past {}: it stops a name under that once, and `anyway` goes in.)\n", &c[7..]));
+                }
+                format!("{over}{said}")
+            }
         )
     };
     // R28: the awake things, with their pull (a room they want) or that they have

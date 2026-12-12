@@ -319,7 +319,7 @@ export default function install(m) {
     const css = "position:absolute;left:0;top:0;font:" + (o.bold ? "700 " : "400 ") + size.toFixed(1) + "px/1.25 " + (o.font || MONO) + ";color:" + (o.color || INK)
       + (o.bg ? ";background:" + o.bg + ";padding:" + (0.6 * u).toFixed(1) + "px " + (2 * u).toFixed(1) + "px;border-radius:" + (o.wrap ? 1.5 * u : 0.5 * u).toFixed(1) + "px" : "")
       + (o.shadow ? ";text-shadow:1px 1px 0 " + NIGHT + ",0 0 3px " + NIGHT : "")
-      + (o.wrap ? ";white-space:normal;width:max-content;max-width:" + (o.wrap * u).toFixed(0) + "px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden" : ";white-space:nowrap");
+      + (o.wrap ? ";white-space:normal;width:max-content;max-width:" + (o.wrap * u).toFixed(0) + "px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:" + (o.lines || 3) + ";overflow:hidden" : ";white-space:nowrap");
     if (css !== e.css) { e.el.style.cssText = css; e.css = css; e.tr = ""; e.op = null; e.w = null; }
     if (text !== e.text) { e.el.textContent = text; e.text = text; e.w = null; }
     let tx = x * u;
@@ -1682,6 +1682,8 @@ export default function install(m) {
         banner.style.left = (icon ? 12 * u : 0) + "px"; banner.style.height = (11 * u) + "px"; banner.style.lineHeight = (11 * u) + "px";
         banner.style.padding = "0 " + Math.round(4 * u) + "px 0 " + Math.round((icon ? 1 : 4) * u) + "px";
         banner.style.borderRadius = icon ? "0 0 6px 0" : "6px 0 6px 0";
+        // (Watches 86 and 87, phones: the title ran on under the hp bar. It stops short of where the bars begin.)
+        banner.style.maxWidth = Math.max(60, (W - 122 - 6 - (icon ? 12 : 0)) * u) + "px";
       }
     }
     drawBars();
@@ -1695,13 +1697,13 @@ export default function install(m) {
     // R258: a bubble let the figures under it show (it covered whoever stood above).
     if (under) {
       const ty = y * T + T + 5;
-      say("b|" + text, text, x * T + 8, ty, { size: 5, min: 11, font: SANS, color: NIGHT, bg: "rgba(236,229,211,.9)", wrap: 120, valign: "top", clamp: true, alpha: fade });
+      say("b|" + text, text, x * T + 8, ty, { size: 5, min: 11, font: SANS, color: NIGHT, bg: "rgba(236,229,211,.9)", wrap: 140, lines: 5, valign: "top", clamp: true, alpha: fade });
       ctx.globalAlpha = fade * 0.9; ctx.fillStyle = INK;
       ctx.beginPath(); ctx.moveTo((x * T + 6) * SCALE, ty * SCALE); ctx.lineTo((x * T + 10) * SCALE, ty * SCALE); ctx.lineTo((x * T + 8) * SCALE, (ty - 3) * SCALE); ctx.fill();
       ctx.globalAlpha = 1;
       return;
     }
-    say("b|" + text, text, x * T + 8, Math.max(26, y * T - 8 - LIFT), { size: 5, min: 11, font: SANS, color: NIGHT, bg: "rgba(236,229,211,.9)", wrap: 120, valign: "bottom", clamp: true, alpha: fade });
+    say("b|" + text, text, x * T + 8, Math.max(26, y * T - 8 - LIFT), { size: 5, min: 11, font: SANS, color: NIGHT, bg: "rgba(236,229,211,.9)", wrap: 140, lines: 5, valign: "bottom", clamp: true, alpha: fade });
     ctx.globalAlpha = fade * 0.9; ctx.fillStyle = INK;
     const by = Math.max(26, y * T - 8 - LIFT) * SCALE;
     ctx.beginPath(); ctx.moveTo((x * T + 6) * SCALE, by); ctx.lineTo((x * T + 10) * SCALE, by); ctx.lineTo((x * T + 8) * SCALE, by + 3 * SCALE); ctx.fill();

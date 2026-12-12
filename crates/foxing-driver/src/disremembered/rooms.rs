@@ -1392,7 +1392,8 @@ pub const ROOMS: &[RoomDef] = &[
 /// take the orrery." for a door with a name of its own ("You go orrery." was wrong).
 pub fn went(exit: &str) -> String {
     match exit {
-        "north" | "south" | "east" | "west" | "up" | "down" | "back" | "in" | "out" => {
+        "north" | "south" | "east" | "west" | "up" | "down" | "back" | "in" | "out" | "over"
+        | "under" | "through" | "across" | "along" | "on" => {
             format!("You go {exit}.")
         }
         // R54: "You take the abstain." read wrong; a door word that is not plainly a

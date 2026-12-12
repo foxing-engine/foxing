@@ -4539,7 +4539,7 @@ fn a_chain_closing_can_kindle_a_hybrid_that_knows_its_makers_and_opens_its_seale
     let out = ok(&mut w, "dave", "tell", json!([&rag_name, &back]));
     assert!(
         out.summary
-            .contains("Something has come of it: a ragwisp, in The Midden. It knows your name."),
+            .contains("Something has come of it: a ragwisp, in The Midden, born of the two whose words you carried. It knows your name"),
         "{}",
         out.summary
     );
@@ -11610,7 +11610,7 @@ fn the_wistful_trail_has_a_bog_a_wicket_and_a_lookout() {
     let out = ok(&mut w, "dave", "read", json!(["signpost"]));
     assert!(
         out.summary
-            .contains("every one points to somewhere you have been"),
+            .contains("every one points to somewhere you have stood"),
         "{}",
         out.summary
     );

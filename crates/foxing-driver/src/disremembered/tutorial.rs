@@ -1551,6 +1551,14 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 let aim = combat::hardest_kind(world, f.citizen, f.window, r)
                     .filter(|_| kinds.len() > 1)
                     .map(|k| format!("attack {k}"))
+                    // (Watch 88: the card said `attack` in the Gallery, and the
+                    // world said a bare attack never picks the room's own sitter.)
+                    .or_else(|| {
+                        kinds
+                            .iter()
+                            .find(|k| kinds.len() == 1 && combat::OFFICERS.contains(k))
+                            .map(|k| format!("attack {k}"))
+                    })
                     .unwrap_or_else(|| "attack".to_string());
                 out.push((
                     aim,

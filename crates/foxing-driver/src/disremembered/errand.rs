@@ -1086,7 +1086,7 @@ pub fn carried_word(
                 .and_then(|e| e.parent)
                 .and_then(|r| super::plain_str(world, r, super::ROOM, "name"))
                 .unwrap_or("somewhere");
-            format!(" Something has come of it: a {kind}, in {room}. It knows your name.")
+            format!(" Something has come of it: a {kind}, in {room}, born of the two whose words you carried. It knows your name (`help kindled`).")
         })
         .unwrap_or_default();
     Ok(Some(format!(

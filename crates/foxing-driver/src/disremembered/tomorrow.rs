@@ -198,7 +198,26 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
                 | super::exchange::Meter::Nothing(ms)
                 | super::exchange::Meter::Full(ms) => ms.max(1),
             };
-            let short = n.split(' ').next().unwrap_or(&n).to_string();
+            // (Watch 88: "Sallow (now)" and "Sallow (12:06 UTC)" were two creatures
+            // of one name. Where two share a first name, each is said with its kind.)
+            let first = n.split(' ').next().unwrap_or(&n).to_string();
+            let twins = world
+                .store
+                .of_kind("creature")
+                .filter(|o| {
+                    mind::name(world, o.id)
+                        .is_some_and(|m| m.split(' ').next() == Some(first.as_str()))
+                })
+                .count()
+                > 1;
+            let short = if twins {
+                format!(
+                    "{first} the {}",
+                    plain_str(world, c.id, super::CREATURE, "name").unwrap_or("creature")
+                )
+            } else {
+                first
+            };
             Some((
                 rank,
                 format!(
@@ -206,7 +225,7 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
                     m.said(world)
                 ),
                 match m.turns_in() {
-                    None => format!("{short} (now)"),
+                    None => format!("{short} (double now)"),
                     Some(ms) => format!("{short} ({})", super::exchange::clock_in(world, ms)),
                 },
             ))
@@ -223,7 +242,7 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
             k.clone()
         } else {
             format!(
-                "{k}; and of the others that know you and want one, each with when its story pays you double again: {}{}",
+                "{k}; and of the others that know you and want one, each with when its wanted story next pays you double: {}{}",
                 rest.join(", "),
                 if more > 0 { format!(", and {more} more (`wants`)") } else { String::new() }
             )
@@ -376,18 +395,23 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
         .count();
     if tellers > 0 {
         keeps.push(format!(
-            "the stor{} {tellers} creature{} hold{} of yours, and may tell",
-            if tellers == 1 { "y" } else { "ies" },
-            if tellers == 1 { "" } else { "s" },
-            if tellers == 1 { "s" } else { "" }
+            // (Watch 88: "the story 1 creature holds of yours, and may tell and the 1
+            // making you have learned" read as garbled.)
+            "a story of yours that {} (and may tell it)",
+            if tellers == 1 {
+                "one creature holds".to_string()
+            } else {
+                format!("{tellers} creatures hold, each")
+            }
         ));
     }
     let known = super::lore::known(world, actor).len();
     if known > 0 {
-        keeps.push(format!(
-            "the {known} making{} you have learned",
-            if known == 1 { "" } else { "s" }
-        ));
+        keeps.push(if known == 1 {
+            "the one making you have learned (`lore`)".to_string()
+        } else {
+            format!("the {known} makings you have learned (`lore`)")
+        });
     }
     // (Watch 67, a first text game on a phone: "'What does not fade overnight'
     // comes after four other topics in one wall of text". It is the first thing

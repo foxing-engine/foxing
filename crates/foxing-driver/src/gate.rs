@@ -1073,6 +1073,28 @@ fn pass_whole(
 
     if !passed {
         rejection(&result, &mut report);
+        // (Watches 87 and 88, the gate: a message the checker refused said nothing
+        // of what it cost, and the budget fell by a quarter unsaid; a refusal by the
+        // world said both.)
+        if matches!(via, Via::Gate | Via::Http) && !compiled && !(reads_only && passed) {
+            let left = budget.remaining(actor, now);
+            report.fact(
+                "Nothing in this message ran, and a message refused at the door costs a quarter of one",
+                "budget",
+            );
+            report.fact(
+                format!(
+                    "Budget: {} of {:.0} messages left in the budget's hour",
+                    if (left - left.round()).abs() < 0.01 {
+                        format!("{left:.0}")
+                    } else {
+                        format!("{left:.2}")
+                    },
+                    budget.per_hour
+                ),
+                "budget",
+            );
+        }
         return finish(
             world,
             text.to_string(),

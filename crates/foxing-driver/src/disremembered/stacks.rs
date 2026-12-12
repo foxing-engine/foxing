@@ -105,7 +105,9 @@ pub fn trick_said(t: Trick) -> &'static str {
         Trick::Below => "it shows you below the bar",
         // (Watch 77: footpads took 16.9 and 15.2 off a memory worth 171, and "it
         // shaves a tenth off a chunk" was read after, with "chunk" unexplained.)
-        Trick::Clip => "a blow of its shaves a tenth off one memory of yours (a chunk: `chunks` lists them), and that comes off your level",
+        // (Watches 86 and 87: "a hand goes through your pockets" came unwarned,
+        // nearly every round where two footpads stood, and once more as one fell.)
+        Trick::Clip => "it lifts as it strikes: one blow of its in two shaves a tenth off one memory of yours (a chunk: `chunks` lists them), which comes off your level, and it does so once more as it falls; where two stand, both do",
         Trick::Sweat => "it shakes a twentieth off every chunk",
         Trick::Pinch => "it clouds a chunk for a few minutes",
         Trick::Chatter => "it says your name back wrong",
@@ -608,7 +610,20 @@ fn play(
                         .unwrap_or("?")
                         .to_string();
                     if kind == "footpad" {
-                        format!("A hand goes through your pockets while the other one has your attention: chunk-{} ({source}) is a tenth lighter, {lost:.1} XP gone up the bank with it.", targets[0].0)
+                        // (Watch 88: "while the other one has your attention", of a
+                        // footpad whose fellow lay felled.)
+                        let two = world
+                            .store
+                            .entity(creature)
+                            .and_then(|e| e.parent)
+                            .is_some_and(|r| {
+                                super::combat::creatures_in(world, r)
+                                    .iter()
+                                    .filter(|c| c.1 == "footpad")
+                                    .count()
+                                    >= 2
+                            });
+                        format!("A hand goes through your pockets {}: chunk-{} ({source}) is a tenth lighter, {lost:.1} XP gone up the bank with it.", if two { "while the other one has your attention" } else { "while its blow has your attention" }, targets[0].0)
                     } else {
                         format!("The shears take a sliver: chunk-{} ({source}) is a tenth lighter, {lost:.1} XP gone to the filings.", targets[0].0)
                     }
