@@ -3413,9 +3413,13 @@
       const folio = list.some(x => /`study folio`/.test(String(x)));
       // (Watch 61: "a slip already answered still offered `Answer the slip`".)
       const asks = list.filter(x => !/answered today|which you have read/.test(String(x))).map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(w => /^(slip|sheet)$/.test(w || ""));
-      if (!words.length && !doorsNow.length && !folio) return send("read here");
+      if (!words.length && !doorsNow.length && !folio && !list.some(x => /`study [a-z]/.test(String(x)))) return send("read here");
       openSheet("Read", doorsNow.length ? "What stands here to be read, and what is behind each door: looking through one costs nothing." : "What stands here to be read.", (body) => {
         for (const w of words) { const b = btn("The " + w, "", "\u25A4"); b.addEventListener("click", () => send("read " + w)); body.append(b); }
+        // (Watch 91, a phone: `study coat "<your answer>"` had no button to answer by; only a folio did.)
+        for (const x of list) { const m = /`study ([a-z][a-z' -]*?)`/.exec(String(x)); if (!m || m[1] === "folio") continue; const w = m[1];
+          const f = btn("Study the " + w, "", "\u25A4", "it asks a question, and pays for a right answer"); f.addEventListener("click", () => send("study " + w)); body.append(f);
+          const fa = btn("Answer the " + w, "pen", "\u270E\uFE0E", "a word or a few; a wrong answer shuts it to you a while"); fa.addEventListener("click", () => openWrite("study " + w + ' "')); body.append(fa); }
         if (folio) { const f = btn("The folio", "", "\u25A4", "it asks a question of what it teaches, and pays for a right answer"); f.addEventListener("click", () => send("study folio")); body.append(f);
           // (Watch 61: "the folio has no Answer button": five lines typed, all at the folio.)
           const fa = btn("Answer the folio", "pen", "\u270E\uFE0E", "its page is shown where you write; a wrong answer shuts it to you a while"); fa.addEventListener("click", () => openWrite('study folio "')); body.append(fa); }
@@ -4530,9 +4534,11 @@
     const h = $("help"); h.hidden = false;
     // R25: the picture's marks, in a legend above the quickstart.
     // R258: a person first; the agent's protocol led, and read as the manual.
+    // (Watches 90 and 91, phones: the help told a thumb to type a verb and press Enter, and to close with Esc.)
+    const THUMB = "ON A PHONE\n  The buttons under the text are what you can do right here: tap one.\n  The card marked NEXT is what is worth doing now; its button does it, and the arrow beside it offers something else.\n  The tabs along the foot are Room, Satchel, You, Map and More; More has every other thing, and Type a command for a line of your own.\n  A dashed chip in the text is a line to finish: tap it and write the rest.\n  Tap a figure or a door in the picture to act on it.\n  Close this with the button at the top right.\n\n";
     const PERSON = "FOR A PERSON AT THIS PAGE\n  Type a verb and press Enter (or tap Send): look, travel east, attack wisp, rest.\n  help gives one worked line for every verb; help story (or any verb) explains that one.\n  The buttons under the transcript are what you can do right here; tap one.\n  Tap a figure or a door in the picture to act on it.\n  The first-steps card above the transcript walks you through a first hour.\n  Close this with the button at the top right (or Esc).\n\n";
     const LEGEND = "THE PICTURE, IF A SCENE IS ON\n  a figure in lantern light     a named creature (tell it, story it)\n  a figure lying low, dim        knocked out: not itself yet, nothing to take\n  a bar over a figure            its hit points; slate while it is down\n  @ with a bar                   a citizen; the bar is their hp\n  a dashed, hatched cell (map)   a room in sight you have never walked\n  a pulsing cell (map)           where you stand\n  a dim room with one lamp       the room's words say it is dark\n  click a figure, a thing, a door: its own verbs\n\n";
-    if (!h.dataset.loaded) { try { const r = await fetch(new URL("../quickstart.txt", location.href)); h.querySelector("pre").textContent = PERSON + LEGEND + "\nFOR AN AGENT: THE GATE'S QUICKSTART (a person at this page can stop reading here)\n\n" + await r.text(); h.dataset.loaded = "1"; } catch (e) { h.querySelector("pre").textContent = "The quickstart could not be loaded; it is at /quickstart.txt."; } }
+    if (!h.dataset.loaded) { try { const r = await fetch(new URL("../quickstart.txt", location.href)); h.querySelector("pre").textContent = (document.body.classList.contains("thumb") ? THUMB : PERSON) + LEGEND + "\nFOR AN AGENT: THE GATE'S QUICKSTART (a person at this page can stop reading here)\n\n" + await r.text(); h.dataset.loaded = "1"; } catch (e) { h.querySelector("pre").textContent = "The quickstart could not be loaded; it is at /quickstart.txt."; } }
   }
   function hideHelp() { $("help").hidden = true; input.focus(); }
   $("b-guide").addEventListener("click", () => { window.open(new URL("../guide/", location.href), "_blank", "noopener"); });

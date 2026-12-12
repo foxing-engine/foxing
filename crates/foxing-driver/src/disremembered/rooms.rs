@@ -4648,6 +4648,42 @@ fn walk(
     // R193: the rooms passed, beside the doors taken ("over, north, east, east"
     // went through the Bog without a word of it).
     let mut said: Vec<String> = Vec::new();
+    // (Watch 90, the gate: `travel "The Wishing Well"` walked five rooms, into a
+    // meadow where three sighs hunt, and stopped there because the next door asked
+    // a level: "the level warning came after the walk". A door further on that
+    // would stop the walk is said before the first step.)
+    if !anyway && path.len() > 1 {
+        if let Some(f) = super::find_citizen(w, &ctx.actor) {
+            let level = super::memory::level(w, f.window);
+            let passed = gates_passed(w, citizen);
+            let mut at = w.store.entity(citizen).and_then(|c| c.parent);
+            for (i, step) in path.iter().enumerate() {
+                let Some(to) = at.and_then(|h| exits_of(w, h).get(step).copied()) else {
+                    break;
+                };
+                // (Water on the way is the walk's own to refuse, in its own words.)
+                if at.is_some_and(|h| super::tide::flooded(w, to) && !super::tide::flooded(w, h)) {
+                    break;
+                }
+                let key = plain_str(w, to, ROOM, "key").unwrap_or("").to_string();
+                if i > 0 && !passed.contains(&key) {
+                    // (Only on the way in from somewhere milder, as the door itself is.)
+                    let from_need = at.and_then(|h| gate_of(w, h)).unwrap_or(0.0);
+                    if let Some(need) = gate_of(w, to).filter(|n| *n > level && from_need < *n) {
+                        let before = at.map(|h| super::door::room_name(w, h)).unwrap_or_default();
+                        let hunts = at.is_some_and(|h| super::combat::hunter_in(w, h).is_some());
+                        return Err(foxing_registry::CommandError::precondition(format!(
+                            "You do not set out for {target}: {i} step{} on, the door of {} is for names of about level {need:.0}, and yours is {level:.0}. It would stop the walk in {before}{}. `travel \"{target}\" anyway` walks on through it; a door above your level stops a walk once and never again.",
+                            if i == 1 { "" } else { "s" },
+                            super::door::room_name(w, to),
+                            if hunts { ", where something hunts" } else { "" }
+                        )));
+                    }
+                }
+                at = Some(to);
+            }
+        }
+    }
     let mut last: Option<Outcome> = None;
     let mut stopped: Option<String> = None;
     for (i, step) in path.iter().enumerate() {

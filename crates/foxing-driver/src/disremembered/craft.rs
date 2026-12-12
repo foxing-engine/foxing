@@ -755,9 +755,9 @@ fn making_is(m: &str) -> Option<&'static str> {
         // R265 ("the Orchard gives a ripe hour in Ripe Week where `recipes` says
         // moth dust"): the Orchard gives its fruit and nothing else since 11-20.
         "moth dust" => "the Orchard Wall, the Stile",
-        "river weed" => "the Cistern (its way is for level 120 or so)",
+        "river weed" => "the Cistern, for level 120 or so",
         "dab of ink" => "the Unfiled Archive",
-        "grave dust" => "the Ossuary (for level 250 or so)",
+        "grave dust" => "the Ossuary, for level 250 or so",
         "sitter's patience" => "the Gallery's sitters",
         "small key" => "the Oubliette's keepers",
         "catalogue card" => "the Stacks' cataloguers leave one",

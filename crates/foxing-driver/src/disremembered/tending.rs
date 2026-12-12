@@ -479,7 +479,7 @@ pub fn on_arrival(
     // a Tended one says it is worth the walk.)
     if owner != actor && standing(world, room) < 2 {
         said.push(format!(
-            "(A {} room pays its visitors nothing yet: it is one its keeper has tended, with a memory given to it, that is worth the walk.)",
+            "(A {} room pays its visitors nothing yet: a room pays a visit once its keeper has tended it, which is done by giving it a memory.)",
             STANDINGS[standing(world, room)].to_lowercase()
         ));
     }

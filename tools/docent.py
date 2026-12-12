@@ -475,7 +475,10 @@ def context(q):
             + (f"a story about {w['story']}" if w.get("story") else f"the word “{w.get('word')}” carried to {w.get('word_to')}")
             + ("; it knows the asker" if w.get("knows_you") else "")
             + "."
-            for w in wants[:6]
+            # (Watch 91, three testers: the Docent denied Dunnock, Fidelle, Gurney and
+            # Gedder, "not in this message's list of named wants", with `wants` listing
+            # all four: the list it was shown stopped at six of seventeen.)
+            for w in wants[:24]
         ))
     if q.get("newest_room"):
         lines.append(q["newest_room"])

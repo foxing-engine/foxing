@@ -16340,20 +16340,23 @@ fn a_door_says_who_it_is_for_and_stops_a_name_once() {
         json!(["north"]),
     )
     .unwrap();
-    // The whole-way walk stops at a door and says why.
+    // The whole-way walk does not set out for a door further on that would stop
+    // it, and says why (R438; it walked to the door and stopped there).
     login(&mut w, "ann", "test", PASS).unwrap();
-    let walked = call(
+    let refused = call(
         &mut w,
         "ann",
         ActorKind::Citizen,
         "travel",
         json!(["The Shallows"]),
     )
-    .unwrap();
+    .unwrap_err()
+    .to_string();
     assert!(
-        walked.summary.contains("stop") && walked.summary.contains("for names of about level 50"),
-        "{}",
-        walked.summary
+        refused.contains("You do not set out")
+            && refused.contains("for names of about level 50")
+            && refused.contains("anyway"),
+        "{refused}"
     );
 }
 
