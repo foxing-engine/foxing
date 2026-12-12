@@ -2306,8 +2306,11 @@ pub fn describe_as(
                 text.push_str(&format!(
                     " Yours: {:.0}% remembered, halving every {}; {} of {} doors left.{}",
                     mem * 100.0,
-                    // (Watch 84: "7h 36m" here and "7.5 hours" in `mine`.) One rounding.
-                    super::building::humane(hl),
+                    // (Watch 84: "7h 36m" here and "7.5 hours" in `mine`. R429 rounded
+                    // this one to match, and Watch 85 then read "3 hours" here beside
+                    // `remember`'s "2h 57m", which had been matched to this line on
+                    // purpose. All three say the exact figure now.)
+                    super::combat::human(hl.0),
                     super::building::MAX_EXITS.saturating_sub(exits.len()),
                     super::building::MAX_EXITS,
                     super::building::brought_back(world, room)
@@ -2551,7 +2554,10 @@ pub fn describe_as(
             text.push_str(&format!(
                 // (Watch 51: forty words of how the line is chosen, in a paragraph two
                 // testers called a wall. What a walker needs: there are more, and where.)
-                " ({more_doors} more dug doors are on the wall, each opening by its word: `read doors` lists them. Shown here: yours, the newest, and the least faded.)"
+                // (Watch 85, the phone: "+46 doors" on the picture, "47 more" here and
+                // "all 53 doors" on the dock, "each a different set". The sum is said.)
+                " ({more_doors} more dug doors are on the wall, each opening by its word: `read doors` lists them. Shown here: yours, the newest, and the least faded. With those and the room's own ways out, {} doors in all.)",
+                exits.len()
             ));
         }
     }

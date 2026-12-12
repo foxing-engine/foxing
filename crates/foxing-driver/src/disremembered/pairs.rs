@@ -269,9 +269,13 @@ fn done(
                     ) {
                         Ok(id) => {
                             paid.push(name.to_string());
+                            // (Watch 86, two testers: R405's "pays you again from" was on
+                            // the refusals alone, and the paying said "once a day" and no
+                            // time.) The time it pays this name again, a day on.
                             format!(
-                                "A memory of it is yours: {}, worth {pay:.0} (it pays a name once a day; `deeds` has the two of you on the record).",
-                                super::called::chunk_word(world, id)
+                                "A memory of it is yours: {}, worth {pay:.0} (it pays a name once a day, and you again from {} tomorrow; `deeds` has the two of you on the record).",
+                                super::called::chunk_word(world, id),
+                                super::exchange::clock_in(world, DAY_MS)
                             )
                         }
                         Err(_) => String::new(),

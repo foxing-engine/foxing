@@ -665,6 +665,14 @@ pub fn register(world: &mut World, curves: Curves) {
                 let away = mind::find_named(w, &who)
                     .and_then(|(_, room)| room)
                     .and_then(|r| super::plain_str(w, r, super::ROOM, "name").map(str::to_string));
+                // (Watch 86, at a keyboard: `story "<the text>" Wimble` answered "There
+                // is no The garden nobody planted… here.") A long first thing is the
+                // story put where the listener goes.
+                if who.split_whitespace().count() >= 5 {
+                    return Err(CommandError::precondition(
+                        "The listener goes first and the story after it, in quotes: `story Wimble \"<the story>\"`. That line had them the other way about. Nothing is spent and nothing was heard.",
+                    ));
+                }
                 return Err(CommandError::precondition(match away {
                     Some(place) => format!("There is no {who} here: {who} is in {place} (`travel \"{place}\"`), and a story is told face to face."),
                     None => match mind::near_named(w, &who) {

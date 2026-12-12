@@ -603,7 +603,7 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
             if half_life_ms > 0.0 {
                 format!(
                     ", halving every {}",
-                    super::building::humane(foxing_time::Duration(half_life_ms as i64))
+                    super::combat::human(half_life_ms as i64)
                 )
             } else {
                 String::new()
@@ -653,6 +653,13 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
         let name = mind::name(world, e.id);
         let level = mind::level(world, e.id);
         let where_ = room_name(world, e.parent);
+        // (Watch 85, the hunter: after a fall `mine` listed "an unnamed wisp in the
+        // Fogbank… holding 0" and not the hollow that held 44 of the name's.) An
+        // unnamed creature that holds nothing any more is not kept in any sense a
+        // name can use.
+        if name.is_none() && level < 0.5 {
+            continue;
+        }
         let (way, way_said) = way_said(world, f.citizen, here, e.parent, hl);
         lines.push(format!(
             "{} in {where_}{way_said}, holding {level:.0}{}.",
@@ -667,6 +674,12 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
             }
         ));
         creatures_out.push(json!({"creature": e.id.0, "name": name, "kind": kind, "level": level, "room": e.parent.map(|r| r.0), "room_name": where_, "way": way}));
+    }
+
+    // And what holds a memory of the name's, taken at a fall: it is the name's to
+    // win back, and `deeds` alone said so.
+    if let Some(d) = super::death::debt_said(world, actor) {
+        lines.push(d);
     }
 
     // Things made by you, wherever they are, and books you wrote in.

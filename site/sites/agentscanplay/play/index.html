@@ -2455,7 +2455,7 @@
         c.addEventListener("change", () => set(id, { hidden: c.checked ? null : true }));
         l.append(c, document.createTextNode(TITLES[id] || id)); menu.append(l);
       }
-      const hint = document.createElement("div"); hint.style.cssText = "color:var(--dim);margin:6px 0 2px;font-size:11px;max-width:22em"; hint.textContent = window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 560px)").matches) ? "Tick a panel to show it; untick to put it away." : "Drag a panel's corner to size it, its heading to move it.";
+      const hint = document.createElement("div"); hint.style.cssText = "color:var(--dim);margin:6px 0 2px;font-size:11px;max-width:22em"; hint.textContent = window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 560px)").matches) ? "On a phone each of these is a tab along the foot of the screen, and is there whether it is ticked or not; the ticks are for a wide screen." : "Drag a panel's corner to size it, its heading to move it.";
       menu.append(hint);
       const c = document.createElement("button"); c.type = "button"; c.className = "reset"; c.textContent = "copy a link to this layout";
       c.addEventListener("click", async () => { try { await navigator.clipboard.writeText(share()); c.textContent = "copied"; setTimeout(() => { c.textContent = "copy a link to this layout"; }, 1500); } catch (e) { prompt_("The link:", share()); } });

@@ -868,7 +868,7 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     if i == before {
         // (Watch 64, two phones: the card "stayed on the tutorial step `chunks` for
         // about 20 minutes through eight stories. It was no help." A road whose step
-        // is passed by for eight things done is set down, as `tutorial skip` would,
+        // is passed by for five things done is set down, as `tutorial skip` would,
         // and the card says what is worth doing from where the name stands.)
         const DOING: [&str; 10] = [
             "story", "attack", "travel", "solve", "remember", "dig", "craft", "describe", "tell",
@@ -878,7 +878,11 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
             let (line, _) = shown(world, name, p, i);
             if line.split(' ').next() != Some(verb) {
                 let idle = st["idle"].as_u64().unwrap_or(0) + 1;
-                if idle >= 8 {
+                // (D141 a, and Watch 86: a road's step led the card through seven
+                // lines that were not it, "travel The Fogbank" and "attack wisp", and
+                // the page folded the card to a sliver. Five, as for the card's own
+                // lines; it was eight.)
+                if idle >= 5 {
                     let k = p.key.to_string();
                     st["at"][k.as_str()] = st["step"].clone();
                     st["last"] = json!(k);
