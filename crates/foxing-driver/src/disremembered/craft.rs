@@ -2042,6 +2042,11 @@ pub(crate) fn resolve_item(
                         "The {bare} is here, and is not a thing to read: `look` says what it is and does, and `tell {bare} \"...\"` speaks to it."
                     ))
                 }
+                // (Watch 91: `read doors all` at the Postern, sent there by a slip:
+                // "No doors all here".)
+                None if bare == "doors" || bare.starts_with("doors ") => CommandError::precondition(
+                    "The wall of dug doors is the Mudroom's, and is read there: `read doors`, or `read doors all` for every one (`where Mudroom` gives the way).".to_string(),
+                ),
                 None if id_wanted.is_some() && bare.starts_with("item-") => CommandError::precondition(
                     "Nothing here answers to a number; `look` gives each thing its name.".to_string(),
                 ),

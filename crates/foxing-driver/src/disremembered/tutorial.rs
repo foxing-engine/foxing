@@ -2098,6 +2098,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             let Some((path, _)) = super::atlas::best_way(world, f.citizen, r, to, hl) else {
                 continue;
             };
+            // (Watches 90 to 93, phones and a hunter: a card that leads with a walk
+            // by a room's name "gave no step count, no hunts"; its tap walked six
+            // rooms. How far, and whether what is there hunts, is the first thing
+            // its reason says, where a phone's face shows it.)
+            if path.len() > 1 {
+                let hunts =
+                    combat::hunter_in(world, to).is_some() && !why.to_lowercase().contains("hunt");
+                *why = format!(
+                    "{} steps{}. {why}",
+                    path.len(),
+                    if hunts {
+                        ", and something hunts there"
+                    } else {
+                        ""
+                    }
+                );
+            }
             if let Some((door, need)) =
                 super::rooms::first_stop(world, f.citizen, f.window, r, &path)
             {

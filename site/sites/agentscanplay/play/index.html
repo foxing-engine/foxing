@@ -2529,8 +2529,10 @@
     if (!m || !m.state) return "";
     /* (Watch 69: "12:40 PM" on the Wants tab beside "20:40 UTC" in the words: "two clocks, no zone on the first". Watch 71, three of four: "2:22 AM PST" here and "10:22 UTC" in the reply, and no way to tell they are one moment. D132 a keeps your own clock first; the world's follows it where the two differ.) */
     const utcAt = (ms) => { const d = new Date(ms); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") + " UTC"; };
-    const mine = m.until ? new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "";
-    const at = !m.until ? "" : new Date(m.until).getTimezoneOffset() === 0 ? utcAt(m.until) : mine + ", " + utcAt(m.until);
+    /* (Watch 93, a phone: "double again at 16:42 UTC" here and "16:43 UTC" in What is waiting?, of one moment. The world says a time to the minute it has come by; so does this.) */
+    const upTo = m.until ? Math.ceil(m.until / 60000) * 60000 : 0;
+    const mine = m.until ? new Date(upTo).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "";
+    const at = !m.until ? "" : new Date(upTo).getTimezoneOffset() === 0 ? utcAt(upTo) : mine + ", " + utcAt(upTo);
     const left = m.until ? Math.max(1, Math.ceil((m.until - Date.now()) / 60000)) : 0;
     /* D140 a (David, 12-11): the bracket carries what its word comes to, for twelve different words to sixty. */
     const dbl = Array.isArray(m.double) ? ": " + m.double[0] + " to " + m.double[1] + " in all, by its words" : "";
