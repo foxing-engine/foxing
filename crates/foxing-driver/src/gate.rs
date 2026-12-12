@@ -1558,6 +1558,23 @@ fn rejection(result: &CheckResult, report: &mut Report) {
             "gate",
         );
     }
+    // (Watch 89, the gate: a `tell` whose words held quotes of their own was refused
+    // as "takes at most 2 arguments", with nothing of the quotes.)
+    if result
+        .findings
+        .iter()
+        .any(|f| f.rule == "CL-I6" && f.message.contains("takes at most"))
+        && result
+            .message
+            .statements
+            .iter()
+            .any(|s| s.raw.matches('"').count() > 2)
+    {
+        report.fact(
+            "A quoted text ends at its next quote mark: write the words inside a quoted text bare, or in single marks",
+            "gate",
+        );
+    }
     // Watch 35: a DO with no MUST was refused with the rule's grammar and no line to copy.
     if result.findings.iter().any(|f| f.rule == "CL-I1") {
         report.fact(

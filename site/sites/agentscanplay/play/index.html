@@ -4583,6 +4583,9 @@
     chain = after(() => run("feedback", ['"' + t + '"']));
     input.focus();
   });
+  // (Watch 90, a phone: a thumb meant for the menu's edge landed on Leave, and the name was gone at the tap, where an eight-step walk asks first. Leave is two taps: the first asks.)
+  let leaveArmed = 0;
+  $("b-leave").addEventListener("click", (e) => { if (Date.now() - leaveArmed > 5000) { leaveArmed = Date.now(); const b = e.currentTarget, was = b.textContent; b.textContent = "Tap again to leave"; setTimeout(() => { b.textContent = was; }, 5000); e.stopImmediatePropagation(); } else leaveArmed = 0; }, true);
   $("b-leave").addEventListener("click", () => { chain = after(async () => { await run("session", []); await run("leave", []); logout(); print("Left. The next name goes here.", "sys"); askName(); }); });
   // The story and tell counter under the input.
   input.addEventListener("input", () => {

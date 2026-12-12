@@ -554,6 +554,10 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         .any(|m| summary.contains(m));
     let (shown, shown_at) = (st["lv"]["v"].as_f64(), st["lv"]["at"].as_i64().unwrap_or(0));
     let moved = shown
+        // (Watch 89, a phone: "Your level was 56.5 and is 52.6" and "last said as
+        // 20, 2m 34s ago, and is 53 now" in one reply. Where the reply has said what
+        // the level was and is, that is the saying of it.)
+        .filter(|_| !summary.contains("Your level was "))
         .filter(|_| says_level && first.is_none() && now - shown_at < 2 * 3_600_000)
         .filter(|v| (level - v).abs() >= (v * 0.2).max(5.0))
         .map(|v| {

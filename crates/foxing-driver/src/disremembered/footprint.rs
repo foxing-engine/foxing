@@ -28,7 +28,7 @@ fn room_name(world: &World, room: Option<EntityId>) -> String {
 
 /// The first door on a way that asks more level than this name holds: what it asks,
 /// and the room behind it.
-fn door_on_way(
+pub fn door_on_way(
     world: &World,
     window: EntityId,
     here: EntityId,
@@ -1074,7 +1074,13 @@ pub fn register(world: &mut World, curves: Curves) {
             if let Some(who) = args.str("who").map(|x| x.trim().trim_matches('"').to_lowercase()).filter(|x| !x.is_empty()) {
                 let own: Vec<&str> = summary.lines().filter(|l| l.to_lowercase().starts_with(&format!("{who} "))).collect();
                 let said = if own.is_empty() {
-                    format!("No named creature called {who} wants anything just now; `wants` alone lists every one that does.")
+                    // (Watch 90: `wants Hesper` said no creature of that name wants
+                    // anything, of one that held a story of the asker's.)
+                    match mind::find_named(w, &who) {
+                        Some((c, _)) if super::tales::holds_of(w, c, &ctx.actor) => format!("{} has no want listed just now, and holds a story of yours (`tales` lists them): a story it holds pays once, so a new one is what it would pay for.", mind::display(w, c)),
+                        Some((c, _)) => format!("{} has no want listed just now; `wants` alone lists every one that does.", mind::display(w, c)),
+                        None => format!("No named creature called {who} wants anything just now; `wants` alone lists every one that does."),
+                    }
                 } else {
                     format!("{}\n(`wants` alone lists every one; `help meter` says what the brackets mean.)", own.join("\n"))
                 };

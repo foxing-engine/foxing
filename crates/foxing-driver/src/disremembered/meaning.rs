@@ -457,7 +457,15 @@ pub fn found_stories(world: &World, creature: EntityId) -> Vec<String> {
 /// will weigh a story of `actor`'s (R269: the hour it pays by was the only one said).
 pub fn wants_note(world: &World, actor: &str, creature: EntityId) -> String {
     if kept(world, creature).is_none() {
-        return String::new();
+        // (Watches 89 and 90: Dunnock and Wimble say they keep a word, and `wants`
+        // said nothing of it beside the others' "keeps a meaning".)
+        return if secret(world, creature)
+            .is_some_and(|v| v["word"].as_str().is_some_and(|w| !w.is_empty()))
+        {
+            "; it keeps a word, and a story that says it is paid more".to_string()
+        } else {
+            String::new()
+        };
     }
     let Some(v) = secret(world, creature) else {
         return String::new();

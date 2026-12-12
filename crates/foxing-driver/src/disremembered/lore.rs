@@ -1040,11 +1040,22 @@ pub fn register(world: &mut World) {
                         usize::MAX => " No way there that you remember.".to_string(),
                         0 => " It is here.".to_string(),
                         n => format!(
-                            " {n} step{} from here (`travel \"{}\"`).",
+                            " {n} step{} from here (`travel \"{}\"`{}).",
                             if n == 1 { "" } else { "s" },
                             super::rooms::room_by_key(w, s.room)
                                 .and_then(|r| super::plain_str(w, r, super::ROOM, "name"))
-                                .unwrap_or("?")
+                                .unwrap_or("?"),
+                            // (Watches 89 and 90, two keepers: "5 steps from here",
+                            // and the walk stopped at a door for level 100. The first
+                            // door on the way that asks more than this name holds.)
+                            from.zip(super::rooms::room_by_key(w, s.room))
+                                .and_then(|((citizen, here), to)| {
+                                    let (p, _) = super::atlas::best_way(w, citizen, here, to, hl)?;
+                                    let f = super::find_citizen(w, &name)?;
+                                    super::footprint::door_on_way(w, f.window, here, &p)
+                                })
+                                .map(|(need, door)| format!("; past {door}'s door, which is for level {need:.0} or so"))
+                                .unwrap_or_default()
                         ),
                     };
                     format!(

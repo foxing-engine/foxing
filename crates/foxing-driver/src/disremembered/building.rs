@@ -1263,7 +1263,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 let Some(creature) = super::mind::find_here(w, here, what).or(by_kind.first().copied()) else {
                     // Not a creature: a thing of yours, or a fixture here.
                     let Ok(item) = super::craft::resolve_object(w, &ctx.actor, f.citizen, what) else {
-                        return Err(CommandError::precondition(format!("No creature called {what} is in this room (`where {what}` says where one has gone), and nothing you carry or that stands here goes by that either.")));
+                        return Err(CommandError::precondition(format!("No creature called {what} is in this room (`where {what}` says where one has gone), and nothing you carry or that stands here goes by that either: a fixture is given a memory in the room it stands in.")));
                     };
                     super::kept_only(w, ctx, "remember a chunk into a thing")?;
                     let chunk = super::memory::resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window, f.palace])?;
@@ -1887,7 +1887,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
     world.register(
         CommandSpec::new(
             "disremembered.welcome",
-            "Let another citizen add to this room of yours, a sentence at a time, but not rewrite or rename it: a guest book. For some hours or for good; `welcome all` opens it to every hand. A kept name's verb.",
+            "Let another citizen add to this room of yours, a sentence at a time, but not rewrite or rename it: a guest book. For some hours or for good; `welcome all` opens it to every hand. It is a leave to write, not a summons: any name may walk into a room (`tell` them its name, and `travel \"<the room>\"` walks them there). A kept name's verb.",
         )
         .param("citizen", ParamType::Entity, true, "a citizen's name")
         .param(

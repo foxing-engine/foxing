@@ -475,6 +475,14 @@ pub fn on_arrival(
             )
             .map_err(|e| e.to_string())?;
     }
+    // (Watch 89, a keeper visiting: a Kept room paid nothing and said nothing, where
+    // a Tended one says it is worth the walk.)
+    if owner != actor && standing(world, room) < 2 {
+        said.push(format!(
+            "(A {} room pays its visitors nothing yet: it is one its keeper has tended, with a memory given to it, that is worth the walk.)",
+            STANDINGS[standing(world, room)].to_lowercase()
+        ));
+    }
     if owner != actor && standing(world, room) >= 2 {
         let day = world.now().0.div_euclid(86_400_000);
         let mut paid = match world
