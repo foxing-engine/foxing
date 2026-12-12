@@ -985,7 +985,19 @@ pub fn voice(
                     if paid_today(world, actor, "echo") {
                         format!(" It has paid you today (inside the last twenty-four hours), so this one pays whoever ends it and not you; it goes on the record all the same.{}", pays_again(world, actor, "echo"))
                     } else {
-                        String::new()
+                        // (Watch 87: asked by `tell` to end a story the echo had
+                        // already made whole, a name began a new half and was not
+                        // told that no half had been waiting.)
+                        let since = world.now().0 - HALF_HOLD_MS;
+                        super::lately::events(world, TOGETHER)
+                            .iter()
+                            .rev()
+                            .find(|e| e.at.0 >= since && e.payload["what"] == "echo")
+                            .and_then(|e| {
+                                let by: Vec<&str> = e.payload["by"].as_array()?.iter().filter_map(|n| n.as_str()).collect();
+                                (by.len() == 2).then(|| format!(" (No half was waiting here: the last one the echo held, {}'s, was ended by {} at {}. This is a new one, and yours.)", by[0], by[1], super::exchange::clock_in(world, e.at.0 - world.now().0 - 59_999)))
+                            })
+                            .unwrap_or_default()
                     }
                 ),
                 json!({"echo": "half", "for_ms": HALF_HOLD_MS}),

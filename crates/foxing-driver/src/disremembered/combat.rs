@@ -4630,12 +4630,24 @@ pub fn register(world: &mut World, curves: Curves) {
             // `rest` at 7 of 30 and a `retreat` at 2 drew the killing blow unwarned).
             if let Some(a) = plain_num(w, creature, CREATURE, "attack").filter(|a| *a > 0.0) {
                 if engaged_with(w, f.citizen) == Some(creature) && hp(w, f.citizen) <= a + 2.0 {
-                    lines.push(format!(
-                        "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here but a killing strike draws one, `rest` and `retreat` among them; a jar of fog covers a retreat (`recipes` says what one is made of).{}",
-                        a,
-                        a + 2.0,
-                        edge_clock(w, f.citizen, creature)
-                    ));
+                    // (Watch 87, a hunter in his first hour: the line said `rest` and
+                    // `look` drew a blow, and neither did; the room said it struck
+                    // only in answer. In a first hour the line says what is so.)
+                    if unhurried(w, &ctx.actor) && !through_the_gate(w, &ctx.actor) {
+                        lines.push(format!(
+                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): while your first hour lasts it strikes only in answer, so a strike that does not fell it draws one, and so does a `retreat` or a door walked through; `look` and `rest` draw none, and a rest mends nothing while the fight is on. A jar of fog covers a retreat (`recipes` says what one is made of).{}",
+                            a,
+                            a + 2.0,
+                            edge_clock(w, f.citizen, creature)
+                        ));
+                    } else {
+                        lines.push(format!(
+                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here but a killing strike draws one, `rest` and `retreat` among them; a jar of fog covers a retreat (`recipes` says what one is made of).{}",
+                            a,
+                            a + 2.0,
+                            edge_clock(w, f.citizen, creature)
+                        ));
+                    }
                 }
             }
             Ok(Outcome::new(lines.join(" "), json!({"creature": cname, "creature_id": creature.0, "killed": false, "died": false, "creature_hp": chp, "hp": my_hp, "landed": landed, "damage": dmg})))
@@ -4960,7 +4972,9 @@ pub fn human(ms: i64) -> String {
         format!("{}h {}m", s / 3600, (s % 3600) / 60)
     } else {
         // Watch 45: a dead letter was "835h 12m" old. Past two days, days.
-        format!("{} days", s / 86_400)
+        // (Watch 87: `study` said "3 days" and `recipes`, a minute on, "2 days
+        // more". To the nearest day, not the day begun.)
+        format!("{} days", (s + 43_200) / 86_400)
     }
 }
 

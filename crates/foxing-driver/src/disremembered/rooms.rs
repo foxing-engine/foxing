@@ -3765,7 +3765,14 @@ pub fn register(world: &mut World) {
                         .collect();
                     let rows: Vec<String> = rows.into_iter().map(|(f, _)| f).collect();
                     if !rows.is_empty() {
+                        // (Watches 85 to 87: `look tinker` ended with a wisp's sized-up
+                        // line, and `look runner` with a mothhousekeeper's: the room's
+                        // line, under a walker it was not about. It is said of one
+                        // looked at only when it is about that one, or of everyone.)
+                        let every = matches!(want.as_str(), "them" | "all" | "creatures" | "everyone");
+                        let kinds: Vec<String> = HERE_ROWS.with(|r| r.borrow().iter().filter(|(_, full, _, _)| rows.contains(full)).map(|(_, _, k, _)| k.to_string()).collect());
                         let sized = super::combat::sized_up(w, f.citizen, f.window, room)
+                            .filter(|l| every || kinds.iter().any(|k| l.to_lowercase().contains(k.as_str())))
                             .map(|l| format!(" {l}."))
                             .unwrap_or_default();
                         return Ok(Outcome::new(
@@ -3818,6 +3825,18 @@ pub fn register(world: &mut World) {
                         }
                     }
                     let names: Vec<&str> = exits.keys().map(|e| e.as_str()).collect();
+                    // (Watch 87: "Also here: Pnpipita", and `look Pnpipita` said
+                    // nothing here was called that.)
+                    let who = at.trim_matches('"');
+                    if let Some(o) = super::find_citizen(w, who).filter(|o| o.citizen != f.citizen && room_of(w, o.citizen) == Some(room)) {
+                        return Ok(Outcome::new(
+                            format!(
+                                "{who} is here with you: a citizen, as you are, at level {:.0}. `tell {who} \"…\"` speaks to them, and `give` hands them a thing you carry; a citizen has no figures to size up, for citizens do not fight each other.",
+                                super::memory::level(w, o.window)
+                            ),
+                            json!({"citizen": who}),
+                        ));
+                    }
                     return Err(foxing_registry::CommandError::precondition(format!(
                         "`look` alone is the room; `look <exit>` looks through a door and `look <creature>` at one that is here, and nothing here is called \"{at}\". The doors: {}. (`read <thing>` reads a thing in the room.)",
                         names.join(", ")

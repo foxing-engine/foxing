@@ -1822,6 +1822,18 @@ pub fn register(world: &mut World, curves: Curves) {
                 if super::morphos::is_named(&who) {
                     return Ok(Outcome::new(super::morphos::whereabouts(w), json!({"who": who, "present": false})));
                 }
+                // (Watch 86: `where the Lees` said it was on no sign, and `where Lees`
+                // that nothing was called that. A room on no sign answers the same
+                // with its article or without.)
+                if let Some(n) = w.store.of_kind("room").find_map(|e| {
+                    let n = plain_str(w, e.id, ROOM, "name").unwrap_or_default();
+                    (super::plain_bool(w, e.id, ROOM, "hidden") && !loose(&who).is_empty() && loose(n) == loose(&who)).then(|| n.to_string())
+                }) {
+                    return Ok(Outcome::new(
+                        format!("{n} is somewhere no sign points to and no map shows: at the end of a way that does not say where it goes."),
+                        json!({"who": n}),
+                    ));
+                }
                 return Err(CommandError::precondition(format!(
                     "Nothing called {who} that you could go to: a creature's given name, a citizen in the world now, a room's name (or one word of it), a kind of creature (where ragpicker), or one of the world's own books."
                 )));

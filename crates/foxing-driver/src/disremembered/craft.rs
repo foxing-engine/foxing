@@ -2987,10 +2987,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 })
                 .collect();
             let mut lines = Vec::new();
-            let by_key = all_recipes(w).iter().any(|r| r.key.to_lowercase() == which);
             let mut short: Vec<String> = Vec::new();
             let mut short_of: Vec<usize> = Vec::new();
             let mut list = Vec::new();
+            let by_key = all_recipes(w).iter().any(|r| r.key.to_lowercase() == which);
             let mut unread = 0;
             let mut unread_said: Vec<String> = Vec::new();
             let mut unread_lines: Vec<String> = Vec::new();
@@ -3003,7 +3003,14 @@ pub fn register(world: &mut World, curves: Curves) {
                     // makes", so nobody could tell whether the reading was worth the
                     // walk. What a thing is and does is no secret; how it is made is.
                     unread_said.push(format!("{} ({})", r.key, r.name));
-                    if whole || (!which.is_empty() && r.key.to_lowercase() == which) {
+                    // (Watches 82 to 86: `recipes surgeon's bandage`, by the name the
+                    // list itself prints, found nothing for one not yet read.)
+                    let named = !by_key && which.len() >= 3 && {
+                        let n = r.name.to_lowercase().replace("'s ", " ");
+                        let n = n.trim_start_matches("a ").trim_start_matches("an ");
+                        n == which.replace("'s ", " ").trim_start_matches("a ").trim_start_matches("an ")
+                    };
+                    if whole || (!which.is_empty() && r.key.to_lowercase() == which) || named {
                         let line = format!("  {:<8} {}: {}. Not on the bench for you yet: {why}", r.key, r.name, r.does.trim_end_matches('.'));
                         if !whole {
                             return Ok(Outcome::new(line.trim_start().to_string(), json!({"recipe": r.key, "unread": true})));
@@ -3033,7 +3040,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 if !whole && !asked && !can {
                     short.push(format!("{} ({})", r.key, r.name));
                     short_of.push(family(&r.effect, r.fixed));
-                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
+                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "learned": super::lore::learned(w, &ctx.actor, &r.key).is_some(), "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
                     continue;
                 }
                 let fix = if r.fixed && passing { " (a fixture: a kept name's to place, so `keep` first)" } else if r.fixed { " (a fixture: made while standing in a room of your own, and it stays there)" } else { "" };
@@ -3083,7 +3090,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 } else {
                     format!("  {:<8} {}{fix}{by}: of {of}{chunk}; {does}.{status}", r.key, r.name)
                 });
-                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
+                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "learned": super::lore::learned(w, &ctx.actor, &r.key).is_some(), "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
             }
             // (Watch 79, the gate: `recipes candle` named `gather` and never the
             // verb that makes the thing; R391 said it only to one who could make it

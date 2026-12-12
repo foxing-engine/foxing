@@ -2455,7 +2455,7 @@
         c.addEventListener("change", () => set(id, { hidden: c.checked ? null : true }));
         l.append(c, document.createTextNode(TITLES[id] || id)); menu.append(l);
       }
-      const hint = document.createElement("div"); hint.style.cssText = "color:var(--dim);margin:6px 0 2px;font-size:11px;max-width:22em"; hint.textContent = window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 560px)").matches) ? "On a phone each of these is a tab along the foot of the screen, and is there whether it is ticked or not; the ticks are for a wide screen." : "Drag a panel's corner to size it, its heading to move it.";
+      const hint = document.createElement("div"); hint.style.cssText = "color:var(--dim);margin:6px 0 2px;font-size:11px;max-width:22em"; hint.textContent = window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 560px)").matches) ? "On a phone these live under the five tabs along the foot of the screen (Room, Satchel, You, Map, More), and are there whether ticked or not; the ticks are for a wide screen." : "Drag a panel's corner to size it, its heading to move it.";
       menu.append(hint);
       const c = document.createElement("button"); c.type = "button"; c.className = "reset"; c.textContent = "copy a link to this layout";
       c.addEventListener("click", async () => { try { await navigator.clipboard.writeText(share()); c.textContent = "copied"; setTimeout(() => { c.textContent = "copy a link to this layout"; }, 1500); } catch (e) { prompt_("The link:", share()); } });
@@ -3223,6 +3223,7 @@
       [/^dig /, () => ["Name your room", "Two to forty characters: a name, not a description (you describe it once you stand in it). The memory in the line pays for it, and is spent.", 0]],
       [/^solve /, () => ["Your answer", "A word or a few. A wrong answer may cost time.", 0]],
       [/^study folio /, () => ["Your answer", "The folio's page ends in its question. A word or a few; a wrong answer shuts it to you a while.", 0]],
+      [/^study /, () => ["Your answer", "What the reading asked, in a word or a few; a wrong answer shuts it to you a while.", 0]],
       [/^welcome /, () => ["Welcome whom?", "A citizen's name, as it is spelled. They may add to this room, a sentence at a time, until you take it back.", 0]],
       [/^revoke /, () => ["Take back whose welcome?", "A citizen's name, or everyone. `mine` lists who is welcome here.", 0]],
       [/^feedback /, () => ["Tell the operator", "What would you change about this place? It goes on the record under your name.", 0]],
@@ -3256,9 +3257,9 @@
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
       if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
       // P6 (David, 12-08): the question stays on the sheet its answer is written on (a slip's or a sheet's was a tap and a scroll away when the answer was asked for).
-      if (/^study folio /.test(prefix)) quiet("study", ["folio"]).then((r) => { const q = String((r && r.summary) || "").replace(/\s+/g, " ").trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = (q.length > 460 ? "\u2026" + q.slice(-460) : q); }).catch(() => {});
+      if (/^study folio /.test(prefix)) quiet("study", ["folio"]).then((r) => { const q = String((r && r.summary) || "").replace(/`/g, "").replace(/\s+/g, " ").trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = (q.length > 460 ? "\u2026" + q.slice(-460) : q); }).catch(() => {});
       // (A sheet's question is in how it is set, which a line of plain words cannot show: Watch 61 read "{i|l}" on the sheet. Only a slip's is carried here.)
-      if (/^solve /.test(prefix) && (solveNoun || "slip") === "slip") quiet("read", [solveNoun || "slip"]).then((r) => { const q = String((r && r.summary) || "").replace(/\s+/g, " ").split(" Sent in this room")[0].trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = (q.length > 420 ? q.slice(0, 420) + "\u2026" : q) + " (A word or a few; a wrong answer may cost time.)"; }).catch(() => {});
+      if (/^solve /.test(prefix) && (solveNoun || "slip") === "slip") quiet("read", [solveNoun || "slip"]).then((r) => { const q = String((r && r.summary) || "").replace(/`/g, "").replace(/\s+/g, " ").split(" Sent in this room")[0].trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = (q.length > 420 ? q.slice(0, 420) + "\u2026" : q) + " (A word or a few; a wrong answer may cost time.)"; }).catch(() => {});
       openings(/^story /.test(prefix));
       veil.classList.add("open"); write.classList.add("open"); requestAnimationFrame(() => ta.focus());
     }
@@ -3337,6 +3338,8 @@
       // lampmoth" "` ends in two of them, and was sent as it stood: Watch 45).
       if (/"A Name"\s*$/.test(fill) || /""\s*$/.test(fill)) return openWrite(fill, target);
       if (/"\s*$/.test(fill) && (fill.match(/"/g) || []).length % 2 === 1) return openWrite(fill, target);
+      // (Watch 87, a phone: `study ink "<your answer>"` was a chip that only filled the prompt, and the prompt is two taps away. A line that ends in a quoted blank is written on the writing sheet.)
+      if (document.body.classList.contains("thumb") && (m = /^([^"<]*)"<[^>"]*>"\s*$/.exec(fill))) return openWrite(m[1] + '"', target);
       if (/[<]/.test(fill) || /\s$/.test(fill)) return typeIt(fill);
       send(fill);
     }
@@ -3378,7 +3381,7 @@
       // (Watch 61, a phone: "about 40 `you lack` rows with nothing makeable". What could be made now is first, then what lacks one thing; the rest are folded under one row.)
       const lacks = (x) => x.could_make ? -1 : ((x.missing && x.missing.length) || 0);
       list.sort((a, b) => lacks(a) - lacks(b));
-      const far = list.filter((x) => lacks(x) >= 2), near = list.filter((x) => lacks(x) < 2);
+      const far = list.filter((x) => lacks(x) >= 2 && !x.learned), near = list.filter((x) => lacks(x) < 2 || x.learned);
       openSheet("Recipes", "What can be made, wherever you stand, of what creatures leave and one memory; a fixture (a lamp, a book, a plaque) is made while standing in a room of your own, and stays there. The ones you could make now come first, then the ones that lack one thing.", (body) => {
         const rows = (some) => { for (const x of some) {
           // P5 (David, 12-08): every button that spends says what it spends, before the tap.
@@ -3386,7 +3389,8 @@
           const priced = (n) => (Math.abs(n - Math.round(n)) < 0.05 ? n.toFixed(0) : n.toFixed(1));
           const costs = x.fixed ? "it spends any one memory, which you choose" : asks > 0 ? "it spends one memory worth " + priced(asks) + " or more, which you choose" : "it spends no memory, only what it is made of";
           const short = !x.fixed && asks > 0 && best + 0.05 < asks ? (best >= 0.1 ? " (and your best memory is worth " + best.toFixed(1) + ")" : " (and you hold no memory worth a tenth of that)") : "";
-          const b = btn(x.name || x.recipe, "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") + "; made, " + costs + short : x.needs_room || x.fixed ? "it stands in a room of your own, or one you may build in, and this is not one; made there, " + costs : asks ? "you lack one memory worth " + priced(asks) + (best >= 0.1 ? ": your best is worth " + best.toFixed(1) : ": you hold none worth a tenth of one") : "tap for what it takes"));
+          // (Watches 84 to 86, phones: a recipe a reading had taught looked like every other on the sheet.)
+          const b = btn((x.name || x.recipe) + (x.learned ? " \u2713 learned" : ""), "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") + "; made, " + costs + short : x.needs_room || x.fixed ? "it stands in a room of your own, or one you may build in, and this is not one; made there, " + costs : asks ? "you lack one memory worth " + priced(asks) + (best >= 0.1 ? ": your best is worth " + best.toFixed(1) : ": you hold none worth a tenth of one") : "tap for what it takes"));
           b.addEventListener("click", () => {
             if (!x.could_make) return send("recipes " + x.recipe);
             openSheet(x.name || x.recipe, "", (b2) => {
@@ -3978,8 +3982,10 @@
         $("first-else").hidden = !(idea.of > 1);
         const whole = (idea.line.match(/"/g) || []).length % 2 === 0;
         $("first-code").textContent = whole ? idea.line : idea.line.replace(/\s*"$/, " \u2026");
-        if ($("first-why").textContent !== idea.why) $("first-why").classList.remove("open");
-        $("first-why").textContent = idea.why;
+        // (Watch 87, a phone: "(`read slip` says its question again…)" on the card, backticks and all.)
+        const ideaWhy = String(idea.why || "").replace(/`/g, "");
+        if ($("first-why").textContent !== ideaWhy) $("first-why").classList.remove("open");
+        $("first-why").textContent = ideaWhy;
         $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";
         list.classList.remove("roads");
         $("first-now").dataset.line = idea.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
@@ -4764,6 +4770,8 @@
     if (said !== cardSaid) { cardSaid = said; cardLines = 0; sec.classList.remove("stale"); return; }
     if (++cardLines >= 6) sec.classList.add("stale");
   });
+  // (Watch 87, two keyboards: folded, the card took a new step and went on showing the old one as a sliver, its buttons dead. A card whose line changes opens again.)
+  try { new MutationObserver(() => { const sec = $("first"); if (!sec || !sec.classList.contains("stale")) return; const said = (sec.querySelector("code") || sec).textContent; if (said !== cardSaid) { cardSaid = said; cardLines = 0; sec.classList.remove("stale"); } }).observe($("first"), { childList: true, subtree: true, characterData: true }); } catch (e) {}
   $("first").addEventListener("click", (e) => { const sec = $("first"); if (sec.classList.contains("stale")) { sec.classList.remove("stale"); cardLines = 0; e.stopPropagation(); e.preventDefault(); } }, true);
   // D93 a: while the line begins with a verb that takes your own words, a phone's
   // keyboard may correct and capitalize; for every other verb it must not.

@@ -112,7 +112,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "travel north",
-                why: "This reads the door and does not go in: from the Fogbank, the door north stops a name under its level once, to say who it is for. Reading that is the step (`travel north anyway` is what goes in). Past it the hollows hunt whoever stays, within seconds, and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
+                why: "Under the door's level this reads the door and does not go in; at its level or over, it walks you in. From the Fogbank, the door north stops a name under its level once, to say who it is for. Reading that is the step (`travel north anyway` is what goes in). Past it the hollows hunt whoever stays, within seconds, and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
                 // (Watch 56: a name that had gone through the door before this step was
                 // its own was told "travel north. From the Fogbank" at the Postern, on
                 // the Cistern Stair and three rooms under water, for the whole hour.
