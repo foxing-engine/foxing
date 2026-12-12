@@ -2770,7 +2770,10 @@ pub fn leave_reached(world: &mut World, actor: &str, citizen: EntityId) {
 }
 
 /// The level from which a sheltered name is told that 100 ends its leave.
-pub const LEAVE_WARNED_AT: f64 = 75.0;
+// (Watch 89, a keeper: one carry took her from 51 to 90 and the next past 100, and
+// the word came after each. At 75 a single carry (33 to 59) or a wanted story had
+// already jumped it; said from 40.)
+pub const LEAVE_WARNED_AT: f64 = 40.0;
 
 /// R272 (the twenty-eighth Watch: "a new name can reach level 100 inside fifteen
 /// minutes"; the twenty-sixth: "told the leave ended in one line"; Watch 71: "level
@@ -2798,7 +2801,7 @@ fn leave_near(world: &mut World, actor: &str, citizen: EntityId) {
         narrate(
             world,
             actor,
-            format!("You are at level {level:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a wanted story, a thing done by two, a hard fight) can carry you past it in one step. `look` says what hunts in a room, and what it would do to you, before you fight there."),
+            format!("You are at level {level:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a carry, which pays 30 to 60; a wanted story; a thing done by two; a hard fight) can carry you past it in one step, so it may be the next thing you do. `look` says what hunts in a room, and what it would do to you, before you fight there."),
         );
     }
 }

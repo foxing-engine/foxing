@@ -876,7 +876,12 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         ];
         if i < p.steps.len() && DOING.contains(&verb) {
             let (line, _) = shown(world, name, p, i);
-            if line.split(' ').next() != Some(verb) {
+            // (Watches 87 to 89: the road came down at the tenth, twelfth and
+            // twentieth line, never the fifth: a `travel` elsewhere was not counted
+            // while the step was a `travel`, nor a `story` while it was a `story`.
+            // Every doing-command that leaves the step undone counts.)
+            let _ = &line;
+            {
                 let idle = st["idle"].as_u64().unwrap_or(0) + 1;
                 // (D141 a, and Watch 86: a road's step led the card through seven
                 // lines that were not it, "travel The Fogbank" and "attack wisp", and

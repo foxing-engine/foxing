@@ -364,7 +364,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
                 for (c, _) in seen.iter().filter(|(_, n)| *n >= 3) {
                     let door = c.trim_start_matches("; past ").split("'s door").next().unwrap_or("").to_string();
                     said = said.replace(c.as_str(), &format!("; past {door}'s door"));
-                    over.push_str(&format!("(Past {}: it stops a name under that once, and `anyway` goes in.)\n", &c[7..]));
+                    over.push_str(&format!("(On the ways below, {}: it stops a name under that once, and `anyway` goes in.)\n", &c[2..]));
                 }
                 format!("{over}{said}")
             }
@@ -1064,10 +1064,22 @@ pub fn register(world: &mut World, curves: Curves) {
             "disremembered.wants",
             "What every named creature wants (a story, a word carried), where it is, and the way there over the rooms you remember: a read.",
         )
+        .param("who", ParamType::String, false, "one creature's name, for its line alone")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
-        Box::new(move |w: &mut World, ctx, _args: &Args| {
+        Box::new(move |w: &mut World, ctx, args: &Args| {
             let v = wants(w, &ctx.actor, hl)?;
             let summary = v["summary"].as_str().unwrap_or("").to_string();
+            // (Watch 88, the gate: `wants Hesper` was refused for a quarter, "takes
+            // at most 0 arguments". One creature's line, by its name.)
+            if let Some(who) = args.str("who").map(|x| x.trim().trim_matches('"').to_lowercase()).filter(|x| !x.is_empty()) {
+                let own: Vec<&str> = summary.lines().filter(|l| l.to_lowercase().starts_with(&format!("{who} "))).collect();
+                let said = if own.is_empty() {
+                    format!("No named creature called {who} wants anything just now; `wants` alone lists every one that does.")
+                } else {
+                    format!("{}\n(`wants` alone lists every one; `help meter` says what the brackets mean.)", own.join("\n"))
+                };
+                return Ok(Outcome::new(said, v));
+            }
             Ok(Outcome::new(summary, v))
         }),
     );

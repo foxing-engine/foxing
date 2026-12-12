@@ -15819,7 +15819,7 @@ fn a_sheltered_name_is_told_at_seventy_five_that_a_hundred_ends_its_leave() {
     login(&mut w, "dave", "test", PASS).unwrap();
     let f = find_citizen(&w, "dave").unwrap();
     let head = events(&w);
-    super::memory::earn_chunk(&mut w, "dave", f.window, "a story", 50.0, 1.0, &curves()).unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "a story", 30.0, 1.0, &curves()).unwrap();
     ok(&mut w, "dave", "look", json!([]));
     let told = |w: &World| {
         narrative(w, "dave", head)
@@ -18377,7 +18377,7 @@ fn a_room_answers_without_its_apostrophe_or_a_letter_out() {
     let court = atlas::room_named(&w, "The Court of Lethe").unwrap();
     assert_eq!(atlas::room_named(&w, "Court of Lethee"), Some(court));
     let one = ok(&mut w, "tyler", "help", json!(["wants"])).summary;
-    assert!(one.starts_with("wants\n"), "{one}");
+    assert!(one.starts_with("wants"), "{one}");
 }
 
 /// C5 (David, 11-25: "more events spread throughout the year").

@@ -1693,6 +1693,8 @@ export default function install(m) {
     if (since < 450) { ctx.fillStyle = "rgba(18,26,37," + (1 - since / 450).toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   }
   function bubble(text, x, y, left, under) {
+    // (Watches 86 to 89, phones: a bubble held a whole speech, clamped, and was cut mid-sentence at its foot or began mid-sentence at the picture's top. A bubble is the first sentence; the transcript has the rest.)
+    { const m = /^(.{12,110}?[.!?…])(?:\s|$)/.exec(text); text = m ? m[1] + (m[1].length < text.trim().length ? " …" : "") : (text.length > 110 ? text.slice(0, 107).replace(/\s+\S*$/, "") + "…" : text); }
     const fade = left < 600 ? left / 600 : 1;
     // R258: a bubble let the figures under it show (it covered whoever stood above).
     if (under) {

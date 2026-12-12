@@ -3633,6 +3633,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     item.0,
                     match &r.by {
                         Some(by) => format!("In {by}'s words, {}.", r.does.trim_end_matches('.')),
+                        // (Watch 89: "It a material, as an inkling leaves…".)
+                        None if r.does.starts_with("a ") || r.does.starts_with("an ") => format!("It is {}.", r.does.trim_end_matches('.')),
                         None => format!("It {}.", r.does.trim_end_matches('.')),
                     },
                     if r.fixed { format!(" It stands here, holding {spent_worth:.0}; name it (name \"…\" item-{}) once it holds {NAME_AT:.0}, describe it, remember memories into it so it lasts.{life_line}", item.0) } else if tier_now >= 3 { String::new() } else if passing_maker {

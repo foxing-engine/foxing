@@ -1889,6 +1889,26 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
                 _ => said,
             };
+            // (Watches 88 and 89, four testers: `where tinker` gave the way to the
+            // Tinker Cubby while the tinker stood in the asker's own room, and
+            // `where lamplighter` the Lane. A room that answers to a walker's kind
+            // says where the walker is too.)
+            let said = if is_room {
+                let k = who.trim().trim_matches('"').trim_start_matches("the ").to_lowercase();
+                let at = w
+                    .store
+                    .of_kind("creature")
+                    .filter(|e| plain_str(w, e.id, super::CREATURE, "name") == Some(k.as_str()))
+                    .filter_map(|e| e.parent)
+                    .min_by_key(|r| (*r != here, r.0));
+                match at {
+                    Some(r) if r == here => format!("{said} (That is the room. A {k} itself is here with you: `look {k}`.)"),
+                    Some(r) => format!("{said} (That is the room. A {k} itself is in {} just now, and walks about.)", plain_str(w, r, ROOM, "name").unwrap_or("a room")),
+                    None => said,
+                }
+            } else {
+                said
+            };
             // R255 ("`where Bindery` answers as of an absent visitor"): a word that is
             // somebody's name and also a room's answered for the somebody, and the
             // room, which is the likelier thing to be walking to, went unsaid.

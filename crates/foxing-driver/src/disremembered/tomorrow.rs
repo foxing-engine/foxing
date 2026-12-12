@@ -394,16 +394,13 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
         .filter(|c| mind::name(world, c.id).is_some() && super::tales::holds_of(world, c.id, actor))
         .count();
     if tellers > 0 {
-        keeps.push(format!(
-            // (Watch 88: "the story 1 creature holds of yours, and may tell and the 1
-            // making you have learned" read as garbled.)
-            "a story of yours that {} (and may tell it)",
-            if tellers == 1 {
-                "one creature holds".to_string()
-            } else {
-                format!("{tellers} creatures hold, each")
-            }
-        ));
+        // (Watch 88: "the story 1 creature holds of yours, and may tell and the 1
+        // making you have learned" read as garbled.)
+        keeps.push(if tellers == 1 {
+            "a story of yours that one creature holds (and may tell)".to_string()
+        } else {
+            format!("the stories of yours that {tellers} creatures hold (and may tell)")
+        });
     }
     let known = super::lore::known(world, actor).len();
     if known > 0 {
