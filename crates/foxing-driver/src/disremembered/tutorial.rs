@@ -1271,7 +1271,11 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                             b.2.cmp(&a.2)
                         })
                     });
-                    held.first().map(|(enough, v, h, id)| {
+                    // (Watches 92 and 93, two phones: the card led with "remember dove
+                    // here", a spend of 59.9, and its own reason said it "is not yet
+                    // enough, and none you hold is". A memory that would not hold the
+                    // room is not what the card leads with.)
+                    held.first().filter(|x| x.0).map(|(enough, v, h, id)| {
                         let word = super::called::chunk_word(world, *id);
                         (
                             format!("remember {word} here"),

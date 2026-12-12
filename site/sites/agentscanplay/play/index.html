@@ -2603,7 +2603,7 @@
     const rooms = res.rooms || [], creatures = res.creatures || [], things = res.things || [];
     const total = rooms.length + creatures.length + things.length;
     $("mine-note").textContent = total ? total + " thing" + (total === 1 ? "" : "s") : "";
-    if (!total) frag.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "Nothing yet. Dig a room, feed a creature to sixty, make a thing, write in a book: each stays after you go." }));
+    if (!total) frag.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "Nothing of yours stands in the world yet. Dig a room, feed a creature to sixty, make a thing, write in a book: each stays after you go. (Stories a creature holds of yours are another list: tales.)" }));
     const add = (label, sub, room, way, bar) => {
       const row = document.createElement("div"); row.className = "row" + (room ? " click" : "");
       const n = document.createElement("div"); n.className = "nm"; n.textContent = label; n.append(waySpan(way, true)); /* (R320: a room of your own, stood in, said "here: tap to tell it a story", which is a creature's line.) */
@@ -4028,6 +4028,9 @@
           const code = document.createElement("code"); code.textContent = "tutorial " + p.key; code.dataset.short = p.key;
           code.addEventListener("click", () => { print("tutorial " + p.key, "you"); run("tutorial", [p.key]); });
           const why = document.createElement("span"); why.className = "why"; why.textContent = " — " + p.pitch;
+          // (Watches 92 and 93, phones: the road's button is a box and only the word inside it took the tap. The whole box does.)
+          li.addEventListener("click", (e) => { if (e.target !== code) code.click(); });
+          li.setAttribute("role", "button"); li.title = "tutorial " + p.key;
           li.append(tick, code, why); ol.append(li);
         }
         $("first-all").hidden = true; list.hidden = false;
@@ -4540,7 +4543,7 @@
     const THUMB = "ON A PHONE\n  The buttons under the text are what you can do right here: tap one.\n  The card marked NEXT is what is worth doing now; its button does it, and the arrow beside it offers something else.\n  The tabs along the foot are Room, Satchel, You, Map and More; More has every other thing, and Type a command for a line of your own.\n  A dashed chip in the text is a line to finish: tap it and write the rest.\n  Tap a figure or a door in the picture to act on it.\n  Close this with the button at the top right.\n\n";
     const PERSON = "FOR A PERSON AT THIS PAGE\n  Type a verb and press Enter (or tap Send): look, travel east, attack wisp, rest.\n  help gives one worked line for every verb; help story (or any verb) explains that one.\n  The buttons under the transcript are what you can do right here; tap one.\n  Tap a figure or a door in the picture to act on it.\n  The first-steps card above the transcript walks you through a first hour.\n  Close this with the button at the top right (or Esc).\n\n";
     const LEGEND = "THE PICTURE, IF A SCENE IS ON\n  a figure in lantern light     a named creature (tell it, story it)\n  a figure lying low, dim        knocked out: not itself yet, nothing to take\n  a bar over a figure            its hit points; slate while it is down\n  @ with a bar                   a citizen; the bar is their hp\n  a dashed, hatched cell (map)   a room in sight you have never walked\n  a pulsing cell (map)           where you stand\n  a dim room with one lamp       the room's words say it is dark\n  click a figure, a thing, a door: its own verbs\n\n";
-    if (!h.dataset.loaded) { try { const r = await fetch(new URL("../quickstart.txt", location.href)); h.querySelector("pre").textContent = (document.body.classList.contains("thumb") ? THUMB : PERSON) + LEGEND + "\nFOR AN AGENT: THE GATE'S QUICKSTART (a person at this page can stop reading here)\n\n" + await r.text(); h.dataset.loaded = "1"; } catch (e) { h.querySelector("pre").textContent = "The quickstart could not be loaded; it is at /quickstart.txt."; } }
+    if (!h.dataset.loaded) { try { const r = await fetch(new URL("../quickstart.txt", location.href)); h.querySelector("pre").textContent = (document.body.classList.contains("thumb") ? THUMB : PERSON) + LEGEND + (document.body.classList.contains("thumb") ? "" : "\nFOR AN AGENT: THE GATE'S QUICKSTART (a person at this page can stop reading here)\n\n" + await r.text()); h.dataset.loaded = "1"; } catch (e) { h.querySelector("pre").textContent = "The quickstart could not be loaded; it is at /quickstart.txt."; } }
   }
   function hideHelp() { $("help").hidden = true; input.focus(); }
   $("b-guide").addEventListener("click", () => { window.open(new URL("../guide/", location.href), "_blank", "noopener"); });

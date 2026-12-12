@@ -2418,6 +2418,37 @@ pub fn sized_up_hunt(
     } else {
         "not yours as you stand"
     };
+    // (Watch 93, a hunter at a door whose level she met: "not yours as you stand"
+    // beside "enough", "never explained"; and she fell in six rounds, twice. The
+    // sum behind the verdict is said with it.)
+    let why = if not_yours {
+        format!(": felling them all costs you about {harm:.0} hit points, and you have {have:.0}")
+    } else {
+        String::new()
+    };
+    // (Watches 92 and 93: a keeper beside a sitter was sized up with no word of its
+    // shove, and two footpads with none of the hand in the pocket: a trick was said
+    // only of a creature sized up alone.)
+    let mut tricks = String::new();
+    let mut told: Vec<String> = Vec::new();
+    for c in &hunters {
+        if let Some(t) = super::stacks::trick_of(world, c.0) {
+            if matches!(
+                t,
+                super::stacks::Trick::Shove
+                    | super::stacks::Trick::Usher
+                    | super::stacks::Trick::Clip
+            ) && !told.contains(&c.1)
+            {
+                told.push(c.1.clone());
+                tricks.push_str(&format!(
+                    " Of the {}: {}.",
+                    c.1,
+                    super::stacks::trick_said(t)
+                ));
+            }
+        }
+    }
     let mut kinds: Vec<(String, usize)> = Vec::new();
     for c in &hunters {
         let k = super::mind::name(world, c.0).unwrap_or_else(|| c.1.clone());
@@ -2447,7 +2478,7 @@ pub fn sized_up_hunt(
     Some((
         hunters.len(),
         format!(
-            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}). Once one has seen you, every line you send in the room is a round of the fight, a `look` or a `help` too",
+            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}{why}).{tricks} Once one has seen you, every line you send in the room is a round of the fight, a `look` or a `help` too",
             hunters.len(),
             said.join(", ")
         ),

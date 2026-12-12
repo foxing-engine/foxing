@@ -879,6 +879,12 @@ fn shown(world: &World, name: &str, s: &Source) -> String {
         String::new()
     };
     let state_said = match knows(world, name, s.key) {
+        // (Watch 92, the returner: "answering it again keeps it", and the answer
+        // was refused: "You have answered the Folio of Pins today".)
+        Some(left) if s.folio && folio_done_today(world, name, s.key) => format!(
+            " (You know this already, {} more, and have answered today's page: tomorrow's has a new question, and answering that keeps it.)",
+            combat::human(left)
+        ),
         Some(left) => format!(
             " (You know this already, {} more; answering it again keeps it.)",
             combat::human(left)
