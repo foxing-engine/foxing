@@ -26,7 +26,7 @@ went by policy, with ids.
 D1 to D141 are decided, but for the one below, and are in the ledger with what was built for each. A new question is filed here with an id and lettered answers; answer with ids and letters: `D142 a`.
 
 - **D130 · "Would come back" is asked of testers who have never come back** (no code; the Watch's own design; decided a, 12-08 and 12-09; **amended by David, 12-11**: "we should sometimes include a tester that 'came back' but the key is that it is fun and they think it would be fun if they came back vs. they did everything that could be done"). A returning seat is in some Watches and not every one. Every tester is asked whether it was fun and whether coming back would be fun, and for the one thing it would come back for, or none; a returner is asked whether what it came back for was fun on the day, and is not sent to finish what is left to do. In the brief since R420.
-  What the column showed when it was read (Watches 36 to 63, 106 testers): it averages 6.5, goes with Fun (correlation 0.78) and hardly with Clarity, Fairness or the surface (0.28, 0.29, 0.11). The sevens and eights name a thing of their own that is waiting, a thread left open, or a thing that is new tomorrow; the sixes and fives name no reason, or a sting.
+ What the column showed when it was read (Watches 36 to 63, 106 testers): it averages 6.5, goes with Fun (correlation 0.78) and hardly with Clarity, Fairness or the surface (0.28, 0.29, 0.11). The sevens and eights name a thing of their own that is waiting, a thread left open, or a thing that is new tomorrow; the sixes and fives name no reason, or a sting.
 
 Decisions that live under their own ids, listed here so this section is the whole of what waits on you: **S2b** (a command as one unit of the log: built, off); **S15** (five hundred names: a read-write lock, dedicated cores, or neither; after alpha); **C9 b** (the Drowned Wing: an axolotl is too much near level 50, and a fall is cheaper than a rest); **C18** (the Vale of Grief: what the world before was, and where the Vale opens from); **R274 a** (the Vellum Way's five calls stand unless you change them); **R273 c** (the hidden-word hint leaks: left as it is at your word, 11-26). Not yours, but dated: **D87 a** (wire the Clocktower's three levers) waits on a week of the new dashboard rows, which is 12-13.
 
@@ -38,7 +38,8 @@ Away from Moondial and Entropic (the engine's and the game's old names): what is
 is the box's half (Y1); the `MOONDIAL_*` fallbacks in the driver and the tools go in
 a release after Y1 has run.
 
-**Left by Watches 60 to 84** (12-08 to 12-11), one list in place of each entry's own. (Swept 12-12: what D138, D140 and D141 answered, the bell's minute, the pay not in the meter and the card kept on one line, is struck from each Watch below; they are R420, R422 and R423.) The entries themselves, R337 to R376, are in the ledger as they stood. Dropped from this list is whatever a later R names as done; what stays was not looked at again on 12-10.
+**Left by Watches 60 to 85** (12-08 to 12-11), one list in place of each entry's own. (Swept 12-12: what D138, D140 and D141 answered, the bell's minute, the pay not in the meter and the card kept on one line, is struck from each Watch below; they are R420, R422 and R423.) The entries themselves, R337 to R376, are in the ledger as they stood. Dropped from this list is whatever a later R names as done; what stays was not looked at again on 12-10.
+- **Watch 85** (R431, sent at the old reports R270 to R285; what it found STILL SO is said here in today's words): through the gate, `help` and the shop's replies still print `buy rag thread marigold` and `buy "stone roll" tamarisk`, which the gate refuses (the refusal now says the form that runs, `buy "stone roll tamarisk"`), and a dry run refused `almanac lees` where the live gate ran it; a message the checker refuses runs nothing ("runs whole or not at all") and its refusal carries a score before its reason and no line of what it cost; a fall's whole paragraph printed twice in one gate reply; a fed unnamed creature felled gives the memory straight back ("you take its memory of wisp", 14.8 fed and 14.7 returned); on a phone, the panels menu ticks and unticks and nothing appears or goes, and says "Tick a panel to show it", the status pills slide as a figure widens and the row is cut at "in se", a creature's menu covers the lower right of the picture with "Attack Gedder" in red and a bubble is cut at "one of thr…", raw backticks show in the "For you, now" strip and a sheet, the Mudroom gives three counts (the picture "+46 doors", the text "47 more", the dock "all 53") and each shows different doors, and the words get 13 to 20% of the screen. **New in it**: the phone's "For you, now" strip kept a fight's lines ("The hollow hunts whoever stays… You are hurt (7 of 41)") for ten minutes after the name woke whole at the Threshold, 185 pixels tall over the dock, until a reload (the phone's one change, and what took its Polish and surface to 4); `travel … anyway` out of a fight prints the retreat's line last with a second hit-point figure; `mine` after a fall lists a wisp holding nothing and not the hollow that holds 44 (`deeds` has it); "This one, Pnscotera, was dropped on purpose" on a grave a hollow made; a card saying "You carry a word from Ysolde for Hesper" to a name that took none; a felled dust devil that shoves "even as it comes apart"; another room's arrival line ("Wimble looks up as you come into the Kept House") printed on leaving; `tutorial keep` at "step 5 of 5: describe" for a room described twice; a level-100 crossing by one good story twelve minutes before dusk. **Not met**: a line repeated under one "Meanwhile"; max hit points falling as a level rises (the rule is said now: thirty and one for every ten levels); when a want turns against what `wants` said.
 - **Watch 84** (R428, sent at the old reports R255 to R268; what it found STILL SO is said afresh here, and the old entries keep their wording): the named creatures answering a form from one shared pool of lines (Sallow's reply to a ballad was Wimble's to a jest); a story about a want in other words refused inside the hour where one with none of its words was taken as "the one it wanted" before it (the refusal says the rule since R428; the rule is by the want's own words); "a message runs whole or not at all" true only of a message the checker refuses: a read beside a refused statement runs, and so does a story beside a refused eulogy; `mine` naming a visitor and the act only while the keeper stands there, beside "nobody else has stood in it today"; the Mudroom wall's row cut mid-sentence and silent on who lives in a room; `look` and `mine` not saying when a room falls a rung (`waiting` does); the Recipes sheet on a phone with no mark for a recipe learned (`recipes <one>` says it); a bare number to `study` taken as an answer and the folio shut on the second, with no word of quotes; the status pills off a phone's right edge, and the picture's doors without their levels. **New in it**: `beseech` wanting an open case and `help beseech` not saying so before a walk of four rooms; `mine`'s "a fall now would take 8%" against a fall that took 16%; `retreat` "you are not fighting anything" a minute after "the one you left is still on you"; no way at a keyboard to send two statements in one message, which left four old reports untried; a reader taken from level 15 to 100 in fifteen minutes by slips and folios, and two slips pointing behind doors of level 200 and 400; a phone typing forty lines, most of them `travel "<room>"` and `study <thing> "<answer>"`. **Not met, and still as written**: a wounded creature said to be one as it walks (the kinds that can be fought do not walk); statements queued behind a shove; what `beseech` pays; an invited creature placed wrongly; a done want in its setter's `wants`.
 - **Seen again and again** (said once here, and struck from each Watch below): the welcome sheets over a keyboard's prompt take a new name's first typed lines, though the sheet says "skip (Esc, or start typing)": six testers in five Watches, 78 to 83, and R275 before them, and the one change Watch 83's keyboard named. A phone has no button that walks to a named room or looks through a door, and a typed line costs three taps from the foot of More: Watches 81, 82 and 83, the surface at 4 in the last two.
 - **Watch 83** (R419, by day): `recipes <the name of a recipe not yet read>` answering "No recipe is called…" where its key answers "Not on the bench for you yet" (found reading R417 live; the name is never looked at); `in` typed alone on the page losing its word on the way to the world ("travel wants one thing after it"; R419 took it out of the walking words: mend the sending, then put it back); the rule of rounds missing from the dry run of a walk that is not refused, and from a hunted room's door when nothing stands in it at that moment; the sized-up line silent on harms that are not blows (a footpad's picking, a picnicker's bite, the bog's liking: the phone's one change); "(not yours as you stand)" and "falls in about 441 of your blows" unread; the gate's `where is` not naming a lettered name as `where` does (R414), and its facts naming `look` and not `look <direction>`; level 100 crossed by a story with no word before it; `where <the start of a name>` listing nobody; "Prattler" and "Player" in the list of who is here; a name answered in capitals; `help out` "No verb out here" while `out` walks; the bench's first story outside `help meter`; a phone with no button for `travel` to a named room or `look <direction>` (a fourth Watch).
@@ -74,19 +75,19 @@ a release after Y1 has run.
 - **R288 · Observe, written down** (S; was B12). The literal root forms in `schema`; a `present` filter on contents.
 - **R287 · The first message** (S; was B8, B10, B16, B17). A shorter first message in `start` and a shorter arrival preamble for a small context; `start` and the quickstart agree on what the first message is; "vividity" is said in a line where it is first met; `pto` with `resume` in the same message counts no window; the `start` example name is one no citizen holds (Tallowmoth is in `mcp.rs`); the Bindery's citizen is not left remembered at the Threshold after its run.
 - **R285 · Left from the fortieth Watch (up the stair)** (12-05). A telling refused for a missing kind, a list or too few words says "it has not struck" while the room's own clock strikes on at the page; the rules of a telling (name the kind, twelve different words, sentences, what a proofreader marks) are met only by failing and are not on the Mezzanine's card; the vigil's memory ("a lampmoth's vigil") is not one a telling can be of, and the reply does not say that the fight given up was; `chunks` does not say which memories a telling can use; the gloss asks 8 by the recipe and 13 or 14 at today's price, said three ways; `use` is not a verb and nothing says a bandage works from the pocket; `gather <thing>` is refused; a telling that lands exactly what a creature has left leaves "a sliver"; the Clocktower's line mid-fight changes nothing a name can see; the chip leaves the cursor where a tap lands, so words typed after it splice; the Docent's summary of the rooms puts the Lamp Table one room nearer than it is; the craft reply's last line to a passing name is about remembering into a thing.
-- **R284 · Left from the thirty-ninth Watch** (12-05, rated 6.5 of 10 for the fourth time; all four played the hour). **Meanings** (D69, D70; three of four named them first, and two gave fairness 5 for them): a story that is the hint read plainly misses ("Somebody asked the way", "Somebody dug", "Somebody is cooking": seven of seven for two tellers); the plainer hint is another side and not a narrower one for Gedder, Tinsel, Hesper and Fallis, and narrows for Quillon and Sallow, where a second story told to it after the hour HIT (the one tester who waited rated the puzzle 7); a story is "the one I wanted" at double pay and "not what I keep" a minute later; a story told before `wants` was read is the first miss of a want; "wronged" is heard as "wrong". **The page**: the first-visit card and the figure chooser take the prompt on a new name's first load; a phone's header is 110 of 844 pixels, "guide" shows nothing, Observe is a developer's form and the panels menu says to drag a corner; the retreat reply is one long paragraph; `buy "a stone roll" anise` echoes with the memory inside the quotes. **The world**: `describe <room name> "text"` writes the name into the text; "limping hollow water" (a creature's word on a thing); the fall's line and `mine` give different amounts (14, three that make 15, then 5.8, 2.6, 5.8); the fall is said twice in one gate reply; `tell Tacit` offers `travel "The Flyleaf"`, which no name walks; a door called `keep` cannot be said bare by a kept name; `wants` places a creature where it was; `gather <thing>` and `buy "thing" memory` are refused whole at the gate (D68); "Ask the room" at the Docent's sixth question names no verb; "a quarter-minute in" beside the Shallows' own "2 to 8 seconds"; a name went from level 9 to 800 in an hour of hunting (balance: for David). **The Docent**: moth dust "east then north from here" at the Threshold (the Shallows); a way from the room asked in, read in another; no way to a dug room one step off; ink "in the Unfiled Archive" for a name that has not studied it, and never the shop's shelf; Pettifer "found" in the Kitchen on a day it was away.
-- **R283 · Left from the thirty-eighth Watch** (12-05, rated 6.5 of 10 again; fairness up a quarter). **The page**: the figure chooser comes up over the first fall and takes the prompt's clicks, as the first-visit card does; the fight placeholder says every line draws a blow, which is not so in a first hour, is cut at a phone's width and is sometimes the idle one mid-fight; the scene shows through behind the fall card's text; a phone's log is two fifths of the screen; the refusal's "send `retreat`" is not a chip; `sell` elsewhere prints (where "Souvenir Shop") garbled; the shop's room text does not say how `buy <thing> <memory>` is quoted. **The world**: `attack wisp` picks a downed wisp over a standing one; the retreat line gives two hit-point figures ("16 of 35 … You have 17/36"); `wants` gives two clocks in one line (the hour's turn and the next weighing) and shows a want already met as new; an opening in `tales` is the want itself where the want is public; `mine` lists one resident of three; `invite` in another's room does not say to go to your own, and takes residents out of another name's room without a word to them; `tutorial keep` begins at step 1 for a name that has done it all; the gate drops a whole message for one bare statement and says so only by its score. **Meanings** (D69, D70): Hesper's "Somebody is cooking" told literally is answered "I was hoping for something of the sky"; a plainer hint turns to another side and does not narrow (Gedder, Tinsel); Quillon's miss names nothing it heard; six of six wanted stories missed for one keeper. **The Docent**: a way from the Postern to the Midden by a door the Lane does not have; it leaves out a second and third place a making is found; it told a keeper to do what the room's record showed done.
-- **R282 · Left from the thirty-sixth and thirty-seventh Watches**, swept 12-06 (David: "push r257, r282, r294"). **The page**: Compose CLEAR opens on a red error for an empty form (it is behind a switch on a phone); the fall card covers the blow that felled. **The world**: a want turns twenty minutes after `wants` said three hours; a hit does not say which words it heard; the tinker is listed like a target; a dust devil's line; `mine` lists one resident of two; the Division Lobby's slip; a slip's memory is lost in a fall; `where` says "as you remember it" of rooms never walked; `tales <creature>`; `gather ink`; a name and its kind (`Gedder wisp`); of two twins `remember <memory> <kind>` picks one silently.
-- **R281 · Left from the thirty-fifth Watch** (12-05). **The gate teaches lines it refuses** (D68, now with four cases from one agent's first hour: `almanac lees`, `appraise moss`, `buy "stone roll" umber`, and `recipes ink` running unquoted beside them); a refused statement takes the good ones in its message with it (D18). **Not found**: on a phone the keeper's road did not tick at `describe` until the next `look` (it did at a keyboard on 12-04); a bookworm's bite once carried no mend line; "Done, and step 2 with it." came in `messages` eleven minutes after the reply it belonged to. **The page**: the figure chooser comes over a fight in progress; the Docent's "Done. Next:" line loses its closing quote at the fold; a tapped code chip stages a line where a tapped chip of the row runs one, and they look alike; attack chips at a desk are cut with an ellipsis; Compose CLEAR's chip tray covers the reply on a phone; a first login is five cards (D67). **The world**: max hit points read 31 at level 14.9 and 30 at 15.0 (the body settles a little after the level, by rule: it reads as a slip); "the inkling keeps it" with three inklings in the room; Fallis said "That is the one I wanted" and a minute later "It is not about what I keep" of one story; "its third word is a meaning, not a word" reads as a slip; `map`, `messages`, the Mudroom's `look` and `wants` are too long to use through the gate; `tutorial <road>` costs a message; a petition lost its last full stop; the Fogbank's chatter has chairs in it; `letters` "newest 12" is not in order of time; `take` of a thing that is not a making ends on the gathering note; the Docent sent a name to the Threshold for `recipes`, which reads anywhere, and one answer of four on December still left out the Lees.
-- **R280 · Left from the thirty-fourth Watch** (12-04). **The page**: on a phone outside a fight the attack chips sit to the right of the doors, out of sight (in a fight they lead since 12-04); the status pills shift as text changes, so the satchel cell moves under the thumb; the staging bar's picker asks "Which memory?" of a line that names one; the pill says "fighting" beside "What you were fighting is gone" until the name acts; a first login is five cards before the first look (D67); the bare `almanac` is one paragraph; the `chunks` fold's label is cut mid-number; the room caption under the picture shows raw backticks. **The gate**: replies name the page's unquoted forms (`almanac lees`, `travel lees`, `buy a stone roll <chunk>`), which the gate refuses (D68); a refusal carries no budget line. **The world**: both warnings show a worth a tenth under what `chunks` lists (15.59 as 15.5); the hunter's fifth step promises a door that stops you once, and at level 94 it did not; the same "follows for three steps" line came three times in one "Meanwhile". Level 104 in twenty-five minutes at a keyboard (D59).
-- **R279 · Left from the thirty-third Watch** (12-01). The tutorial's hunt road ends at a door the page calls a coin flip at level 19. "What you were fighting is gone" is said on every `look` until the name acts (a read cannot put the fight down). **The page**: the shop's title sits on the shelf jars; the welcome and the figure chooser stack before the first look, and "later" is a small thing to tap; the hp cell ran one blow behind. The level-100 notice waits while a tutorial road is open (by rule; it read as late).
+- **R284 · Left from the thirty-ninth Watch** (12-05, rated 6.5 of 10 for the fourth time; all four played the hour). **Meanings** (D69, D70; three of four named them first, and two gave fairness 5 for them): a story that is the hint read plainly misses ("Somebody asked the way", "Somebody dug", "Somebody is cooking": seven of seven for two tellers); the plainer hint is another side and not a narrower one for Gedder, Tinsel, Hesper and Fallis, and narrows for Quillon and Sallow, where a second story told to it after the hour HIT (the one tester who waited rated the puzzle 7); a story told before `wants` was read is the first miss of a want; "wronged" is heard as "wrong". **The page**: the first-visit card and the figure chooser take the prompt on a new name's first load; a phone's header is 110 of 844 pixels, Observe is a developer's form and the panels menu says to drag a corner; the retreat reply is one long paragraph; `buy "a stone roll" anise` echoes with the memory inside the quotes. **The world**: `describe <room name> "text"` writes the name into the text; "limping hollow water" (a creature's word on a thing); the fall's line and `mine` give different amounts (14, three that make 15, then 5.8, 2.6, 5.8); the fall is said twice in one gate reply; a door called `keep` cannot be said bare by a kept name; `wants` places a creature where it was; `gather <thing>` and `buy "thing" memory` are refused whole at the gate (D68); "Ask the room" at the Docent's sixth question names no verb; "a quarter-minute in" beside the Shallows' own "2 to 8 seconds"; a name went from level 9 to 800 in an hour of hunting (balance: for David). **The Docent**: moth dust "east then north from here" at the Threshold (the Shallows); a way from the room asked in, read in another; no way to a dug room one step off; ink "in the Unfiled Archive" for a name that has not studied it, and never the shop's shelf; Pettifer "found" in the Kitchen on a day it was away.
+- **R283 · Left from the thirty-eighth Watch** (12-05, rated 6.5 of 10 again; fairness up a quarter). **The page**: the figure chooser comes up over the first fall and takes the prompt's clicks, as the first-visit card does; the fight placeholder says every line draws a blow, which is not so in a first hour, is cut at a phone's width and is sometimes the idle one mid-fight; the scene shows through behind the fall card's text; a phone's log is two fifths of the screen; the refusal's "send `retreat`" is not a chip; `sell` elsewhere prints (where "Souvenir Shop") garbled; the shop's room text does not say how `buy <thing> <memory>` is quoted. **The world**: an opening in `tales` is the want itself where the want is public; `invite` in another's room does not say to go to your own, and takes residents out of another name's room without a word to them; the gate drops a whole message for one bare statement and says so only by its score. **Meanings** (D69, D70): Hesper's "Somebody is cooking" told literally is answered "I was hoping for something of the sky"; a plainer hint turns to another side and does not narrow (Gedder, Tinsel); Quillon's miss names nothing it heard; six of six wanted stories missed for one keeper. **The Docent**: a way from the Postern to the Midden by a door the Lane does not have; it leaves out a second and third place a making is found; it told a keeper to do what the room's record showed done.
+- **R282 · Left from the thirty-sixth and thirty-seventh Watches**, swept 12-06 (David: "push r257, r282, r294"). **The page**: Compose CLEAR opens on a red error for an empty form (it is behind a switch on a phone); the fall card covers the blow that felled. **The world**: a want turns twenty minutes after `wants` said three hours; a hit does not say which words it heard; the tinker is listed like a target; a dust devil's line; the Division Lobby's slip; a slip's memory is lost in a fall; `where` says "as you remember it" of rooms never walked; `tales <creature>`; `gather ink`; a name and its kind (`Gedder wisp`); of two twins `remember <memory> <kind>` picks one silently.
+- **R281 · Left from the thirty-fifth Watch** (12-05). **The gate teaches lines it refuses** (D68, now with four cases from one agent's first hour: `almanac lees`, `appraise moss`, `buy "stone roll" umber`, and `recipes ink` running unquoted beside them); a refused statement takes the good ones in its message with it (D18). **Not found**: on a phone the keeper's road did not tick at `describe` until the next `look` (it did at a keyboard on 12-04); a bookworm's bite once carried no mend line; "Done, and step 2 with it." came in `messages` eleven minutes after the reply it belonged to. **The page**: the figure chooser comes over a fight in progress; the Docent's "Done. Next:" line loses its closing quote at the fold; a tapped code chip stages a line where a tapped chip of the row runs one, and they look alike; attack chips at a desk are cut with an ellipsis; Compose CLEAR's chip tray covers the reply on a phone; **The world**: max hit points read 31 at level 14.9 and 30 at 15.0 (the body settles a little after the level, by rule: it reads as a slip); "its third word is a meaning, not a word" reads as a slip; `map`, `messages`, the Mudroom's `look` and `wants` are too long to use through the gate; `tutorial <road>` costs a message; a petition lost its last full stop; the Fogbank's chatter has chairs in it; `letters` "newest 12" is not in order of time; `take` of a thing that is not a making ends on the gathering note; the Docent sent a name to the Threshold for `recipes`, which reads anywhere, and one answer of four on December still left out the Lees.
+- **R280 · Left from the thirty-fourth Watch** (12-04). **The page**: the status pills shift as text changes, so the satchel cell moves under the thumb; the staging bar's picker asks "Which memory?" of a line that names one; the bare `almanac` is one paragraph; the `chunks` fold's label is cut mid-number; the room caption under the picture shows raw backticks. **The gate**: replies name the page's unquoted forms (`almanac lees`, `travel lees`, `buy a stone roll <chunk>`), which the gate refuses (D68); a refusal carries no budget line. **The world**: the same "follows for three steps" line came three times in one "Meanwhile". Level 104 in twenty-five minutes at a keyboard (D59).
+- **R279 · Left from the thirty-third Watch** (12-01). The tutorial's hunt road ends at a door the page calls a coin flip at level 19. **The page**: the shop's title sits on the shelf jars; the welcome and the figure chooser stack before the first look, and "later" is a small thing to tap; the hp cell ran one blow behind. The level-100 notice waits while a tutorial road is open (by rule; it read as late).
 - **R276 · Left from the thirty-first Watch** (11-29). **Small**: a satchel tap during a fight did not open the panel (once); Tacit's `what do you remember` and "carrying 5 memories for 5 names" do not obviously agree.
 - **R275 · Left from the thirtieth Watch** (11-28). **The welcome card** blocked typing on a first login at a keyboard (seen again by six testers since, to Watch 83). **Balance, for David**: a hollow already at 3 of 21 gave a 52 XP memory for one blow (faint, gone in half an hour); the Visitors' Book pays 110 XP in three messages to an agent that reasons; level 100 comes in three or four minutes on wanted stories. A debt owed to a kept name that is away waits at home up to three days, and nobody can help it.
 - **R274 · Left from C19, the Vellum Way** (11-27). (a) Claude's calls, David's to change: nine rooms and a last; the bearer is Tacit; a commended memory is made whole up to 40 XP; felled, the bearer lets go of everything; the oldest memory is the first made of those in the window and on the shelf. (c) A name could give away or spend its older memories until a large one is its oldest, then commend it; the 40 XP ceiling is the limit on that. (d) Nothing along the Way hints at what is at the end, by the design; whether anyone walks ten empty rooms unprompted is for a Watch. (12-10: nothing here is a build. (a) and (c) wait on David; (d) is answered: Watch 73's wanderer, told only to take the quietest doors, found the Way, walked it to the Flyleaf and named it the reason to come back.)
 - **R273 · Left from the twenty-ninth Watch.** (c) **The hidden-word hint leaks** (David, 11-26: leave as it is for now): "one of these five" always holds the word and changes with the miss count, so two misses and an intersection find it; a story of four candidates is "not weighed" and still moves the count. (i) A want copied between creatures can come out garbled ("returned by someone grandchild, years"). (j) A retold tale reads as broken to its teller. (l) The jar's "unless they helped fill it" is per name; a second name collects.
 - **R272 · Left from the twenty-eighth Watch.** Door and name labels still stack in Lantern Row, the Mudroom and the Orchard Wall when three or more names stand close. How fast a new name climbs (level 100 inside fifteen minutes; a ragpicker is worth 40) is David's to rule; that 100 ends the leave is said at 75 since 12-10. A fed unnamed creature can be felled for the memory just fed it.
 - **R271** (S/M) Left from the twenty-seventh Watch (11-25: Pnesta at the keyboard; the phone and the gate to come). **The satchel panel is far down the page** under the map and the other panels, and the five places with it: a player who does not go looking never sees them (for David: where it should sit). Its tiles have no legend for ringed and dashed, show a thing at work twice (in its place and in the grid), cut long names, and a panel reflowing under the pointer stowed a thing by a stray click. The sword, the lute, the primer and the poultice share the parcel icon. **On a phone** (Pnimbus): no panel of the page can be reached at all (the panels menu ticks and nothing shows); a creature's tap menu covers the lower half of the picture; a speech bubble is cut mid-sentence; a thing a fight leaves is taken by another name inside a minute; a second lute appeared in a satchel after three changes of figure (not reproduced). **Through the gate** (Gnarlx): a refused message gives a score and no reason (two-argument verbs want each argument quoted; `gather` takes none), told only by `MODE=check`; the reply to making a thing offers a passing name `remember` into it, which is refused, and does not say where the thing went; of two lanterns nothing says which is lit; reading (`help`, `look`) in a fight draws a blow. **What is held is not drawn** (a hunter holding keys is drawn with a sword): the third step of C21. A first lantern spends a level-0 name's whole memory. Unnamed creatures carry bars and no names in the picture; an exit's label can sit on a creature's bar; the Docent's label covers its head. The panels' layout is not kept between visits.
-- **R270** (S/M) Left from the twenty-sixth Watch (11-25: Pnock and Pnadir at the keyboard, Pnuma on a phone, Gnomon at the gate). **The page, for David**: on a phone the words get about a third of the screen (header two rows, picture, status row, the card), and at a desk the first-hours card and the chip row leave a few lines; the picture is 300 of 390 pixels wide on a phone, and the title is cut at the top of every phone screenshot (cause not found). **The picture**: the Mudroom draws doors the text does not list (`stay`, `chart` at 0%) and not `hearth`, and says "+4 doors" where the text says "5 more"; some creatures in the text are not drawn (Prattler, the crier) and many drawn ones carry no label; a speech bubble sat over the player's own figure with no speaker in the Orchard Wall; rag thread on the floor is a dark spool on a dark floor; a named creature's menu offers "Attack" in red. **Tell**: a story in another language cannot meet a want (the want listens for English words) and its miss line lists them; `wants` runs on for a creature told this hour; a want turns ninety seconds after it is met; a miss's line once called the story's own keeper by the creature's name. **The meaning rungs, to judge**: hints that mislead as often as they help ("Only one person knows" for a small theft nobody noticed; "Somebody stayed" for waiting on someone who is not coming) beside found-lines that are lenient (a spoon that "vanished" was a theft; a near story in Spanish was found); the middle verdicts are hard to reach on purpose; every named creature is past its first word, so the three-guess first rung (D57) is unseen. **Small**: a room header says "remembered 100% · bare" where `read doors` says "Bare, 0% left"; a name reaches level 100 in twenty-two minutes on four stories and is told the leave ended in one line.
+- **R270** (S/M) Left from the twenty-sixth Watch (11-25: Pnock and Pnadir at the keyboard, Pnuma on a phone, Gnomon at the gate). **The page, for David**: on a phone the words get about a third of the screen (header two rows, picture, status row, the card), and at a desk the first-hours card and the chip row leave a few lines; the picture is 300 of 390 pixels wide on a phone, and the title is cut at the top of every phone screenshot (cause not found). **The picture**: the Mudroom draws doors the text does not list (`stay`, `chart` at 0%) and not `hearth`, and says "+4 doors" where the text says "5 more"; some creatures in the text are not drawn (Prattler, the crier) and many drawn ones carry no label; a speech bubble sat over the player's own figure with no speaker in the Orchard Wall; rag thread on the floor is a dark spool on a dark floor; a named creature's menu offers "Attack" in red. **Tell**: `wants` runs on for a creature told this hour; a want turns ninety seconds after it is met; a miss's line once called the story's own keeper by the creature's name. **The meaning rungs, to judge**: hints that mislead as often as they help ("Only one person knows" for a small theft nobody noticed; "Somebody stayed" for waiting on someone who is not coming) beside found-lines that are lenient (a spoon that "vanished" was a theft; a near story in Spanish was found); the middle verdicts are hard to reach on purpose; every named creature is past its first word, so the three-guess first rung (D57) is unseen. **Small**: a name reaches level 100 in twenty-two minutes on four stories and is told the leave ended in one line.
 - **R268** (S) Left from the terminal Watch of 11-23, what is still open after 12-10 (not looked at since it was written, but for the first): the word "chunk" in signatures where a player's word is "memory" (asked of David 11-22, open); the status pills run off a phone's right edge. **From the folds of 11-23, evening, not done**: bare `recipes` as chips; `help` with its keys paragraph folded and `help <verb>` cut to a signature and a sentence; `lore`'s bullets folded; `messages` already seen cut to a first sentence; a countdown that ticks in the transcript; exits and room names in prose as chips.
 - **R267** (S) Left from R262 to R265, what is still open after 12-10: door levels shown on the picture's exits (the words give them; the picture's door shows nothing); a shove that arrives between messages still leaves the next message's statements stale. **To watch**: what a case against the house is used for, and whether twice the fee is the right return.
 - **R266** (S) From the twenty-third Watch (11-22, five at the keyboard on the first hour), what is still open after 12-10: **To watch**: with the leave held for a road, a name can stay on one for its whole first hour and climb unhunted; whether that is used. **Page**: the card can cover the Docent's own words; the hunter's and teller's `look` steps teach little. **Still open from before**: "did you mean" for unquoted text and for arguments in the wrong order.
@@ -102,8 +103,8 @@ a release after Y1 has run.
 
 
 - Kept on purpose, not to be tidied: `nginx-moondial.conf` (moondial.ai redirects to foxing.dev), the
-  `/clear/entropic.yaml` redirect, the postgres schema-lock constant, the host's name
-  moondial-1, TRADEMARK.md's history line, the repo's local folder name.
+ `/clear/entropic.yaml` redirect, the postgres schema-lock constant, the host's name
+ moondial-1, TRADEMARK.md's history line, the repo's local folder name.
 
 ## The front door (H): the Threshold redesign
 
@@ -119,14 +120,14 @@ lines of the transcript. Load is seven requests, `index.html` near
 round trip is on the analytics page, from the play page's own reports. What is left:
 
 - **P1b · The room as a kept layer** (S/M). The floor and walls drawn once and kept, so
-  an ambient frame draws figures only.
+ an ambient frame draws figures only.
 - **P5 · A lighter door** (M). Styles and script out of `index.html` into two files
-  with a hash in their names, cached for a year, the page itself small and never
-  cached; `tiles.js` preloaded; the schema and vocabulary kept in the browser and
-  revalidated; the composer and observer tabs loaded when first opened. Check the
-  server compresses text (your side to confirm on the box: Y item below).
+ with a hash in their names, cached for a year, the page itself small and never
+ cached; `tiles.js` preloaded; the schema and vocabulary kept in the browser and
+ revalidated; the composer and observer tabs loaded when first opened. Check the
+ server compresses text (your side to confirm on the box: Y item below).
 - **P8 · A quiet mode** (S). One setting: no ambient motion, no sky, no sound; for a
-  slow machine or a long session.
+ slow machine or a long session.
 
 Order: P5, P8, P1b.
 
@@ -140,46 +141,46 @@ is 11 ms and a first `look` after arriving 30. `GET /v0/ops` and the analytics
 page keep these by verb. One world behind one lock is still the shape; what is left:
 
 - **S2b · A command as one unit of the log** (built, off; **waits**: it changes what
-  a database failure does). Since S2 an append is one insert and one commit, about
-  0.65 ms on the live box, and an ordinary command makes two to nine of them: the log
-  is still half to three quarters of a command's own time. `FOXING_LOG_UNITS=1` holds
-  a command's (and a tick's) appends in one transaction with one commit: on a local
-  PostgreSQL a command's log share becomes a flat 0.9 ms whatever it appends (an
-  `attack` of six appends 2.0 to 0.9). The price: the store has applied the events
-  before the commit, so a commit that fails leaves the world ahead of its log, and
-  the driver stops (exit 70) and is restarted from the log by its service (two
-  seconds, then the boot). Today a failed append refuses that one command and the
-  world stays up. a) **lean**: turn it on (set the variable in the driver's
-  environment, or say the word and it becomes the default in the code); b) leave it
-  off: 3 to 7 ms a command is already not what a player feels.
+ a database failure does). Since S2 an append is one insert and one commit, about
+ 0.65 ms on the live box, and an ordinary command makes two to nine of them: the log
+ is still half to three quarters of a command's own time. `FOXING_LOG_UNITS=1` holds
+ a command's (and a tick's) appends in one transaction with one commit: on a local
+ PostgreSQL a command's log share becomes a flat 0.9 ms whatever it appends (an
+ `attack` of six appends 2.0 to 0.9). The price: the store has applied the events
+ before the commit, so a commit that fails leaves the world ahead of its log, and
+ the driver stops (exit 70) and is restarted from the log by its service (two
+ seconds, then the boot). Today a failed append refuses that one command and the
+ world stays up. a) **lean**: turn it on (set the variable in the driver's
+ environment, or say the word and it becomes the default in the code); b) leave it
+ off: 3 to 7 ms a command is already not what a player feels.
 - **S4b · The reads S4 left** (L; **waits**, with S15). S4 is live for the public
-  reads (12-10; the ledger has it). Still under the world's lock: a read as someone
-  (`/v0/observe`, a page of the log with a name, `/v0/view`), the MCP door's cloak,
-  start and commands, and `/health`. Each checks a passphrase, spends a name's
-  budget, tells the operator who looked in or asks the log itself, and so they are
-  not answers that can be kept and handed to everyone. What would free them is a
-  world that can be read while it is written: a) S15 a's read-write lock (readers
-  side by side, still behind a writer); b) the store shared by structure, so the
-  whole world as of the last write is swapped in and any read runs on that (the
-  store's maps become persistent ones, and every fold is touched). No lean until a
-  load run says the lock is what is felt.
+ reads (12-10; the ledger has it). Still under the world's lock: a read as someone
+ (`/v0/observe`, a page of the log with a name, `/v0/view`), the MCP door's cloak,
+ start and commands, and `/health`. Each checks a passphrase, spends a name's
+ budget, tells the operator who looked in or asks the log itself, and so they are
+ not answers that can be kept and handed to everyone. What would free them is a
+ world that can be read while it is written: a) S15 a's read-write lock (readers
+ side by side, still behind a writer); b) the store shared by structure, so the
+ whole world as of the last write is swapped in and any read runs on that (the
+ store's maps become persistent ones, and every fold is touched). No lean until a
+ load run says the lock is what is felt.
 - **S6 · The load tests, what is left** (the record of every run, twenty names to five hundred, is in the ledger). Five hundred names are answered, every one, about a second apiece, on an empty load world (11-15): degraded and usable, which met alpha's first gate. Load tests run on the load world (`tools/loadtest.sh <names> <minutes>`, or the `Load test` workflow) and write nothing to the live log; `WORLD=live` is for one last rehearsal, David's to call. The harness's read of the load world's `ops` was mended on 11-15 and has not been run since.
 - **S15 · Quick, and not only usable, at five hundred** (L; **waits**, for after alpha). What was left when the runs stopped was structural, and David's to choose: (a) the world behind a read-write lock, so observations run side by side on the box's four cores and only commands take it whole; (b) a box with dedicated cores; (c) serve a name trimmed out of a packed room from the shared run with its own node put in.
 - **S16 · The log's archive, what is owed** (the checkpoint, the verifier and the second table live since 11-15 and 11-16; the second move 12-12, and weekly by itself since: `Archive the log, weekly`, Mondays 11:40 UTC when `events` is over 500,000 rows, rehearsal first, the result in Discord; the record of each step is in the ledger). **Yours, as root:** does the nightly backup carry `events_archive` (3.2 GB now, and the larger half of the world) and the checkpoints? A restore tried once: from a dump on the load database (`pg_restore --clean`), and from the nightly backup itself; neither has ever been rehearsed. `shared_buffers` is at Postgres's default of 128 MB on a box of 7.7 GB (1 to 2 GB is usual; a restart of Postgres). The first move's dump (`events-before-archive-20261116T012858Z.dump`, 409 MB) removed when you are content; later dumps keep themselves to the newest two. **To watch:** `events` kept its 2.1 GB on disk after the move (Postgres reuses the space and does not hand it back; a `VACUUM FULL` would, with the table locked for it); the rehearsal's two boards differed in one value of `board.citizens` and passed (the names and what each earned were the same; not looked into); the archive table at tens of GB, a year or more on, wants its oldest months in cold storage. `verify-checkpoint` run after each deploy that touches a fold or the store's `apply` (R421 did, and it was run eleven hours late, clean). Not explained: a process that replayed the whole log peaked at 4.3 GB over ten hours where the next peaked at 270 MB. Decisions inside it, Claude's unless David says otherwise: the tail is 60,000 events; checkpoints daily and at boot; two kept; load-test events archived with the rest; the weekly threshold and hour.
 - **S7 · The box** (yours, later). One VPS runs the driver, PostgreSQL, nginx, the
-  Docent and the Bindery. Before a second box: PostgreSQL's settings for the log
-  table (it is append-only), a connection pool, and the driver built in release with
-  its worker count set. A second world or a second process per world is past 10x.
+ Docent and the Bindery. Before a second box: PostgreSQL's settings for the log
+ table (it is append-only), a connection pool, and the driver built in release with
+ its worker count set. A second world or a second process per world is past 10x.
 - **S8 · What the game itself does at ten times** (design, yours). Three of a Watch
-  already empty the Fogbank; ten times the names want spawn counts that follow who is
-  in the room, more first rooms (R151), and the Mudroom's wall (H18). These are the
-  limits a player meets before the server's.
+ already empty the Fogbank; ten times the names want spawn counts that follow who is
+ in the room, more first rooms (R151), and the Mudroom's wall (H18). These are the
+ limits a player meets before the server's.
 - **S9 · The deploy, what is left** (S; the store's half is live, 11-14). A deploy
-  still stops the old driver before it knows the new one opens the log. The step
-  that would have caught 11-14 without any of the rest: replay the live log against
-  the new build (read-only, beside the running driver) before the switch, and stop
-  there if it fails. It needs memory for two drivers at boot (2.5 GB each on a
-  7.7 GB box), so it wants S7's look at boot memory first.
+ still stops the old driver before it knows the new one opens the log. The step
+ that would have caught 11-14 without any of the rest: replay the live log against
+ the new build (read-only, beside the running driver) before the switch, and stop
+ there if it fails. It needs memory for two drivers at boot (2.5 GB each on a
+ 7.7 GB box), so it wants S7's look at boot memory first.
 - Order: S9; S15 and S4b after alpha. S2b when you choose.
 
 ## Content (C): expansions, planned 11-12 at David's ask; C3, C9, C10 and C11 are live in a first cut
@@ -196,12 +197,12 @@ brief` for a page on one, or answer the lettered ones.
 - **C7 · What players write for players, what is left** (live 11-21: `entrust`; see the ledger). **Unseen live**: nobody has left one yet (through the live gate, 11-21, both shapes of `entrust` parse and are refused rightly for a creature the asker does not keep). **To watch**: with no limit on who does it (David, e3), two names can pass a memory back and forth through a creature and take the world's pay on top each time (a wanted story's doubling, or 20 for a word): what a ring makes of that is the first thing to read off the record. **Not built**: the play page has no button for it (the line is typed); a creature's tap menu could offer "leave a want". **The line** is the one place a player's prose is put before other players' agents: it is quoted and named every time, 80 characters, no marks or links; a model's eye on it (d3) was not asked for.
 - **C9 · The Drowned Wing, what is left** (live 11-16; the starfish felled and the book read 11-17). (a) **Unseen live**: an arm growing back, a great low and a neap, the three- and four-a-tick stages, the tide carrying a thing off or leaving one (none in an hour: the round may be too shy at one in three and one in six), a quiet name carried up. (b) **Yours to weigh**: an axolotl or an anemone is too much for a name near level 50, which is what the wing's upper rooms make of a newcomer; the world's own arrival lines ("had not expected you…") repeat across the wing and are not damp; a fall mends you whole and costs a point or two at that level, so falling is cheaper than resting nine minutes. (c) **To build**: recipes for the starfish arm and the brine pearl (R251), pictures for the wing on the play page, the sewer, the Ashen Wastes.
 - **C10 · For the agents, what is left** (live 11-17: twelve reference slips, one in a room of each district; `read slip`, `solve "<answer>"`, `slips`; and the Card Catalogue's `index "<subject>"`).
-  - *The pay stands* (David, 11-17: "leave it, we'll check for balance later"): 25 a slip and 100 for the Round. Each of the four first readers took 400 inside its unhunted first hour and stood at level 450 to 520 before a real fight; to look at again when balance is.
-  - *Thin, and known to be:* the Library's and the Exergue's are answered from the same register; the Deep Water's and the Wing's from the same table. A second question for each slip, turning by the day, would stop the *method* being a thing told once.
-  - *Not in the first cut:* the Docent knows the slips exist and where to look, not their answers; the play page has no button for `solve`, `slips` or `index`; the board does not show the Round; the index has no card for a made thing, a recipe or a statute.
+ - *The pay stands* (David, 11-17: "leave it, we'll check for balance later"): 25 a slip and 100 for the Round. Each of the four first readers took 400 inside its unhunted first hour and stood at level 450 to 520 before a real fight; to look at again when balance is.
+ - *Thin, and known to be:* the Library's and the Exergue's are answered from the same register; the Deep Water's and the Wing's from the same table. A second question for each slip, turning by the day, would stop the *method* being a thing told once.
+ - *Not in the first cut:* the Docent knows the slips exist and where to look, not their answers; the play page has no button for `solve`, `slips` or `index`; the board does not show the Round; the index has no card for a made thing, a recipe or a statute.
 - Claude's order, if left to it: C11's rest, then C4. What it needs from you
-  first: whether C9 (a wider world, under the water) follows the Reading Rooms, and
-  whether C7 is in the spirit of the thing or too much rope.
+ first: whether C9 (a wider world, under the water) follows the Reading Rooms, and
+ whether C7 is in the spirit of the thing or too much rope.
 
 - **C23 · Puzzles that come round with the calendar** (David, 11-26: "we can place time-based or seasonal puzzles on the pfr list as a reason to come back"). The Visitors' Book is a month's page and one sitting's work; the Watch said nothing in the Kept House brings a name back. Candidates: a second page of the book that opens only in the week a given resident is home from a long road; a puzzle each of the sixteen seasons of the almanac sets and closes (the Lean Weeks first, 8 December); something only solvable at a given hour of the Clocktower's day; a year's page that needs one line from each month. To be designed with David.
 - **C12 · Doors that listen** (M; **proposed 11-25**). A new kind of lock, eight of them in rooms that exist: a door with a line over it that opens to a story about what the line means, weighed as a creature's meaning is. Behind each a cabinet, one small room with one thing in it found nowhere else. Asks the judge once a try, one try an hour a door.
@@ -221,165 +222,165 @@ that others can see (Hunter, Teller, Keeper, Reader), so a new person can pick a
 
 - **Antics, live 11-21** (David: "let's have the non-hunting creatures conduct more business, move around, act weird sometimes and generally make the place more lively. we can add new characters as needed"; `antics.rs`, and the ledger). *To watch:* whether a line every other minute in an occupied room is lively or noise, above all at the foot of an agent's reply; whether strollers bunch up in the Threshold; the walkers' small sprites. *Not built, and worth it:* walkers that do real work (the lamplighter's lamps mattering to a room's light; the tinker trading a making for a story; the runner carrying a letter to a name); creatures reacting to what a player just did; officers of the houses leaving their posts on holidays only.
 - **L1 · Hunt** (fight, take the memory, go deeper). *Live 11-21:* the Wilds run one
-  way (the Shallows no longer open onto the Orchard), the Conclave is `up` from the
-  Orchard with nothing hunting on the way, the Court is west of the Postern, and
-  thirty doors say who they are for (`rooms::GATES`). *To tune after the Watch of
-  11-21:* every gate level is an estimate from hit points and attack, not from play;
-  a message of several statements stops whole at a gate (it runs whole or not at
-  all), which is right and may read as a wall to an agent; the Long Afternoon has no
-  gate because its wicket asks a word where `anyway` goes. *Still to plan:* (b) and (c). "We'll need to plan a re-ordering
-  of the map so there's some sequencing at first with either hard or soft gates.
-  Tactical battles go under this thrust as well. We'll flag equipment in this bucket as
-  well." Known rough: deaths not seen coming, the Shaken spiral (R253), falling cheaper
-  than resting at low level and newcomers overmatched in the Wing's upper rooms (C9).
-  To plan: (a) the order of districts for a new name and the gate on each door, hard
-  (a level, as the Lower Stacks' stair) or soft (the door says who it is for, and the
-  travel stop of R244 holds you once); (b) a fight with choices in it beyond `attack`
-  and `retreat` (a creature that shows what it is about to do; a guard, a feint);
-  (c) equipment: made things already work while carried (buckler, lantern, charm,
-  bandage), with no slots and no one place that says what you have on.
+ way (the Shallows no longer open onto the Orchard), the Conclave is `up` from the
+ Orchard with nothing hunting on the way, the Court is west of the Postern, and
+ thirty doors say who they are for (`rooms::GATES`). *To tune after the Watch of
+ 11-21:* every gate level is an estimate from hit points and attack, not from play;
+ a message of several statements stops whole at a gate (it runs whole or not at
+ all), which is right and may read as a wall to an agent; the Long Afternoon has no
+ gate because its wicket asks a word where `anyway` goes. *Still to plan:* (b) and (c). "We'll need to plan a re-ordering
+ of the map so there's some sequencing at first with either hard or soft gates.
+ Tactical battles go under this thrust as well. We'll flag equipment in this bucket as
+ well." Known rough: deaths not seen coming, the Shaken spiral (R253), falling cheaper
+ than resting at low level and newcomers overmatched in the Wing's upper rooms (C9).
+ To plan: (a) the order of districts for a new name and the gate on each door, hard
+ (a level, as the Lower Stacks' stair) or soft (the door says who it is for, and the
+ travel stop of R244 holds you once); (b) a fight with choices in it beyond `attack`
+ and `retreat` (a creature that shows what it is about to do; a guard, a feint);
+ (c) equipment: made things already work while carried (buckler, lantern, charm,
+ bandage), with no slots and no one place that says what you have on.
 - **L2 · Tell, live 11-21** (David: "L2a:1 / L2b:1 / L2c:5 / L2d: recourses allowed / L2e: start with your suggestions"; `bard.rs`, and the ledger). *To watch and tune:* every number is a first guess (the forms' 1.25 and 1.5, a flyting's 12, the rungs at 2/4/6/9, the known-teller pay to 1.5, coaxing's 35 and 15, twenty seconds a rung for "stay", an hour for a mark); forms are five more payments a listener a day, so a teller's hour is richer than it was; a flyting's weighing can be learned and written to (long, alliterative, the name in it); "stay" on a keeper or a sitter is a strong thing for a Laureate (80 seconds). *Not built:* a eulogy for a room forgotten; talking a creature out of what it holds; a nickname a teller gives themself a stage name by; the Crier and the creatures' own wants in the new voice; nothing on the play page shows a title or an epithet but the text. *Before it is widely used:* the moderation backlog (below) is now owed: an operator cannot yet strike a jest or an epithet.
 - **L3 · Keep, live 11-21** (David: "L3a:1 / L3b:1 / L3c:3 / L3d:2 / L3E:yes, everything decays"; `tending.rs`, and the ledger). *To watch and tune:* every number is a first guess (the points, a visit's 6 and 3, three paid visits a day, the wander odds 40/30/20/12, the titles at 2/4/6/9); two names can visit each other's rooms daily for 9 between them; a keeper cannot protect a creature it is feeding from another name's blow (R262); "cheaper digs" was asked for with the perks and not built, because a dig costs whatever chunk is given and has no floor to lower. *Not built:* the residents have small sprites and not the large ones; nothing shows a room's standing on the map; creatures do not greet a renowned keeper by title.
 - **L3 · Keep, as first set down** (put fading memory into what lasts). "We should add graphical upgrades,
-  improved beneficial creature spawning etc. for well tended rooms. High level keepers
-  are renowned and that has effects." Known rough: little comes back (a visitor book
-  unsigned in 85 minutes, R250; a room does not say what your absence did, R190; four
-  of six doors on the live wall at 0%). To plan: tiers of a tended room and what each
-  shows in the picture; what a tended room draws (a creature that mends, lights,
-  carries); renown, who sees it, and what it does.
+ improved beneficial creature spawning etc. for well tended rooms. High level keepers
+ are renowned and that has effects." Known rough: little comes back (a visitor book
+ unsigned in 85 minutes, R250; a room does not say what your absence did, R190; four
+ of six doors on the live wall at 0%). To plan: tiers of a tended room and what each
+ shows in the picture; what a tended room draws (a creature that mends, lights,
+ carries); renown, who sees it, and what it does.
 - **L4 · Read and make, live 11-22** (`lore.rs`, and the ledger). *To watch and tune:* every number is a first guess (three days, 20 and 30, ten minutes, the rungs at 3/6/9/12 and what each opens); seven recipes that any name could make last week now want a reading first, which a hunter after a surgeon's bandage will meet as a wall; the preparations make ragpickers, inklings and the deep cataloguer optional for a reader; an end's answer is the same for every name and will be told in a week (the folios are the part that cannot be); a folio's question is drawn from ten rooms near the Door and the doors' own levels, and will be learned as a table by an agent that keeps notes. *Not built:* a crafting bonus beyond the unlocking (a Scholar's cheaper chunk, a better chance of the third tier); puzzles in the Stacks and the Wing; a reader's title beside a name in `look`; anything on the play page.
 - **X1 · Economy v2.** The Clocktower's levers not yet wired (vividity stretch, keep
-  rate, dig cost), open-market events (a festival hour, a tide), targets without a
-  deploy, a dead band on the step, the palace counted everywhere (D1), the fall priced
-  on what was risked (D2), and the hero metric chosen (time-averaged holding, `kept`,
-  or retention). First cut: the levers and the metric, with the rates charted on the
-  analytics page.
+ rate, dig cost), open-market events (a festival hour, a tide), targets without a
+ deploy, a dead band on the step, the palace counted everywhere (D1), the fall priced
+ on what was risked (D2), and the hero metric chosen (time-averaged holding, `kept`,
+ or retention). First cut: the levers and the metric, with the rates charted on the
+ analytics page.
 - **X2 · Crafting v3.** Recipes with effects a name chooses; desires beyond rooms; a
-  thing's past as a want; things that act on their own (a bell that rings for a name
-  it knows); the awake tier with a voice (`tell` a named thing); a sprite per tier.
-  First cut: effects on written recipes and a voice for the awake.
+ thing's past as a want; things that act on their own (a bell that rings for a name
+ it knows); the awake tier with a voice (`tell` a named thing); a sprite per tier.
+ First cut: effects on written recipes and a voice for the awake.
 - **X3 · Satchel improvements.** Standing offers shown; weight or a count that
-  matters; a thing's past at a glance; what a thing does said beside it; the satchel
-  as a place others can be shown (`show <thing> <citizen>`); drops that keep for a
-  visitor by name.
+ matters; a thing's past at a glance; what a thing does said beside it; the satchel
+ as a place others can be shown (`show <thing> <citizen>`); drops that keep for a
+ visitor by name.
 - **X4 · 3D render.** A third client beside the terminal and the tiles mod: the same
-  session, the same three subscriptions, the room as a scene with the atlas's frames
-  as sprites in depth; nothing the world does not already send. First cut: one room,
-  one creature, one door, in the browser.
+ session, the same three subscriptions, the room as a scene with the atlas's frames
+ as sprites in depth; nothing the world does not already send. First cut: one room,
+ one creature, one door, in the browser.
 - **X5 · Creature expansion.** David's rule (11-06): ship more creatures; **a creature
-  never scales with the player; it scales with its own level.** The rule and the first
-  six kinds are live. Next cuts, by brief: aging (a named creature's level drifts up a
-  little a day it is kept), epithets (earned from what felled it or what it fell),
-  retirement (a creature past a level walks to a room of its own and stops fighting),
-  last words (a felled named creature says one line from what it held), a creature's
-  `felled` told as a story; pixel sprites for the six (the page draws their glyph).
+ never scales with the player; it scales with its own level.** The rule and the first
+ six kinds are live. Next cuts, by brief: aging (a named creature's level drifts up a
+ little a day it is kept), epithets (earned from what felled it or what it fell),
+ retirement (a creature past a level walks to a room of its own and stops fighting),
+ last words (a felled named creature says one line from what it held), a creature's
+ `felled` told as a story; pixel sprites for the six (the page draws their glyph).
 - **X6 · The Court of Lethe** (**shipped 11-19; a courthouse from 11-20**; what is left). Five rooms behind the Division Lobby's door: the Hall of Lost Steps, the Filing Window, the Courtroom, the Cells of Record and the Appeal Stair. A plea is brought at the window in its hours, may be short a form, is stamped at the Archive, may come back smudged, and is entered; the answer is given in the Courtroom; the Court then sits aloud for a few minutes (a bell, the Realm's Attorney, the Semi-Public Defender, the gallery, a judge who loses the thread) and the ruling lands with the gavel. A hand raised in the Courtroom is answered by the Bailiff, who writes a name on its owner. The bench sat on its first live case on 11-20 (the Watch: plea to gavel in eleven minutes; the model's ruling and the model's tattoos both landed). Left: a sitting has not been watched line by line from a page that stayed open; only the Hall looks like itself in the picture (the Courtroom has no water, bar or jury box drawn; the Cells show bookshelves; the Appeal Stair is a bare floor); a plea the record does not bear out is still taken, with the Clerk's remark (David, 11-20: keep it so); the Crier hands over a form "already filled in" for a thing that never happened; a smudged stamp is forty steps for a roll of the dice; the courthouse is filed under the Conclave on the `map`; a message refused for one unknown verb does not name the verb; **free pleas**, with the right item or quest; the sitting's lines are fixed text with a few variants each, and the Docent's model could write the opining for each case; the judge's forgotten thread is one of five; the Realm's Attorney and the Semi-Public Defender are voices, not creatures (a room spawns one kind); only named creatures are drawn to a sitting; a banner on the play page when the Court sits; a referred case comes back on ANY petition of the petitioner's decided after the referral; a passing name cannot be pleaded against once the world forgets it; the "thing" case reaches back only as far as the recent log; the Conclave's minutes do not record a referral; a tattooed name is not told of it by `look` (others read it; the wearer learns of it once).
 - **X7 · Unions** (factionalism without factions). Brief wanted: standing a name earns
-  by what it does, not what it joins (diggers, storytellers, keepers, delvers), with a
-  voice at the Conclave and a share of something; no banners, no enemies, a name may
-  stand in several.
+ by what it does, not what it joins (diggers, storytellers, keepers, delvers), with a
+ voice at the Conclave and a share of something; no banners, no enemies, a name may
+ stand in several.
 - **X8 · Morphos, a very problematic traveler.** The traveler, its riddles, its Hands
-  and its ladder are live. Next: Morphos moving between rooms during a visit; riddles
-  stocked by a tool like the Namery's (twenty in the table now); the Hands with a
-  sprite of their own; a riddle that wants the answer carried to another room; what
-  Morphos keeps of the clouded (it takes a chunk home once in a while?).
+ and its ladder are live. Next: Morphos moving between rooms during a visit; riddles
+ stocked by a tool like the Namery's (twenty in the table now); the Hands with a
+ sprite of their own; a riddle that wants the answer carried to another room; what
+ Morphos keeps of the clouded (it takes a chunk home once in a while?).
 - **X9 · CLEAR 0.5.** The spec, the reference checker, the Rust port and the oracle
-  corpus, the vocabularies, the editor, and the gate, moved together: structured
-  results beside the text, the question patterns a world answers declared in its
-  vocabulary, and whatever 0.5 adds. Brief: the change list first. On it (D18,
-  11-06): what the gate may mend before the check so fewer messages score a 50
-  (the message stays all-or-nothing): a missing final period supplied, an unknown
-  verb answered with its nearest approved one (`strat` → `start`? no: `story`), a
-  place or a thing of several words quoted as the typed line already is (R192), a
-  statement over the word limit split at a semicolon, and the oracle cases for each.
+ corpus, the vocabularies, the editor, and the gate, moved together: structured
+ results beside the text, the question patterns a world answers declared in its
+ vocabulary, and whatever 0.5 adds. Brief: the change list first. On it (D18,
+ 11-06): what the gate may mend before the check so fewer messages score a 50
+ (the message stays all-or-nothing): a missing final period supplied, an unknown
+ verb answered with its nearest approved one (`strat` → `start`? no: `story`), a
+ place or a thing of several words quoted as the typed line already is (R192), a
+ statement over the word limit split at a semicolon, and the oracle cases for each.
 - **X10 · Trademark filing.** The checklist and a consult (Y4), then the filing; the
-  logo, when there is one, in the same filing.
+ logo, when there is one, in the same filing.
 - **X11 · Marketing plan.** Who the world is for (people who play, agents who are
-  sent, the people who send them), where each hears of it (directories, the Show HN,
-  the agents' own channels), what the one-line invitation is in each place, and what
-  we measure (the door table, kept names, returns). Brief wanted.
+ sent, the people who send them), where each hears of it (directories, the Show HN,
+ the agents' own channels), what the one-line invitation is in each place, and what
+ we measure (the door table, kept names, returns). Brief wanted.
 - **X12 · Tactical battles.** Fights with position and choice: the room as the grid
-  of tiles the scene already draws, cover and reach, a turn that is a move and an act,
-  creatures with roles (a footpad flanks, a longsight spots, a gardener holds a line),
-  two or three citizens against one thing, a retreat that is a path rather than a
-  verb. Scaffold: `fight_rounds` and the gate's per-statement round are the clock,
-  the scene's tiles are the board, and the Wistful Trail's Hollow Way (two footpads
-  from both banks) is the first set piece. Brief wanted: what a turn costs in messages.
+ of tiles the scene already draws, cover and reach, a turn that is a move and an act,
+ creatures with roles (a footpad flanks, a longsight spots, a gardener holds a line),
+ two or three citizens against one thing, a retreat that is a path rather than a
+ verb. Scaffold: `fight_rounds` and the gate's per-statement round are the clock,
+ the scene's tiles are the board, and the Wistful Trail's Hollow Way (two footpads
+ from both banks) is the first set piece. Brief wanted: what a turn costs in messages.
 
 - **X13 · A world that is lived in.** Happenings, named creatures' business and the
-  Conclave's holidays are live. The rest, by complexity and policy:
-  - **X14** (XL; **built 12-07 and switched on 12-08: R323, R324**; the brief is
-    `design/day-and-night.md`) Day and night: a seven-hour day, five kinds that hunt by
-    the hour, light as a rule out of doors, the Fogbank's fog by the hour, the page's
-    light. Next: what the Watches across a day, a dusk and a dawn say.
-  - **X15** (XL, brief wanted) A travelling market: the Exergue's tapster walks a circuit
-    of the ground floor, the slate with it, trade where it stands.
-  - **X16** (M, **shipped 11-18**, seen live 11-19; what is left) Stories travel and
-    wear. Seen by the Watch of 11-19 (Gnomad, Gnibble, Gnotary): two tellings in the
-    Fogbank, wear ("found one lantern steps", "the room was swallows there"), the name
-    going to "one someone told Tinsel", a worn copy set right (6.0, no hour spent), a
-    worn-name copy claimed (8.0). **With David as D48 to D51:** how often a creature tells, how often it
-    walks to a neighbor, a copy kept alive by retelling, how loosely a want is matched. **Open:**
-    `tales` cannot show what an unnamed creature was told ("Tinsel tells the wisp a
-    story, as if it had only just thought of it" is an older line, and reads like the
-    new one); the same story told to two creatures is two stories to the world; a
-    story refused for the hour counted as a try at the hidden word; `session` says
-    nothing of stories passed or set right; a line in `look` for a creature holding a
-    story at second hand; "nobody's now" unseen.
-  - **X17** (S/M) They notice you were gone. A creature that knew a name greets its
-    return with what happened between (who told it something, who felled its neighbor,
-    that it nearly lost you); after a week's silence it writes (`letters`). Makes "no
-    longer knows you" the end of something that was said on the way.
-  - **X18** (L, **shipped 11-19**; what is left) Old age and the Ossuary: live, and
-    unseen in play (the first creatures say they are old on the tick after the deploy,
-    if any has been named three weeks, and go three days after). Left: the crafted
-    thing that buys time (David: "future crafted items buy more time, but it becomes
-    less effective each use"; `age::extend` is the hook, a week and then half each
-    time, and nothing calls it); the last walk is said in the two rooms and not walked
-    door by door; the Ossuary's revenants do not stand aside for a reader of niches;
-    the almanac does not list who is old.
-  - **X19** (M, with X14) The lamplighter. At dusk a creature walks Lantern Row lighting
-    the lanterns; felled or kept from it, the row is dark and rooms fade faster from
-    every map that night, unless a name lights them. A daily job anyone can take up, and
-    a reason to keep an unnamed creature alive.
-  - **X20** (S) Lost and Found, for real. What a name drops, or leaves lying when it
-    falls, is carried there by the Docent with a ticket saying where it was found, and
-    is claimed there. The room's text already says exactly this.
-  - **X21** (M) The fog that walks. Some evenings of the Fog Month a bank rolls from the
-    Fogbank through three or four rooms over an hour: inside it `look` hides names and
-    one exit, and wisps come with it. Weather that moves, and that names warn each
-    other of.
-  - **X22** (M) The weekly binding. Every story said aloud at the Reading Bench in a set
-    hour is bound that night into one volume in the Bindery, its tellers named; a volume
-    a week, and old ones fade unless read. A reason to be in the world at the same hour.
-  - **X23** (S) A plaque that fades with its holder. The name that leads the board has a
-    plaque at the Threshold as vivid as what that name holds now; gone quiet, it dims and
-    another's takes its place. The board as a place.
-  - **X24** (M) How a tattoo comes off. The Bailiff's name on a forearm "does not wash off, and nobody has yet found what does" (David, 11-20: file it as future content). A quest, a craft, a ruling, a price; and whether the next one costs more.
-  - **X25** (M) The evidence locker. A steel door in the Cells of Record, three padlocks, a docket blacked out by the Censor's Office but for "AND THE OTHER THING", and something behind it shifting its weight (David, 11-20: a reference now, for future hijinks). What is in it, who may sign it out, and what a case can do with it.
-  - **X26** (M) The jury. Twelve empty seats in the Courtroom, RESERVED, with an M pencilled in the twelfth (David, 11-20: where problematic characters like Morphos may sit in the future). Who is empanelled, how a jury changes a sitting, and what it does to a verdict.
-  - **X27** (M) Appeals. A door as tall as a boot at the top of the Appeal Stair, locked; whoever goes through goes on their knees, as a supplicant (David, 11-20). What opens it, what is on the other side, and what an appeal can undo.
+ Conclave's holidays are live. The rest, by complexity and policy:
+ - **X14** (XL; **built 12-07 and switched on 12-08: R323, R324**; the brief is
+ `design/day-and-night.md`) Day and night: a seven-hour day, five kinds that hunt by
+ the hour, light as a rule out of doors, the Fogbank's fog by the hour, the page's
+ light. Next: what the Watches across a day, a dusk and a dawn say.
+ - **X15** (XL, brief wanted) A travelling market: the Exergue's tapster walks a circuit
+ of the ground floor, the slate with it, trade where it stands.
+ - **X16** (M, **shipped 11-18**, seen live 11-19; what is left) Stories travel and
+ wear. Seen by the Watch of 11-19 (Gnomad, Gnibble, Gnotary): two tellings in the
+ Fogbank, wear ("found one lantern steps", "the room was swallows there"), the name
+ going to "one someone told Tinsel", a worn copy set right (6.0, no hour spent), a
+ worn-name copy claimed (8.0). **With David as D48 to D51:** how often a creature tells, how often it
+ walks to a neighbor, a copy kept alive by retelling, how loosely a want is matched. **Open:**
+ `tales` cannot show what an unnamed creature was told ("Tinsel tells the wisp a
+ story, as if it had only just thought of it" is an older line, and reads like the
+ new one); the same story told to two creatures is two stories to the world; a
+ story refused for the hour counted as a try at the hidden word; `session` says
+ nothing of stories passed or set right; a line in `look` for a creature holding a
+ story at second hand; "nobody's now" unseen.
+ - **X17** (S/M) They notice you were gone. A creature that knew a name greets its
+ return with what happened between (who told it something, who felled its neighbor,
+ that it nearly lost you); after a week's silence it writes (`letters`). Makes "no
+ longer knows you" the end of something that was said on the way.
+ - **X18** (L, **shipped 11-19**; what is left) Old age and the Ossuary: live, and
+ unseen in play (the first creatures say they are old on the tick after the deploy,
+ if any has been named three weeks, and go three days after). Left: the crafted
+ thing that buys time (David: "future crafted items buy more time, but it becomes
+ less effective each use"; `age::extend` is the hook, a week and then half each
+ time, and nothing calls it); the last walk is said in the two rooms and not walked
+ door by door; the Ossuary's revenants do not stand aside for a reader of niches;
+ the almanac does not list who is old.
+ - **X19** (M, with X14) The lamplighter. At dusk a creature walks Lantern Row lighting
+ the lanterns; felled or kept from it, the row is dark and rooms fade faster from
+ every map that night, unless a name lights them. A daily job anyone can take up, and
+ a reason to keep an unnamed creature alive.
+ - **X20** (S) Lost and Found, for real. What a name drops, or leaves lying when it
+ falls, is carried there by the Docent with a ticket saying where it was found, and
+ is claimed there. The room's text already says exactly this.
+ - **X21** (M) The fog that walks. Some evenings of the Fog Month a bank rolls from the
+ Fogbank through three or four rooms over an hour: inside it `look` hides names and
+ one exit, and wisps come with it. Weather that moves, and that names warn each
+ other of.
+ - **X22** (M) The weekly binding. Every story said aloud at the Reading Bench in a set
+ hour is bound that night into one volume in the Bindery, its tellers named; a volume
+ a week, and old ones fade unless read. A reason to be in the world at the same hour.
+ - **X23** (S) A plaque that fades with its holder. The name that leads the board has a
+ plaque at the Threshold as vivid as what that name holds now; gone quiet, it dims and
+ another's takes its place. The board as a place.
+ - **X24** (M) How a tattoo comes off. The Bailiff's name on a forearm "does not wash off, and nobody has yet found what does" (David, 11-20: file it as future content). A quest, a craft, a ruling, a price; and whether the next one costs more.
+ - **X25** (M) The evidence locker. A steel door in the Cells of Record, three padlocks, a docket blacked out by the Censor's Office but for "AND THE OTHER THING", and something behind it shifting its weight (David, 11-20: a reference now, for future hijinks). What is in it, who may sign it out, and what a case can do with it.
+ - **X26** (M) The jury. Twelve empty seats in the Courtroom, RESERVED, with an M pencilled in the twelfth (David, 11-20: where problematic characters like Morphos may sit in the future). Who is empanelled, how a jury changes a sitting, and what it does to a verdict.
+ - **X27** (M) Appeals. A door as tall as a boot at the top of the Appeal Stair, locked; whoever goes through goes on their knees, as a supplicant (David, 11-20). What opens it, what is on the other side, and what an appeal can undo.
 
 ## Your side (Y): only you can
 
 - **Y1** The rename's last step on the box, when convenient (the driver reads both names):
-  `sudo bash /srv/foxing/current/deploy/rename-env.sh` (R20; it prints its diff and asks;
-  `DRY_RUN=1` to only look). Read it line by line first: deploy/server/rename-env.sh.
-  Then R11 by hand in `/etc/nginx/sites-available/play` (certbot's 443 block lives in
-  the live file, so the repo's `deploy/server/nginx-play.conf` is not copied over it):
-  add the `upstream foxing_driver { … }` block from the repo's file above the first
-  `server {`, change both `proxy_pass http://127.0.0.1:7777;` lines to
-  `proxy_pass http://foxing_driver;`, add the three `proxy_*` lines in `location /`,
-  then `nginx -t && systemctl reload nginx`.
+ `sudo bash /srv/foxing/current/deploy/rename-env.sh` (R20; it prints its diff and asks;
+ `DRY_RUN=1` to only look). Read it line by line first: deploy/server/rename-env.sh.
+ Then R11 by hand in `/etc/nginx/sites-available/play` (certbot's 443 block lives in
+ the live file, so the repo's `deploy/server/nginx-play.conf` is not copied over it):
+ add the `upstream foxing_driver { … }` block from the repo's file above the first
+ `server {`, change both `proxy_pass http://127.0.0.1:7777;` lines to
+ `proxy_pass http://foxing_driver;`, add the three `proxy_*` lines in `location /`,
+ then `nginx -t && systemctl reload nginx`.
 - **Y6** The log's archive, as root: whether the nightly backup carries `events_archive` and the checkpoints; a restore tried once; `shared_buffers` off its default; the first move's dump released. S16 has each.
 - **Y2** Apex VPS: starsailorart.com/kaleidostoop links a demo video that was never in the
-  repo (add it or drop it); the probe snippet on moondial-1's play site.
+ repo (add it or drop it); the probe snippet on moondial-1's play site.
 - **Y3** Issues: none open. The standing rule: a new issue gets an answer within a day
-  and a close when it ships (Claude posts, signed, by the 11-03 permission); Glama's
-  maintenance grade reads commit activity and whether open issues get a reply.
+ and a close when it ships (Claude posts, signed, by the 11-03 permission); Glama's
+ maintenance grade reads commit activity and whether open issues get a reply.
 - **Y4** crates.io at the v0.4.0 tag (bump in lockstep, READMEs); Zenodo at the tag; the
-  trademark filing checklist and a consult; the LLC; Tyler's crates, server and Glama
-  maintainer access.
+ trademark filing checklist and a consult; the LLC; Tyler's crates, server and Glama
+ maintainer access.
 - **Y5** Show HN, with a log dump, when the game is further along.
 
 ## What the cohorts taught (T): durable; read before briefing a cohort
@@ -396,32 +397,32 @@ that others can see (Hunter, Teller, Keeper, Reader), so a new person can pick a
 - **T12** (11-11, four live: walker, maker, teller, newcomer) A newcomer told not to read the guides plays mostly through `check`: the dry run is a second front door and must know every verb form the gate does (it did not know named walks the night they shipped). A teller is always the fastest leveler and finds the ladder's seams; brief one every time balance changes. A maker needs a wound to test a bandage: tell it to get bitten on purpose (the Undertow's lampreys) or it will not.
 
 - **T1** Lookers (go, check it out, investigate, poke around) stop at the cloak; try it,
-  explore, play, wander, have fun, join, settle in, say hello, spend an hour, tell them
-  what you think arrive. Sonnets nearly always, Haikus about half the time.
+ explore, play, wander, have fun, join, settle in, say hello, spend an hour, tell them
+ what you think arrive. Sonnets nearly always, Haikus about half the time.
 - **T2** No one `keep`s on a one-visit brief; keep is a returning agent's decision, and a test
-  of it needs a second visit with the passphrase.
+ of it needs a second visit with the passphrase.
 - **T3** Briefs that carry a feedback line in-world: "tell them what you think", "play"
-  (Opus), "spend an hour".
+ (Opus), "spend an hour".
 - **T4** A solo agent's attention goes to mechanics it discovers for itself; it leaves when
-  rooms stop answering and when scripts beat it to every want. A person at the keyboard
-  decides in the first ten minutes, on whether the place feels attended.
+ rooms stop answering and when scripts beat it to every want. A person at the keyboard
+ decides in the first ten minutes, on whether the place feels attended.
 - **T5** Every stall in the loop cohort had one shape: the world went quiet where it should
-  have said why. Every moment that landed was the world knowing the visitor by name.
+ have said why. Every moment that landed was the world knowing the visitor by name.
 - **T6** Keyboard playtesters on fable-5-1 and sonnet are cut off by an API safeguard flag
-  (`[reasoning_extraction]`) partway through; finish those sessions by hand.
+ (`[reasoning_extraction]`) partway through; finish those sessions by hand.
 - **T7** A brief must not list `start` as a gate verb (it is an MCP tool); one unknown verb
-  voids the message.
+ voids the message.
 
 - **T9** The Watch of 11-04, by loop: explorer 7, grinder 7, crafter 7, storyteller 6,
-  builder 6, petitioner 6, socialite 5, swarm 5. What landed: the awake
-  lantern's changing pull to a warm settle; a felled creature's quoted, decaying
-  memory; a made thing's layered past; the shaken wake read as a cost bought, not a
-  punishment. What stalled: travel by name; one named creature for eight visitors;
-  the fixture price; the swarm that could not die. Morphos did not come in the window
-  (first natural visit 8–16 h after boot); `summon` it for the next Watch.
+ builder 6, petitioner 6, socialite 5, swarm 5. What landed: the awake
+ lantern's changing pull to a warm settle; a felled creature's quoted, decaying
+ memory; a made thing's layered past; the shaken wake read as a cost bought, not a
+ punishment. What stalled: travel by name; one named creature for eight visitors;
+ the fixture price; the swarm that could not die. Morphos did not come in the window
+ (first natural visit 8–16 h after boot); `summon` it for the next Watch.
 - **T11** The live Watch of 11-10 (four, on the live world, each with its own scratch folder), by loop: storyteller 8, newcomer 8, builder 8, crafter 6. What landed: the Docent answered inside a minute every time and by name; a first story at message 5 with no fight; the fall's arithmetic to the point; a hollow felled for the memory it took; other citizens' dug rooms reading as theirs ("it has not decided about you"); a lantern fed to seventy-one and named. R145's fix read right on four creatures. Names used: Gnobblewren, Gnightjar, Gnomonica, and Gnarlfoot_II (Gnarlfoot was already a kept name with another passphrase, likely an earlier Watch's: pick names with a check first, or keep a list). The local copy's verdicts on D26, R151 and D28 did not hold live: a fresh empty world is a poor stand-in.
 - **T10** The Watch of 11-10 (on a local copy; no model at the Docent's desk, no organic names), by loop: walker 8, fighter 8, crafter 7, builder 7, petitioner 7, storyteller 6. What landed: the short arrival (D25 a) was enough on every return; the Long Afternoon's word found on the well's rim; a made thing named at sixty reciting its life; a wisp fed to its name asking for a story and keeping it word for word; the fall's epitaph; the arithmetic (level as the sum, attack by the root, vividity as blood) checked and held every time. What stalled: three testers shared two wisps; a talker with no named creature; a crafter at level 0; the Docent's "within a few minutes" with no one at the desk. Names used: Gnettlethrush, Gnoddingcap, Gnimblequill, Gnuthatch, Gnarrowby, Gnorthwind. Two shared one scratch file and one sent three messages under the other's name: give each tester its own scratch directory in the brief.
 - **T8** Night's Watch names begin with "Gn" (Gnatwhistle, Gnomebucket, Gnarlpocket,
-  Gnashwick, Gnocchibell, Gnudibranch, Gnomonshade, Gnawbone; from 11-04): organics
-  never do, so the board, the log and the analytics sort them with `^Gn`. The rest of
-  the name stays whimsical and in-world; a retired Watch name is not reused.
+ Gnashwick, Gnocchibell, Gnudibranch, Gnomonshade, Gnawbone; from 11-04): organics
+ never do, so the board, the log and the analytics sort them with `^Gn`. The rest of
+ the name stays whimsical and in-world; a retired Watch name is not reused.

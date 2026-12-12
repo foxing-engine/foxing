@@ -1513,6 +1513,20 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 .split_whitespace()
                 .collect::<Vec<_>>()
                 .join(" ");
+            // (Watch 85, and R284 before it: `describe "The Pochard Pantry" "Warm
+            // shelves…"` stored the room's name and a pair of stray quotes at the
+            // head of the text.) The room's own name, said first, is not the text.
+            let text = match plain_str(w, here, super::ROOM, "name") {
+                Some(n) if text.len() > n.len() + 3 && text.is_char_boundary(n.len()) && text[..n.len()].eq_ignore_ascii_case(n) => {
+                    let rest = text[n.len()..].trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '"' | '\u{201c}' | '\u{201d}' | ':' | ','));
+                    if rest.len() < text.len() - n.len() && rest.chars().count() >= 3 {
+                        rest.to_string()
+                    } else {
+                        text
+                    }
+                }
+                _ => text,
+            };
             if text.chars().count() < 3 || text.chars().count() > MAX_DESCRIPTION_CHARS {
                 return Err(CommandError::precondition(format!(
                     "A description is 3 to {MAX_DESCRIPTION_CHARS} characters."
@@ -1794,7 +1808,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
             let here = room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             if !is_built(w, here) {
                 return Err(CommandError::precondition(
-                    "This room is the world's; a creature is invited to a room you dug.",
+                    "This room is the world's; a creature is invited to a room you dug, and from inside it: walk to yours (`mine` says where it is) and send it there.",
                 ));
             }
             owner_only(w, ctx, here)?;
