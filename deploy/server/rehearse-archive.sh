@@ -57,6 +57,12 @@ cp "$APP/shared/data/checkpoint-$WORLD.json" "$WORK/data/"
 psql "$LIVE_URL" -qc "\copy (SELECT world, seq, at, kind, actor, cause, payload FROM events WHERE world='$WORLD' ORDER BY seq) TO STDOUT" \
   | psql "$REH_URL" -qc "\copy events FROM STDIN"
 psql "$REH_URL" -Atc "select 'copy: '||count(*)||' events, '||min(seq)||' to '||max(seq) from events where world='$WORLD'"
+# (12-12, the second move: the live log has an archive already, and a copy of
+# `events` alone starts at an event whose world is in the other table: "the
+# checkpoint does not match the log… UnknownEntity". The archive is copied too.)
+psql "$LIVE_URL" -qc "\copy (SELECT world, seq, at, kind, actor, cause, payload FROM events_archive WHERE world='$WORLD' ORDER BY seq) TO STDOUT" \
+  | psql "$REH_URL" -qc "\copy events_archive FROM STDIN"
+psql "$REH_URL" -Atc "select 'copy of the archive: '||count(*)||' events, '||coalesce(min(seq),0)||' to '||coalesce(max(seq),0) from events_archive where world='$WORLD'"
 echo "copied in $(( $(date +%s) - t )) s"
 
 run() { FOXING_LOG_URL="$REH_URL" FOXING_WORLD="$WORLD" FOXING_DATA="$WORK/data" "$@"; }
