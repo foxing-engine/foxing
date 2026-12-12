@@ -173,7 +173,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         let word = errand.as_ref().and_then(|x| x.word.clone());
         let word_to = errand.as_ref().and_then(|x| x.word_to.clone());
         let knows_you = mind::regard(world, e.id, actor).is_some_and(|r| {
-            !r.contains("does not know you") && !r.contains("no longer knows you")
+            !r.contains("does not know you") && !r.contains("holds nothing of yours now")
         });
         let mut want_said: Vec<String> = Vec::new();
         // (Watch 47: "pays double again in 53m" of a creature that then paid double:

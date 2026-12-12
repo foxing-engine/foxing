@@ -1261,7 +1261,11 @@ pub fn regard(world: &World, creature: EntityId, actor: &str) -> Option<String> 
         // name's story told it "no longer knows you", the Watch of 11-19).
         format!("{n} the {kind} knows you: it holds a story of yours, and may tell it.")
     } else if knew(world, creature, actor) {
-        format!("{n} the {kind} no longer knows you: what it held of yours has gone from it. A story told to it would change that.")
+        // (Watch 84, the teller: `repute` said "9 named creatures know you" and one
+        // of the nine said "no longer knows you: what it held of yours has gone",
+        // of a creature that had heard a eulogy and held nothing. `repute` counts
+        // who has heard a name; this line is about what is held. Both are said.)
+        format!("{n} the {kind} knows your name, and holds nothing of yours now (`repute` counts it among those who know you). A story told to it would give it one.")
     } else if super::voiced::familiarity(world, creature, actor) >= 4 {
         // Watch 44: "has started to know your step" in one line and "does not know
         // you" in the next. Two kinds of knowing, said as two.

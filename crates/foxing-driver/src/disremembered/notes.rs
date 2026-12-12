@@ -103,14 +103,35 @@ fn shown(world: &World, room: EntityId, actor: &str) -> Vec<(String, String, i64
 
 /// What `look` adds in a room with notes on its floor.
 pub fn look_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
-    let n = shown(world, room, actor).len();
+    let all = shown(world, room, actor);
+    let n = all.len();
+    let mine = all.iter().filter(|(by, _, _)| by == actor).count();
     // Watch 43: nobody found notes. In another's dug room with a bare floor, the
     // room says a visitor may leave one.
     if n == 0 {
         let owner = world.store.entity(room).and_then(|e| e.owner.clone())?;
         return (owner != actor).then(|| format!("The floor is bare: `note \"<a line>\"` leaves one for {owner} and whoever looks next (it fades in two hours)."));
     }
+    // (Watch 84, the keeper: "A note lies on the floor here, left by someone
+    // passing through". It was the keeper's own.)
+    if mine == n {
+        return Some(if n == 1 {
+            "A note of yours lies on the floor here (`read notes`).".to_string()
+        } else {
+            format!("{n} notes of yours lie on the floor here (`read notes`).")
+        });
+    }
     (n > 0).then(|| {
+        if mine > 0 {
+            return format!(
+                "{n} notes lie on the floor here, {} of them yours (`read notes`).",
+                if mine == 1 {
+                    "one".to_string()
+                } else {
+                    mine.to_string()
+                }
+            );
+        }
         format!(
             "{} on the floor here, left by {} passing through (`read notes`).",
             if n == 1 {

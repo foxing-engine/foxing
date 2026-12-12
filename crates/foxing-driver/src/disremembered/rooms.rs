@@ -2306,7 +2306,8 @@ pub fn describe_as(
                 text.push_str(&format!(
                     " Yours: {:.0}% remembered, halving every {}; {} of {} doors left.{}",
                     mem * 100.0,
-                    super::combat::human(hl.0),
+                    // (Watch 84: "7h 36m" here and "7.5 hours" in `mine`.) One rounding.
+                    super::building::humane(hl),
                     super::building::MAX_EXITS.saturating_sub(exits.len()),
                     super::building::MAX_EXITS,
                     super::building::brought_back(world, room)

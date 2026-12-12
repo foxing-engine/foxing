@@ -3727,7 +3727,7 @@ pub fn register(world: &mut World, curves: Curves) {
             if let Some(k) = args.str("creature").map(|c| c.trim().to_lowercase()) {
                 if super::antics::is_walker(&k) {
                     return Err(CommandError::precondition(format!(
-                        "The {k} is about its round and is not fought: nobody would light the lamps, carry the letters, mend what is not broken or count us."
+                        "The {k} is about its round and is not fought: nobody would light the lamps, carry the letters, mend what is not broken or count us. (`look` gives it figures as it does any creature; `tell {k} \"<a question>\"` asks it a thing.)"
                     )));
                 }
                 if super::tending::is_resident_kind(&k) {

@@ -177,7 +177,7 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
         .filter_map(|c| {
             let n = mind::name(world, c.id)?;
             let knows = mind::regard(world, c.id, actor).is_some_and(|r| {
-                !r.contains("does not know you") && !r.contains("no longer knows you")
+                !r.contains("does not know you") && !r.contains("holds nothing of yours now")
             });
             if !knows {
                 return None;
