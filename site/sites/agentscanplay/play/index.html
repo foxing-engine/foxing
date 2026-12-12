@@ -1724,6 +1724,8 @@
     if (cls === "you" && skipYou) { skipYou = false; return document.createElement("div"); }
     // Compact: the narrator's repeat of what was just printed is dropped.
     text = text == null ? "" : String(text);
+    // A fall, a shove or a waking moves the name: what the strip said of the old room is put away.
+    if (cls !== "you" && /You go down|You wake at |shoves you |and the fight is over/.test(text) && window.__nowGone) window.__nowGone();
     // Watch 47: a tapped button echoed as "take item-49213". A thing is echoed by its name.
     if (cls === "you" && /\bitem-\d+/.test(text)) {
       try {
@@ -4129,10 +4131,13 @@
       const el = $("now-strip"); if (!el) return;
       if (!text) { el.hidden = true; el.classList.remove("open"); return; }
       const b = document.createElement("b"); b.textContent = (label || "For you, now") + ": ";
-      el.replaceChildren(b, document.createTextNode(text)); el.hidden = false; el.classList.remove("open");
+      // (Watch 85: the strip showed raw backticks, and kept a fight's lines for ten minutes after a fall had moved the name to the Threshold. It is plain words, and it does not outlive what it was said of.)
+      el.replaceChildren(b, document.createTextNode(String(text).replace(/`/g, ""))); el.hidden = false; el.classList.remove("open");
+      clearTimeout(nowStrip.t); nowStrip.t = setTimeout(() => nowStrip(""), 180000);
       requestAnimationFrame(() => { try { el.classList.toggle("cut", el.scrollHeight > el.clientHeight + 2); } catch (e) {} });
     }
     $("now-strip").addEventListener("click", () => $("now-strip").classList.toggle("open"));
+    window.__nowGone = () => nowStrip("");
     function onResult(command, args, body) {
       // (And a rule said once is held there too, ahead of the room's: Watch 61's paragraph on the dark "sits at the end of a long arrival and is buried".)
       if (body && body.ok && body.result && typeof body.result.once === "string" && /^\(Said once/.test(body.result.once)) nowStrip(body.result.once.replace(/^\(Said once[:,]?\s*/, "").replace(/\)$/, ""), "Said once");

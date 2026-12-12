@@ -3949,11 +3949,11 @@ pub fn register(world: &mut World) {
                 }
                 // Only the blow and what is left: the retreat's own advice ("it hunts
                 // this room... walk now") was said to a walker already two rooms off.
+                // (Watch 85: this line comes after the walk's own, so its "You have
+                // 39/49" stood under the walk's "You have 30 of 49". The blow is said
+                // and the count left to the walk.)
                 let said = match out.summary.find("You have ") {
-                    Some(i) => match out.summary[i..].find('.') {
-                        Some(j) => out.summary[..i + j + 1].to_string(),
-                        None => out.summary.clone(),
-                    },
+                    Some(i) => out.summary[..i].trim_end().to_string(),
                     None => out.summary.split(". ").next().unwrap_or("").to_string() + ".",
                 };
                 super::combat::narrate(w, &ctx.actor, format!("You turned your back on the fight to walk on. {said}"));

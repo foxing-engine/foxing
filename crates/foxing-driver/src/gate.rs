@@ -1226,10 +1226,17 @@ fn pass_whole(
                     .filter(|b| *b > a + 12)
                     .map(|b| &line[a + 1..b])
             });
+            // (Watch 85, the gate: a fall's whole paragraph, "The drowned hits you
+            // for 6: 6 → 0 of 37. You go down…", twice in one reply: once in the
+            // statement's own words and once as the narrator's, which ran on a
+            // little differently at its end. A long line that opens as something
+            // already said opens the same thing.)
+            let head: String = line.trim().chars().take(90).collect();
             let already = report.lines.iter().any(|l| match l {
                 Line::Quote { text, .. } => {
                     text.contains(line.trim())
                         || line.contains(text.trim())
+                        || (head.chars().count() >= 90 && text.contains(&head))
                         || quoted.is_some_and(|q| text.contains(q))
                 }
                 Line::Fact { text, .. } => quoted.is_some_and(|q| text.contains(q)),
@@ -1249,7 +1256,10 @@ fn pass_whole(
                 // (Watches 48 and 52: `messages`, sent in the same message, listed
                 // the verdicts that "Meanwhile" then said again under it.)
                 Line::Quote { text, .. } => {
-                    text.trim() == l.trim() || (l.trim().len() >= 24 && text.contains(l.trim()))
+                    let head: String = l.trim().chars().take(90).collect();
+                    text.trim() == l.trim()
+                        || (l.trim().len() >= 24 && text.contains(l.trim()))
+                        || (head.chars().count() >= 90 && text.contains(&head))
                 }
                 Line::Fact { .. } => false,
             })

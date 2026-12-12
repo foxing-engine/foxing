@@ -2652,6 +2652,19 @@ pub fn register(world: &mut World) {
             while at + 1 < p.steps.len() && (p.steps[at].done)(w, &name, "", &Value::Null) {
                 at += 1;
             }
+            // (Watch 85: `tutorial keep` after digging, describing and inviting
+            // gave "Step 5 of 5: describe" for a room described twice.) A road
+            // whose last step is true already is walked, and is not begun again.
+            if at + 1 == p.steps.len() && at > 0 && (p.steps[at].done)(w, &name, "", &Value::Null) {
+                return Ok(Outcome::new(
+                    format!(
+                        "The {}'s road is walked already: every one of its {} steps is a thing you have done. Nothing is begun. `next` says what is worth doing now, and `tutorial` lists the other roads.",
+                        self::road(p),
+                        p.steps.len()
+                    ),
+                    json!({"path": p.key, "walked": true}),
+                ));
+            }
             st["path"] = json!(p.key);
             st["step"] = json!(at);
             st["last"] = json!(p.key);
