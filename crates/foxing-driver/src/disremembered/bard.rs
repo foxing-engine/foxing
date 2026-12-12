@@ -1206,10 +1206,27 @@ pub fn register(world: &mut World) {
                 if spared {
                     stands = format!(" {n} is in their first hour, and the world lets no jest stand on a name so new.");
                 } else {
+                    // (R264, the twenty-first Watch: "a newer jest replaces an older
+                    // with no word".) A name wears one jest; whose this one puts out
+                    // is said to the maker and to the wearer.
+                    let before = citizen_field(w, &n, "jest")
+                        .filter(|v| v["until"].as_i64().is_some_and(|u| u > w.now().0))
+                        .and_then(|v| v["by"].as_str().map(str::to_string));
+                    let (out, worn) = match before.as_deref() {
+                        Some(by) if by == ctx.actor => (
+                            " It takes the place of the one you had on them.".to_string(),
+                            " It takes the place of their last.".to_string(),
+                        ),
+                        Some(by) => (
+                            format!(" It takes the place of {by}'s, which is gone: a name wears one jest."),
+                            format!(" It takes the place of {by}'s, which is gone."),
+                        ),
+                        None => (String::new(), String::new()),
+                    };
                     set_citizen(w, &n, "jest", json!({"text": gist, "by": ctx.actor, "until": w.now().0 + JEST_MS}))?;
                     let _ = w.note(Actor::Citizen(ctx.actor.clone()), MARKED, json!({"by": ctx.actor, "on": n, "what": "jest", "text": gist}));
-                    combat::narrate(w, &n, format!("{} has made a jest of you before {}: \u{201c}{gist}\u{201d} It stands on you an hour, where `look` shows it. `flyting {} \"<a better line>\"` strikes it, if yours is the better.", ctx.actor, t.name, ctx.actor));
-                    stands = format!(" It stands on {n} for an hour, signed with your name; a flyting won against you strikes it.");
+                    combat::narrate(w, &n, format!("{} has made a jest of you before {}: \u{201c}{gist}\u{201d} It stands on you an hour, where `look` shows it.{worn} `flyting {} \"<a better line>\"` strikes it, if yours is the better.", ctx.actor, t.name, ctx.actor));
+                    stands = format!(" It stands on {n} for an hour, signed with your name; a flyting won against you strikes it.{out}");
                 }
             }
             let line = clap(w);
@@ -1262,7 +1279,7 @@ pub fn register(world: &mut World) {
                 let mut after = String::new();
                 if d.by != ctx.actor && last_did(w, &ctx.actor, &format!("mourned:{}", d.by)).is_none() && remembered(w, &d.by, &format!("being mourned by {} before {}", ctx.actor, t.name)) {
                     did(w, &ctx.actor, &format!("mourned:{}", d.by));
-                    combat::narrate(w, &d.by, format!("{} spoke a eulogy for you before {}, for the fall in {}. Premature, but well meant: you keep {NAMED_XP:.0} XP of it.", ctx.actor, t.name, d.room));
+                    combat::narrate(w, &d.by, format!("{} spoke a eulogy for you before {}, for the fall in {}. You are up again to hear of it, and it was well meant: you keep {NAMED_XP:.0} XP of it.", ctx.actor, t.name, d.room));
                     after = format!(" {} keeps a little for being mourned, which few get to hear.", d.by);
                 }
                 (d.by, after)
