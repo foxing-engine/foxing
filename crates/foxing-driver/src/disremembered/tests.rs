@@ -3085,7 +3085,7 @@ fn memory_moves_by_gift_and_by_story() {
         json!([&name, "A miller's daughter kept seven geese on the weir and knew each one by the way it walked into the water."]),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("one an hour"), "{err}");
+    assert!(err.to_string().contains("hour with you has begun"), "{err}");
     w.fixed_now = Some(t0.plus(Duration::seconds(3601)));
     // An hour on, the test world's chunks have faded; keep it named for the rest.
     let c = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
@@ -3348,7 +3348,7 @@ fn an_errand_is_a_story_wanted_or_a_word_carried_and_either_makes_you_known() {
         ]),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("one an hour"), "{err}");
+    assert!(err.to_string().contains("hour with you has begun"), "{err}");
     // D19 (b): inside the hour, the one it wanted is heard all the same, at plain pay.
     let out = ok(&mut w, "dave", "story", json!([&rag_name, "The lantern was found under the buttons, lit, and the ragpicker counted by its light at last."]));
     assert_eq!(out.result["wanted_early"], true, "{}", out.summary);
@@ -9920,10 +9920,7 @@ fn the_third_word_hears_one_guess_to_a_story_and_moves_on_when_found() {
     )
     .unwrap_err()
     .to_string();
-    assert!(
-        weighed.contains("has heard a story of yours within the hour"),
-        "{weighed}"
-    );
+    assert!(weighed.contains("hour with you has begun"), "{weighed}");
     let declined = |w: &World| {
         w.recent_events(4000)
             .iter()

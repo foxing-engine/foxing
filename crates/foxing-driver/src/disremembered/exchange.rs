@@ -813,6 +813,10 @@ pub fn register(world: &mut World, curves: Curves) {
             // D69 b: after a first story weighed free, the next is heard and weighed
             // though the hour has not turned (Watch 41: the verdict promised it and
             // "takes one an hour" refused it).
+            // (Watch 84, the teller: "takes one an hour" under two stories paid
+            // inside two minutes, and "the one it wants is heard at plain pay" said of
+            // a story that was about the want in other words. The refusal below says
+            // the rule as it runs: by the want's own words, once, at plain pay.)
             let within_hour = told_this_hour(w, &ctx.actor, creature) && !super::meaning::free_follow_up(w, &ctx.actor, creature);
             let was_wanted = super::errand::wants_story(w, creature, &text);
             let bonus_only = within_hour && super::secret::would_strike(w, &ctx.actor, creature, &text);
@@ -853,15 +857,15 @@ pub fn register(world: &mut World, curves: Curves) {
                 // word its word could be, and was not it, is told so by the word.
                 let not_it = super::secret::miss_said(w, &ctx.actor, creature, &text);
                 return Err(CommandError::precondition(format!(
-                    "{name} has heard a story of yours within the hour and takes one an hour (its hour with you{}). {}{not_it}{}",
+                    "{name}'s hour with you has begun{}. {}{not_it}{}",
                     match hour_turns_in(w, &ctx.actor, creature) {
-                        Some(ms) => format!(", which turns in {}", super::combat::human(ms)),
-                        None => "; `wants` says when it turns".to_string(),
+                        Some(ms) => format!(" (it turns in {})", super::combat::human(ms)),
+                        None => " (`wants` says when it turns)".to_string(),
                     },
                     if word_left {
-                        "A story that carries the word under the others is heard even now, for the bonus alone, and the one it wants is heard at plain pay; that one was neither."
+                        "Inside it two stories are still heard: one that carries the word under the others, for the bonus alone, and once, at plain pay, one that carries its want's own words (`wants` has them; a story about the want in other words waits for the hour to turn). That one was neither."
                     } else {
-                        "The one it wants is heard at plain pay even now; that one was not it, and you have its words already."
+                        "Inside it one story is still heard, once, at plain pay: one that carries its want's own words (`wants` has them; a story about the want in other words waits for the hour to turn). That one did not carry them, and its hidden words are yours already."
                     },
                     super::secret::hint(w, &ctx.actor, creature)
                         .filter(|_| word_left)
