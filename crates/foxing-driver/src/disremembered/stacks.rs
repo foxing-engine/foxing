@@ -388,6 +388,10 @@ fn play(
             // being thrown out".)
             if let Some(from) = world.store.entity(citizen).and_then(|c| c.parent) {
                 super::atlas::note_left(world, citizen, from);
+                // (Watch 91, the gate: shoved into the Cistern, `travel back` said
+                // "There is no way back from here that the world remembers you
+                // taking". The room a name was put out of is the way back.)
+                world.set_came_from(actor, from);
             }
             world
                 .record(
@@ -717,6 +721,10 @@ fn play(
             // being thrown out".)
             if let Some(from) = world.store.entity(citizen).and_then(|c| c.parent) {
                 super::atlas::note_left(world, citizen, from);
+                // (Watch 91, the gate: shoved into the Cistern, `travel back` said
+                // "There is no way back from here that the world remembers you
+                // taking". The room a name was put out of is the way back.)
+                world.set_came_from(actor, from);
             }
             world
                 .record(
@@ -825,6 +833,10 @@ fn play(
             // being thrown out".)
             if let Some(from) = world.store.entity(citizen).and_then(|c| c.parent) {
                 super::atlas::note_left(world, citizen, from);
+                // (Watch 91, the gate: shoved into the Cistern, `travel back` said
+                // "There is no way back from here that the world remembers you
+                // taking". The room a name was put out of is the way back.)
+                world.set_came_from(actor, from);
             }
             world
                 .record(
