@@ -727,6 +727,22 @@ pub fn register(world: &mut World, curves: Curves) {
                 ));
             };
             let text = args.str("text").unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
+            // (Watches 82 and 84: a line pasted whole into the quotes was kept as a
+            // story, and a creature then wanted "a story about "story Gedder 'A
+            // promise was made…"".) A text that opens with the command is not one.
+            {
+                let low = text.to_lowercase();
+                let after = low.trim_start_matches(['\'', '"', '`']);
+                let pasted = after.strip_prefix("story ").is_some_and(|rest| {
+                    rest.split_once(' ')
+                        .is_some_and(|(_, text)| text.starts_with(['\'', '"', '\u{201c}']))
+                });
+                if pasted {
+                    return Err(CommandError::precondition(
+                        "That text begins with the command itself (`story <a creature> …`): put the story alone in the quotes. Nothing is spent and nothing was heard."
+                    ));
+                }
+            }
             let words = text.split_whitespace().count();
             // Paid by distinct words: fifty-five "la"s paid as much as a real story once.
             let distinct = text

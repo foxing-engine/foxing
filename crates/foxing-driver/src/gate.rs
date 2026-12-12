@@ -1514,6 +1514,18 @@ fn rejection(result: &CheckResult, report: &mut Report) {
             "gate",
         );
     }
+    // (Watch 84, and R266 before it: `story "<text>" Wimble` and `give Wimble moth
+    // dust` got a count of arguments and a word about quotes, and nothing of the
+    // order.)
+    if result.findings.iter().any(|f| {
+        f.rule == "CL-I6"
+            && (f.message.contains("quoted text for") || f.message.contains("arguments ("))
+    }) {
+        report.fact(
+            "A verb's things go in the order `help <verb>` shows: for most a name first and quoted text last, as in `story Wimble \"a story\"`",
+            "gate",
+        );
+    }
     // Watch 35: a DO with no MUST was refused with the rule's grammar and no line to copy.
     if result.findings.iter().any(|f| f.rule == "CL-I1") {
         report.fact(

@@ -317,6 +317,21 @@ fn has_word(text: &str, word: &str) -> bool {
         return false;
     }
     let t = text.to_lowercase();
+    // (Watch 84, the teller: a eulogy for "the dust devil" that `deeds` listed
+    // was refused, "who has died", where a kind of one word was taken.) A kind of
+    // two words is looked for as the two together.
+    let phrase = low.replace(['_', '-'], " ");
+    if phrase.contains(' ') {
+        let flat: String = t
+            .chars()
+            .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        return format!(" {flat} ").contains(&format!(" {phrase} "))
+            || format!(" {flat} ").contains(&format!(" {phrase}s "));
+    }
     // A whole word, or the word with an ending: "hollows", "Gnaw's".
     t.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '-')
         .any(|w| w == low || (w.starts_with(&low) && w.len() <= low.len() + 2))
