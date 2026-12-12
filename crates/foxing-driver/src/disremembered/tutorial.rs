@@ -205,12 +205,14 @@ pub const PATHS: &[Path] = &[
             Step {
                 line: "slips",
                 why: "Twelve reference slips are pinned about the world, one in each district: a reader's question the library pays for. This lists where each is and which you have answered.",
-                done: |_, _, verb, _| verb == "slips",
+                // (Watch 93: "Step 2 of 5 … slips" after three slips solved, then
+                // "Step 3 of 5 … solve". A slip answered today is both steps done.)
+                done: |w, n, verb, _| verb == "slips" || super::slips::left_today(w, n) < 12,
             },
             Step {
                 line: "solve \"<your answer>\"",
                 why: "Go to a slip (`travel \"<its room>\"`), `read slip`, find the answer somewhere in the world, and answer it where it is pinned. The first miss at a keyboard is on the house.",
-                done: |_, _, verb, r| verb == "solve" && r["right"] == json!(true),
+                done: |w, n, verb, r| (verb == "solve" && r["right"] == json!(true)) || super::slips::left_today(w, n) < 12,
             },
             Step {
                 line: "chunks",

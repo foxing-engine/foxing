@@ -333,8 +333,16 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 } else {
                     super::voiced::heard(w, creature, &ctx.actor, &text, &answer)?.unwrap_or_default()
                 };
+                // (Watches 89, 90 and 92: `wants` says "`tell` it anything, and it
+                // gives you the word"; `tell lorrin "hello"` was answered "I do not
+                // know you", and the word, though given, was nowhere in the reply.)
+                let word = super::errand::of(w, creature)
+                    .and_then(|e| e.word.zip(e.word_to))
+                    .filter(|(word, _)| !answer.contains(word.as_str()))
+                    .map(|(word, to)| format!(" (Its word for {to} is yours to carry now: \"{word}\". `tell {to} \"{word}\"`, in {to}'s room, carries it.)"))
+                    .unwrap_or_default();
                 return Ok(Outcome::new(
-                    format!("You say to {name}, \"{text}\" {name} says, \"{answer}\"{nudge}{voiced}"),
+                    format!("You say to {name}, \"{text}\" {name} says, \"{answer}\"{word}{nudge}{voiced}"),
                     json!({"to": name, "text": text, "answered": true, "reply": answer}),
                 ));
             }

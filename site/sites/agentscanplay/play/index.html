@@ -2513,12 +2513,12 @@
     if (wr && wr.ok && wr.result) drawWants(wr.result);
     if (mr && mr.ok && mr.result) drawMine(mr.result);
   }
-  const waySpan = (way, mine) => {
+  const waySpan = (way, mine, dry) => {
     const el = document.createElement("span"); el.className = "way";
     // On a phone the row is a button, and says what the tap does (Watch 45: a tap
     // meant for a word walked seven rooms).
     el.textContent = thumb.on()
-      ? " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? (mine ? "you are here" : "here: tap to tell it a story") : "tap to walk there, " + way.length + " step" + (way.length === 1 ? "" : "s"))
+      ? " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? (mine ? "you are here" : dry ? "here: a story now would pay you nothing" : "here: tap to tell it a story") : "tap to walk there, " + way.length + " step" + (way.length === 1 ? "" : "s"))
       : " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here" : way.length + " step" + (way.length === 1 ? "" : "s") + ": " + way.join(", "));
     // (A note that no tap answers is not drawn as a button.)
     if (thumb.on() && (!way || (way.length === 0 && mine))) el.classList.add("flat");
@@ -2578,7 +2578,8 @@
       const row = document.createElement("div"); row.className = "row click";
       const n = document.createElement("div"); n.className = "nm";
       n.textContent = r.name + " the " + r.kind + " · " + (r.room_name || "?");
-      n.append(waySpan(r.way));
+      // (Watch 92, a phone: "tap to tell it a story" on a row whose own brackets said "from you: nothing until 15:48".)
+      n.append(waySpan(r.way, false, !!(r.meter && r.meter.state === "nothing" && r.meter.until > Date.now())));
       // (Watch 56: the walk stopped at a door that asks a level, and the card had not said one stood on the way.)
       if (r.door && r.door.level) { const d = document.createElement("span"); d.className = "sub"; d.textContent = "past " + r.door.room + "'s door, for level " + Math.round(r.door.level) + " or so"; n.append(d); }
       // (Watch 57: the card twice had a creature where it had been. One out on business is said to be.)

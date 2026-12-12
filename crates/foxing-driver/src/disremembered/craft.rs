@@ -2054,10 +2054,12 @@ pub(crate) fn resolve_item(
                     let a_making = GATHERABLE.iter().any(|(_, m)| {
                         let m = m.trim_start_matches("a ").trim_start_matches("an ");
                         m.contains(low.as_str()) || low.contains(m)
-                    });
+                    }) || low.contains("tallow");
+                    // (Watches 92 and 93, two hunters after a candle: `take tallow
+                    // end` said only that none was here.)
                     CommandError::precondition(format!(
                         "No {bare} here to pick up or read.{}",
-                        if a_making { " A room's own makings are gathered, not taken: `gather`, once an hour, where `recipes` says one is found." } else { " `read here` lists what this room has." }
+                        if low.contains("tallow") { " A tallow end is gathered, not taken: `gather`, where a lantern or a lamp burns (Lantern Row is one), in the Lean Weeks." } else if a_making { " A room's own makings are gathered, not taken: `gather`, once an hour, where `recipes` says one is found." } else { " `read here` lists what this room has." }
                     ))
                 }
             }
