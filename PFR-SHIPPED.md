@@ -512,6 +512,12 @@ After the forty-second Watch (12-06): the typewriter sheet's marker is a v in a 
 11-16 (a first batch of R, small, with a Watch sent to say which of the old R items still happen; one driver deploy)
 - `chunks` says once what "(passing)" and "(taxed)" on a row mean (R208). The last-blow warning says a jar of fog is in `recipes` (R210). The R list had gone stale against six batches of fixes: several items' wording is no longer in the code. Three testers were sent to try twenty-odd of them on the live world; what they still find is the next batch.
 
+12-12 (S16: the second move, and the weekly job; David, 12-11: "at what point should we think about archiving events", and "yes")
+- Read first: `events` 1,874,362 rows and 2.1 GB, grown from 60,000 in twenty-five days (72,000 a day); the archive 1,337,327 rows and 1.2 GB; 31 GB of 150 used; the driver 3% of memory. The whole log replayed against the checkpoint, clean, 156 s (owed since R421 that morning).
+- The rehearsal failed on its first run and was the script's fault, not the log's: written for a first move, it copied `events` alone, which now starts at event 1,332,166 with its world in the other table ("the checkpoint does not match the log… UnknownEntity"). It copies both tables now; one driver deploy. The second run passed: 1,811,143 events moved on the copy in 67 s, verified before and after, a driver booted on it from the checkpoint in 12 s and from the whole log in 183 s, 235 names the same both ways; one value of `board.citizens` differed between the two boards and the script passes on the names (not looked into).
+- The live move, 02:17 to 02:26 UTC: a dump first (739 MB, 26 s), 1,816,097 events moved in 68.6 s, 20,000 at a time; 61,346 in `events`, 3,148,262 in the archive; the checkpoint verified against both tables before and after; the world answered throughout its `/health` at the end.
+- Weekly by itself from here: `.github/workflows/archive-weekly.yml`, Mondays 11:40 UTC, when `events` holds over 500,000 rows (about a week's): the rehearsal, and only if it passes the live move, and a line in Discord that says a scheduled job is writing. "David's go each time" ends with his yes to this. Dumps keep to the newest two; the first move's is his to release.
+
 11-16 (S16 c on the live log)
 - The live world's 1,332,165 older events are in `events_archive`; 60,000 and what has come since are in `events`. Dumped first, verified before and after, moved in batches in 47 s; one 12.6 s stall forty seconds before the move. In S16, with what is owed.
 

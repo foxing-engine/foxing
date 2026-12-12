@@ -40,6 +40,15 @@ say "The move"
 run "$BIN" archive --yes 2>&1 | grep -v "holds the world" | cut -c1-600
 [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE MOVE DID NOT FINISH CLEANLY; see above"; exit 1; }
 
+# (12-12, with the weekly job.) A dump is kept for each move, and at 700 MB a week
+# that is the disk in four years: the two newest are kept and older ones go. The
+# dump of the first move, 11-16, is David's to release and is never taken here.
+say "Dumps kept"
+ls -t "$DATA"/events-before-archive-*.dump 2>/dev/null | grep -v 20261116T | tail -n +3 | while read -r old; do
+  rm -f -- "$old" && echo "removed $(basename "$old")"
+done
+ls -la "$DATA"/events-before-archive-*.dump | cut -c1-140
+
 say "After: $(date -u)"
 q "select 'events: '||count(*)||' ('||min(seq)||' to '||max(seq)||')' from events where world='$WORLD' union all select 'archive: '||count(*)||' ('||min(seq)||' to '||max(seq)||')' from events_archive where world='$WORLD'"
 q "select 'sizes: events '||pg_size_pretty(pg_total_relation_size('events'))||', archive '||pg_size_pretty(pg_total_relation_size('events_archive'))"

@@ -1,0 +1,102 @@
+name: Archive the log, weekly (moondial-1)
+
+# S16, automated (David, 12-11: "yes", to a weekly job that rehearses, moves,
+# verifies and says so in Discord). The live world's `events` table grows by about
+# 72,000 events a day; the driver boots from a checkpoint and a tail, so what the
+# growth costs is reads past the tail, the size of a dump and the length of a
+# whole-log check. Once a week, when `events` holds more than THRESHOLD rows:
+#   1. the rehearsal: the move on a copy of the live log (both tables), a driver
+#      booted on the copy both ways, the two boards compared;
+#   2. only if that passed, the live move: a dump first, a dry run, the move in
+#      batches, the checkpoint verified against both tables after.
+# Either stops at the first thing that fails, and a move that stops part-way is safe
+# where it stands. By hand: Run workflow (force=yes skips the threshold).
+# This log is public: the scripts print counts, sizes and times, and no address or name.
+on:
+  schedule:
+    # Mondays 11:40 UTC (03:40 in California): an hour after the box's own window
+    # for a restart, and the quietest hour the analytics show.
+    - cron: "40 11 * * 1"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "yes: move even when events is under the threshold"
+        default: "no"
+
+permissions: {}
+
+concurrency:
+  group: archive-live
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GAME_HOST: ${{ secrets.GAME_HOST }}
+      GAME_USER: ${{ vars.VPS_USER || 'starsailor' }}
+      THRESHOLD: "500000"
+      FORCE: ${{ github.event.inputs.force || 'no' }}
+    steps:
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" | tr -d '\r' > ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.GAME_KNOWN_HOSTS }}" | tr -d '\r' | grep -v '^#' > ~/.ssh/known_hosts
+          GAME_HOST=$(printf '%s' "$GAME_HOST" | tr -d '\r\n ')
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host game
+            HostName $GAME_HOST
+            User $GAME_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+      - name: Rehearse, then move
+        id: move
+        run: |
+          SCRIPT=$(cat <<'REMOTE'
+          set -uo pipefail
+          threshold=$1; force=$2
+          APP=/srv/foxing
+          URL=$(sed -n -E 's/^(FOXING|MOONDIAL)_LOG_URL=//p' /etc/foxing/driver.env | tail -1)
+          WORLD=$(sed -n -E 's/^(FOXING|MOONDIAL)_WORLD=//p' /etc/foxing/driver.env | tail -1); WORLD=${WORLD:-disremembered}
+          [ -n "$URL" ] || { echo "RESULT failed: no live log URL"; exit 1; }
+          n=$(psql "$URL" -Atc "select count(*) from events where world='$WORLD'" </dev/null)
+          echo "events holds $n rows; the threshold is $threshold"
+          if [ "$n" -lt "$threshold" ] && [ "$force" != yes ]; then
+            echo "RESULT skipped: events holds $n rows, under $threshold"
+            exit 0
+          fi
+          echo "## the rehearsal"
+          bash $APP/current/deploy/rehearse-archive.sh </dev/null 2>&1 | cut -c1-600
+          [ "${PIPESTATUS[0]}" = 0 ] || { echo "RESULT failed: the rehearsal did not pass, and the live log was not touched"; exit 1; }
+          echo "## the live move"
+          bash $APP/current/deploy/archive-live.sh </dev/null 2>&1 | cut -c1-700
+          [ "${PIPESTATUS[0]}" = 0 ] || { echo "RESULT failed: the live move stopped; it is safe where it stands and is taken up by running this again"; exit 1; }
+          m=$(psql "$URL" -Atc "select count(*) from events where world='$WORLD'" </dev/null)
+          a=$(psql "$URL" -Atc "select count(*) from events_archive where world='$WORLD'" </dev/null)
+          echo "RESULT moved: events went from $n rows to $m; the archive holds $a; the checkpoint verified against both"
+          REMOTE
+          )
+          set +e
+          ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 game \
+            "bash -c $(printf '%q' "$SCRIPT") _ $(printf '%q' "$THRESHOLD") $(printf '%q' "$FORCE")" </dev/null | tee out.txt
+          code=${PIPESTATUS[0]}
+          result=$(grep '^RESULT ' out.txt | tail -1 | cut -c8-300)
+          echo "result=${result:-failed: no result line (the connection, or the box)}" >> "$GITHUB_OUTPUT"
+          exit $code
+      - name: Say so in Discord
+        if: always()
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          RESULT: ${{ steps.move.outputs.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "::notice::DISCORD_WEBHOOK is not set; skipping"; exit 0; fi
+          case "$RESULT" in skipped*) exit 0 ;; esac
+          RESULT=${RESULT:-failed: the job did not reach the box}
+          body=$(python3 -c 'import json,os; print(json.dumps({"content": "The log, archived weekly (a scheduled job, not a person): " + os.environ["RESULT"] + ". " + os.environ["RUN_URL"]}))')
+          curl -fsS -H 'Content-Type: application/json' -d "$body" "$WEBHOOK" >/dev/null || echo "::warning::Discord did not take the post"
