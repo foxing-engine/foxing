@@ -254,6 +254,14 @@ def daemon(folder, name, port, phone):
         # Something over the prompt (a welcome, a grave card) takes the click a
         # person would make: say what it is at once, and type nothing.
         over = g.evaluate("() => { const e = document.querySelector('#in'); const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!top || top === e || e.contains(top) || top.contains(e)) return ''; const box = top.closest('#welcome, #grave, .overlay, dialog, #thumb-sheet, #thumb-write') || top; return (box.id ? '#' + box.id : box.tagName.toLowerCase()) + ' \"' + box.textContent.trim().replace(/\\s+/g, ' ').slice(0, 120) + '\"'; }")
+        # (R275, and every keyboard tester from Watch 30 to Watch 94: "the welcome
+        # card swallowed my first typed lines". It did not: this tool refused to
+        # type under it. The page skips the welcome on the first letter typed and
+        # keeps the letter (its own button says "skip (Esc, or start typing)"), so
+        # under a welcome a line is typed as a person would type it.)
+        if over and "welcome" in over and line[:1].isalpha():
+            g.keyboard.type(line, delay=12); g.keyboard.press("Enter"); settle()
+            return "(the welcome card was up: typing skipped it, as its own button says it does.)\n" + new_words()
         if over:
             return "(something lies over the prompt, and nothing was typed: %s. Close it with its own button first.)" % over
         try:
