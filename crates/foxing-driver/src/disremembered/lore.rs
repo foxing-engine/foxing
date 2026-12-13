@@ -391,6 +391,17 @@ pub fn standing(world: &World, name: &str) -> (usize, Vec<String>) {
     (points, said)
 }
 
+/// Ocho (Watch 98, the gate: "tell the player at the moment of the Round what
+/// stands behind it: 'Scholar at 9: you stand at 7'"). The next rung of the reader's
+/// ladder and where this name stands, or nothing at the top.
+pub fn next_said(world: &World, name: &str) -> Option<String> {
+    let (p, _) = standing(world, name);
+    let (need, title, _) = TITLES.iter().find(|(need, _, _)| p < *need)?;
+    Some(format!(
+        "On the reader's ladder {title} is at {need}, and you stand at {p} (`lore` says what each rung gives and what counts)"
+    ))
+}
+
 pub fn rung(world: &World, name: &str) -> usize {
     let (p, _) = standing(world, name);
     TITLES.iter().filter(|(need, _, _)| p >= *need).count()

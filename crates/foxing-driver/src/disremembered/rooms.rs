@@ -2877,6 +2877,7 @@ pub fn describe_as(
                                 ", worth {:.0} asleep, {xp:.0} awake{}{holds}",
                                 xp * super::daynight::ASLEEP_SHARE,
                                 worth_to(world, actor, xp * super::daynight::ASLEEP_SHARE)
+                                    .replace(" to you as you stand)", " to you as you stand, asleep as it is)")
                             )
                         } else {
                             format!(", worth {xp:.0}{}{holds}", worth_to(world, actor, xp))

@@ -806,6 +806,17 @@ fn play(
             // than the name holds, or whose room as it stands is not the name's, is
             // not gone through by being pushed; with no other door the name holds
             // the frame, is told so, and the fight goes on.
+            // Ocho (Watch 98, the hunter: "the hermit shoved me out on 5 of 5 tries to
+            // avenge", each a swing short). One that holds what it took from a name
+            // does not put that name out of the room: it stands its ground for it.
+            if super::death::holds_fall_of(world, creature, actor) {
+                return Ok((
+                    Some(format!(
+                        "The {kind} sets itself to shove you, and does not: it holds what it took from you, and it stands its ground over it. The fight goes on."
+                    )),
+                    false,
+                ));
+            }
             let had_doors = !exits.is_empty();
             if let Some(f) = super::find_citizen(world, actor) {
                 exits.retain(|(via, _)| {

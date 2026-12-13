@@ -3624,6 +3624,45 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
                 return Ok(());
             }
+            // Ocho (Watches 95 to 97, three running, each a tester's worst line: "the
+            // warning came in the same reply as the blow that killed me; I had no turn
+            // to act"). A clock's blow that could be the last is held one beat, once
+            // to a fight, and says so: the name gets its turn.
+            if let Some(a) = plain_num(w, creature, CREATURE, "attack").filter(|a| *a > 0.0) {
+                let mine = hp(w, citizen);
+                if mine <= a + 2.0 && engaged_with(w, citizen) == Some(creature) {
+                    let held_for = w
+                        .store
+                        .entity(citizen)
+                        .and_then(|e| e.components.get(super::CITIZEN))
+                        .and_then(|c| c.fields.get("clock_grace"))
+                        .and_then(|f| match f {
+                            // The same creature met again five minutes on is another fight.
+                            Field::Plain(v) if w.now().0 - v["at"].as_i64().unwrap_or(0) < 300_000 => {
+                                v["creature"].as_u64()
+                            }
+                            _ => None,
+                        });
+                    if held_for != Some(creature.0) {
+                        let mut changes = BTreeMap::new();
+                        changes.insert(
+                            "clock_grace".into(),
+                            Field::Plain(json!({"creature": creature.0, "at": w.now().0})),
+                        );
+                        let _ = super::set_citizen_fields(w, &actor, citizen, changes);
+                        let dname = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        narrate(
+                            w,
+                            &actor,
+                            format!(
+                                "The {dname} draws back for a blow that could be your last (it hits {a:.0}\u{2013}{:.0}, and you have {mine:.0}). Its clock holds this one beat for you, and will not hold another this fight: `retreat` now, or strike if a strike will fell it.",
+                                a + 2.0
+                            ),
+                        );
+                        return schedule_strike(w, &actor, citizen, creature);
+                    }
+                }
+            }
             let Some((over, _)) = round(w, &c, creature, citizen, &actor)? else {
                 return Ok(());
             };
@@ -4527,7 +4566,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // minutes in, and nowhere before. Said with the hour's first kill,
                 // and with the last one paid in full.)
                 let cap_ahead = if kills_this_hour == 0 {
-                    format!(" (by the statute kill_cap a name is paid in full for {kill_cap} kills an hour, and half for any past that, but for a fight that costs you something, which is always paid whole)")
+                    format!(" (by the statute kill_cap a name is paid in full for {kill_cap} kills an hour, and half for any past that; a fight that cost you something, one whose memory comes at vividity 0.5 or more, is paid whole whatever the count)")
                 } else if kills_this_hour + 1 == kill_cap {
                     format!(" (that was your {} kill of the hour, the last the statute kill_cap pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
                 } else {

@@ -3047,7 +3047,8 @@ pub fn register(world: &mut World, curves: Curves) {
                 if !whole && !asked && !can {
                     short.push(format!("{} ({})", r.key, r.name));
                     short_of.push(family(&r.effect, r.fixed));
-                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "learned": super::lore::learned(w, &ctx.actor, &r.key).is_some(), "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
+                    let missing_said: Vec<String> = missing.iter().map(|m| match making_is(m) { Some(at) => format!("{m} ({at})"), None => m.to_string() }).collect();
+                    list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "tier": r.tier, "fixed": r.fixed, "could_make": false, "learned": super::lore::learned(w, &ctx.actor, &r.key).is_some(), "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing, "missing_said": missing_said}));
                     continue;
                 }
                 let fix = if r.fixed && passing { " (a fixture: a kept name's to place, so `keep` first)" } else if r.fixed { " (a fixture: made while standing in a room of your own, and it stays there)" } else { "" };
@@ -3094,7 +3095,8 @@ pub fn register(world: &mut World, curves: Curves) {
                 } else {
                     format!("  {:<8} {}{fix}{by}: of {of}{chunk}; {does}.{status}", r.key, r.name)
                 });
-                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "learned": super::lore::learned(w, &ctx.actor, &r.key).is_some(), "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing}));
+                let missing_said: Vec<String> = missing.iter().map(|m| match making_is(m) { Some(at) => format!("{m} ({at})"), None => m.to_string() }).collect();
+                list.push(json!({"recipe": r.key, "name": r.name, "of": r.of, "chunk_at_least": asks, "vividity_at_least": r.vividity_at_least, "tier": r.tier, "does": r.does, "uses": r.uses, "fixed": r.fixed, "by": r.by, "could_make": can, "learned": super::lore::learned(w, &ctx.actor, &r.key).is_some(), "needs_room": needs_room, "best": (best * 10.0).floor() / 10.0, "missing": missing, "missing_said": missing_said}));
             }
             // (Watch 79, the gate: `recipes candle` named `gather` and never the
             // verb that makes the thing; R391 said it only to one who could make it

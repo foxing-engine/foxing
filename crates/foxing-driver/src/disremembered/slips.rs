@@ -864,6 +864,9 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
         said.push_str(
             " The desk rings its bell for it, and the whole world hears whose Round it was.",
         );
+        if let Some(next) = super::lore::next_said(world, &ctx.actor) {
+            said.push_str(&format!(" {next}."));
+        }
     }
     Ok(Outcome::new(
         said,

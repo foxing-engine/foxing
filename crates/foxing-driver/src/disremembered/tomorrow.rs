@@ -316,7 +316,12 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
             (asks.round() - level.round()).max(1.0)
         ));
     }
-    out.truncate(5);
+    // Ocho (Watch 98, the gate: "one line would do: 'Scholar at 9: you stand at
+    // 7'"). What reading is for next.
+    if let Some(next) = super::lore::next_said(world, actor) {
+        out.push(next);
+    }
+    out.truncate(6);
     out
 }
 

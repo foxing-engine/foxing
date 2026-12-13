@@ -3362,10 +3362,27 @@
     // One memory chosen from a list, with what it is worth; `then` has its word.
     function pickMemory(title, sub, then, atLeast) {
       const chunks = ((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).map(n => { const c = n.components["disremembered.chunk"]; return { id: n.id, src: c.source || "a memory", v: timed(c.value) }; }).sort((a, b) => a.v - b.v);
-      openSheet(title, sub, (body) => {
+      const picked = [];
+      const together = Object.assign(document.createElement("button"), { type: "button", className: "tb", hidden: true, disabled: true });
+      together.style.cssText = "flex:1 1 100%;min-height:48px;font-size:15px;border:1px solid var(--dust);border-radius:10px;background:#1b2533;color:var(--ink);padding:8px 12px;text-align:left";
+      together.addEventListener("click", () => { if (!together.disabled && picked.length) then(picked.map((c) => chunkWord(c.id)).join("+"), picked[0]); });
+      openSheet(title, sub + (atLeast ? " Several memories may pay together where one is too small." : ""), (body) => {
         if (!chunks.length) body.append(Object.assign(document.createElement("div"), { className: "ts-sub", textContent: "You remember nothing yet. Win a fight, or tell a story a named creature takes." }));
         for (const c of chunks) { // (Watch 56: a keeper spent its only memory three times, on the dig, the lamp and the room, and each sheet said "worth 9.7" and not what that does to a level.)
-          const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1) + (atLeast && c.v < atLeast ? " (too little: it asks " + atLeast.toFixed(1) + ")" : ": spent, and your level goes from " + myLevel.toFixed(1) + " to " + Math.max(0, myLevel - c.v).toFixed(1))); b.disabled = !!(atLeast && c.v < atLeast); b.addEventListener("click", () => then(chunkWord(c.id), c)); body.append(b); }
+          // D144 b, on a touch screen (Watch 98, a phone: "the picker marked every memory 'too little' and cannot combine them. I had to use the typed command"). One too small alone is tapped to add it to others; when they sum to what is asked, one button spends them together.
+          const small = !!(atLeast && c.v < atLeast);
+          const b = btn(c.src + " \u00b7 " + chunkWord(c.id), "", "\u2756", "worth " + c.v.toFixed(1) + (small ? " (too little alone: it asks " + atLeast.toFixed(1) + ". Tap to add it to others)" : ": spent, and your level goes from " + myLevel.toFixed(1) + " to " + Math.max(0, myLevel - c.v).toFixed(1)));
+          b.addEventListener("click", () => {
+            if (!small) return then(chunkWord(c.id), c);
+            const i = picked.indexOf(c); if (i < 0) picked.push(c); else picked.splice(i, 1);
+            b.style.borderColor = i < 0 ? "var(--dust)" : ""; b.setAttribute("aria-pressed", String(i < 0));
+            const sum = picked.reduce((t, x) => t + x.v, 0);
+            together.hidden = !picked.length;
+            together.disabled = sum + 1e-9 < atLeast;
+            together.textContent = picked.length + " memor" + (picked.length === 1 ? "y" : "ies") + " chosen, " + sum.toFixed(1) + " in all" + (sum + 1e-9 < atLeast ? ": " + (atLeast - sum).toFixed(1) + " short of " + atLeast.toFixed(1) : ": spend them together (your level goes from " + myLevel.toFixed(1) + " to " + Math.max(0, myLevel - sum).toFixed(1) + ")");
+          });
+          body.append(b); }
+        if (atLeast && chunks.some((c) => c.v < atLeast)) body.prepend(together);
       });
     }
     function memories(to, target) {
@@ -3406,7 +3423,7 @@
           const costs = x.fixed ? "it spends any one memory, which you choose" : asks > 0 ? "it spends one memory worth " + priced(asks) + " or more, or several that sum to it, which you choose" : "it spends no memory, only what it is made of";
           const short = !x.fixed && asks > 0 && best + 0.05 < asks ? (best >= 0.1 ? " (your best single memory is worth " + best.toFixed(1) + "; several can pay together, typed: craft " + x.recipe + " word+word)" : " (and you hold no memory worth a tenth of that)") : "";
           // (Watches 84 to 86, phones: a recipe a reading had taught looked like every other on the sheet.)
-          const b = btn((x.name || x.recipe) + (x.learned ? " \u2713 learned" : ""), "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") + "; made, " + costs + short : x.needs_room || x.fixed ? "it stands in a room of your own, or one you may build in, and this is not one; made there, " + costs : asks ? "you lack one memory worth " + priced(asks) + (best >= 0.1 ? ": your best is worth " + best.toFixed(1) : ": you hold none worth a tenth of one") : "tap for what it takes"));
+          const b = btn((x.name || x.recipe) + (x.learned ? " \u2713 learned" : ""), "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + (x.missing_said || x.missing).join(", ") + "; made, " + costs + short : x.needs_room || x.fixed ? "it stands in a room of your own, or one you may build in, and this is not one; made there, " + costs : asks ? "you lack one memory worth " + priced(asks) + (best >= 0.1 ? ": your best is worth " + best.toFixed(1) : ": you hold none worth a tenth of one") : "tap for what it takes"));
           b.addEventListener("click", () => {
             if (!x.could_make) return send("recipes " + x.recipe);
             openSheet(x.name || x.recipe, "", (b2) => {

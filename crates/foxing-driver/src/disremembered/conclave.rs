@@ -149,7 +149,7 @@ pub const STATUTES: &[StatuteDef] = &[
         default: 20.0,
         low: 20.0,
         high: 1000.0,
-        what: "how many kills in an hour a name is paid for in full; a kill past it pays a memory half the size, until the hour has turned",
+        what: "how many kills in an hour a name is paid for in full; a kill past it pays a memory half the size, until the hour has turned, but for a fight that cost its feller something (a memory of vividity 0.5 or more), which is always paid whole",
     },
     StatuteDef {
         name: "gift_fee",

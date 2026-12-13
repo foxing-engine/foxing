@@ -1217,7 +1217,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // To a teller, when every want is inside its hour: when the first turns.)
     if super::exchange::a_teller_this_hour(world, name)
         && combat::engaged_with(world, f.citizen).is_none()
-        && !did_lately(world, name, "waiting", 15 * 60_000)
+        && !did_lately(world, name, "waiting", 2 * 60_000)
     {
         if let Some((who, ms)) = super::exchange::dry_until(world, name) {
             // (Watch 96, three seats: "from minute 25 every double was half an hour
@@ -1240,7 +1240,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             }
             if sheets > 0 {
                 chases.push(format!(
-                    "{sheets} of the eight specimen sheets not read (`specimens`)"
+                    "{sheets} of the eight specimen sheets not read (the LetterForm Archive, off the Namery)"
                 ));
             }
             chases.push("a word to carry (`wants` lists who has one)".into());
