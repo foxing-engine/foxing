@@ -1124,7 +1124,8 @@
   #thumb-sheet .ts-head b { flex: 1; font-size: 17px; color: var(--vellum); font-weight: 600; }
   #thumb-sheet .ts-head button, #thumb-write .tw-head button { font: inherit; font-size: 20px; line-height: 1; color: var(--dim); background: none; border: 0; min-width: 44px; min-height: 40px; }
   #thumb-sheet .ts-sub { padding: 0 14px 6px; color: var(--dim); font-size: 13px; }
-  #thumb-sheet .ts-body { overflow-y: auto; padding: 6px 12px 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  /* (Watches 95 to 97, three phones: the Wants sheet showed five creatures and would not drag. The body could not shrink inside the sheet, so it ran off the bottom and had nothing to scroll.) */
+  #thumb-sheet .ts-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; padding: 6px 12px 14px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
   #thumb-sheet .ts-body .tb { flex: 1 1 100%; min-height: 48px; font-size: 15.5px; }
   #thumb-sheet .ts-body.grid .tb { flex: 1 1 44%; }
   #thumb-sheet .ts-body h3 { flex: 1 1 100%; margin: 6px 2px 0; font-size: 11px; letter-spacing: .05em; color: var(--dim); font-weight: 400; text-transform: lowercase; }
@@ -3402,8 +3403,8 @@
           // P5 (David, 12-08): every button that spends says what it spends, before the tap.
           const asks = Number(x.chunk_at_least) || 0, best = Number(x.best) || 0;
           const priced = (n) => (Math.abs(n - Math.round(n)) < 0.05 ? n.toFixed(0) : n.toFixed(1));
-          const costs = x.fixed ? "it spends any one memory, which you choose" : asks > 0 ? "it spends one memory worth " + priced(asks) + " or more, which you choose" : "it spends no memory, only what it is made of";
-          const short = !x.fixed && asks > 0 && best + 0.05 < asks ? (best >= 0.1 ? " (and your best memory is worth " + best.toFixed(1) + ")" : " (and you hold no memory worth a tenth of that)") : "";
+          const costs = x.fixed ? "it spends any one memory, which you choose" : asks > 0 ? "it spends one memory worth " + priced(asks) + " or more, or several that sum to it, which you choose" : "it spends no memory, only what it is made of";
+          const short = !x.fixed && asks > 0 && best + 0.05 < asks ? (best >= 0.1 ? " (your best single memory is worth " + best.toFixed(1) + "; several can pay together, typed: craft " + x.recipe + " word+word)" : " (and you hold no memory worth a tenth of that)") : "";
           // (Watches 84 to 86, phones: a recipe a reading had taught looked like every other on the sheet.)
           const b = btn((x.name || x.recipe) + (x.learned ? " \u2713 learned" : ""), "", x.could_make ? "\u2692" : "\u25CB", x.could_make ? "you could make this now: " + costs : (x.missing && x.missing.length ? "you lack " + x.missing.join(", ") + "; made, " + costs + short : x.needs_room || x.fixed ? "it stands in a room of your own, or one you may build in, and this is not one; made there, " + costs : asks ? "you lack one memory worth " + priced(asks) + (best >= 0.1 ? ": your best is worth " + best.toFixed(1) : ": you hold none worth a tenth of one") : "tap for what it takes"));
           b.addEventListener("click", () => {

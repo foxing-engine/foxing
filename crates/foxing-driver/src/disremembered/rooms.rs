@@ -2874,11 +2874,12 @@ pub fn describe_as(
                             .is_some_and(|k| super::daynight::asleep(world, k))
                         {
                             format!(
-                                ", worth {:.0} asleep, {xp:.0} awake{holds}",
-                                xp * super::daynight::ASLEEP_SHARE
+                                ", worth {:.0} asleep, {xp:.0} awake{}{holds}",
+                                xp * super::daynight::ASLEEP_SHARE,
+                                worth_to(world, actor, xp * super::daynight::ASLEEP_SHARE)
                             )
                         } else {
-                            format!(", worth {xp:.0}{holds}")
+                            format!(", worth {xp:.0}{}{holds}", worth_to(world, actor, xp))
                         }
                     }
                     // (Watch 63, at a keyboard: "damp hollow (23/23, hits 4-6,
@@ -3621,6 +3622,23 @@ pub const GATES: &[(&str, f64)] = &[
 pub fn gate_of(world: &World, room: EntityId) -> Option<f64> {
     let key = plain_str(world, room, ROOM, "key")?;
     GATES.iter().find(|(k, _)| *k == key).map(|(_, l)| *l)
+}
+
+/// (Watch 97, the hunter: "`look` always shows the base figure and never the figure
+/// as I stand": a hollow "worth 18 asleep" paid 3.4.) What a creature's memory would
+/// come to for this name now, where that is not the figure it holds: at most the
+/// name's level plus sixty, and sized by where the name stands.
+fn worth_to(world: &World, actor: &str, held: f64) -> String {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return String::new();
+    };
+    let cap = super::memory::level(world, f.window) + super::combat::KILL_PAY_OVER_LEVEL;
+    let mine = super::memory::sized(world, actor, held.min(cap), false);
+    if (mine - held).abs() < 0.5 {
+        String::new()
+    } else {
+        format!(" ({mine:.0} to you as you stand)")
+    }
 }
 
 /// The sprint ocho (David, 12-13), the lull: what a level is for next. The door

@@ -160,6 +160,11 @@ struct Mine {
     tried: BTreeMap<String, (i64, u64)>,
 }
 
+/// How many of the eight sheets this name has not read (ocho: the card's count).
+pub fn left(world: &World, citizen: EntityId) -> usize {
+    SHEETS.len().saturating_sub(mine(world, citizen).done.len())
+}
+
 fn mine(world: &World, citizen: EntityId) -> Mine {
     let v = world
         .store

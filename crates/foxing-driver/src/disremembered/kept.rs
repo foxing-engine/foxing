@@ -685,9 +685,12 @@ pub fn read_book(world: &World, room: EntityId, actor: &str, arg: &str) -> Optio
             open.join(" ")
         )
     };
+    // (Watch 97: "10 XP vivid for each you get right" paid 2, three times.)
+    let line_said = super::memory::quoted(world, actor, LINE_XP, true);
+    let book_said = super::memory::quoted(world, actor, BOOK_XP, true);
     Some(Outcome::new(
         format!(
-            "This month's page of the Visitors' Book, in eight hands, unsigned: {} Six board here: {}. Two of the lines were left by travelers passing through, and some of those sound like someone of the house. Each has one thing it cannot leave alone, and shows it in what it does when you stand by it a while and in the room it keeps. `ascribe <line> <name>` says who wrote one (`ascribe <line> traveler` for a line that is nobody's of the house): {LINE_XP:.0} XP vivid for each you get right, {BOOK_XP:.0} more for the whole page, once a month; a wrong guess closes that line to you for an hour. The page turns with the month.{taps}",
+            "This month's page of the Visitors' Book, in eight hands, unsigned: {} Six board here: {}. Two of the lines were left by travelers passing through, and some of those sound like someone of the house. Each has one thing it cannot leave alone, and shows it in what it does when you stand by it a while and in the room it keeps. `ascribe <line> <name>` says who wrote one (`ascribe <line> traveler` for a line that is nobody's of the house): {line_said} XP vivid for each you get right, {book_said} more for the whole page, once a month; a wrong guess closes that line to you for an hour. The page turns with the month.{taps}",
             shown.join(" "),
             boarders(world)
         ),

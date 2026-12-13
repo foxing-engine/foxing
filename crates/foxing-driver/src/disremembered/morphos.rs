@@ -769,6 +769,18 @@ pub fn answer(
             json!({"to": NAME, "answered": false, "listening": false}),
         ));
     }
+    // (Watch 97: "I asked Morphos 'what is your riddle?'. That counted as the free
+    // first wrong answer", and the next brought the cloud.) A question is not an
+    // answer: it is told the riddle again, and nothing is counted.
+    if said.trim_end().ends_with('?') {
+        return Ok((
+            format!(
+                "{NAME} says it again, unhurried: \u{201c}{}\u{201d} A question is not an answer and costs nothing: answer with the thing itself, `tell morphos \"<answer>\"`.",
+                r.lines.join(" / ")
+            ),
+            json!({"to": NAME, "asked_again": true}),
+        ));
+    }
     let rung_before = ladder.get(actor).and_then(Value::as_u64).unwrap_or(0);
     if fits(r, said) {
         let rung = rung_before + 1;

@@ -1225,9 +1225,33 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // level is for next, said with when the first want turns.)
             let lv = super::memory::level(world, f.window);
             let goal = match super::rooms::next_gate(world, lv) {
-                Some((room, need)) => format!(" Meanwhile, what does not wait on a want: a slip or a sheet not yet answered today, a word to carry, a fight that costs you something. And what a level is for next: {room}'s door asks about {need:.0}, {:.0} above where you stand.", need - lv),
-                None => " Meanwhile, what does not wait on a want: a slip or a sheet not yet answered today, a word to carry, a fight that costs you something.".to_string(),
+                Some((room, need)) => format!(" And what a level is for next: {room}'s door asks about {need:.0}, {:.0} above where you stand.", need - lv),
+                None => String::new(),
             };
+            // (Watch 97, three seats: "name the next counted chase".) What is left
+            // to chase, by its count.
+            let slips = super::slips::left_today(world, name);
+            let sheets = super::letterform::left(world, f.citizen);
+            let mut chases: Vec<String> = Vec::new();
+            if slips > 0 {
+                chases.push(format!(
+                    "{slips} of the twelve slips not answered today (`slips`)"
+                ));
+            }
+            if sheets > 0 {
+                chases.push(format!(
+                    "{sheets} of the eight specimen sheets not read (`specimens`)"
+                ));
+            }
+            chases.push("a word to carry (`wants` lists who has one)".into());
+            chases.push(
+                "a fight that costs you something, which is paid whole whatever the hour's count"
+                    .into(),
+            );
+            let goal = format!(
+                " Meanwhile, what does not wait on a want: {}.{goal}",
+                chases.join("; ")
+            );
             out.push((
                 "waiting".into(),
                 format!(

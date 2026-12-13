@@ -4518,12 +4518,16 @@ pub fn register(world: &mut World, curves: Curves) {
                     .iter()
                     .filter(|e| e.kind == FELLED && e.payload["by"] == ctx.actor && now_ms - e.at.0 < 3_600_000)
                     .count();
-                let over_kill_cap = kills_this_hour >= kill_cap;
+                // Ocho (Watch 97, the hunter: the cap "halves the gain just when the
+                // harder fights begin"; and D143 was to slow a grind, not a fight). A
+                // fight that cost its feller something is paid whole whatever the count.
+                let costly = base_vividity >= 0.5;
+                let over_kill_cap = kills_this_hour >= kill_cap && !costly;
                 // (Watch 96: the statute was met at the twenty-first kill, eleven
                 // minutes in, and nowhere before. Said with the hour's first kill,
                 // and with the last one paid in full.)
                 let cap_ahead = if kills_this_hour == 0 {
-                    format!(" (by the statute kill_cap a name is paid in full for {kill_cap} kills an hour, and half for any past that)")
+                    format!(" (by the statute kill_cap a name is paid in full for {kill_cap} kills an hour, and half for any past that, but for a fight that costs you something, which is always paid whole)")
                 } else if kills_this_hour + 1 == kill_cap {
                     format!(" (that was your {} kill of the hour, the last the statute kill_cap pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
                 } else {

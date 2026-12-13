@@ -855,6 +855,15 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
             c.0
         ));
         round = Some(c.0);
+        // Ocho (Watch 97, two seats: "finishing all twelve gave a number and nothing
+        // else; it should be a named thing"). The Round is called out to the world.
+        world.notice(format!(
+            "**{}** has answered all twelve reference slips today: the Reader's Round.",
+            ctx.actor
+        ));
+        said.push_str(
+            " The desk rings its bell for it, and the whole world hears whose Round it was.",
+        );
     }
     Ok(Outcome::new(
         said,
