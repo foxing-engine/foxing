@@ -3853,6 +3853,27 @@ pub fn register(world: &mut World) {
                             ));
                         }
                     }
+                    // (Watch 103, twice: `look hollow` with none in the room, "`look` is
+                    // for the room… and hollow is a thing".) A kind with none of it
+                    // here is said to be away, and another name elsewhere to be elsewhere.
+                    if let Some(d) = super::combat::def_by_key(&at.trim().to_lowercase()) {
+                        let by = match super::daynight::hunts_by(d.name) {
+                            Some(true) => format!(" A {} is out by night.", d.name),
+                            Some(false) => format!(" A {} is out by day.", d.name),
+                            None => String::new(),
+                        };
+                        return Err(foxing_registry::CommandError::precondition(format!(
+                            "No {} is here just now: `look` alone says what is. A room fills again a minute or so after its last one falls.{by}",
+                            d.name
+                        )));
+                    }
+                    if let Some(o) = super::find_citizen(w, at.trim_matches('"')).filter(|o| o.citizen != f.citizen && room_of(w, o.citizen) != Some(room)) {
+                        let _ = o;
+                        return Err(foxing_registry::CommandError::precondition(format!(
+                            "{} is not in this room: `where {}` says where and the way, and `company` who else is awake.",
+                            at.trim_matches('"'), at.trim_matches('"')
+                        )));
+                    }
                     // (Watch 74, the gate: `look lamp`, "nothing here is called lamp",
                     // beside "Standing here: a lamp".)
                     if super::craft::resolve_object(w, &ctx.actor, f.citizen, at).is_ok() {

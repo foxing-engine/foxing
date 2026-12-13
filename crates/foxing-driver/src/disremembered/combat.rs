@@ -4644,6 +4644,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 // and with the last one paid in full.)
                 let cap_ahead = if kills_this_hour == 0 {
                     format!(" (by the statute kill_cap a name is paid in full for {kill_cap} kills an hour, and half for any past that; a fight that cost you something, one whose memory comes at vividity 0.5 or more, is paid whole whatever the count)")
+                } else if kills_this_hour + 1 < kill_cap && kills_this_hour + 1 >= kill_cap.saturating_sub(5) {
+                    // (Watch 102: "the kill line could show N of 20".)
+                    format!(" (kill {} of the {kill_cap} an hour that pay in full)", kills_this_hour + 1)
                 } else if kills_this_hour + 1 == kill_cap {
                     format!(" (that was your {} kill of the hour, the last the statute kill_cap pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
                 } else {

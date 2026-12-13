@@ -895,6 +895,12 @@ pub fn on_arrival(
 /// How good a line is: its own words, the name in it, a little music, the teller's
 /// standing, and the dice.
 fn score(world: &mut World, actor: &str, line: &str, target: &str) -> i64 {
+    scored(world, actor, line, target).0
+}
+
+/// A line's score and how it came to it (Watch 103: "lost 25 to 23 with no way to
+/// see why").
+fn scored(world: &mut World, actor: &str, line: &str, target: &str) -> (i64, String) {
     let words: Vec<String> = line
         .split_whitespace()
         .map(|w| {
@@ -911,7 +917,14 @@ fn score(world: &mut World, actor: &str, line: &str, target: &str) -> i64 {
         .filter(|p| p[0].chars().next() == p[1].chars().next() && p[0] != p[1])
         .count()
         .min(5) as i64;
-    distinct + named + music + 2 * rung(world, actor) as i64 + world.roll(6) as i64
+    let standing = 2 * rung(world, actor) as i64;
+    let dice = world.roll(6) as i64;
+    (
+        distinct + named + music + standing + dice,
+        format!(
+            "{distinct} for its different words (15 at most), {named} for their name in it (3 if it is), {music} for words that start alike set side by side (5 at most), {standing} for your standing, {dice} on the dice (0 to 5)"
+        ),
+    )
 }
 
 const RETORTS: &[&str] = &[
@@ -1341,7 +1354,7 @@ pub fn register(world: &mut World) {
                 if them == ctx.actor {
                     return Err(CommandError::precondition("To flyte oneself is called a diary. Name another."));
                 }
-                let mine = score(w, &ctx.actor, &line, &them);
+                let (mine, mine_how) = scored(w, &ctx.actor, &line, &them);
                 let (epithet, jest) = marks_on(w, &ctx.actor);
                 let marked_by_them = epithet.as_ref().is_some_and(|(_, b, _)| *b == them) || jest.as_ref().is_some_and(|(_, b, _)| *b == them);
                 let answer = challenge_on(w, &ctx.actor).filter(|(by, _, _, _)| *by == them);
@@ -1414,7 +1427,7 @@ pub fn register(world: &mut World) {
                             )
                         } else {
                             format!(
-                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: theirs is the better ({their_score} to {mine}), and the field is {them}'s.{}{} A line is weighed by its different words, their name in it, and words that start alike side by side.",
+                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: theirs is the better ({their_score} to {mine}), and the field is {them}'s.{}{} Yours came to {mine}: {mine_how}.",
                                 if marked_by_them { " What they put on you stands until its hour is out; another line may be tried." } else { "" },
                                 match show { Some(c) => format!(" You answered, and remember the match: chunk-{} worth {show_xp:.0} XP.", c.0), None => String::new() }
                             )
@@ -1491,7 +1504,7 @@ pub fn register(world: &mut World) {
                     combat::human(HOUR_MS - (w.now().0 - at))
                 )));
             }
-            let mine = score(w, &ctx.actor, &line, &name);
+            let (mine, mine_how) = scored(w, &ctx.actor, &line, &name);
             // It was 8 and a ten-sided die, and "you are a draft" won.
             let its = 12 + w.roll(12) as i64 + ((mind::level(w, creature) / 60.0) as i64).min(6);
             let retort = RETORTS[w.roll(RETORTS.len() as u32) as usize];
@@ -1515,7 +1528,7 @@ pub fn register(world: &mut World) {
                 ));
             }
             Ok(Outcome::new(
-                format!("You flyte {name}, and it has the better of you ({its} to {mine}). Nothing is lost but the field. A line is weighed by its different words, the other's name in it, and words that start alike set side by side; {name} will cross words again in an hour."),
+                format!("You flyte {name}, and it has the better of you ({its} to {mine}). Nothing is lost but the field. Yours came to {mine}: {mine_how}. {name} will cross words again in an hour."),
                 json!({"against": name, "won": false, "mine": mine, "theirs": its}),
             ))
         }),

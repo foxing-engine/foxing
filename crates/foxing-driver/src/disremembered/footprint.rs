@@ -1060,6 +1060,9 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
     )
 }
 
+/// How many creatures `wants` alone lists.
+const WANTS_SHORT: usize = 8;
+
 pub fn register(world: &mut World, curves: Curves) {
     let hl = curves.active_half_life.0 as f64 * super::atlas::ATLAS_HALF_LIVES;
     world.register(
@@ -1067,14 +1070,33 @@ pub fn register(world: &mut World, curves: Curves) {
             "disremembered.wants",
             "What every named creature wants (a story, a word carried), where it is, and the way there over the rooms you remember: a read.",
         )
-        .param("who", ParamType::String, false, "one creature's name, for its line alone")
+        .param("who", ParamType::String, false, "one creature's name, for its line alone; or `all`, for every creature and the rules")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
         Box::new(move |w: &mut World, ctx, args: &Args| {
             let v = wants(w, &ctx.actor, hl)?;
             let summary = v["summary"].as_str().unwrap_or("").to_string();
             // (Watch 88, the gate: `wants Hesper` was refused for a quarter, "takes
             // at most 0 arguments". One creature's line, by its name.)
-            if let Some(who) = args.str("who").map(|x| x.trim().trim_matches('"').to_lowercase()).filter(|x| !x.is_empty()) {
+            let who_arg = args.str("who").map(|x| x.trim().trim_matches('"').to_lowercase()).filter(|x| !x.is_empty());
+            // (Watches 101 to 103, five seats: "`wants` is about twenty creatures and
+            // a rules paragraph"; it ran to 1,400 words.) `wants` alone is the eight
+            // nearest that know you first; `wants all` is every one, the awake things
+            // and the meter's rules.
+            if who_arg.is_none() {
+                let is_row = |l: &&str| l.contains(", wants ");
+                let rows: Vec<&str> = summary.lines().filter(is_row).collect();
+                if rows.len() > WANTS_SHORT {
+                    let head = summary.lines().next().unwrap_or("").split("; \"keeps a meaning\"").next().unwrap_or("").to_string();
+                    let rest = rows.len() - WANTS_SHORT;
+                    let short = format!(
+                        "{head}. The {WANTS_SHORT} nearest, those that know you first:\n{}\nAnd {rest} more, farther off: `wants all` lists every one with the awake things and the meter's rules under them, and `wants <Name>` is one creature's line. The square brackets are what its wanted story would pay you now (`help meter`); \"keeps a word\" and \"keeps a meaning\" are second prizes (`help meaning`).",
+                        rows[..WANTS_SHORT].join("\n")
+                    );
+                    return Ok(Outcome::new(short, v));
+                }
+            }
+            let who_arg = who_arg.filter(|w| w != "all" && w != "every" && w != "everything");
+            if let Some(who) = who_arg {
                 let own: Vec<&str> = summary.lines().filter(|l| l.to_lowercase().starts_with(&format!("{who} "))).collect();
                 let said = if own.is_empty() {
                     // (Watch 90: `wants Hesper` said no creature of that name wants

@@ -1298,6 +1298,19 @@ pub fn run_checked(
                         }
                     }
                 }
+                "flyting" => {
+                    // (Watches 102 and 103: the dry run said ok to a flyting the world
+                    // then refused, for its length and for a name in its first hour.)
+                    let who = arg(0).trim().to_string();
+                    let n = arg(1).trim().trim_matches('"').chars().count();
+                    if !(3..=120).contains(&n) {
+                        (false, format!("refused: a flyting's line is 3 to 120 characters, and that one is {n}"))
+                    } else if let Some(tf) = super::find_citizen(world, &who).filter(|tf| super::combat::sheltered(world, tf.citizen)) {
+                        (false, format!("refused: {who} is in their first hour, which ends in {} or when they reach level 100", super::combat::first_hour_left(world, tf.citizen)))
+                    } else {
+                        (true, format!("runs flyting on {who}, if they are here or awake (a creature once an hour; a name's challenge stands ten minutes)"))
+                    }
+                }
                 "craft" => {
                     let key = arg(0).trim().to_lowercase();
                     // D144 b: "lantern osier+umber" is the recipe and its memories.

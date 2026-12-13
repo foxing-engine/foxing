@@ -24457,6 +24457,24 @@ fn other_names_are_found_and_what_two_do_pays_both() {
     // Alone in the Fogbank, with tyler at the Threshold.
     let c = ok(&mut w, "dave", "company", json!([]));
     assert!(c.summary.contains("tyler in "), "{}", c.summary);
+    // (Watch 103) a kind with none of it here, and a name that is elsewhere.
+    let err = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "look",
+        json!(["hollow"]),
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("No hollow is here just now"),
+        "{err}"
+    );
+    let err = call(&mut w, "dave", ActorKind::Citizen, "look", json!(["tyler"])).unwrap_err();
+    assert!(
+        err.to_string().contains("tyler is not in this room"),
+        "{err}"
+    );
     let tale = "the lamplighter walked the whole lane twice over before dusk and found every wick already burning low";
     let alone = ok(&mut w, "dave", "story", json!([&an, tale]));
     assert!(

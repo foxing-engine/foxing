@@ -383,14 +383,31 @@ pub fn arrived(
     let at = plain_str(world, room, ROOM, "name")
         .unwrap_or("a room")
         .to_string();
-    super::combat::narrate_many(
-        world,
-        &awake,
-        format!(
-            "Word goes round: a twofold {kind} has come into {at}. It has two hearts, and falls only to two names whose blows land inside five minutes of each other; what it holds, {xp:.0}, is shared evenly among those who struck it, and is paid whole whatever the hour's count. `company` says who else is awake, and `where \"{at}\"` is the way."
-        ),
-    );
+    for n in &awake {
+        let mine = share_said(world, n, xp, 2);
+        super::combat::narrate(
+            world,
+            n,
+            format!(
+                "Word goes round: a twofold {kind} has come into {at}. It has two hearts, and falls only to two names whose blows land inside five minutes of each other; what it holds, {xp:.0}, is shared evenly among those who struck it ({mine}), and is paid whole whatever the hour's count. `company` says who else is awake, and `where \"{at}\"` is the way."
+            ),
+        );
+    }
     Ok(())
+}
+
+/// What an even share of `held` among `n` comes to for `name`: at most its level plus
+/// sixty, and sized by its level (Watch 103: "what it holds, 102, is shared evenly"
+/// paid 35, and `look` gave the whole as "to you").
+pub fn share_said(world: &World, name: &str, held: f64, n: usize) -> String {
+    let Some(f) = find_citizen(world, name) else {
+        return "a share is at most a name's level plus sixty, and sized by its level".into();
+    };
+    let share = (held / n.max(1) as f64).min(super::memory::level(world, f.window) + 60.0);
+    let mine = super::memory::sized(world, name, share, false);
+    format!(
+        "between two that comes to about {mine:.0} to you as you stand: a share is at most your level plus sixty, and sized by your level"
+    )
 }
 
 /// `actor`'s blow has landed on a twofold. It is written down, and the answer is
@@ -441,7 +458,8 @@ pub fn held_line(
         let _ = set_twofold(world, creature, v);
         format!(" The call has gone to {}.", to.join(" and "))
     };
-    format!("It is a twofold, and has two hearts: your blow stills one, and it stands at 1 until another name's blow lands inside five minutes of yours (then the next blow from either fells it, and the {held:.0} it holds is shared evenly).{call} `retreat` costs you nothing but its mending.")
+    let mine = share_said(world, actor, held, 2);
+    format!("It is a twofold, and has two hearts: your blow stills one, and it stands at 1 until another name's blow lands inside five minutes of yours (then the next blow from either fells it, and the {held:.0} it holds is shared evenly: {mine}).{call} `retreat` costs you nothing but its mending.")
 }
 
 /// `look`'s line for a twofold standing here.

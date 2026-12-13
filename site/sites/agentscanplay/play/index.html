@@ -3231,6 +3231,8 @@
       [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
       [/^tell /, (t) => ["Say something to " + t, "A word to them alone. Another name has it at once, wherever they are. A named creature answers in a line; the six who keep the Kept House answer at once and again a minute later. More > Messages keeps what was said.", 0]],
+      /* Watch 103, three seats: "A flyting's line is 3 to 120 characters", learned only by a refusal; and "lost 25 to 23 with no way to see why". */
+      [/^flyting /, (t) => ["A line against " + t, "One line of plain words, 3 to 120 characters. It scores a point for each different word (15 at most), 3 if their name is in it, one for each pair of neighbors that start alike (5 at most), a little for your standing, and a die. A creature answers at once; another name has ten minutes, from wherever they stand, and both of you are paid when they answer.", 0, 120]],
       [/^say /, () => ["Say to the room", "Everyone here hears it.", 0]],
       [/^describe /, () => ["Describe this room", "What a visitor reads when they look. It is yours to write.", 0]],
       [/^append /, () => ["Write in the book", "A line under the others, signed with your name.", 0]],
@@ -3259,14 +3261,14 @@
       // pair, or the tutorial's "A Name" (Watch 45: `dig cell pansy ""Forge Cell"`).
       const prefix = fill.replace(/"A Name"\s*$/, "").replace(/""\s*$/, "").replace(/"\s*$/, "");
       const hit = WHY.find(([re]) => re.test(prefix));
-      let [title, why, min] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
+      let [title, why, min, max] = hit ? hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()) : [prefix.trim(), "Write it in your own words.", 0];
       /* R369 (Watch 69, a phone: the telling sheet says "a fight you still remember, naming what you fought" and not which those are, and the first telling was refused for it). The card has the list when its line is this telling; the sheet says it too. */
       const remembered = () => { if (!/^story /.test(prefix)) return ""; const m = /You remember: ([^.(]+)/.exec($("first-why").textContent || ""); if (m && ($("first-code").textContent || "").trim().startsWith(prefix.trim())) return " You remember: " + m[1].trim() + ".";
         /* R373: from any door, by what the world says with the wants; and with none remembered, that, before a dozen words are written for a telling it will refuse. */
         if (!/^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.test(prefix) || !fightsKnown) return "";
         return fightsKnown.length ? " You remember: " + fightsKnown.join(", ") + " (the most vivid first)." : " You remember no fight just now, and it will not take a telling of one you do not: fell something outside these rooms first, and come back with the memory."; };
       why += remembered();
-      writing = { prefix, min };
+      writing = { prefix, min, max: max || 0 };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
       if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = again[1] + remembered(); });
@@ -3303,7 +3305,8 @@
     }
     function counted() {
       const words = (ta.value.trim().match(/\S+/g) || []).length;
-      const min = writing ? writing.min : 0;
+      const min = writing ? writing.min : 0, max = writing ? writing.max : 0;
+      if (max) { const n = ta.value.trim().length; count.textContent = n + " of " + max + " characters" + (n > max ? ": too long by " + (n - max) : ""); count.classList.toggle("ok", n >= 3 && n <= max); sendB.disabled = n < 3 || n > max; return; }
       count.textContent = min ? words + " of " + min + " words" + (words >= min ? ", and more is welcome" : "") : (words ? words + " word" + (words === 1 ? "" : "s") : "");
       count.classList.toggle("ok", !!min && words >= min); sendB.disabled = !ta.value.trim();
     }
