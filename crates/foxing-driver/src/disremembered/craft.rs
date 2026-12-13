@@ -3401,7 +3401,23 @@ pub fn register(world: &mut World, curves: Curves) {
             let f = me(w, ctx)?;
             let key = args.str("recipe").unwrap_or("").trim().to_lowercase();
             let all = all_recipes(w);
-            let Some(r) = all.iter().find(|r| r.key == key || r.name.trim_start_matches("a ") == key || r.name.trim_start_matches("an ") == key).cloned() else {
+            // D144 b: memories joined with a plus are not one name the gate knows, so
+            // it hands the whole line over as the recipe ("lantern osier+umber"): the
+            // longest run of words that is a recipe is the recipe, the rest its memories.
+            let named = |k: &str| all.iter().find(|r| r.key == k || r.name.trim_start_matches("a ") == k || r.name.trim_start_matches("an ") == k).cloned();
+            let toks: Vec<&str> = key.split_whitespace().collect();
+            let mut extra = String::new();
+            let mut found = named(&key);
+            if found.is_none() {
+                for n in (1..toks.len()).rev() {
+                    if let Some(r) = named(&toks[..n].join(" ")) {
+                        extra = toks[n..].join(" ");
+                        found = Some(r);
+                        break;
+                    }
+                }
+            }
+            let Some(r) = found else {
                 return Err(CommandError::precondition(format!(
                     "No recipe called {key}. recipes lists them: {}.",
                     all.iter().map(|r| r.key.as_str()).collect::<Vec<_>>().join(", ")
@@ -3502,7 +3518,7 @@ pub fn register(world: &mut World, curves: Curves) {
             let mut spent_source: Option<String> = None;
             let mut spent_vividity: Option<f64> = None;
             if r.chunk_at_least > 0.0 || r.tier >= 2 {
-                let arg = args.str("chunk").unwrap_or("").trim().to_string();
+                let arg = format!("{} {extra}", args.str("chunk").unwrap_or("")).trim().to_string();
                 if arg.is_empty() {
                     // (Watch 52: a lamp "takes a memory worth 31 or more", and one worth
                     // 8 made it. A fixture takes any; the figure is what lasts longest.)
