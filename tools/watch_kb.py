@@ -206,9 +206,15 @@ def daemon(folder, name, port, phone):
             return new_words()
         if line.startswith("@scroll:"):
             n = int(float(line[8:] or 0))
-            g.evaluate("(n) => { const s = document.querySelector('#thumb-sheet.open .ts-body') || document.querySelector('#thumb-sheet.open') || document.querySelector('#log'); if (s) s.scrollTop += n; }", n)
+            # (Watches 95 to 97, three phones: "the Wants sheet shows five creatures and
+            # will not drag". It drags: an open tab is the scene, and this dragged only
+            # a sheet or the transcript. The thing dragged is what a thumb would be on:
+            # an open sheet, else an open tab, else the words. And it says what moved.)
+            moved = g.evaluate("(n) => { const s = document.querySelector('#thumb-sheet.open .ts-body') || document.querySelector('#thumb-sheet.open') || (document.body.dataset.tab ? document.querySelector('#scene') : null) || document.querySelector('#log'); if (!s) return null; const was = s.scrollTop; s.scrollTop += n; return [s.id || s.className, Math.round(s.scrollTop - was)]; }", n)
             g.wait_for_timeout(500)
-            return "(scrolled %d)" % n
+            if not moved:
+                return "(nothing here drags)"
+            return "(dragged %s by %d: it moved %d%s)" % (moved[0], n, moved[1], "" if moved[1] else ", so it is at its end or all of it is on screen")
         if line.startswith("@clickxy:"):
             x, y = [float(v) for v in line[9:].split(",")[:2]]
             what = g.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' \"' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 80) + '\"') : 'nothing'; }", [x, y])
