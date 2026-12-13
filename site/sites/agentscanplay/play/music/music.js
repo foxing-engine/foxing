@@ -25,6 +25,12 @@
 // (`disremembered.music`, `disremembered.musicvol`). Nothing plays until the first click
 // or key (browsers ask for that), and the music rests while the tab is hidden.
 // A cue heard once this visit comes back at its loop, not its intro.
+// A change of song waits its turn (David, 12-13: "the music restarts every time I change
+// rooms. song changes should queued up after the existing song for continuity"): the
+// song that is playing runs to the end of its loop, and whatever is wanted THEN comes in
+// on that bar. So a walk through three rooms changes nothing unless you stay; Settings ▾
+// says what is next. Three things still come at once: the title and the world trade
+// places on login and logout, a fight brings the hunt in, and a fall has its sting.
 // Now playing (12-13): Settings ▾ names the cue and links it and the soundtrack on
 // Suno; a cue's first start in a visit shows the same for six seconds, bottom left.
 
@@ -110,8 +116,18 @@ export default async function install(foxing) {
     toastTimer = setTimeout(() => { toastEl.style.opacity = "0"; setTimeout(() => (toastEl.hidden = true), 700); }, 6000);
   }
   function nowStopped() { if (nowEl) nowEl.hidden = true; }
-  const buffers = {}, heard = new Set();
-  const state = { lastFightAt: 0, activity: null, activityAt: 0, want: null, wantSince: 0 };
+  const buffers = {}, heard = new Set(), ready = new Set();
+  const state = { lastFightAt: 0, activity: null, activityAt: 0, queued: null, busy: false };
+  // What comes next, said beside what plays.
+  function queued(name) {
+    if (state.queued === name) return;
+    state.queued = name;
+    if (!nowEl || !current) return;
+    const t = manifest.tracks[current.name], n = name && manifest.tracks[name];
+    if (!t) return;
+    credit(nowEl, t);
+    if (n) nowEl.append(" \u00b7 next: " + n.title);
+  }
 
   function context() {
     if (ctx) return ctx;
@@ -125,32 +141,50 @@ export default async function install(foxing) {
     if (!buffers[name]) {
       buffers[name] = fetch(new URL(t.files[fmt], BASE)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((b) => context().decodeAudioData(b))
+        .then((b) => { ready.add(name); return b; })
         .catch((e) => { delete buffers[name]; throw e; });
     }
     return buffers[name];
   }
 
-  async function play(name, fade = 2.0) {
-    if (!ctx || ctx.state !== "running" || (current && current.name === name)) return;
+  // When the playing song next reaches the end of its loop, in the context's time.
+  function boundary() {
+    const t = current && manifest.tracks[current.name];
+    if (!t || t.kind !== "loop" || !(t.loopEnd > t.loopStart)) return null;
+    const len = t.loopEnd - t.loopStart, now = ctx.currentTime;
+    let at = current.t0 + (t.loopEnd - current.off);
+    if (at < now) at += Math.ceil((now - at) / len) * len;
+    return at;
+  }
+  // Start `name`. With `at`, it comes in on that moment as the old song stops there (a
+  // song handing on at the end of its loop); without, it fades in over the old one now.
+  async function play(name, fade = 2.0, at = null) {
+    if (!ctx || ctx.state !== "running" || state.busy || (current && current.name === name)) return;
     const t = manifest.tracks[name];
+    state.busy = true;
     let buf;
-    try { buf = await buffer(name); } catch (e) { console.warn("music:", name, e); return; }
-    if (current && current.name === name) return;            // another call got there first
+    try { buf = await buffer(name); } catch (e) { console.warn("music:", name, e); return; } finally { state.busy = false; }
+    if (!ctx || ctx.state !== "running" || (current && current.name === name)) return;
     const now = ctx.currentTime, src = ctx.createBufferSource(), gain = ctx.createGain();
+    if (at !== null && at < now + 0.05) return;               // the bar went by: the next one, then
     src.buffer = buf;
     if (t.kind === "loop") { src.loop = true; src.loopStart = t.loopStart; src.loopEnd = t.loopEnd; }
-    gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(1, now + fade);
+    const off = heard.has(name) && t.kind === "loop" ? t.loopStart : 0, t0 = at === null ? now : at;
+    if (at === null) { gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(1, now + fade); }
+    else gain.gain.setValueAtTime(1, now);
     src.connect(gain).connect(master);
-    src.start(now, heard.has(name) && t.kind === "loop" ? t.loopStart : 0);
+    src.start(t0, off);
     heard.add(name);
-    stop(fade);
-    current = { name, src, gain };
+    if (at === null) stop(fade); else stop(0.04, at - 0.04);
+    current = { name, src, gain, t0, off };
+    state.queued = null;
     nowPlaying(name);
   }
-  function stop(fade = 1.5) {
+  function stop(fade = 1.5, from = null) {
     if (!current || !ctx) return;
-    const { src, gain } = current, now = ctx.currentTime;
-    gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
+    const { src, gain } = current, now = from === null ? ctx.currentTime : Math.max(from, ctx.currentTime);
+    if (from === null) { gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now); }
+    else gain.gain.setValueAtTime(1, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + fade);
     try { src.stop(now + fade + 0.05); } catch (e) {}
     current = null;
@@ -214,18 +248,22 @@ export default async function install(foxing) {
     if (state.activity && now - state.activityAt < ACTIVITY_MS) return state.activity;
     return FIGURE_CUE[figure()] || "keep";
   }
-  // A change of cue waits one more look (3 s) so a single stray verb does not swap the
-  // music, except a fight, which comes in at once and quickly.
+  // What is wanted is looked at every second and a half. A song that is playing is
+  // not cut: the next one is fetched, and comes in when this one's loop ends, if it is
+  // still the one wanted then.
+  const HAND_ON_S = TICK_MS / 1000 + 1.0;
   function tick() {
     if (!enabled() || !ctx || ctx.state !== "running" || document.hidden || Date.now() < stingUntil) return;
-    const want = wanted(), now = Date.now();
-    if (current && current.name === want) { state.want = want; return; }
+    const want = wanted();
+    if (!current) return play(want, 2.0);
+    if (current.name === want) return queued(null);
     if (want === "hunt" && fighting()) return play("hunt", 0.8);
-    if (state.want !== want) {
-      state.want = want; state.wantSince = now;
-      if (current && want !== "title" && current.name !== "title") return;   // into or out of the title: at once
-    } else if (current && now - state.wantSince < TICK_MS * 2 - 100) return;
-    play(want, 2.0);
+    if (want === "title" || current.name === "title") return play(want, 2.0);
+    queued(want);
+    buffer(want).catch(() => {});
+    const at = boundary();
+    if (at === null) return play(want, 2.0);
+    if (at - ctx.currentTime <= HAND_ON_S && ready.has(want)) play(want, 0, at);
   }
 
   foxing.on("result", (verb) => {
@@ -270,6 +308,8 @@ export default async function install(foxing) {
   const api = {
     on: () => enabled() && !!ctx && ctx.state === "running",
     cue: () => (current ? current.name : null),
+    next: () => state.queued,
+    handsOnIn: () => { const at = current && boundary(); return at === null || !current ? null : at - ctx.currentTime; },
     cues: () => Object.keys(manifest.tracks),
     play: (name) => { unlock(); return play(name); },
     sting,
