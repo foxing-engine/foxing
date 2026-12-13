@@ -1203,7 +1203,13 @@ pub fn register(world: &mut World, curves: Curves) {
                     super::wanted::ask(w, &ctx.actor, creature, want, &text, (face * held_times).round().max(0.0), wanted)?;
                 }
             }
-            let answer = if wanted && reading {
+            // (Watches 102 and 103: "the story reply is a wall of about 200 words".)
+            // What a telling is and how it is weighed is said with a session's first
+            // story; after it, the figures and what is new.
+            let rules_first = super::combat::first_this_session(w, &ctx.actor, f.citizen, "story_rules_said");
+            let answer = if wanted && reading && !rules_first {
+                format!("I will keep that, and turn it over.{own}{under} I hold {level:.0} now.")
+            } else if wanted && reading {
                 format!("I will keep that, and turn it over. In a minute or so you will have one of three answers: not close, close, or successful (the last brings the rest of a wanted story's pay). \"{gist}\"{own}{under} I hold {level:.0} now.")
             } else if wanted {
                 format!("That is the one I wanted. I will keep that. \"{gist}\"{own}{under} I hold {level:.0} now.")
@@ -1229,20 +1235,27 @@ pub fn register(world: &mut World, curves: Curves) {
             if let Some(line) = super::calling::settled_by(w, creature, &ctx.actor) {
                 super::combat::narrate(w, &ctx.actor, line.trim().to_string());
             }
+            // R160: the teller's pay and the creature's keep are two figures.
+            let keeps_said = if rules_first {
+                format!(
+                    "{display} keeps {}, {:.1}, as its own memory of the story.",
+                    if (face - paid).abs() < 0.05 { "half as much" } else { "half of what the story came to before your level sized your part" },
+                    face / 2.0
+                )
+            } else {
+                format!("{display} keeps {:.1} of it.", face / 2.0)
+            };
             Ok(Outcome::new(
                 // The creature's answer reaches the teller as it reaches the room, a
                 // narrator line, so the outcome does not repeat it.
                 format!(
-                    "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}{climb_line}. {display} keeps {}, {:.1}, as its own memory of the story.{tale_said}{}{}{company_said}",
-                    if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted && reading { " It has the words of the story it wanted; it is thinking about whether that is what your story is about, and if it is, the rest of a wanted story's pay follows within a minute or so (a wanted story is worth double, and half as much again in a season that says so: the rest is what brings it to that)." } else if wanted { " It was the story it wanted, so the memory is worth double." } else { "" },
+                    "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}{climb_line}. {keeps_said}{tale_said}{}{}{company_said}",
+                    if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted && reading && !rules_first { " It is weighing whether that is the story it wanted: if it is, the rest of the double follows in a minute or so." } else if wanted && reading { " It has the words of the story it wanted; it is thinking about whether that is what your story is about, and if it is, the rest of a wanted story's pay follows within a minute or so (a wanted story is worth double, and half as much again in a season that says so: the rest is what brings it to that)." } else if wanted { " It was the story it wanted, so the memory is worth double." } else { "" },
                     struck.as_ref().map(|(b, _, l)| format!(" It carried the word under the others, the {} of three: {}, and vivid.", ["first", "second", "third"][(*l as usize).clamp(1, 3) - 1], if bonus_only { format!("heard inside its hour with you, so the bonus alone, {paid:.1} XP: {} of what a story pays", match (b * 10.0).round() as i64 { 15 => "half again".to_string(), 20 => "as much again".to_string(), 25 => "one and a half times again".to_string(), _ => format!("{:.1} times", b - 1.0) }) } else { format!("{b:.1} times the pay, {paid:.1} XP") })).unwrap_or_default(),
                     earned.0,
                     if vivid > 0.4 { format!(", vividity {vivid:.2}{}", if long > 0.0 && struck.is_none() { " (length buys vividity, to 0.90 at two hundred words)" } else { "" }) } else { String::new() },
-                    // R160: the teller's pay and the creature's keep are two figures.
-                    if (face - paid).abs() < 0.05 { "half as much" } else { "half of what the story came to before your level sized your part" },
-                    face / 2.0,
                     missed.as_deref().map(|m| format!(" {m}")).unwrap_or_default(),
-                    if known > 1.0 { format!(" ({display} knew you already, and a creature that knows its teller pays by the teller's standing: {known:.1} times for a {}, the rung `repute` shows you on, and more on the rungs above it.)", super::bard::title(w, &ctx.actor).unwrap_or("teller")) } else { String::new() }
+                    if known > 1.0 && !rules_first { format!(" (Paid {known:.1} times, for your standing.)") } else if known > 1.0 { format!(" ({display} knew you already, and a creature that knows its teller pays by the teller's standing: {known:.1} times for a {}, the rung `repute` shows you on, and more on the rungs above it.)", super::bard::title(w, &ctx.actor).unwrap_or("teller")) } else { String::new() }
                 ) + if lute { " (A tenth more, for the lute in your hand: its first story of yours today.)" } else { "" },
                 json!({"creature": creature.0, "name": name, "words": words, "distinct": distinct, "earned": earned.0, "xp": paid, "kept": kept.0, "level": level, "wanted": wanted, "wanted_early": wanted_early, "missed": missed, "repeats": repeats, "struck": struck.as_ref().map(|(b, w, l)| json!({"word": w, "level": l, "bonus": b}))}),
             ))

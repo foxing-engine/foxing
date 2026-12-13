@@ -1089,8 +1089,20 @@ pub fn register(world: &mut World, curves: Curves) {
                     let head = summary.lines().next().unwrap_or("").split("; \"keeps a meaning\"").next().unwrap_or("").to_string();
                     let rest = rows.len() - WANTS_SHORT;
                     let short = format!(
-                        "{head}. The {WANTS_SHORT} nearest, those that know you first:\n{}\nAnd {rest} more, farther off: `wants all` lists every one with the awake things and the meter's rules under them, and `wants <Name>` is one creature's line. The square brackets are what its wanted story would pay you now (`help meter`); \"keeps a word\" and \"keeps a meaning\" are second prizes (`help meaning`).",
-                        rows[..WANTS_SHORT].join("\n")
+                        "{head}. The {WANTS_SHORT} nearest, those that know you first:\n{}\nAnd {rest} more, farther off: `wants all` lists every one with the awake things and the meter's rules under them, and `wants <Name>` is one creature's line. Each line is who, where, the opening of the story it half remembers (a hint at what it is about, not words to copy), and in square brackets what that story would pay you now (`help meter`); \"keeps a word\" and \"keeps a meaning\" are second prizes (`help meaning`).",
+                        rows[..WANTS_SHORT]
+                            .iter()
+                            .map(|r| {
+                                r.replace(", like the one it has mostly forgotten", "")
+                                    .replace(", wants a story about ", ": ")
+                                    .replace("[from you: ", "[")
+                                    .replace(" in all, by its words]", "]")
+                                    .replace("; it keeps a word, and a story that says it is paid more", "; keeps a word")
+                                    .replace("; it keeps a meaning", "; keeps a meaning")
+                                    .replace("; it knows you", "; knows you")
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n")
                     );
                     return Ok(Outcome::new(short, v));
                 }
