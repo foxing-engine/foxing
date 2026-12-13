@@ -29,8 +29,9 @@ Mind the purse. / Every coin has two faces— only one remembers. / Tell me a st
 ## No Refunds (the Souvenir Shop)
 Welcome, welcome. Mind the shelves. / Everything here belonged to someone. / That? Oh, that's a good one. I'll give you a memory for it. A small one. Slightly used. / No refunds. Nothing lasts long enough. / Come again— you won't remember— come again.
 
-## Morphos Asks (Morphos in the room)
-A traveler comes / with a question in its mouth. / Answer, or forget. — What do you carry / that grows lighter each time you / look at it? Now speak. — Wrong. Wrong. Wr— / Absent— absent— minded— — The cloud will lift soon. / What it took, it may give back. / Or may keep. Who knows.
+## Riddle Me This (Morphos Theme; Morphos in the room)
+Dreamy, upbeat melodic house (12-13; it replaced "Morphos Asks").
+A traveler comes / with a question in its mouth. / Answer, or forget. — Riddle me this— riddle me— this— — What do you carry / that grows lighter each time you / look at it? Now speak. — Speak— speak— speak— — The cloud will lift soon. / What it took, it may give back. / Or may keep. Who knows. — Riddle me this— riddle me this— riddle me— this— — Answer, or forget.
 
 ## Something Here Eats Names (the Stacks)
 Lower. / The shelves go down further than they should. / Something here eats names— something here eats— something— / Don't look at the light. Don't look at the— / What were you— what— who—
