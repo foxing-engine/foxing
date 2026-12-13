@@ -816,7 +816,16 @@ pub fn nth_tonight(world: &World, actor: &str) -> String {
         .iter()
         .filter(|a| a["from"] == actor && a["at"].as_i64().is_some_and(|t| now - t < NIGHT_MS))
         .count();
-    format!("your {} tonight", super::death::ordinal(n as u32))
+    // (Watch 94: "your first tonight", by day.)
+    format!(
+        "your {} {}",
+        super::death::ordinal(n as u32),
+        if super::daynight::dark(world) {
+            "tonight"
+        } else {
+            "today"
+        }
+    )
 }
 
 /// The answer, from the operator's tool: said to the asker wherever they are.

@@ -2832,7 +2832,7 @@ fn leave_near(world: &mut World, actor: &str, citizen: EntityId) {
         narrate(
             world,
             actor,
-            format!("You are at level {:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a carry, which pays 30 to 60; a wanted story; a thing done by two; a hard fight) can carry you past it in one step, so it may be the next thing you do. `look` says what hunts in a room, and what it would do to you, before you fight there.", level.floor()),
+            format!("You are at level {:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a carry, which pays 30 to 60; a wanted story; a thing done by two; a hard fight) can carry you past it in one step, so it may be the next thing you do. `look` says what hunts in a room, and what it would do to you, before you fight there.", if level.fract() >= 0.95 { level.round() } else { level.floor() }),
         );
     }
 }

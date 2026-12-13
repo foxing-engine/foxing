@@ -388,6 +388,23 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
         }
         _ => {}
     }
+    // (Watch 94, a teller and a phone: the card's own walks say "N steps." first
+    // since R442, and a road's step that is a walk did not.)
+    if let Some(steps) = line
+        .strip_prefix("travel \"")
+        .and_then(|l| l.strip_suffix('"'))
+        .and_then(|n| super::atlas::room_named(world, n))
+        .zip(find_citizen(world, name))
+        .and_then(|(to, f)| {
+            let here = super::rooms::room_of(world, f.citizen)?;
+            let hl = super::Curves::from_env().active_half_life.0 as f64
+                * super::atlas::ATLAS_HALF_LIVES;
+            super::atlas::best_way(world, f.citizen, here, to, hl).map(|(p, _)| p.len())
+        })
+        .filter(|n| *n > 1)
+    {
+        why = format!("{steps} steps. {why}");
+    }
     (line, why)
 }
 

@@ -368,6 +368,13 @@ impl Report {
                 }
             ));
         }
+        // (Watch 94, the gate: `read doors all` and `recipes all`, each sent alone,
+        // were cut, by words that say "send those again".)
+        if cut_reads > 0 {
+            out.push_str(&format!(
+                "[FACT] A read longer than {MAX_REPLY_LINES} lines is cut even when it is sent alone, and a narrower read of it comes whole. [src:gate]\n"
+            ));
+        }
         out
     }
 }

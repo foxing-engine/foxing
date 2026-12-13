@@ -4167,6 +4167,8 @@
       // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
       if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
       if (!body || !body.ok) return;
+      // (Watch 94, a keyboard: the card says "`next another` turns to the next", and typed four times it changed nothing on the card: only the card's own arrow moved it. A typed `next` that answers with an idea is the card's idea too.)
+      if (command === "next" && body.result && body.result.idea && body.result.idea.line) { try { idea = body.result.idea; render(); } catch (e) {} }
       const text = String(body.summary || "");
       if (command === "look") tick("look");
       // R22: the east step is east (or the Fogbank reached), not any door.
