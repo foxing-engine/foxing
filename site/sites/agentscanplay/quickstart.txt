@@ -1414,6 +1414,31 @@ home's word sends you on to a third creature, and that one to a fourth,
 where it ends; each leg past the second pays a quarter more than the one
 before.
 
+## Other names
+
+`company` (a read) says who else has acted in the last ten minutes and
+where each stands. `tell <Name> "<words>"` reaches a name wherever it
+is, and `where <Name>` is the way to it. What two names can do:
+- A story a creature pays for, told while another name stands by, pays
+  the listener a quarter of it and the teller a quarter over, once an
+  hour a pair.
+- `flyting <Name> "<a line>"` challenges any name that is awake, there
+  or not; answered inside ten minutes from wherever they stand, the
+  better line has a memory worth 12 and the other one worth 4.
+- A line written in a book another name made or keeps pays the writer
+  4 and the keeper 3, once a day a book and hand.
+- A want left with a creature you keep (`entrust`) is another name's to
+  do; the bell, the gate and the echo each take two (`help bell`).
+- The twofold. With two names or more awake, a hollow, a revenant, a
+  drowned, a footpad or a lamprey may come in twice the size of its
+  kind and holding three times as much, and every name awake is told
+  where; one stands in the world at a time, and `look` says which. A
+  blow that would fell it leaves it at 1 unless another name's blow
+  landed inside the last five minutes, and the one held is told so and
+  a call goes to everyone awake. Felled, what it held is shared evenly
+  among the names that struck it, each at most their level plus sixty,
+  and it is paid whole whatever the hour's count.
+
 ## Morphos
 
 Every two to four hours, for forty minutes, a traveler in a coat the color of moths

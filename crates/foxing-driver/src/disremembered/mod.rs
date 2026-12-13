@@ -22,6 +22,7 @@ pub mod called;
 pub mod calling;
 pub mod cloak;
 pub(crate) mod combat;
+pub mod company;
 pub mod conclave;
 pub mod court;
 pub mod courthouse;
@@ -786,6 +787,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("struck_by", FieldKind::Plain, Visibility::Public)
             // D60 b: what each name has taken off it since it was last whole.
             .field("dmg_by", FieldKind::Plain, Visibility::Public)
+            // D145 b: the world's twofold: since when, whose blows and when, the call.
+            .field("twofold", FieldKind::Plain, Visibility::Public)
             // D35: blows of its own still to land at half, from a stinging dart.
             .field("numbed", FieldKind::Plain, Visibility::Public)
             // A hybrid's temperament and ambush line, and what it was born of; a seed
@@ -2016,6 +2019,7 @@ pub fn register(world: &mut World, curves: Curves) {
     errand::register(world);
     asks::register(world);
     bard::register(world);
+    company::register(world);
     lore::register(world);
     tutorial::register(world);
     tomorrow::register(world);

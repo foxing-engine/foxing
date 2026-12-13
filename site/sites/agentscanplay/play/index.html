@@ -3537,7 +3537,7 @@
       ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
       ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["What is waiting?", "waiting", "⧗"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
-      ["What I have learned", "lore", "❧"], ["Deeds and falls", "deeds", "✠"], ["My standing", "repute", "❧"],
+      ["What I have learned", "lore", "❧"], ["Deeds and falls", "deeds", "✠"], ["My standing", "repute", "❧"], ["Who else is awake?", "company", "☺"],
     ];
     /* Watch 70, two phones: `help <word>` explains the world's words, and "there is no 'ask a word' button": it was typed, through More, each time. */
     const MORE_WORDS = [["What does a word mean?", 'help "'], ["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
@@ -3583,7 +3583,7 @@
     // The one-word commands that are whole by themselves; any other single word in a
     // reply is a verb that wants something after it, and is no button (Watch 46:
     // "remember", "buy", "stow", "where" each printed an error on a tap).
-    const WHOLE = /^(wants|slips|news|messages|recipes|tutorial|next|time|mine|session|board|tales|deeds|statutes|rest|keep|figure|lore|letters|petitions|almanac|repute|satchel|palace|docket|retreat|help)$/;
+    const WHOLE = /^(wants|slips|news|messages|recipes|tutorial|next|time|mine|session|board|tales|deeds|statutes|rest|keep|figure|lore|letters|petitions|almanac|repute|company|satchel|palace|docket|retreat|help)$/;
     // D94 a: what the last reply offered, as buttons: the commands printed in it
     // (a door's `travel east anyway`, a slip's `read slip`, a refusal's fix).
     function replyCmds() {

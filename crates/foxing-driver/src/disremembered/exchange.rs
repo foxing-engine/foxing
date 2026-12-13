@@ -1219,6 +1219,11 @@ pub fn register(world: &mut World, curves: Curves) {
             if let Some(line) = &asked {
                 super::combat::narrate(w, &ctx.actor, line.clone());
             }
+            // D145 a: told with another name standing by, it pays them both.
+            let company_said = match rooms::room_of(w, f.citizen) {
+                Some(r) => super::company::told(w, &ctx.actor, r, &display, face)?.unwrap_or_default(),
+                None => String::new(),
+            };
             mind::check_tier(w, creature)?;
             // A grudge against this teller is settled by a story it kept.
             if let Some(line) = super::calling::settled_by(w, creature, &ctx.actor) {
@@ -1228,7 +1233,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // The creature's answer reaches the teller as it reaches the room, a
                 // narrator line, so the outcome does not repeat it.
                 format!(
-                    "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}{climb_line}. {display} keeps {}, {:.1}, as its own memory of the story.{tale_said}{}{}",
+                    "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}{climb_line}. {display} keeps {}, {:.1}, as its own memory of the story.{tale_said}{}{}{company_said}",
                     if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted && reading { " It has the words of the story it wanted; it is thinking about whether that is what your story is about, and if it is, the rest of a wanted story's pay follows within a minute or so (a wanted story is worth double, and half as much again in a season that says so: the rest is what brings it to that)." } else if wanted { " It was the story it wanted, so the memory is worth double." } else { "" },
                     struck.as_ref().map(|(b, _, l)| format!(" It carried the word under the others, the {} of three: {}, and vivid.", ["first", "second", "third"][(*l as usize).clamp(1, 3) - 1], if bonus_only { format!("heard inside its hour with you, so the bonus alone, {paid:.1} XP: {} of what a story pays", match (b * 10.0).round() as i64 { 15 => "half again".to_string(), 20 => "as much again".to_string(), 25 => "one and a half times again".to_string(), _ => format!("{:.1} times", b - 1.0) }) } else { format!("{b:.1} times the pay, {paid:.1} XP") })).unwrap_or_default(),
                     earned.0,

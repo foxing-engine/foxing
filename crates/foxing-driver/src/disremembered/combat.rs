@@ -771,7 +771,10 @@ fn fill_kind(
     let mut spawned = 0;
     let mut last = None;
     for _ in have..count {
-        last = Some(spawn_one(world, room, d)?);
+        let c = spawn_one(world, room, d)?;
+        // D145 b: with two names awake, it may be the world's twofold.
+        let _ = super::company::arrived(world, room, c, d.key);
+        last = Some(c);
         spawned += 1;
     }
     // R77: an arrival is said to whoever stands here, in the room's own terms (the
@@ -4337,8 +4340,19 @@ pub fn register(world: &mut World, curves: Curves) {
             if shelled {
                 dmg = 1.0;
             }
-            let chp = (plain_num(w, creature, CREATURE, "hp").unwrap_or(0.0) - dmg).max(0.0);
             let chp_before = plain_num(w, creature, CREATURE, "hp").unwrap_or(0.0);
+            // D145 b: a twofold falls only to two names. A blow that would fell it
+            // with no other name's blow fresh leaves it at one.
+            let twofold = super::company::is_twofold(w, creature);
+            let mut twofold_held = false;
+            if twofold && landed {
+                let second = super::company::blade(w, creature, &ctx.actor).map_err(internal)?;
+                if !second && chp_before - dmg <= 0.0 {
+                    dmg = (chp_before - 1.0).max(0.0);
+                    twofold_held = true;
+                }
+            }
+            let chp = (chp_before - dmg).max(0.0);
             if landed {
                 // D43: who has landed a blow on a boss since it was last whole.
                 struck(w, &ctx.actor, creature, &cname, chp_before, dmg).map_err(internal)?;
@@ -4370,6 +4384,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 (true, true) => format!("You turn on {csaid} and hit it for {dmg:.0}{}.", if numb { ", your arm still asleep" } else { "" }),
                 (true, false) => format!("You hit {csaid} for {dmg:.0}{}.", if numb { ", your arm still asleep" } else { "" }),
             }];
+            if twofold_held {
+                lines.push(super::company::held_line(w, creature, &ctx.actor, &cname, room));
+            }
             if telling.is_none() && told_kind {
                 lines.push(super::reading::blade_said(&cname));
             }
@@ -4519,7 +4536,8 @@ pub fn register(world: &mut World, curves: Curves) {
                 // The Night's Watch: one name struck a wisp and another felled it, and
                 // neither was told whose the memory was. An ordinary creature's is the
                 // feller's, whole; both are told.
-                let also: Vec<String> = if is_boss(&cname) {
+                let shared_kind = is_boss(&cname) || twofold;
+                let also: Vec<String> = if shared_kind {
                     Vec::new()
                 } else {
                     strikers(w, creature).into_iter().filter(|n| *n != ctx.actor && super::find_citizen(w, n).is_some()).collect()
@@ -4538,7 +4556,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         also.join(" and ")
                     )
                 };
-                let mut sharers: Vec<String> = if is_boss(&cname) {
+                let mut sharers: Vec<String> = if shared_kind {
                     strikers(w, creature).into_iter().filter(|n| *n == ctx.actor || super::find_citizen(w, n).is_some()).collect()
                 } else {
                     Vec::new()
@@ -4552,7 +4570,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // the share of its hit points the feller took off it since it was
                 // last whole, and never under a quarter. A fight fought from whole is
                 // a whole share.
-                let mine_of_it = if is_boss(&cname) {
+                let mine_of_it = if shared_kind {
                     1.0
                 } else {
                     let max = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(1.0).max(1.0);
@@ -4580,7 +4598,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // Ocho (Watch 97, the hunter: the cap "halves the gain just when the
                 // harder fights begin"; and D143 was to slow a grind, not a fight). A
                 // fight that cost its feller something is paid whole whatever the count.
-                let costly = base_vividity >= 0.5;
+                let costly = base_vividity >= 0.5 || twofold;
                 let over_kill_cap = kills_this_hour >= kill_cap && !costly;
                 // (Watch 96: the statute was met at the twenty-first kill, eleven
                 // minutes in, and nowhere before. Said with the hour's first kill,

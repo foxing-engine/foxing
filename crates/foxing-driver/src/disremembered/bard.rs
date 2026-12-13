@@ -63,6 +63,8 @@ pub const COAX_EVERY_MS: i64 = 5 * 60_000;
 pub const FOLLOW_MS: i64 = 10 * 60_000;
 /// What a flyting won is worth.
 pub const FLYTING_XP: f64 = 12.0;
+/// D145 c: what an answered challenge is to the one who lost it.
+pub const SHOW_XP: f64 = 4.0;
 /// What being sung of, or mourned, is worth to the one named.
 pub const NAMED_XP: f64 = 3.0;
 /// An epithet's length.
@@ -171,7 +173,7 @@ fn undo(world: &mut World, name: &str, what: &str) {
     }
 }
 
-fn last_did(world: &World, name: &str, what: &str) -> Option<i64> {
+pub(crate) fn last_did(world: &World, name: &str, what: &str) -> Option<i64> {
     did_list(world, name)
         .into_iter()
         .filter(|(w, _)| w == what)
@@ -179,7 +181,7 @@ fn last_did(world: &World, name: &str, what: &str) -> Option<i64> {
         .max()
 }
 
-fn count_did(world: &World, name: &str, what: &str) -> usize {
+pub(crate) fn count_did(world: &World, name: &str, what: &str) -> usize {
     did_list(world, name)
         .iter()
         .filter(|(w, _)| w == what)
@@ -1323,7 +1325,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.flyting",
-            "A match of insults, as the old makers held them: one line, 3 to 120 characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour). Against another name here: your line stands as a challenge for ten minutes, they answer with a flyting back at you, and the better line has the field and a memory worth 12 (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level 100 is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
+            "A match of insults, as the old makers held them: one line, 3 to 120 characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour). Against another name, here or anywhere so long as it is awake (`company`): your line stands as a challenge for ten minutes, they answer with a flyting back at you from wherever they stand, and the better line has the field and a memory worth 12, the other one worth 4 for having answered (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level 100 is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
         )
         .param("who", ParamType::Entity, true, "a named creature here, or another name")
         .param("line", ParamType::Text, true, "the insult, quoted")
@@ -1373,6 +1375,16 @@ pub fn register(world: &mut World) {
                     } else {
                         None
                     };
+                    // D145 c: an answered challenge pays the one who lost it too, a
+                    // little, under the same count: answering is never for nothing.
+                    let show_xp = super::memory::sized(w, &loser, SHOW_XP, true);
+                    let show = if paid_win && answer.is_some() {
+                        find_citizen(w, &loser)
+                            .map(|lf| super::memory::earn_chunk(w, &loser, lf.window, &format!("a flyting with {winner}, lost and worth the hearing"), show_xp, 0.5, &curves))
+                            .transpose()?
+                    } else {
+                        None
+                    };
                     did(w, &winner, "won");
                     did(w, &ctx.actor, "flyting");
                     let struck = if won { strike_marks(w, &ctx.actor, &them) } else { Vec::new() };
@@ -1387,7 +1399,7 @@ pub fn register(world: &mut World) {
                     combat::narrate(w, &them, format!(
                         "{} has answered you: \u{201c}{line}\u{201d} {}",
                         ctx.actor,
-                        if won { format!("It was the better line; the field is theirs{}.", if struck.is_empty() { "" } else { ", and what you put on them is struck" }) } else if paid_win { format!("Yours was the better; the field is yours, and a memory worth {flyting_xp:.0} with it.") } else { "Yours was the better; the field is yours (no memory this time: two wins over the same name are paid in a day).".to_string() }
+                        if won { format!("It was the better line; the field is theirs{}{}.", if struck.is_empty() { "" } else { ", and what you put on them is struck" }, if show.is_some() { format!(", and you have a memory worth {show_xp:.0} of the match") } else { String::new() }) } else if paid_win { format!("Yours was the better; the field is yours, and a memory worth {flyting_xp:.0} with it.") } else { "Yours was the better; the field is yours (no memory this time: two wins over the same name are paid in a day).".to_string() }
                     ));
                     note(w, &ctx.actor, json!({"by": ctx.actor, "what": "flyting", "against": them, "won": won, "mine": mine, "theirs": their_score}));
                     return Ok(Outcome::new(
@@ -1402,16 +1414,19 @@ pub fn register(world: &mut World) {
                             )
                         } else {
                             format!(
-                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: theirs is the better ({their_score} to {mine}), and the field is {them}'s.{} A line is weighed by its different words, their name in it, and words that start alike side by side.",
-                                if marked_by_them { " What they put on you stands until its hour is out; another line may be tried." } else { "" }
+                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: theirs is the better ({their_score} to {mine}), and the field is {them}'s.{}{} A line is weighed by its different words, their name in it, and words that start alike side by side.",
+                                if marked_by_them { " What they put on you stands until its hour is out; another line may be tried." } else { "" },
+                                match show { Some(c) => format!(" You answered, and remember the match: chunk-{} worth {show_xp:.0} XP.", c.0), None => String::new() }
                             )
                         },
                         json!({"against": them, "won": won, "mine": mine, "theirs": their_score}),
                     ));
                 }
-                if !present {
+                // D145 c: a challenge reaches any name awake, there or not (four seats
+                // in a world of eighty rooms seldom stood in one).
+                if !present && !super::company::is_awake(w, &ctx.actor, &them) {
                     return Err(CommandError::precondition(format!(
-                        "{them} is not here to be flyted, and has put nothing on you to answer from afar. A challenge is made to a name's face."
+                        "{them} is not here and has not acted in the last ten minutes, and has put nothing on you to answer from afar. A challenge is made to a name that is awake (`company` says who is)."
                     )));
                 }
                 if super::moderation::ignores(w, &them, &ctx.actor) {
@@ -1443,11 +1458,19 @@ pub fn register(world: &mut World) {
                 set_citizen(w, &them, "flyte", json!({"by": ctx.actor, "line": line, "score": mine, "at": w.now().0}))?;
                 did(w, &ctx.actor, "flyting");
                 did(w, &ctx.actor, &again);
-                combat::narrate(w, &them, format!("{} flytes you: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` within ten minutes answers it; the better line has the field and a memory worth up to {FLYTING_XP:.0}. Unanswered, it is only words.", ctx.actor, ctx.actor));
+                let from = if present {
+                    String::new()
+                } else {
+                    format!(
+                        " from {}",
+                        super::plain_str(w, here, super::ROOM, "name").unwrap_or("elsewhere")
+                    )
+                };
+                combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` within ten minutes answers it, from wherever you stand; the better line has the field and a memory worth up to {FLYTING_XP:.0}, and the other a memory worth up to {SHOW_XP:.0} for having answered. Unanswered, it is only words.", ctx.actor, ctx.actor));
                 combat::narrate_others(w, f.citizen, &format!("{} flytes {them}: \u{201c}{line}\u{201d}", ctx.actor), &ctx.actor);
                 note(w, &ctx.actor, json!({"by": ctx.actor, "what": "challenge", "against": them}));
                 return Ok(Outcome::new(
-                    format!("You flyte {them}: \u{201c}{line}\u{201d} It stands ten minutes for their answer; the better line has the field. Unanswered, it lapses and nothing is won."),
+                    format!("You flyte {them}{}: \u{201c}{line}\u{201d} It stands ten minutes for their answer; the better line has the field and a memory worth up to {FLYTING_XP:.0}, the other one worth up to {SHOW_XP:.0}. Unanswered, it lapses and nothing is won.", if present { "" } else { ", who is elsewhere and is told" }),
                     json!({"against": them, "challenge": true, "mine": mine}),
                 ));
             }

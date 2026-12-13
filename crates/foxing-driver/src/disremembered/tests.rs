@@ -7182,6 +7182,14 @@ fn a_made_thing_can_be_named_once_it_holds_sixty_and_a_fixture_stands_in_a_room_
     );
     ok(&mut w, "tyler", "welcome", json!(["dave"]));
     let out = ok(&mut w, "dave", "append", json!(["dave was here", "book"]));
+    // D145 d: a line in another's book is remembered by writer and keeper.
+    assert!(
+        out.summary
+            .contains("You remember writing in another's book")
+            && out.summary.contains("tyler, whose it is"),
+        "{}",
+        out.summary
+    );
     assert!(out.summary.contains("dave was here"), "{}", out.summary);
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
@@ -24427,4 +24435,155 @@ fn a_memory_comes_smaller_the_higher_a_name_stands() {
         .summary
         .contains("150 / (150 + your level)"));
     assert_eq!(super::conclave::statute(&w, "kill_cap"), 20.0);
+}
+
+/// D145 (David, 12-13: "d145:a,b,c,d"): who is awake, a story told in company, a
+/// flyting from afar, and the twofold.
+#[test]
+fn other_names_are_found_and_what_two_do_pays_both() {
+    use super::company;
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    let (a, _b) = two_named(&mut w, "dave");
+    let an = mind::name(&w, a).unwrap();
+    // Alone in the Fogbank, with tyler at the Threshold.
+    let c = ok(&mut w, "dave", "company", json!([]));
+    assert!(c.summary.contains("tyler in "), "{}", c.summary);
+    let tale = "the lamplighter walked the whole lane twice over before dusk and found every wick already burning low";
+    let alone = ok(&mut w, "dave", "story", json!([&an, tale]));
+    assert!(
+        !alone.summary.contains("Told in company"),
+        "{}",
+        alone.summary
+    );
+    // With tyler standing by, both are paid, once an hour a pair.
+    admin(&mut w, "dave", "bring", json!(["tyler", "fogbank"]));
+    ok(&mut w, "tyler", "look", json!([]));
+    let c = ok(&mut w, "dave", "company", json!([]));
+    assert!(c.summary.contains("tyler here with you"), "{}", c.summary);
+    let before = events(&w);
+    let bn = mind::name(&w, _b).unwrap();
+    let tale2 = "a ferryman counted nine oars where eight should hang and rowed across the cistern anyway singing";
+    let told = ok(&mut w, "dave", "story", json!([&bn, tale2]));
+    assert!(
+        told.summary.contains("Told in company: tyler stood by"),
+        "{}",
+        told.summary
+    );
+    assert!(
+        narrative(&w, "tyler", before)
+            .iter()
+            .any(|l| l.contains("You stood by while dave told")),
+        "{:?}",
+        narrative(&w, "tyler", before)
+    );
+    // A challenge reaches a name that is awake and elsewhere, and the one who
+    // loses an answered one has a memory of it too.
+    w.fixed_now = Some(w.now().plus(Duration::seconds(3700)));
+    admin(&mut w, "dave", "earn", json!(["a long road", 300]));
+    admin(&mut w, "tyler", "earn", json!(["a long road", 300]));
+    admin(&mut w, "dave", "bring", json!(["tyler", "threshold"]));
+    ok(&mut w, "tyler", "look", json!([]));
+    ok(&mut w, "dave", "look", json!([]));
+    let o = ok(
+        &mut w,
+        "dave",
+        "flyting",
+        json!([
+            "tyler",
+            "tyler, thou tottering tin-tongued teller of tepid tales"
+        ]),
+    );
+    assert_eq!(o.result["challenge"], json!(true), "{}", o.summary);
+    assert!(o.summary.contains("who is elsewhere"), "{}", o.summary);
+    let before = events(&w);
+    let o = ok(
+        &mut w,
+        "tyler",
+        "flyting",
+        json!([
+            "dave",
+            "dave, thou dull and dithering dabbler in damp doggerel"
+        ]),
+    );
+    let won = o.result["won"] == json!(true);
+    if won {
+        assert!(
+            narrative(&w, "dave", before)
+                .iter()
+                .any(|l| l.contains("of the match")),
+            "{:?}",
+            narrative(&w, "dave", before)
+        );
+    } else {
+        assert!(o.summary.contains("remember the match"), "{}", o.summary);
+    }
+    // The twofold: one name cannot fell it, and the call goes out.
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    admin(&mut w, "dave", "bring", json!(["tyler", "fogbank"]));
+    ok(&mut w, "tyler", "look", json!([]));
+    ok(&mut w, "dave", "look", json!([]));
+    let here = rooms::room_by_key(&w, "fogbank").unwrap();
+    let mut two = None;
+    for i in 0..40 {
+        w.seed(900 + i);
+        let c = combat::spawn_one(&mut w, here, combat::def_by_key("hollow").unwrap()).unwrap();
+        company::arrived(&mut w, here, c, "hollow").unwrap();
+        if company::is_twofold(&w, c) {
+            two = Some(c);
+            break;
+        }
+        w.record(
+            foxing_log::Actor::Driver,
+            StoreEvent::EntityRemoved { id: c },
+        )
+        .unwrap();
+    }
+    let two = two.expect("a twofold comes with two names awake");
+    let look = ok(&mut w, "dave", "look", json!([]));
+    assert!(look.summary.contains("is a twofold"), "{}", look.summary);
+    let target = format!("creature-{}", two.0);
+    let before = events(&w);
+    let mut held = false;
+    for _ in 0..120 {
+        let o = ok(&mut w, "dave", "attack", json!([&target]));
+        assert_ne!(o.result["killed"], json!(true), "{}", o.summary);
+        if o.summary.contains("two hearts") {
+            held = true;
+            break;
+        }
+        if o.result["died"] == json!(true) {
+            break;
+        }
+    }
+    assert!(
+        held,
+        "a lone name's blow is held at the twofold's last point"
+    );
+    assert!(
+        narrative(&w, "tyler", before)
+            .iter()
+            .any(|l| l.contains("dave calls from")),
+        "{:?}",
+        narrative(&w, "tyler", before)
+    );
+    let before = events(&w);
+    let mut felled = false;
+    for _ in 0..40 {
+        let o = ok(&mut w, "tyler", "attack", json!([&target]));
+        if o.result["killed"] == json!(true) {
+            assert!(o.summary.contains("an even share"), "{}", o.summary);
+            felled = true;
+            break;
+        }
+    }
+    assert!(felled, "a second name's blow fells it");
+    assert!(
+        narrative(&w, "dave", before)
+            .iter()
+            .any(|l| l.contains("an even share of it is yours")),
+        "{:?}",
+        narrative(&w, "dave", before)
+    );
 }

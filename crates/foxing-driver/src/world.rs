@@ -411,6 +411,17 @@ impl World {
         self.presence.remove(actor);
     }
 
+    /// The actors that have acted in this process within the last `ms` (D145: who
+    /// is awake, for a name looking for company).
+    pub fn active_within(&self, ms: i64) -> Vec<String> {
+        let now = self.now();
+        self.presence
+            .iter()
+            .filter(|(_, t)| now.since(**t).0 < ms)
+            .map(|(n, _)| n.clone())
+            .collect()
+    }
+
     /// When this actor was last active in this process, if they have been.
     pub fn last_active(&self, actor: &str) -> Option<Timestamp> {
         self.presence.get(actor).copied()

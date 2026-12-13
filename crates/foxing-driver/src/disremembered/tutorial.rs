@@ -468,7 +468,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     }
     if [
         "wants", "slips", "lore", "recipes", "mine", "satchel", "letters", "chunks", "rest",
-        "session", "waiting", "deeds",
+        "session", "waiting", "deeds", "company",
     ]
     .contains(&verb)
     {
@@ -1205,6 +1205,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         out.push(("waiting".into(), "You are back: this says what is waiting for you, each thing with its hour: how your room stands and what it wants, whose hour with you has turned, what is owed you, and what your level and your shelf will be by tomorrow.".into()));
         here_n += 1;
     }
+    // D145 a: another name in this room, said once in a quarter of an hour.
+    if combat::engaged_with(world, f.citizen).is_none()
+        && !did_lately(world, name, "company", 15 * 60_000)
+    {
+        let here_too: Vec<String> = super::company::awake(world, name)
+            .into_iter()
+            .filter(|a| a.room.is_some() && a.room == room)
+            .map(|a| a.name)
+            .collect();
+        if let Some(first) = here_too.first() {
+            out.push(("company".into(), format!("{} {} here with you. A story told to a creature while another name stands by pays you both; `flyting {first} \"<a line>\"` is a match of one line each, paid to both when answered. This says who is awake and what two can do.", here_too.join(" and "), if here_too.len() == 1 { "is" } else { "are" })));
+        }
+    }
     // C4: a thing for two with the other hand already on it, or one that begins
     // where this name stands (R368 left the card pointing at none of the three).
     if combat::engaged_with(world, f.citizen).is_none() {
@@ -1254,6 +1267,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 "a fight that costs you something, which is paid whole whatever the hour's count"
                     .into(),
             );
+            // D145 a: and who else is awake, which no card had said.
+            if let Some(w) = super::company::where_said(world, name) {
+                chases.push(format!(
+                    "another name (awake: {w}; a story told while one stands by pays you both, and a flyting reaches one anywhere: `company`)"
+                ));
+            }
             let goal = format!(
                 " Meanwhile, what does not wait on a want: {}.{goal}",
                 chases.join("; ")

@@ -1641,9 +1641,18 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 let more = text_said.clone();
                 let joined = super::craft::append_object(w, ctx, item, &more)?;
                 let called = super::craft::display(w, item);
+                // D145 d: a line in a book another name made, or one standing in a
+                // room another keeps, is remembered by both.
+                let keeper = plain_str(w, item, super::craft::ITEM, "made_by")
+                    .map(str::to_string)
+                    .or_else(|| w.store.entity(here).and_then(|e| e.owner.clone()));
+                let line_said = match keeper {
+                    Some(k) => super::company::line_written(w, &ctx.actor, &k, item, &called)?.unwrap_or_default(),
+                    None => String::new(),
+                };
                 super::combat::narrate_others(w, f.citizen, &format!("{} writes a line in {called}.", ctx.actor), &ctx.actor);
                 return Ok(Outcome::new(
-                    format!("{called} now reads: {joined}"),
+                    format!("{called} now reads: {joined}{line_said}"),
                     json!({"item": item.0, "name": called, "text": joined, "added": more}),
                 ));
             }
