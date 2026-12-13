@@ -3190,7 +3190,7 @@ pub fn describe_as(
             // anyone", and neither the room nor `wants` had said it was full.)
             // D132 a (David, 12-09): the one meter, in the words `wants` uses.
             if super::errand::of(world, c).is_some_and(|x| x.story.is_some()) {
-                let m = super::exchange::meter(world, actor, c).said(world);
+                let m = super::exchange::meter(world, actor, c).said(world, actor);
                 let mut m = m;
                 if let Some(first) = m.get_mut(0..1) {
                     first.make_ascii_uppercase();
@@ -3756,7 +3756,7 @@ pub fn register(world: &mut World) {
                             let m = if super::errand::of(w, c).is_some_and(|x| x.story.is_some()) {
                                 format!(
                                     " [{}]",
-                                    super::exchange::meter(w, &ctx.actor, c).said(w)
+                                    super::exchange::meter(w, &ctx.actor, c).said(w, &ctx.actor)
                                 )
                             } else {
                                 String::new()

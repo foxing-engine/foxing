@@ -126,6 +126,13 @@ long fight). `retreat` ends that either way.
     pto                               [DO] Quillwake MUST pto.
     resume                            [DO] Quillwake MUST resume.
 
+The higher a name stands, the smaller a new memory comes: every
+memory earned is sized by 150 / (150 + the name's level), so whole at
+level 0, half at 150 and a fifth at 600, and a figure the rule gives
+outright (a carried word, a slip, a riddle) goes under the Clocktower's
+pay rate as a story's words do. A line that pays says the size kept;
+`help level` says the rule. Change, a sale and a gift are not sized.
+
 `chunks` states the fade rate. A memory fades at half that rate for
 its first hour in the window of the name that earned it (given on, it
 fades as it would have). `shelve` moves a chunk to the palace,

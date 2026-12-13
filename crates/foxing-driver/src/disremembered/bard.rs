@@ -632,6 +632,7 @@ fn pay(
         &curves,
     )?;
     mind::disown(world, kept)?;
+    let paid = super::memory::sized(world, actor, paid, false);
     let earned = super::memory::earn_chunk(world, actor, f.window, source, paid, 0.6, &curves)?;
     mind::met(world, t.creature, actor)?;
     did(world, actor, form);
@@ -1363,10 +1364,11 @@ pub fn register(world: &mut World) {
                     // (the Watch of 11-22). The field and the strike are never capped.
                     let tally = format!("won:{loser}");
                     let paid_win = count_did(w, &winner, &tally) < PAID_WINS_A_NAME;
+                    let flyting_xp = super::memory::sized(w, &winner, FLYTING_XP, true);
                     let chunk = if paid_win {
                         did(w, &winner, &tally);
                         find_citizen(w, &winner)
-                            .map(|wf| super::memory::earn_chunk(w, &winner, wf.window, &format!("a flyting won against {loser}"), FLYTING_XP, 0.7, &curves))
+                            .map(|wf| super::memory::earn_chunk(w, &winner, wf.window, &format!("a flyting won against {loser}"), flyting_xp, 0.7, &curves))
                             .transpose()?
                     } else {
                         None
@@ -1385,7 +1387,7 @@ pub fn register(world: &mut World) {
                     combat::narrate(w, &them, format!(
                         "{} has answered you: \u{201c}{line}\u{201d} {}",
                         ctx.actor,
-                        if won { format!("It was the better line; the field is theirs{}.", if struck.is_empty() { "" } else { ", and what you put on them is struck" }) } else if paid_win { format!("Yours was the better; the field is yours, and a memory worth {FLYTING_XP:.0} with it.") } else { "Yours was the better; the field is yours (no memory this time: two wins over the same name are paid in a day).".to_string() }
+                        if won { format!("It was the better line; the field is theirs{}.", if struck.is_empty() { "" } else { ", and what you put on them is struck" }) } else if paid_win { format!("Yours was the better; the field is yours, and a memory worth {flyting_xp:.0} with it.") } else { "Yours was the better; the field is yours (no memory this time: two wins over the same name are paid in a day).".to_string() }
                     ));
                     note(w, &ctx.actor, json!({"by": ctx.actor, "what": "flyting", "against": them, "won": won, "mine": mine, "theirs": their_score}));
                     return Ok(Outcome::new(
@@ -1393,7 +1395,7 @@ pub fn register(world: &mut World) {
                             format!(
                                 "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: yours is the better ({mine} to {their_score}), and the field is yours.{}{}",
                                 match chunk {
-                                    Some(c) => format!(" You remember it: chunk-{} worth {FLYTING_XP:.0} XP.", c.0),
+                                    Some(c) => format!(" You remember it: chunk-{} worth {flyting_xp:.0} XP.", c.0),
                                     None => format!(" No memory this time: the house pays for {PAID_WINS_A_NAME} wins over the same name in a day."),
                                 },
                                 if struck.is_empty() { String::new() } else { format!(" Struck: {}.", struck.join(" and ")) }
@@ -1441,7 +1443,7 @@ pub fn register(world: &mut World) {
                 set_citizen(w, &them, "flyte", json!({"by": ctx.actor, "line": line, "score": mine, "at": w.now().0}))?;
                 did(w, &ctx.actor, "flyting");
                 did(w, &ctx.actor, &again);
-                combat::narrate(w, &them, format!("{} flytes you: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` within ten minutes answers it; the better line has the field and a memory worth {FLYTING_XP:.0}. Unanswered, it is only words.", ctx.actor, ctx.actor));
+                combat::narrate(w, &them, format!("{} flytes you: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` within ten minutes answers it; the better line has the field and a memory worth up to {FLYTING_XP:.0}. Unanswered, it is only words.", ctx.actor, ctx.actor));
                 combat::narrate_others(w, f.citizen, &format!("{} flytes {them}: \u{201c}{line}\u{201d}", ctx.actor), &ctx.actor);
                 note(w, &ctx.actor, json!({"by": ctx.actor, "what": "challenge", "against": them}));
                 return Ok(Outcome::new(
@@ -1481,6 +1483,7 @@ pub fn register(world: &mut World) {
                 // Paid by how far the line carried it: a flat twelve made the craft
                 // worth nothing (nonsense that started alike won as much as wit).
                 let xp = (4 + 2 * (mine - its)).clamp(6, 18) as f64;
+                let xp = super::memory::sized(w, &ctx.actor, xp, true);
                 let chunk = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("a flyting won against {name}"), xp, 0.7, &curves)?;
                 did(w, &ctx.actor, "won");
                 return Ok(Outcome::new(
@@ -1580,6 +1583,7 @@ pub fn register(world: &mut World) {
             };
             let curves = super::Curves::from_env();
             let paid = (super::jitter(w, distinct.min(super::exchange::MAX_WORDS_PAID) as f64 * super::exchange::XP_PER_WORD, 0.8, 1.2) * super::economy::rate(w, "pay") * 1.25).round();
+            let paid = super::memory::sized(w, &ctx.actor, paid, false);
             let earned = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("a plea for {client} before the {kind}"), paid, 0.6, &curves)?;
             did(w, &ctx.actor, "beseech");
             did(w, &ctx.actor, &key);

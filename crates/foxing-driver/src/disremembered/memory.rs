@@ -104,6 +104,70 @@ pub fn earn_chunk(
     Ok(id)
 }
 
+/// D143 d (David, 12-12: "I think we need to slow down level speed"): the level at
+/// which a memory earned comes at half its size. Watch 95 measured level 100 in
+/// three and a half minutes and 800 in twenty-two.
+pub const CLIMB_HALF: f64 = 150.0;
+
+/// D143 a: what part of a memory a name keeps at the level it stands at: whole at
+/// 0, half at 150, a fifth at 600.
+pub fn climb(world: &World, actor: &str) -> f64 {
+    super::find_citizen(world, actor)
+        .map(|f| CLIMB_HALF / (CLIMB_HALF + level(world, f.window)))
+        .unwrap_or(1.0)
+}
+
+/// D143 d: what a memory of this face size comes to for this name. Every earning
+/// is sized by the name's level (`climb`); a `flat` one, a figure the rule gives
+/// outright (a carried word, a slip, a riddle), goes under the Clocktower's `pay`
+/// rate as well, as a story's words always have. A whole figure stays whole. What
+/// a name is handed back or given (change, a sale, a gift) is not an earning and
+/// does not come here.
+pub fn sized(world: &World, actor: &str, face: f64, flat: bool) -> f64 {
+    let by = climb(world, actor)
+        * if flat {
+            super::economy::rate(world, "pay")
+        } else {
+            1.0
+        };
+    if face <= 0.0 || (by - 1.0).abs() < 0.001 {
+        return face;
+    }
+    if face.fract() == 0.0 && face >= 1.0 {
+        (face * by).round().max(1.0)
+    } else {
+        ((face * by * 10.0).round() / 10.0).max(0.1)
+    }
+}
+
+/// Said with a name's first sized pay of a visit: the rule, and where it is whole.
+pub fn climb_note(world: &mut World, actor: &str) -> String {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return String::new();
+    };
+    if climb(world, actor) > 0.95
+        || !super::combat::first_this_session(world, actor, f.citizen, "climb_said")
+    {
+        return String::new();
+    }
+    format!(
+        " (sized by where you stand: {}, and smaller the higher you go; `help level`)",
+        climb_said(world, actor)
+    )
+}
+
+/// "at level 212 a memory comes at 41 parts in 100", for a line that pays.
+pub fn climb_said(world: &World, actor: &str) -> String {
+    let lv = super::find_citizen(world, actor)
+        .map(|f| level(world, f.window))
+        .unwrap_or(0.0);
+    format!(
+        "at level {:.0} a memory comes at {:.0} parts in 100",
+        lv.floor(),
+        climb(world, actor) * 100.0
+    )
+}
+
 /// How long a new memory fades at half speed (D135 b).
 pub const SLOW_FOR_MS: i64 = 3_600_000;
 

@@ -438,6 +438,7 @@ pub fn carried(
     )?;
     let word_xp =
         (super::errand::WORD_XP * mind::scarcity(world) * super::almanac::wants(world).0).round();
+    let word_xp = super::memory::sized(world, actor, word_xp, true);
     let on_top = mint(
         world,
         actor,

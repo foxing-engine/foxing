@@ -145,7 +145,8 @@ pub const STATUTES: &[StatuteDef] = &[
     // D81 c (David, 12-06): a kill cap, a fee on gifts, respawn by active names.
     StatuteDef {
         name: "kill_cap",
-        default: 90.0,
+        // D143 b (David, 12-12): 20, from 90, which no name reached.
+        default: 20.0,
         low: 20.0,
         high: 1000.0,
         what: "how many kills in an hour a name is paid for in full; a kill past it pays a memory half the size, until the hour has turned",
@@ -1575,13 +1576,14 @@ pub fn divide(world: &mut World) -> Result<(), String> {
                             if kind == "name" {
                                 if let Some((n, f)) = about.as_ref().and_then(|n| super::find_citizen(world, n).map(|f| (n.clone(), f))) {
                                     let curves = super::Curves::with_half_life(foxing_time::Duration::seconds(DECISION_HALF_LIFE_S));
-                                    let c = super::memory::earn_chunk(world, &n, f.window, "a commendation of the Conclave", COMMENDED_XP, 0.7, &curves).ok();
+                                    let commended_xp = super::memory::sized(world, &n, COMMENDED_XP, true);
+                                    let c = super::memory::earn_chunk(world, &n, f.window, "a commendation of the Conclave", commended_xp, 0.7, &curves).ok();
                                     super::combat::narrate(
                                         world,
                                         &n,
                                         format!(
                                             "A tipstaff you have never seen finds you where you stand, reads from a card, and leaves: \u{201c}Resolved, by the Conclave, upon petition {ticket} of {by}: {text}.\u{201d}{}",
-                                            c.map(|c| format!(" You keep the memory of it: chunk-{} worth {COMMENDED_XP:.0} XP, slow to fade.", c.0)).unwrap_or_default()
+                                            c.map(|c| format!(" You keep the memory of it: chunk-{} worth {commended_xp:.0} XP, slow to fade.", c.0)).unwrap_or_default()
                                         ),
                                     );
                                 }
@@ -1693,6 +1695,12 @@ pub fn divide(world: &mut World) -> Result<(), String> {
             DECIDED,
             json!({"ticket": ticket, "by": by, "text": text, "granted": granted, "ruling": ruling, "effect": effect}),
         );
+        let petition_xp = super::memory::sized(
+            world,
+            by,
+            if *granted { GRANTED_XP } else { DENIED_XP },
+            true,
+        );
         let chunk = super::find_citizen(world, by).and_then(|f| {
             let curves =
                 super::Curves::with_half_life(foxing_time::Duration::seconds(DECISION_HALF_LIFE_S));
@@ -1705,7 +1713,7 @@ pub fn divide(world: &mut World) -> Result<(), String> {
                 } else {
                     "a petition denied by the Conclave, in full"
                 },
-                if *granted { GRANTED_XP } else { DENIED_XP },
+                petition_xp,
                 0.7,
                 &curves,
             )
@@ -1726,8 +1734,7 @@ pub fn divide(world: &mut World) -> Result<(), String> {
             .map(|c| {
                 format!(
                     " You keep the memory of it: chunk-{} worth {:.0} XP, slow to fade.",
-                    c.0,
-                    if *granted { GRANTED_XP } else { DENIED_XP }
+                    c.0, petition_xp
                 )
             })
             .unwrap_or_default();

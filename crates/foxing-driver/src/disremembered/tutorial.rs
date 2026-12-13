@@ -1008,19 +1008,20 @@ fn finish(world: &mut World, name: &str, mut st: Value, p: &'static Path) {
         .collect();
     let paid = if first {
         let curves = super::Curves::from_env();
+        let path_xp = super::memory::sized(world, name, PATH_XP, true);
         super::memory::earn_chunk(
             world,
             name,
             f.window,
             &format!("the {} road walked to its first turning", p.key),
-            PATH_XP,
+            path_xp,
             0.6,
             &curves,
         )
         .ok()
         .map(|c| {
             format!(
-                " You will remember having learned it: chunk-{} worth {PATH_XP:.0} XP.",
+                " You will remember having learned it: chunk-{} worth {path_xp:.0} XP.",
                 c.0
             )
         })
@@ -1414,7 +1415,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 format!("story {word} \""),
                 format!(
                     "{n} is here and wants a story about {want} ({}: one it wants is paid twice).",
-                    meter.said(world)
+                    meter.said(world, name)
                 ),
             ));
             break;

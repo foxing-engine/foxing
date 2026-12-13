@@ -229,17 +229,17 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             want_said.push(match meter {
                 Meter::Double => format!(
                     "a story about {s}{turned} [{}{}]",
-                    meter.said(world),
+                    meter.said(world, actor),
                     super::exchange::double_why(world, actor, e.id)
                 ),
                 Meter::Plain(_) | Meter::Nothing(_) => {
-                    format!("a story about {s}{still} [{}]", meter.said(world))
+                    format!("a story about {s}{still} [{}]", meter.said(world, actor))
                 }
                 // Full from others: said here, so the list does not send a teller
                 // to a creature that refuses (the Watch of 11-06).
                 Meter::Full(_) => format!(
                     "a story about {s}{turned_plain} [{}; one that carries a word of its you have not found is heard even so]",
-                    meter.said(world)
+                    meter.said(world, actor)
                 ),
             });
         }
@@ -298,7 +298,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         ));
         rows.push(json!({
             "creature": e.id.0, "name": name, "kind": kind, "room": room.map(|r| r.0), "room_name": where_, "home_name": abroad,
-            "way": way, "door": door.as_ref().map(|(need, name)| json!({"level": need, "room": name})), "story": story, "word": word, "word_wanted": word_wanted, "word_to": word_to, "knows_you": knows_you, "told_this_hour": told, "meter": story.as_ref().map(|_| meter.json(world)),
+            "way": way, "door": door.as_ref().map(|(need, name)| json!({"level": need, "room": name})), "story": story, "word": word, "word_wanted": word_wanted, "word_to": word_to, "knows_you": knows_you, "told_this_hour": told, "meter": story.as_ref().map(|_| meter.json(world, actor)),
             "ready_in_ms": if told { super::exchange::ready_in(world, actor, e.id) } else { None },
             "level": level, "failing": level < mind::FAILING_BELOW,
             "asked": asked.map(|(_, row)| row),

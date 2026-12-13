@@ -114,10 +114,12 @@ fn note(
         .map_err(internal)
 }
 
-fn pay(world: &mut World, actor: &str, source: &str, xp: f64) -> Result<(), CommandError> {
+fn pay(world: &mut World, actor: &str, source: &str, xp: f64) -> Result<f64, CommandError> {
     let f = super::find_citizen(world, actor).ok_or_else(|| internal("no such citizen"))?;
     let curves = super::Curves::with_half_life(foxing_time::Duration::seconds(3 * 3600));
-    super::memory::earn_chunk(world, actor, f.window, source, xp, 0.5, &curves).map(|_| ())
+    // D143 d: what the errand comes to for this name.
+    let xp = super::memory::sized(world, actor, xp, true);
+    super::memory::earn_chunk(world, actor, f.window, source, xp, 0.5, &curves).map(|_| xp)
 }
 
 pub fn register(world: &mut World) {
@@ -264,13 +266,13 @@ pub fn register(world: &mut World) {
                     l.word.from
                 ),
             };
-            pay(w, &ctx.actor, &format!("answering a dead letter for {}", l.to), REPLY_XP)?;
+            let replied = pay(w, &ctx.actor, &format!("answering a dead letter for {}", l.to), REPLY_XP)?;
             Ok(Outcome::new(
                 format!(
-                    "You answer letter no. {no}, the word {} left for {}: \"{text}\" It goes to its writer: {how}. The pigeonhole is empty, and you remember having answered ({REPLY_XP:.0}).",
+                    "You answer letter no. {no}, the word {} left for {}: \"{text}\" It goes to its writer: {how}. The pigeonhole is empty, and you remember having answered ({replied:.0}).",
                     l.word.from, l.to
                 ),
-                json!({"letter": no, "answered": true, "to": l.word.from, "writer_known": writer.is_some(), "earned": REPLY_XP}),
+                json!({"letter": no, "answered": true, "to": l.word.from, "writer_known": writer.is_some(), "earned": replied}),
             ))
         }),
     );
@@ -317,13 +319,13 @@ pub fn register(world: &mut World) {
                         ctx.actor, l.word.from, human(now - l.word.at), l.word.text
                     ),
                 );
-                pay(w, &ctx.actor, &format!("carrying a dead letter to {holder}"), CARRY_XP)?;
+                let carried = pay(w, &ctx.actor, &format!("carrying a dead letter to {holder}"), CARRY_XP)?;
                 return Ok(Outcome::new(
                     format!(
-                        "You hand letter no. {no} to {holder}: the word {} left for that name {} ago. They read it. You remember the errand ({CARRY_XP:.0}).",
+                        "You hand letter no. {no} to {holder}: the word {} left for that name {} ago. They read it. You remember the errand ({carried:.0}).",
                         l.word.from, human(now - l.word.at)
                     ),
-                    json!({"letter": no, "delivered": true, "to": holder, "earned": CARRY_XP}),
+                    json!({"letter": no, "delivered": true, "to": holder, "earned": carried}),
                 ));
             };
             if !in_office(w, room) {

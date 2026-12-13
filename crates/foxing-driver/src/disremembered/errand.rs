@@ -661,13 +661,14 @@ pub fn describe_as(world: &World, creature: EntityId, worded: bool) -> Option<St
             .and_then(|(f, steps)| steps.map(|n| (f, n)))
             .map(|(f, n)| {
                 format!(
-                    " The carry is {n} step{} and pays about {:.0} XP (a carry pays by how far).",
+                    " The carry is {n} step{} and pays about {:.0} XP to a name at level 0, and less the higher its carrier stands (a carry pays by how far; `help level`).",
                     if n == 1 { "" } else { "s" },
                     (WORD_XP
                         * mind::scarcity(world)
                         * super::almanac::wants(world).0
                         * f
-                        * leg_factor(leg_of(&e.word_by)))
+                        * leg_factor(leg_of(&e.word_by))
+                        * super::economy::rate(world, "pay"))
                     .round()
                 )
             })
@@ -934,6 +935,7 @@ pub fn carried_word(
                 let word_xp =
                     (WORD_XP * mind::scarcity(world) * super::almanac::wants(world).0 * far_factor)
                         .round();
+                let word_xp = super::memory::sized(world, actor, word_xp, true);
                 let chunk = super::memory::earn_chunk(
                     world,
                     actor,
@@ -979,6 +981,9 @@ pub fn carried_word(
         * far_factor
         * leg_factor(leg))
     .round();
+    // D143 d: under the Clocktower's rate and the carrier's level, as all pay is.
+    let climb_line = super::memory::climb_note(world, actor);
+    let word_xp = super::memory::sized(world, actor, word_xp, true);
     let chunk = super::memory::earn_chunk(
         world,
         actor,
@@ -1065,7 +1070,7 @@ pub fn carried_word(
         world,
         actor,
         format!(
-            "You remember the carrying: chunk-{} worth {word_xp:.0} XP{}.",
+            "You remember the carrying: chunk-{} worth {word_xp:.0} XP{}{climb_line}.",
             chunk.0,
             match (steps, leg) {
                 (Some(n), l) if l > 2 => format!(

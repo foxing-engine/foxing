@@ -785,7 +785,7 @@ pub fn run_checked(
                                     false,
                                     format!(
                                         "refused unless it carries {who}'s word, which a dry run does not say: {}",
-                                        super::exchange::meter(world, actor, c).said(world)
+                                        super::exchange::meter(world, actor, c).said(world, actor)
                                     ),
                                 )
                             }

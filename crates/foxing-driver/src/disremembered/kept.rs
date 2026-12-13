@@ -776,14 +776,15 @@ pub fn register(world: &mut World) {
                 }
                 b["right"][&ctx.actor] = json!(done);
                 let curves = super::Curves::from_env();
-                super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("knowing {}'s hand in the Visitors' Book", guess_name), LINE_XP, 0.9, &curves)?;
+                let (line_xp, book_xp) = (super::memory::sized(w, &ctx.actor, LINE_XP, true), super::memory::sized(w, &ctx.actor, BOOK_XP, true));
+                super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("knowing {}'s hand in the Visitors' Book", guess_name), line_xp, 0.9, &curves)?;
                 let more = if all_six {
-                    super::memory::earn_chunk(w, &ctx.actor, f.window, "knowing everyone who boards at the Kept House by how they write", BOOK_XP, 0.9, &curves)?;
-                    format!(" That is the whole page: you know the house by its handwriting, and who only passed through it, and that is a memory too, {BOOK_XP:.0} XP, vivid. The page turns with the month.")
+                    super::memory::earn_chunk(w, &ctx.actor, f.window, "knowing everyone who boards at the Kept House by how they write", book_xp, 0.9, &curves)?;
+                    format!(" That is the whole page: you know the house by its handwriting, and who only passed through it, and that is a memory too, {book_xp:.0} XP, vivid. The page turns with the month.")
                 } else {
                     format!(" {} of {} found.", done.len(), all.len())
                 };
-                format!("\"{line}\" Yes: that is {guess_style}, and nobody else would have put it that way. A memory, {LINE_XP:.0} XP, vivid.{more}")
+                format!("\"{line}\" Yes: that is {guess_style}, and nobody else would have put it that way. A memory, {line_xp:.0} XP, vivid.{more}")
             } else {
                 if !b["wrong"].is_object() {
                     b["wrong"] = json!({});

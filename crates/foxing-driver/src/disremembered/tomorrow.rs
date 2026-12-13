@@ -222,7 +222,7 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
                 rank,
                 format!(
                     "{n}, in {at}, knows you, and wants a story about {s} ({})",
-                    m.said(world)
+                    m.said(world, actor)
                 ),
                 match m.turns_in() {
                     // (Watch 92, the returner: "Fenn (double now)", and not what

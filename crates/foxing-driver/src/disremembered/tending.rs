@@ -523,39 +523,41 @@ pub fn on_arrival(
                 .unwrap_or("a room")
                 .to_string();
             let curves = super::Curves::with_half_life(foxing_time::Duration::seconds(3 * 3600));
+            let visit_xp = super::memory::sized(world, actor, VISIT_XP, true);
             let c = super::memory::earn_chunk(
                 world,
                 actor,
                 window,
                 &format!("a visit to {rname}, {owner}'s"),
-                VISIT_XP,
+                visit_xp,
                 0.6,
                 &curves,
             )
             .map_err(|e| e.to_string())?;
             said.push(format!(
-                "A {} room is worth the walk: chunk-{} worth {VISIT_XP:.0} XP, your first visit here today ({} of {VISITS_A_DAY} such visits a day).",
+                "A {} room is worth the walk: chunk-{} worth {visit_xp:.0} XP, your first visit here today ({} of {VISITS_A_DAY} such visits a day).",
                 STANDINGS[standing(world, room)].to_lowercase(),
                 c.0,
                 n + 1
             ));
             if let Some(k) = super::find_citizen(world, &owner) {
+                let keeper_xp = super::memory::sized(world, &owner, KEEPER_XP, true);
                 let kc = super::memory::earn_chunk(
                     world,
                     &owner,
                     k.window,
                     &format!("{actor} visiting {rname}"),
-                    KEEPER_XP,
+                    keeper_xp,
                     0.6,
                     &curves,
                 )
                 .map_err(|e| e.to_string())?;
-                super::combat::narrate(world, &owner, format!("{actor} came to see {rname}: chunk-{} worth {KEEPER_XP:.0} XP, the keeper's share of a visit.", kc.0));
+                super::combat::narrate(world, &owner, format!("{actor} came to see {rname}: chunk-{} worth {keeper_xp:.0} XP, the keeper's share of a visit.", kc.0));
             }
             let _ = world.note(
                 Actor::Citizen(actor.to_string()),
                 VISITED,
-                json!({"room": room.0, "name": rname, "owner": owner, "visitor": actor, "xp": VISIT_XP, "keeper_xp": KEEPER_XP}),
+                json!({"room": room.0, "name": rname, "owner": owner, "visitor": actor, "xp": visit_xp, "keeper_xp": KEEPER_XP}),
             );
         }
     }

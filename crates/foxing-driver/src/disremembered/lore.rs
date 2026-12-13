@@ -1234,6 +1234,7 @@ pub fn register(world: &mut World) {
             } else {
                 None
             };
+            let paid = paid.map(|xp| super::memory::sized(w, &name, xp, true));
             let chunk = match paid {
                 Some(xp) => Some(super::memory::earn_chunk(
                     w,

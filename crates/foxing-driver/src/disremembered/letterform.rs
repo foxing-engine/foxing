@@ -474,12 +474,13 @@ fn solve(
     m.tried.remove(s.room);
     keep(world, &ctx.actor, f.citizen, &m)?;
     let curves = super::Curves::from_env();
+    let sheet_xp = super::memory::sized(world, &ctx.actor, SHEET_XP, true);
     let chunk = super::memory::earn_chunk(
         world,
         &ctx.actor,
         f.window,
         &format!("reading {}", s.name),
-        SHEET_XP,
+        sheet_xp,
         SHEET_VIVIDITY,
         &curves,
     )?;
@@ -489,7 +490,7 @@ fn solve(
         json!({"by": ctx.actor, "sheet": s.name, "room": s.room, "n": m.done.len()}),
     );
     let mut said = format!(
-        "That is it: {}. You remember the reading: a memory, {}, worth {SHEET_XP:.1} XP. {}",
+        "That is it: {}. You remember the reading: a memory, {}, worth {sheet_xp:.1} XP. {}",
         said.to_uppercase(),
         super::called::chunk_word(world, chunk),
         match m.done.len() {
@@ -498,12 +499,13 @@ fn solve(
         }
     );
     if m.done.len() == SHEETS.len() {
+        let fount_xp = super::memory::sized(world, &ctx.actor, FOUNT_XP, true);
         let all = super::memory::earn_chunk(
             world,
             &ctx.actor,
             f.window,
             "a fount made whole",
-            FOUNT_XP,
+            fount_xp,
             1.0,
             &curves,
         )?;
@@ -523,7 +525,7 @@ fn solve(
             ctx.actor
         ));
         said.push_str(&format!(
-            " That was the last. Every sort is back in its case and the fount is whole: a memory, {}, worth {FOUNT_XP:.0} XP and as vivid as a memory comes (`chunks` says how long yours hold), and your name goes in the hall's ledger (`read ledger` there).",
+            " That was the last. Every sort is back in its case and the fount is whole: a memory, {}, worth {fount_xp:.0} XP and as vivid as a memory comes (`chunks` says how long yours hold), and your name goes in the hall's ledger (`read ledger` there).",
             super::called::chunk_word(world, all)
         ));
     }
@@ -971,12 +973,13 @@ fn hell_solve(
     changes.insert("hellbox".into(), Field::Plain(json!({"day": day})));
     super::set_citizen_fields(world, &ctx.actor, f.citizen, changes)?;
     let curves = super::Curves::from_env();
+    let hell_xp = super::memory::sized(world, &ctx.actor, HELL_XP, true);
     let chunk = super::memory::earn_chunk(
         world,
         &ctx.actor,
         f.window,
         "reading the hellbox's sheet",
-        HELL_XP,
+        hell_xp,
         SHEET_VIVIDITY,
         &curves,
     )?;
@@ -987,7 +990,7 @@ fn hell_solve(
     );
     Ok(Outcome::new(
         format!(
-            "That is it: {}. You remember the reading: a memory, {}, worth {HELL_XP:.0} XP. The sheet goes back in the box tonight, and another is set from today's news.",
+            "That is it: {}. You remember the reading: a memory, {}, worth {hell_xp:.0} XP. The sheet goes back in the box tonight, and another is set from today's news.",
             d.answer.to_uppercase(),
             super::called::chunk_word(world, chunk)
         ),

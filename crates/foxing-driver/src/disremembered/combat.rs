@@ -4523,6 +4523,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 // D124 a: one of a kind that hunts by the hour, felled off its hours.
                 let asleep = super::daynight::asleep(w, &cname);
                 let xp = if asleep { xp * super::daynight::ASLEEP_SHARE } else { xp };
+                // D143 a: and sized by the level its feller stands at, as all pay is.
+                let climb_line = super::memory::climb_note(w, &ctx.actor);
+                let xp = super::memory::sized(w, &ctx.actor, xp, false);
                 let shared_line = if sharers.len() > 1 {
                     format!("an even share of {held:.0} among the {} who landed a blow on it since it was last whole, {}", sharers.len(), sharers_said(&sharers, &ctx.actor))
                 } else {
@@ -4603,9 +4606,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 let mut shared_with: Vec<Value> = Vec::new();
                 for name in sharers.iter().filter(|n| **n != ctx.actor) {
                     let Some(o) = super::find_citizen(w, name) else { continue };
-                    let theirs = share.min(super::memory::level(w, o.window) + KILL_PAY_OVER_LEVEL).max(0.0);
+                    let theirs_cap = share.min(super::memory::level(w, o.window) + KILL_PAY_OVER_LEVEL).max(0.0);
+                    let theirs = super::memory::sized(w, name, theirs_cap, false);
                     let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, base_vividity, &curves)?;
-                    let capped = if share > theirs + 0.5 { format!(" (the share was {share:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
+                    let capped = if share > theirs_cap + 0.5 { format!(" (the share was {share:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
                     narrate(w, name, format!(
                         "Word from {room_name}: the {cname} came apart under {}'s blow. You landed a blow on it since it was last whole, so an even share of it is yours, one of {}: chunk-{} worth {theirs:.1} XP{capped}.",
                         ctx.actor, sharers.len(), c.0
@@ -4620,7 +4624,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     .map(|ms| format!(", halves every {}", human(ms)))
                     .unwrap_or_default();
                 lines.push(format!(
-                    "The {cname} comes apart.{also_line} You remember it: chunk-{} worth {xp:.1} XP{capped_line}, vividity {:.2}{halves}{}.{charm_line}{}{}",
+                    "The {cname} comes apart.{also_line} You remember it: chunk-{} worth {xp:.1} XP{capped_line}{climb_line}, vividity {:.2}{halves}{}.{charm_line}{}{}",
                     chunk.0,
                     vividity,
                     if vividity > 0.6 {

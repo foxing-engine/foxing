@@ -649,6 +649,7 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // C9: when the burning book last paid this name.
             .field("burning_at", FieldKind::Plain, Visibility::Owner)
             .field("cap_rule_said", FieldKind::Plain, Visibility::Owner)
+            .field("climb_said", FieldKind::Plain, Visibility::Owner)
             // The first-hour fight rule, said whole once a session.
             .field("unhurried_said", FieldKind::Plain, Visibility::Owner)
             // The room whose page was last given, and when: a `look` there within

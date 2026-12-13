@@ -895,43 +895,46 @@ fn reward(
     let curves = Curves::from_env();
     match rung {
         1 => {
+            let rung1_xp = super::memory::sized(world, actor, RUNG1_XP, true);
             let c = super::memory::earn_chunk(
                 world,
                 actor,
                 f.window,
                 "a riddle of Morphos's, answered",
-                RUNG1_XP,
+                rung1_xp,
                 0.6,
                 &curves,
             )?;
             Ok((
-                format!("{NAME} nods once: \u{201c}That is the word, yes / take this small thing for your trouble / the next one is harder.\u{201d} You remember it: chunk-{} worth {RUNG1_XP:.0} XP. Rung one of three.", c.0),
-                json!({"rung": 1, "chunk": c.0, "xp": RUNG1_XP}),
+                format!("{NAME} nods once: \u{201c}That is the word, yes / take this small thing for your trouble / the next one is harder.\u{201d} You remember it: chunk-{} worth {rung1_xp:.0} XP. Rung one of three.", c.0),
+                json!({"rung": 1, "chunk": c.0, "xp": rung1_xp}),
             ))
         }
         2 => {
+            let rung2_xp = super::memory::sized(world, actor, RUNG2_XP, true);
             let c = super::memory::earn_chunk(
                 world,
                 actor,
                 f.window,
                 "a second riddle of Morphos's, answered",
-                RUNG2_XP,
+                rung2_xp,
                 0.95,
                 &curves,
             )?;
             Ok((
-                format!("{NAME} looks at you properly for the first time: \u{201c}Twice now. Few manage. / This one will not fade quickly / the third opens a door.\u{201d} A vivid memory: chunk-{} worth {RUNG2_XP:.0} XP at vividity 0.95. Rung two of three.", c.0),
-                json!({"rung": 2, "chunk": c.0, "xp": RUNG2_XP}),
+                format!("{NAME} looks at you properly for the first time: \u{201c}Twice now. Few manage. / This one will not fade quickly / the third opens a door.\u{201d} A vivid memory: chunk-{} worth {rung2_xp:.0} XP at vividity 0.95. Rung two of three.", c.0),
+                json!({"rung": 2, "chunk": c.0, "xp": rung2_xp}),
             ))
         }
         _ => {
             let (hidden, door, name) = make_hidden_room(world, room, riddle_i).map_err(internal)?;
+            let rung3_xp = super::memory::sized(world, actor, RUNG3_XP, true);
             let c = super::memory::earn_chunk(
                 world,
                 actor,
                 f.window,
                 &format!("the memory of {name}"),
-                RUNG3_XP,
+                rung3_xp,
                 1.0,
                 &curves,
             )?;
@@ -951,8 +954,8 @@ fn reward(
                 .unwrap_or("this room")
                 .to_string();
             Ok((
-                format!("{NAME} is quiet a moment. \u{201c}Three. Then you have earned / a room the world has forgotten / go {door}, from here.\u{201d} You remember {name}: chunk-{} worth {RUNG3_XP:.0} XP, and with it a door in {here_name} that no one else can see: `travel {door}`. The door is there while the memory is; something waits inside. The ladder begins again.", c.0),
-                json!({"rung": 3, "chunk": c.0, "xp": RUNG3_XP, "room": hidden.0, "door": door}),
+                format!("{NAME} is quiet a moment. \u{201c}Three. Then you have earned / a room the world has forgotten / go {door}, from here.\u{201d} You remember {name}: chunk-{} worth {rung3_xp:.0} XP, and with it a door in {here_name} that no one else can see: `travel {door}`. The door is there while the memory is; something waits inside. The ladder begins again.", c.0),
+                json!({"rung": 3, "chunk": c.0, "xp": rung3_xp, "room": hidden.0, "door": door}),
             ))
         }
     }

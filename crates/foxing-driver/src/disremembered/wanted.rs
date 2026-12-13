@@ -102,6 +102,8 @@ pub fn held_for(world: &World, actor: &str) -> Vec<(String, f64)> {
         })
         .filter_map(|j| {
             let held = j["held"].as_f64().filter(|h| *h > 0.05)?;
+            // D143 a: at the size it will come at for this name.
+            let held = super::memory::sized(world, actor, held, false);
             Some((j["name"].as_str().unwrap_or("a creature").to_string(), held))
         })
         .collect()
@@ -253,6 +255,7 @@ fn settle(
     let said = if about && held >= 0.5 {
         match super::find_citizen(world, &from) {
             Some(f) => {
+                let held = super::memory::sized(world, &from, held, false);
                 let c = super::memory::earn_chunk(
                     world,
                     &from,
@@ -294,18 +297,18 @@ fn settle(
             m @ super::exchange::Meter::Double => match super::errand::of(world, creature).and_then(|e| e.story).filter(|now| now != &want) {
                 Some(now) => format!(
                     " Its want has turned since you told that, to a story about {now}; for that one it is, {}{}.",
-                    m.said(world),
+                    m.said(world, &from),
                     super::exchange::double_why(world, &from, creature)
                 ),
                 None => format!(
                     " Its want is still, {}{}.",
-                    m.said(world),
+                    m.said(world, &from),
                     super::exchange::double_why(world, &from, creature)
                 ),
             },
             m => format!(
                 " Its hour with you began with that story, so its want is now, {}.",
-                m.said(world)
+                m.said(world, &from)
             ),
         };
         format!("{name} has thought about your story (\"{gist}\"). The story is close: it had the words of what it wanted and was about something else.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.{hour}")

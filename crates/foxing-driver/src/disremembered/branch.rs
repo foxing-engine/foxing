@@ -531,6 +531,7 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
                     if m["clipped"].as_i64() != Some(today) {
                         m["clipped"] = json!(today);
                         let _ = set_mine(world, name, m);
+                        let clipped_xp = super::memory::sized(world, name, CLIPPED_XP, true);
                         let chunk = find_citizen(world, name).and_then(|f| {
                             let curves = super::Curves::with_half_life(
                                 foxing_time::Duration::seconds(3 * 3600),
@@ -540,7 +541,7 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
                                 name,
                                 f.window,
                                 "a ticket clipped on the Branch Line",
-                                CLIPPED_XP,
+                                clipped_xp,
                                 0.6,
                                 &curves,
                             )
@@ -557,7 +558,7 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
                             format!(
                                 "The train pulls out for {}. The inspector comes down the carriage sideways, as inspectors must, looks at your ticket for longer than there is ticket, and clips it in the shape of a small moon. \u{201c}All stations,\u{201d} he says, as if conceding a point.{}",
                                 HALTS[b].name,
-                                chunk.map(|c| format!(" You remember it: chunk-{} worth {CLIPPED_XP:.0} XP (once a day).", c.0)).unwrap_or_default()
+                                chunk.map(|c| format!(" You remember it: chunk-{} worth {clipped_xp:.0} XP (once a day).", c.0)).unwrap_or_default()
                             ),
                         );
                     } else {

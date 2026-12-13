@@ -4192,8 +4192,9 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let first = name.split(' ').next().unwrap().to_lowercase();
     let looked = ok(&mut w, "dave", "look", json!([first])).summary;
     // D140 a: the bracket carries what its word comes to, twelve words to sixty.
-    let (dlo, dhi) = exchange::pay_range(&w, true);
-    let (plo, phi) = exchange::pay_range(&w, false);
+    // D143 a: the figures are the name's own, at the level it stands at.
+    let (dlo, dhi) = exchange::pay_range(&w, Some("dave"), true);
+    let (plo, phi) = exchange::pay_range(&w, Some("dave"), false);
     assert!(
         dlo >= 1 && dhi > dlo && phi > plo && dhi >= phi,
         "{dlo} {dhi} {plo} {phi}"
@@ -4224,6 +4225,10 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
         exchange::meter(&w, "dave", rag),
         exchange::Meter::Plain(_)
     ));
+    // The story raised Dave, so the same story now comes to a little less.
+    let (plo2, phi2) = exchange::pay_range(&w, Some("dave"), false);
+    assert!(plo2 <= plo && phi2 <= phi, "{plo2} {phi2} {plo} {phi}");
+    let (plo, phi) = (plo2, phi2);
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(
         wants.summary.contains(&format!(
@@ -12842,7 +12847,7 @@ fn a_lampmoth_keeps_a_vigil_over_a_fight_nearly_lost() {
         "{}",
         kept.result
     );
-    assert!(level(&mut w, "dave") > before + 15.0);
+    assert!(level(&mut w, "dave") > before + 3.0);
     let e = call(
         &mut w,
         "dave",
@@ -14348,9 +14353,12 @@ fn a_fall_goes_into_one_arm_and_a_boss_is_shared() {
         "{}",
         end.summary
     );
-    assert!((end.result["xp"].as_f64().unwrap() - worth / 2.0).abs() < 0.1);
+    // D143 a: the share, sized by the level its feller stands at.
+    let got = end.result["xp"].as_f64().unwrap();
+    assert!(got > 0.0 && got <= worth / 2.0 + 0.1, "{got} of {worth}");
     assert_eq!(end.result["shared_with"][0]["name"], "ann");
-    assert!((mind_level(&w, "ann") - before_ann - worth / 2.0).abs() < 1.0);
+    let anns = mind_level(&w, "ann") - before_ann;
+    assert!(anns > 0.0 && anns <= worth / 2.0 + 1.0, "{anns} of {worth}");
     assert!((mind_level(&w, "tyler") - before_tyler).abs() < 1.0);
     let told = narrative(&w, "ann", head);
     assert!(
@@ -14671,7 +14679,8 @@ fn a_slip_in_every_district_pays_for_reading() {
     assert!(last.result["round"].is_u64());
     let earned = mind_level(&w, "tyler") - before;
     assert!(
-        (earned - (12.0 * slips::SLIP_XP + slips::ROUND_XP)).abs() < 2.0,
+        // D143 d: each under the pay rate and the level the last one left.
+        earned > 60.0 && earned < 12.0 * slips::SLIP_XP + slips::ROUND_XP,
         "{earned}"
     );
     let all = ok(&mut w, "tyler", "slips", json!([]));
@@ -17745,7 +17754,8 @@ fn lore_is_read_where_it_lies_and_opens_what_the_bench_will_make() {
     let n = lore::ask(&w, "dave", "doors").unwrap().number.unwrap();
     let right = ok(&mut w, "dave", "study", json!(["folio", format!("{n}")]));
     assert_eq!(right.result["right"], json!(true), "{}", right.summary);
-    assert_eq!(right.result["xp"], json!(15.0));
+    let xp = right.result["xp"].as_f64().unwrap();
+    assert!((1.0..=15.0).contains(&xp), "{xp}");
     assert!(lore::locked(&w, "dave", "warden-charm").is_none());
     let again = call(
         &mut w,
@@ -17789,7 +17799,8 @@ fn lore_is_read_where_it_lies_and_opens_what_the_bench_will_make() {
     );
     let right = ok(&mut w, "dave", "study", json!(["book", "one lamp, unlit"]));
     assert_eq!(right.result["right"], json!(true), "{}", right.summary);
-    assert_eq!(right.result["xp"], json!(10.0));
+    let xp = right.result["xp"].as_f64().unwrap();
+    assert!((1.0..=10.0).contains(&xp), "{xp}");
     // A near miss of a door, and a room's name without its quotes.
     admin(&mut w, "dave", "bring", json!(["dave", "threshold"]));
     let err = call(
@@ -17919,7 +17930,7 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
     run(&mut w, "look", json!([]));
     let foot = said(&w, &mut mark);
     assert!(foot.contains("the hunter's road: a thing felled"), "{foot}");
-    assert!(foot.contains("worth 10 XP"), "{foot}");
+    assert!(foot.contains(", worth ") && foot.contains(" XP."), "{foot}");
     assert!(
         w.store
             .children(find_citizen(&w, "dave").unwrap().window)
@@ -21773,7 +21784,7 @@ fn the_hellbox_sets_a_sheet_a_day_and_the_stick_sets_a_line() {
     let before = level(&mut w, "dave");
     let yes = ok(&mut w, "dave", "solve", json!([answer]));
     assert_eq!(yes.result["right"], true, "{}", yes.summary);
-    assert!(level(&mut w, "dave") > before + 15.0);
+    assert!(level(&mut w, "dave") > before + 3.0);
     let e = call(&mut w, "dave", ActorKind::Citizen, "solve", json!([answer]))
         .unwrap_err()
         .to_string();
@@ -23569,7 +23580,7 @@ fn three_things_take_two_names_and_pay_them_both() {
     assert!(
         opened.contains("dave has the other turned at The Picnic That Waited")
             && opened.contains("The gate in the Hollow Way is open")
-            && opened.contains("worth 40"),
+            && opened.contains(", worth "),
         "{opened}"
     );
     assert!(narrative(&w, "dave", head)
@@ -23691,7 +23702,7 @@ fn three_things_take_two_names_and_pay_them_both() {
     assert!(
         ended.contains(
             "(dave) \"And what came up on the chain was the lantern, lit, and dry.\" (tyler)"
-        ) && ended.contains("worth 30"),
+        ) && ended.contains(", worth "),
         "{ended}"
     );
     assert!(narrative(&w, "dave", head)
@@ -24327,4 +24338,48 @@ fn the_sized_up_line_says_a_shove_can_end_the_fight_first() {
             && line.ends_with("and that count is only if it does not end the fight first: it shoves: a blow of its may put you through a door you could have walked (one blow in two does), the fight over"),
         "{line}"
     );
+}
+
+#[test]
+fn a_memory_comes_smaller_the_higher_a_name_stands() {
+    // D143 d (David, 12-12: "I think we need to slow down level speed"): every
+    // earning is sized by 150 / (150 + level), and a flat one by the pay rate too.
+    use super::memory;
+    let t0 = Timestamp(2_000_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    let had = memory::level(&w, f.window);
+    assert!((memory::climb(&w, "dave") - 150.0 / (150.0 + had)).abs() < 1e-9);
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a test",
+        150.0 - had,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    assert!((memory::climb(&w, "dave") - 0.5).abs() < 0.01);
+    assert_eq!(memory::sized(&w, "dave", 100.0, false), 50.0);
+    let rate = super::economy::rate(&w, "pay");
+    assert_eq!(
+        memory::sized(&w, "dave", 100.0, true),
+        (50.0 * rate).round()
+    );
+    // A whole figure stays whole and never comes to nothing; a name unknown is whole.
+    assert_eq!(memory::sized(&w, "dave", 1.0, false), 1.0);
+    assert_eq!(memory::sized(&w, "nobody-here", 100.0, false), 100.0);
+    // Said once a visit, with the first pay it sizes.
+    let note = memory::climb_note(&mut w, "dave");
+    assert!(
+        note.contains("at level 150 a memory comes at 50 parts in 100"),
+        "{note}"
+    );
+    assert!(memory::climb_note(&mut w, "dave").is_empty());
+    assert!(ok(&mut w, "dave", "help", json!(["level"]))
+        .summary
+        .contains("150 / (150 + your level)"));
+    assert_eq!(super::conclave::statute(&w, "kill_cap"), 20.0);
 }

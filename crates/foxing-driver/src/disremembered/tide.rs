@@ -792,12 +792,13 @@ fn burning_book(
             json!({"read": "burning book", "alight": true, "paid": false}),
         ));
     }
+    let book_xp = super::memory::sized(world, actor, BOOK_XP, true);
     let chunk = super::memory::earn_chunk(
         world,
         actor,
         f.window,
         "the burning book, read under water",
-        BOOK_XP,
+        book_xp,
         BOOK_VIVIDITY,
         &super::Curves::from_env(),
     )?;
@@ -811,10 +812,10 @@ fn burning_book(
     );
     Ok(Outcome::new(
         format!(
-            "{page} You will not forget this soon: chunk-{} worth {BOOK_XP:.0} XP, as vivid as a memory comes. The book gives it once a day to a name. The water is still over you.",
+            "{page} You will not forget this soon: chunk-{} worth {book_xp:.0} XP, as vivid as a memory comes. The book gives it once a day to a name. The water is still over you.",
             chunk.0
         ),
-        json!({"read": "burning book", "alight": true, "paid": true, "chunk": chunk.0, "xp": BOOK_XP}),
+        json!({"read": "burning book", "alight": true, "paid": true, "chunk": chunk.0, "xp": book_xp}),
     ))
 }
 

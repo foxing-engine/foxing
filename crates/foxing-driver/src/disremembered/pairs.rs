@@ -263,6 +263,7 @@ fn done(
         } else {
             match find_citizen(world, name).map(|f| f.window) {
                 Some(window) => {
+                    let pay = super::memory::sized(world, name, pay, true);
                     let source = format!("{said} with {other}");
                     match super::memory::earn_chunk(
                         world, name, window, &source, pay, VIVID, curves,

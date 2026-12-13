@@ -335,3 +335,4 @@ disremembered.traveler.since
 disremembered.traveler.told
 disremembered.traveler.until
 disremembered.traveler.visits
+disremembered.citizen.climb_said

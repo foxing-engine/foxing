@@ -483,12 +483,13 @@ fn settle_other(
         item,
         json!({"what": "settled", "by": actor, "got": how}),
     )?;
+    let thanks_xp = super::memory::sized(world, actor, THANKS_XP, true);
     let chunk = super::memory::earn_chunk(
         world,
         actor,
         f.window,
         &format!("{called}'s thanks"),
-        THANKS_XP,
+        thanks_xp,
         0.8,
         curves,
     )?;
@@ -502,7 +503,7 @@ fn settle_other(
         json!({"item": item.0, "name": called, "by": actor, "how": how}),
     );
     Ok(Some(format!(
-        "{called} goes still, and warm: {how} is what it wanted. You remember its thanks: chunk-{} worth {THANKS_XP:.0} XP.",
+        "{called} goes still, and warm: {how} is what it wanted. You remember its thanks: chunk-{} worth {thanks_xp:.0} XP.",
         chunk.0
     )))
 }
@@ -723,12 +724,13 @@ pub fn after_travel(
                         item,
                         json!({"what": "settled", "by": actor, "room": name}),
                     )?;
+                    let thanks_xp = super::memory::sized(world, actor, THANKS_XP, true);
                     let chunk = super::memory::earn_chunk(
                         world,
                         actor,
                         window,
                         &format!("{called}'s thanks"),
-                        THANKS_XP,
+                        thanks_xp,
                         0.8,
                         curves,
                     )?;
@@ -745,7 +747,7 @@ pub fn after_travel(
                         "**{called}** was carried to {here} by **{actor}**, and went still."
                     ));
                     lines.push(format!(
-                        "{called} goes still in your hand, and warm: this is what it wanted. You remember its thanks: chunk-{} worth {THANKS_XP:.0} XP.",
+                        "{called} goes still in your hand, and warm: this is what it wanted. You remember its thanks: chunk-{} worth {thanks_xp:.0} XP.",
                         chunk.0
                     ));
                 }

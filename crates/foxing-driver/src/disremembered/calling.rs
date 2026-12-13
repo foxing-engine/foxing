@@ -1012,19 +1012,20 @@ pub fn step(world: &mut World, c: EntityId) -> Result<bool, String> {
                                 return Ok(false);
                             };
                             let curves = super::Curves::from_env();
+                            let help_xp = super::memory::sized(world, &who, HELP_XP, true);
                             let _ = super::memory::earn_chunk(
                                 world,
                                 &who,
                                 f.window,
                                 &format!("{name}'s debt to you, paid"),
-                                HELP_XP,
+                                help_xp,
                                 0.8,
                                 &curves,
                             );
                             super::combat::narrate(
                                 world,
                                 &who,
-                                format!("{name} has come all this way to find you, and gives you something it has been keeping for you: a memory, {HELP_XP:.0} XP, vivid. \"We are square,\" it says, in its way."),
+                                format!("{name} has come all this way to find you, and gives you something it has been keeping for you: a memory, {help_xp:.0} XP, vivid. \"We are square,\" it says, in its way."),
                             );
                             finish(world, c, true, &format!("its debt to {who} paid"), vec![])?;
                             return Ok(true);

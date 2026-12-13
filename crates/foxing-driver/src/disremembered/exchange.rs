@@ -322,8 +322,10 @@ pub fn telling_now(world: &World) -> (f64, f64) {
 /// D140 a (David, 12-11): the meter carries what its word comes to, for a story
 /// of twelve different words to sixty: `(least, most)` in whole points, a wanted
 /// story's in all when `wanted`, a telling's alone when not.
-pub fn pay_range(world: &World, wanted: bool) -> (u64, u64) {
+pub fn pay_range(world: &World, actor: Option<&str>, wanted: bool) -> (u64, u64) {
     let (per, times) = telling_now(world);
+    // D143 a: for a name, at the size its level leaves a memory.
+    let per = per * actor.map_or(1.0, |a| super::memory::climb(world, a));
     let by = if wanted { times } else { 1.0 };
     (
         (12.0 * per * by).round().max(1.0) as u64,
@@ -343,15 +345,15 @@ impl Meter {
     /// "from you: double" / "from you: plain, once, and double again at 10:47 UTC
     /// (53m)" / "from you: nothing until 10:47 UTC (53m)" / "from anyone: nothing
     /// until 10:47 UTC (12m), it has heard its 6 for the hour".
-    pub fn said(&self, world: &World) -> String {
+    pub fn said(&self, world: &World, actor: &str) -> String {
         let when = |ms: i64| format!("{} ({}m)", clock_in(world, ms), (ms + 59_999) / 60_000);
         match *self {
             Meter::Double => {
-                let (lo, hi) = pay_range(world, true);
+                let (lo, hi) = pay_range(world, Some(actor), true);
                 format!("from you: double: {lo} to {hi} in all, by its words")
             }
             Meter::Plain(ms) => {
-                let (lo, hi) = pay_range(world, false);
+                let (lo, hi) = pay_range(world, Some(actor), false);
                 format!(
                     "from you: plain, once: {lo} to {hi}, and double again at {}",
                     when(ms)
@@ -366,7 +368,7 @@ impl Meter {
     }
 
     /// For a page: `{state, until}` with `until` a time in the world's milliseconds.
-    pub fn json(&self, world: &World) -> serde_json::Value {
+    pub fn json(&self, world: &World, actor: &str) -> serde_json::Value {
         let (state, ms) = match *self {
             Meter::Double => ("double", None),
             Meter::Plain(ms) => ("plain", Some(ms)),
@@ -374,12 +376,12 @@ impl Meter {
             Meter::Full(ms) => ("full", Some(ms)),
         };
         let range = match *self {
-            Meter::Double => Some(pay_range(world, true)),
-            Meter::Plain(_) => Some(pay_range(world, false)),
+            Meter::Double => Some(pay_range(world, Some(actor), true)),
+            Meter::Plain(_) => Some(pay_range(world, Some(actor), false)),
             _ => None,
         };
-        json!({"state": state, "until": ms.map(|ms| world.now().0 + ms), "said": self.said(world),
-               "lo": range.map(|r| r.0), "hi": range.map(|r| r.1), "double": pay_range(world, true)})
+        json!({"state": state, "until": ms.map(|ms| world.now().0 + ms), "said": self.said(world, actor),
+               "lo": range.map(|r| r.0), "hi": range.map(|r| r.1), "double": pay_range(world, Some(actor), true)})
     }
 }
 
@@ -435,6 +437,7 @@ fn bench_story(
         )));
     }
     let paid = (distinct.min(MAX_WORDS_PAID) as f64 * XP_PER_WORD + BENCH_WELCOME_XP).round();
+    let paid = super::memory::sized(w, actor, paid, false);
     let earned = super::memory::earn_chunk(
         w,
         actor,
@@ -802,6 +805,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     } else {
                         format!("setting right the story {name} had of yours")
                     };
+                    let paid = super::memory::sized(w, &ctx.actor, paid, false);
                     let earned = super::memory::earn_chunk(w, &ctx.actor, f.window, &source, paid, 0.5, &curves)?;
                     mind::met(w, creature, &ctx.actor)?;
                     return Ok(Outcome::new(
@@ -1078,6 +1082,11 @@ pub fn register(world: &mut World, curves: Curves) {
             // words; the word under the others is 0.8 at least.
             let long = ((distinct as f64 - MAX_WORDS_PAID as f64) / (VIVID_WORDS - MAX_WORDS_PAID as f64)).clamp(0.0, 1.0);
             let vivid = (0.4 + 0.5 * long).max(if struck.is_some() { 0.8 } else { 0.0 });
+            // D143 a: the teller's part is sized by the teller's level; what the
+            // creature keeps, and what is weighed later, go by the story's own worth.
+            let face = paid;
+            let climb_line = super::memory::climb_note(w, &ctx.actor);
+            let paid = super::memory::sized(w, &ctx.actor, paid, false);
             let earned = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("telling {name} a story"), paid, vivid, &curves)?;
             let level = super::up(mind::level(w, creature));
             mind::met(w, creature, &ctx.actor)?;
@@ -1086,7 +1095,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // D33: where its word is a meaning, the story goes to be weighed against
             // it, and the creature says what it made of it a little later.
             let tale_said = if struck.is_none() {
-                format!("{tale_said}{}", super::meaning::ask(w, &ctx.actor, creature, &text, paid)?)
+                format!("{tale_said}{}", super::meaning::ask(w, &ctx.actor, creature, &text, face)?)
             } else {
                 tale_said
             };
@@ -1126,7 +1135,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // D51 c: the story goes to be read against the want; the doubling waits.
             if reading {
                 if let Some(want) = &want_now {
-                    super::wanted::ask(w, &ctx.actor, creature, want, &text, (paid * held_times).round().max(0.0), wanted)?;
+                    super::wanted::ask(w, &ctx.actor, creature, want, &text, (face * held_times).round().max(0.0), wanted)?;
                 }
             }
             let answer = if wanted && reading {
@@ -1141,7 +1150,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 super::errand::story_done(w, &ctx.actor, creature, &text)?;
             }
             // C7: and the want a player left with it, if the story is that one.
-            let asked = super::asks::story_told(w, &ctx.actor, creature, &text, paid)?;
+            let asked = super::asks::story_told(w, &ctx.actor, creature, &text, face)?;
             if let Some(line) = &asked {
                 super::combat::narrate(w, &ctx.actor, line.clone());
             }
@@ -1154,13 +1163,14 @@ pub fn register(world: &mut World, curves: Curves) {
                 // The creature's answer reaches the teller as it reaches the room, a
                 // narrator line, so the outcome does not repeat it.
                 format!(
-                    "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}. {display} keeps half as much, {:.1}, as its own memory of the story.{tale_said}{}{}",
+                    "You tell {display} a story of {words} words, and it answers.{}{}{heard_line} You remember the telling: chunk-{} worth {paid:.1} XP{}{climb_line}. {display} keeps {}, {:.1}, as its own memory of the story.{tale_said}{}{}",
                     if wanted_early { " It was the story it wanted, heard inside its hour with you at plain pay (once an hour); the want stands, and told again when its hour turns it pays double. A story counts as the wanted one by what it is about, meant so or not, and that was this hour's one early hearing." } else if wanted && reading { " It has the words of the story it wanted; it is thinking about whether that is what your story is about, and if it is, the rest of a wanted story's pay follows within a minute or so (a wanted story is worth double, and half as much again in a season that says so: the rest is what brings it to that)." } else if wanted { " It was the story it wanted, so the memory is worth double." } else { "" },
                     struck.as_ref().map(|(b, _, l)| format!(" It carried the word under the others, the {} of three: {}, and vivid.", ["first", "second", "third"][(*l as usize).clamp(1, 3) - 1], if bonus_only { format!("heard inside its hour with you, so the bonus alone, {paid:.1} XP: {} of what a story pays", match (b * 10.0).round() as i64 { 15 => "half again".to_string(), 20 => "as much again".to_string(), 25 => "one and a half times again".to_string(), _ => format!("{:.1} times", b - 1.0) }) } else { format!("{b:.1} times the pay, {paid:.1} XP") })).unwrap_or_default(),
                     earned.0,
                     if vivid > 0.4 { format!(", vividity {vivid:.2}{}", if long > 0.0 && struck.is_none() { " (length buys vividity, to 0.90 at two hundred words)" } else { "" }) } else { String::new() },
                     // R160: the teller's pay and the creature's keep are two figures.
-                    paid / 2.0,
+                    if (face - paid).abs() < 0.05 { "half as much" } else { "half of what the story came to before your level sized your part" },
+                    face / 2.0,
                     missed.as_deref().map(|m| format!(" {m}")).unwrap_or_default(),
                     if known > 1.0 { format!(" ({display} knew you already, and a creature that knows its teller pays by the teller's standing: {known:.1} times for a {}, the rung `repute` shows you on, and more on the rungs above it.)", super::bard::title(w, &ctx.actor).unwrap_or("teller")) } else { String::new() }
                 ) + if lute { " (A tenth more, for the lute in your hand: its first story of yours today.)" } else { "" },

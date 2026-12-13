@@ -816,6 +816,7 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
     let place = room_name(world, here);
     // L4: a reader of standing is paid more for a slip.
     let slip_xp = (SLIP_XP * super::lore::pay_times(world, &ctx.actor)).round();
+    let slip_xp = super::memory::sized(world, &ctx.actor, slip_xp, true);
     let chunk = super::memory::earn_chunk(
         world,
         &ctx.actor,
@@ -839,17 +840,18 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
     );
     let mut round = None;
     if n == SLIPS.len() {
+        let round_xp = super::memory::sized(world, &ctx.actor, ROUND_XP, true);
         let c = super::memory::earn_chunk(
             world,
             &ctx.actor,
             f.window,
             "the Reader's Round",
-            ROUND_XP,
+            round_xp,
             1.0,
             &curves,
         )?;
         said.push_str(&format!(
-            " And that is all twelve in a day, the Reader's Round: every district read, and the desk has nothing left to ask you until midnight. chunk-{} worth {ROUND_XP:.0} XP, as vivid as a memory comes.",
+            " And that is all twelve in a day, the Reader's Round: every district read, and the desk has nothing left to ask you until midnight. chunk-{} worth {round_xp:.0} XP, as vivid as a memory comes.",
             c.0
         ));
         round = Some(c.0);

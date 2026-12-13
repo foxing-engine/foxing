@@ -581,6 +581,7 @@ fn decide(world: &mut World, c: &mut Value, verdict: &str, opinion: &str, judge:
     ] {
         let answered = who == by || !c["answer"].is_null();
         if let Some(f) = find_citizen(world, &who) {
+            let worth = super::memory::sized(world, &who, worth, true);
             let kept = if answered {
                 super::memory::earn_chunk(world, &who, f.window, &what, worth, 0.6, &curves)
                     .ok()
@@ -741,12 +742,14 @@ fn conclude(world: &mut World, c: &mut Value) {
                 continue;
             }
             if let Some(f) = find_citizen(world, &who) {
+                let gallery_xp =
+                    super::memory::sized(world, &who, super::courthouse::GALLERY_XP, true);
                 if let Ok(id) = super::memory::earn_chunk(
                     world,
                     &who,
                     f.window,
                     &format!("sitting through case {n} in the gallery of the Court of Lethe"),
-                    super::courthouse::GALLERY_XP,
+                    gallery_xp,
                     0.6,
                     &curves,
                 ) {
@@ -755,8 +758,7 @@ fn conclude(world: &mut World, c: &mut Value) {
                         &who,
                         format!(
                             "You sat through it. You remember that: chunk-{} worth {:.0} XP.",
-                            id.0,
-                            super::courthouse::GALLERY_XP
+                            id.0, gallery_xp
                         ),
                     );
                 }

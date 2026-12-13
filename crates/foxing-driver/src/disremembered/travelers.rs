@@ -535,8 +535,9 @@ pub fn heard(
             if spell(text) == spell(CRIER_NAME) {
                 once(world)?;
                 mark_today(world, k.key, actor).map_err(internal)?;
-                let c = super::memory::earn_chunk(world, actor, f.window, "saying the crier's name right", 5.0, 0.6, curves)?;
-                (format!("The crier stops ringing. \"Nobody,\" it says, \"says it.\" It presses something into your hand: a memory, {}, worth 5.0 XP.", super::called::chunk_word(world, c)), json!({"to": "crier", "right": true, "chunk": c.0}))
+                let five = super::memory::sized(world, actor, 5.0, true);
+                let c = super::memory::earn_chunk(world, actor, f.window, "saying the crier's name right", five, 0.6, curves)?;
+                (format!("The crier stops ringing. \"Nobody,\" it says, \"says it.\" It presses something into your hand: a memory, {}, worth {five:.1} XP.", super::called::chunk_word(world, c)), json!({"to": "crier", "right": true, "chunk": c.0}))
             } else {
                 let again = cry(world, actor).unwrap_or_default();
                 (format!("\"No, no. M, N, E, M, O, S, T, H, W, A, I, T, E. Then Pfyffe, two Fs, then two more. Then Xzough, as in cough, which it is not said like. {CRIER_NAME}.\" It rings the bell once, for emphasis. {again}"), json!({"to": "crier", "right": false}))
@@ -641,8 +642,9 @@ pub fn heard(
             }
             once(world)?;
             mark_today(world, k.key, actor).map_err(internal)?;
-            let c = super::memory::earn_chunk(world, actor, f.window, "telling the Understudy the one story", 6.0, 0.6, curves)?;
-            (format!("The Understudy writes it all down, lips moving. \"So that was it. I had it wrong for a week.\" A memory, {}, worth 6.0 XP.", super::called::chunk_word(world, c)), json!({"to": "understudy", "chunk": c.0}))
+            let six = super::memory::sized(world, actor, 6.0, true);
+            let c = super::memory::earn_chunk(world, actor, f.window, "telling the Understudy the one story", six, 0.6, curves)?;
+            (format!("The Understudy writes it all down, lips moving. \"So that was it. I had it wrong for a week.\" A memory, {}, worth {six:.1} XP.", super::called::chunk_word(world, c)), json!({"to": "understudy", "chunk": c.0}))
         }
         _ => (String::new(), json!({})),
     };
