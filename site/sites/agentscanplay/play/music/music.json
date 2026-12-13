@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "sampleRate": 48000,
+  "loudness": {
+    "bgmLUFS": -18.0,
+    "stingLUFS": -16.0,
+    "truePeakCeilingDb": -1.5
+  },
+  "tracks": {
+    "title": {
+      "title": "Disremembered (Title Theme)",
+      "kind": "loop",
+      "sunoId": "dac8a927-9a66-41ee-a895-fdda471ee4d0",
+      "files": {
+        "ogg": "disremembered_title.ogg",
+        "mp3": "disremembered_title.mp3"
+      },
+      "bpm": 125.0,
+      "bars": 52,
+      "loopStart": 27.776,
+      "loopEnd": 127.68,
+      "duration": 127.68,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.16
+    },
+    "hunt": {
+      "title": "Hold On To It",
+      "kind": "loop",
+      "sunoId": "97ae4293-e5fe-40d1-bb33-5a7145656384",
+      "files": {
+        "ogg": "disremembered_hunt.ogg",
+        "mp3": "disremembered_hunt.mp3"
+      },
+      "bpm": 130.81,
+      "bars": 52,
+      "loopStart": 37.1413,
+      "loopEnd": 132.416,
+      "duration": 132.416,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -7.34
+    },
+    "tell": {
+      "title": "And Then",
+      "kind": "loop",
+      "sunoId": "e2bff38d-f646-4caf-b1d6-8c0cc554d721",
+      "files": {
+        "ogg": "disremembered_tell.ogg",
+        "mp3": "disremembered_tell.mp3"
+      },
+      "bpm": 124.31,
+      "bars": 44,
+      "loopStart": 28.192,
+      "loopEnd": 113.3547,
+      "duration": 113.3547,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.83
+    },
+    "keep": {
+      "title": "Still Here",
+      "kind": "loop",
+      "sunoId": "dceb1868-fb26-44de-893e-2b17410e07dd",
+      "files": {
+        "ogg": "disremembered_keep.ogg",
+        "mp3": "disremembered_keep.mp3"
+      },
+      "bpm": 124.31,
+      "bars": 36,
+      "loopStart": 59.6907,
+      "loopEnd": 129.3653,
+      "duration": 129.3653,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.64
+    },
+    "read": {
+      "title": "The Third Word",
+      "kind": "loop",
+      "sunoId": "46237b18-4cee-458e-9ade-35166a3c7d37",
+      "files": {
+        "ogg": "disremembered_read.ogg",
+        "mp3": "disremembered_read.mp3"
+      },
+      "bpm": 93.36,
+      "bars": 36,
+      "loopStart": 34.592,
+      "loopEnd": 127.1253,
+      "duration": 127.1253,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.74
+    },
+    "drowned_wing": {
+      "title": "Down Here",
+      "kind": "loop",
+      "sunoId": "3f74079e-a170-4388-bd0b-4b2cde0e2c22",
+      "files": {
+        "ogg": "disremembered_drowned_wing.ogg",
+        "mp3": "disremembered_drowned_wing.mp3"
+      },
+      "bpm": 122.95,
+      "bars": 40,
+      "loopStart": 49.2587,
+      "loopEnd": 127.3813,
+      "duration": 127.3813,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -4.93
+    },
+    "death_sting": {
+      "title": "Death Sting",
+      "kind": "oneshot",
+      "sunoId": "3d6350e4-7cb8-46e3-9ada-8c2affdecee0",
+      "files": {
+        "ogg": "disremembered_death_sting.ogg",
+        "mp3": "disremembered_death_sting.mp3"
+      },
+      "duration": 9.16,
+      "loudnessLUFS": -16.0,
+      "truePeakDb": -5.11
+    }
+  }
+}
