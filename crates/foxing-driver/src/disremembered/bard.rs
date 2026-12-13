@@ -833,7 +833,7 @@ fn follows(world: &World, c: EntityId) -> Option<(String, i64)> {
 }
 
 /// A challenge standing against a name: `(by, line, score, left_ms)`.
-fn challenge_on(world: &World, name: &str) -> Option<(String, String, i64, i64)> {
+pub(crate) fn challenge_on(world: &World, name: &str) -> Option<(String, String, i64, i64)> {
     let v = citizen_field(world, name, "flyte")?;
     let left = v["at"].as_i64()? + CHALLENGE_MS - world.now().0;
     (left > 0).then(|| {
@@ -1466,11 +1466,11 @@ pub fn register(world: &mut World) {
                         super::plain_str(w, here, super::ROOM, "name").unwrap_or("elsewhere")
                     )
                 };
-                combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` within ten minutes answers it, from wherever you stand; the better line has the field and a memory worth up to {FLYTING_XP:.0}, and the other a memory worth up to {SHOW_XP:.0} for having answered. Unanswered, it is only words.", ctx.actor, ctx.actor));
+                combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` (a line of 3 to 120 characters) within ten minutes answers it, from wherever you stand; the better line has the field and a memory worth up to {FLYTING_XP:.0}, and the other a memory worth up to {SHOW_XP:.0} for having answered (both before your level sizes them). Unanswered, it is only words.", ctx.actor, ctx.actor));
                 combat::narrate_others(w, f.citizen, &format!("{} flytes {them}: \u{201c}{line}\u{201d}", ctx.actor), &ctx.actor);
                 note(w, &ctx.actor, json!({"by": ctx.actor, "what": "challenge", "against": them}));
                 return Ok(Outcome::new(
-                    format!("You flyte {them}{}: \u{201c}{line}\u{201d} It stands ten minutes for their answer; the better line has the field and a memory worth up to {FLYTING_XP:.0}, the other one worth up to {SHOW_XP:.0}. Unanswered, it lapses and nothing is won.", if present { "" } else { ", who is elsewhere and is told" }),
+                    format!("You flyte {them}{}: \u{201c}{line}\u{201d} It stands ten minutes for their answer; the better line has the field and a memory worth up to {FLYTING_XP:.0}, the other one worth up to {SHOW_XP:.0} (both before a level sizes them). Unanswered, it lapses and nothing is won.", if present { "" } else { ", who is elsewhere and is told" }),
                     json!({"against": them, "challenge": true, "mine": mine}),
                 ));
             }

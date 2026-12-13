@@ -7177,7 +7177,8 @@ fn a_made_thing_can_be_named_once_it_holds_sixty_and_a_fixture_stands_in_a_room_
     .unwrap_err();
     assert!(
         err.to_string()
-            .contains("only from a hand the room's owner welcomed"),
+            .contains("only from a hand the room's keeper welcomed")
+            && err.to_string().contains("`welcome dave`"),
         "{err}"
     );
     ok(&mut w, "tyler", "welcome", json!(["dave"]));
@@ -24468,6 +24469,15 @@ fn other_names_are_found_and_what_two_do_pays_both() {
     ok(&mut w, "tyler", "look", json!([]));
     let c = ok(&mut w, "dave", "company", json!([]));
     assert!(c.summary.contains("tyler here with you"), "{}", c.summary);
+    // (Watch 103) and the card leads with it.
+    let card = super::tutorial::ideas(&w, "dave");
+    assert!(
+        card.first()
+            .is_some_and(|(cmd, text)| cmd.starts_with("flyting tyler")
+                && text.contains("tyler is here with you")),
+        "{:?}",
+        card.first()
+    );
     let before = events(&w);
     let bn = mind::name(&w, _b).unwrap();
     let tale2 = "a ferryman counted nine oars where eight should hang and rowed across the cistern anyway singing";

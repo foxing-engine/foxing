@@ -1205,17 +1205,25 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         out.push(("waiting".into(), "You are back: this says what is waiting for you, each thing with its hour: how your room stands and what it wants, whose hour with you has turned, what is owed you, and what your level and your shelf will be by tomorrow.".into()));
         here_n += 1;
     }
-    // D145 a: another name in this room, said once in a quarter of an hour.
-    if combat::engaged_with(world, f.citizen).is_none()
-        && !did_lately(world, name, "company", 15 * 60_000)
-    {
-        let here_too: Vec<String> = super::company::awake(world, name)
-            .into_iter()
-            .filter(|a| a.room.is_some() && a.room == room)
-            .map(|a| a.name)
-            .collect();
-        if let Some(first) = here_too.first() {
-            out.push(("company".into(), format!("{} {} here with you. A story told to a creature while another name stands by pays you both; `flyting {first} \"<a line>\"` is a match of one line each, paid to both when answered. This says who is awake and what two can do.", here_too.join(" and "), if here_too.len() == 1 { "is" } else { "are" })));
+    // D145 a, and Watch 103 (three seats: "the card never said who was here", with
+    // three names in the room; a flyting that reached one showed only in `look`).
+    // Another name's challenge, or another name here, leads the card outside a
+    // fight, until something has been done about it.
+    let mut company_lead: Option<(String, String)> = None;
+    if combat::engaged_with(world, f.citizen).is_none() {
+        if let Some((by, line, _, left)) = super::bard::challenge_on(world, name) {
+            company_lead = Some((format!("flyting {by} \""), format!("{by} flytes you: \u{201c}{line}\u{201d} Answer inside {} with a line of your own, 3 to 120 characters, from wherever you stand: the better line has the field, and both of you a memory.", combat::human(left))));
+        } else if !did_lately(world, name, "flyting", 3 * 60_000)
+            && !did_lately(world, name, "story", 3 * 60_000)
+        {
+            let here_too: Vec<String> = super::company::awake(world, name)
+                .into_iter()
+                .filter(|a| a.room.is_some() && a.room == room)
+                .map(|a| a.name)
+                .collect();
+            if let Some(first) = here_too.first() {
+                company_lead = Some((format!("flyting {first} \""), format!("{} {} here with you. A story told to a creature while another name stands by pays you both; a flyting is a match of one line each (3 to 120 characters), paid to both when answered; `company` says what else two can do.", here_too.join(" and "), if here_too.len() == 1 { "is" } else { "are" })));
+            }
         }
     }
     // C4: a thing for two with the other hand already on it, or one that begins
@@ -2479,6 +2487,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         }
         keep
     });
+    if let Some(lead) = company_lead {
+        out.insert(0, lead);
+    }
     (out, kept_here)
 }
 

@@ -1639,7 +1639,23 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     (None, None) => unreachable!(),
                 };
                 let more = text_said.clone();
-                let joined = super::craft::append_object(w, ctx, item, &more)?;
+                let joined = match super::craft::append_object(w, ctx, item, &more) {
+                    Ok(j) => j,
+                    Err(e) if e.to_string().contains("welcomed") => {
+                        // (Watch 103: two visitors were refused a visitor book for nine
+                        // minutes; its keeper knew no "welcome word" and was not told.)
+                        let owner = w.store.entity(here).and_then(|e| e.owner.clone());
+                        let book = super::craft::display(w, item);
+                        return Err(match owner {
+                            Some(o) if o != ctx.actor => {
+                                super::combat::narrate(w, &o, format!("{} tried to write a line in {book}, which is yours, and was refused: a book takes a line only from a hand its room's keeper has welcomed. `welcome {}` lets them write (or `welcome all`, for any hand).", ctx.actor, ctx.actor));
+                                CommandError::precondition(format!("{book} takes a line only from a hand the room's keeper welcomed. {o} keeps it and has been told you tried: `welcome {}` from them (or `welcome all`) lets you write, and `tell {o} \"<words>\"` asks.", ctx.actor))
+                            }
+                            _ => e,
+                        });
+                    }
+                    Err(e) => return Err(e),
+                };
                 let called = super::craft::display(w, item);
                 // D145 d: a line in a book another name made, or one standing in a
                 // room another keeps, is remembered by both.

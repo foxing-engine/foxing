@@ -7,7 +7,7 @@
 //! - **Who is awake** (`company`, and the card in a lull): the names that have
 //!   acted in the last ten minutes, where each stands, and what two can do.
 //! - **Told in company**: a story a creature pays for, told with another name
-//!   standing by, pays the listener a quarter of it and the teller a quarter
+//!   standing by, pays the listener half of it and the teller half
 //!   over, once an hour a pair.
 //! - **A line in another's book** pays the one who wrote it and the one who keeps
 //!   it, once a day a book and hand.
@@ -97,10 +97,11 @@ pub fn where_said(world: &World, me: &str) -> Option<String> {
 }
 
 /// What two names can do, in a line.
-pub const TWO_CAN: &str = "With another name: a story told to a creature while the other stands by pays you both (the listener a quarter of it, the teller a quarter over, once an hour a pair); `flyting <Name> \"<a line>\"` challenges any name awake, there or not, and both are paid for an answered one; a line in a book another keeps pays writer and keeper once a day (`append \"<a line>\" <the book>`); a creature two names struck pays each the share its own blows took and a fifth over; a want left with a creature you keep is another name's to do (`help entrust`); the Clocktower's bell, the Hollow Way's gate and the Wishing Well's echo each take two (`help bell`); and a twofold, where one stands, falls only to two names whose blows land inside five minutes of each other (`help twofold`). `tell <Name> \"<words>\"` reaches a name wherever it stands, and `where <Name>` is the way to it.";
+pub const TWO_CAN: &str = "With another name: a story told to a creature while the other stands by pays you both (the listener half of it, the teller half over, once an hour a pair); `flyting <Name> \"<a line of 3 to 120 characters>\"` challenges any name awake, there or not, and both are paid for an answered one; a line in a book another keeps pays writer and keeper once a day (`append \"<a line>\" <the book>`); a creature two names struck pays each the share its own blows took and a fifth over; a want left with a creature you keep is another name's to do (`help entrust`); the Clocktower's bell, the Hollow Way's gate and the Wishing Well's echo each take two (`help bell`); and a twofold, where one stands, falls only to two names whose blows land inside five minutes of each other (`help twofold`). `tell <Name> \"<words>\"` reaches a name wherever it stands, and `where <Name>` is the way to it. Every figure a help line gives is before your level sizes it (`help level`).";
 
 /// A story `teller` was paid `face` for was told in `room`: whoever stands by has a
-/// quarter of it, and the teller a quarter over, once an hour a pair. Returns what
+/// half of it, and the teller half over, once an hour a pair (it was a quarter
+/// until Watch 103: "a 1 XP stand-by means nothing"). Returns what
 /// to say to the teller.
 pub fn told(
     world: &mut World,
@@ -113,21 +114,53 @@ pub fn told(
         return Ok(None);
     }
     let now = world.now().0;
-    let by: Vec<String> = super::talk::others_here(world, room, teller)
+    let near: Vec<String> = super::talk::others_here(world, room, teller)
         .into_iter()
         .filter(|n| {
             world.last_active(n).is_some_and(|t| now - t.0 < BY_MS)
                 && !super::moderation::ignores(world, n, teller)
-                && !super::bard::last_did(world, teller, &format!("company:{n}"))
-                    .is_some_and(|at| now - at < HOUR_MS)
+        })
+        .collect();
+    // (Watch 103: a second story with the same names by said nothing, and two
+    // seats took it for a fault.) A pair already paid this hour is said.
+    let spent: Vec<String> = near
+        .iter()
+        .filter_map(|n| {
+            let at = super::bard::last_did(world, teller, &format!("company:{n}"))?;
+            (now - at < HOUR_MS).then(|| {
+                format!(
+                    "{n} (again in {})",
+                    super::combat::human(HOUR_MS - (now - at))
+                )
+            })
+        })
+        .collect();
+    let spent_said = if spent.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " {} stood by too, but a pair is paid for company once an hour: {}.",
+            if spent.len() == 1 {
+                "One more"
+            } else {
+                "Others"
+            },
+            spent.join(", ")
+        )
+    };
+    let by: Vec<String> = near
+        .into_iter()
+        .filter(|n| {
+            !super::bard::last_did(world, teller, &format!("company:{n}"))
+                .is_some_and(|at| now - at < HOUR_MS)
         })
         .take(3)
         .collect();
     if by.is_empty() {
-        return Ok(None);
+        return Ok((!spent_said.is_empty()).then_some(spent_said));
     }
     let curves = super::Curves::from_env();
-    let share = (face / 4.0).round().max(1.0);
+    let share = (face / 2.0).round().max(1.0);
     let mut said = Vec::new();
     for n in &by {
         let Some(lf) = find_citizen(world, n) else {
@@ -147,7 +180,7 @@ pub fn told(
             world,
             n,
             format!(
-                "You stood by while {teller} told {to} a story, and you remember the hearing: chunk-{} worth {theirs:.1} XP (a story told in company pays the listener a quarter of it and the teller a quarter over, once an hour a pair; yours told while {teller} stands by does the same)."
+                "You stood by while {teller} told {to} a story, and you remember the hearing: chunk-{} worth {theirs:.1} XP (a story told in company pays the listener half of it and the teller half over, once an hour a pair; yours told while {teller} stands by does the same)."
             , c.0),
         );
         let Some(tf) = find_citizen(world, teller) else {
@@ -173,7 +206,7 @@ pub fn told(
         return Ok(None);
     }
     Ok(Some(format!(
-        " Told in company: {} (once an hour a pair).",
+        " Told in company: {} (once an hour a pair).{spent_said}",
         said.join("; ")
     )))
 }
@@ -420,6 +453,6 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     let kind = plain_str(world, c.id, CREATURE, "name").unwrap_or("creature");
     let held = super::plain_num(world, c.id, CREATURE, "xp").unwrap_or(0.0);
     Some(format!(
-        "One {kind} here is a twofold, twice the size of its kind: it falls only to two names whose blows land inside five minutes of each other, and the {held:.0} it holds is shared evenly among them (`company` says who is awake)."
+        "One {kind} here is a twofold, twice the size of its kind: it falls only to two names whose blows land inside five minutes of each other, and the {held:.0} it holds is shared evenly among them, so the figure beside it is the whole and not your share (`company` says who is awake)."
     ))
 }

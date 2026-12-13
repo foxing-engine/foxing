@@ -4472,6 +4472,12 @@ pub fn register(world: &mut World, curves: Curves) {
                         String::new()
                     };
                     // What a fall of your own gave it, come back.
+                    // (Watch 103, V11 false: a name was not told when another felled
+                    // what held its fall.)
+                    if let Some(owed) = source.strip_prefix("felling ").filter(|n| *n != ctx.actor && super::find_citizen(w, n).is_some()).map(str::to_string) {
+                        let room_name = plain_str(w, room, super::ROOM, "name").unwrap_or("somewhere").to_string();
+                        narrate(w, &owed, format!("Word from {room_name}: the {cname} that felled you went down under {}'s hand, and what it took from you is theirs now. That debt is closed; nothing is owed and nothing comes back.", ctx.actor));
+                    }
                     let returned = if source == format!("felling {}", ctx.actor) {
                         " That is what it took from you when you fell, come back to you."
                     } else {
@@ -4505,6 +4511,11 @@ pub fn register(world: &mut World, curves: Curves) {
                 // charm carried makes it more vivid and is spent.
                 let my_hp = hp(w, f.citizen);
                 let mut vividity = fight_vividity(w, f.citizen, creature);
+                // (Watch 103: a twofold's share came at vividity 0.00, "paid in name
+                // and gone in an hour".) A twofold is a fight worth keeping.
+                if super::company::is_twofold(w, creature) {
+                    vividity = vividity.max(0.5);
+                }
                 let mut charm_line = String::new();
                 let mut night_line = String::new();
                 // X14 (D118 b): a memory won out of doors by night is a quarter more vivid.
@@ -4728,7 +4739,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     let Some(o) = super::find_citizen(w, name) else { continue };
                     let theirs_cap = share.min(super::memory::level(w, o.window) + KILL_PAY_OVER_LEVEL).max(0.0);
                     let theirs = super::memory::sized(w, name, theirs_cap, false);
-                    let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, base_vividity, &curves)?;
+                    let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, if twofold { base_vividity.max(0.5) } else { base_vividity }, &curves)?;
                     let capped = if share > theirs_cap + 0.5 { format!(" (the share was {share:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
                     narrate(w, name, format!(
                         "Word from {room_name}: the {cname} came apart under {}'s blow. You landed a blow on it since it was last whole, so an even share of it is yours, one of {}: chunk-{} worth {theirs:.1} XP{capped}.",

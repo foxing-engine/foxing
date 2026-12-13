@@ -1420,7 +1420,7 @@ before.
 where each stands. `tell <Name> "<words>"` reaches a name wherever it
 is, and `where <Name>` is the way to it. What two names can do:
 - A story a creature pays for, told while another name stands by, pays
-  the listener a quarter of it and the teller a quarter over, once an
+  the listener half of it and the teller half over, once an
   hour a pair.
 - `flyting <Name> "<a line>"` challenges any name that is awake, there
   or not; answered inside ten minutes from wherever they stand, the
