@@ -1273,6 +1273,10 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     let called = super::craft::display(w, item);
                     let next = if holds < super::craft::NAME_AT && super::plain_str(w, item, super::craft::ITEM, "given_name").is_none() {
                         format!(" At {:.0} it could be named.", super::craft::NAME_AT)
+                    } else if super::plain_str(w, item, super::craft::ITEM, "given_name").is_none() {
+                        // (Watch 99, a phone: a lamp at 63, "at 60 it could be named",
+                        // and nothing said how.)
+                        format!(" It holds enough to be named now: `name \"<a name for it>\" {what}` (the name stays while it holds thirty or more).")
                     } else {
                         String::new()
                     };
@@ -1565,6 +1569,30 @@ pub fn register(world: &mut World, curves: super::Curves) {
             // Exergue's plaque, a visitor book): `append "…"` alone, as the play
             // page starts it, was refused as an edit of the world's own room.
             let named = args.str("object").filter(|s| !s.trim().is_empty()).map(str::to_string);
+            // (Watches 99 and 100, a phone, twice: "Write in the book" sent the line
+            // and then the book's name, and the text took both: `…hums." "a visitor
+            // book` went onto the room.) A text that ends in a quoted thing standing
+            // here is a line for that thing.
+            let (named, text_said) = {
+                let raw = args.str("text").unwrap_or("").to_string();
+                match named {
+                    Some(n) => (Some(n), raw),
+                    None => {
+                        let split = raw.rfind("\" \"").map(|i| (i, i + 3)).or_else(|| raw.rfind("\" item-").map(|i| (i, i + 2)));
+                        match split {
+                            Some((end, from)) => {
+                                let obj = raw[from..].trim().trim_matches('"').to_string();
+                                if !obj.is_empty() && super::craft::resolve_object(w, &ctx.actor, f.citizen, &obj).is_ok() {
+                                    (Some(obj), raw[..end].trim().trim_matches('"').to_string())
+                                } else {
+                                    (None, raw)
+                                }
+                            }
+                            None => (None, raw),
+                        }
+                    }
+                }
+            };
             // A visitor's line goes in the book too where the keeper has welcomed all:
             // one written "in thanks" landed in the room's own description for good
             // (the Watch of 11-21). The owner's bare `append` is still the room's.
@@ -1603,7 +1631,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     (None, Some(i)) => i,
                     (None, None) => unreachable!(),
                 };
-                let more = args.str("text").unwrap_or("").to_string();
+                let more = text_said.clone();
                 let joined = super::craft::append_object(w, ctx, item, &more)?;
                 let called = super::craft::display(w, item);
                 super::combat::narrate_others(w, f.citizen, &format!("{} writes a line in {called}.", ctx.actor), &ctx.actor);
@@ -1613,9 +1641,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 ));
             }
             may_append(w, ctx, here)?;
-            let more = args
-                .str("text")
-                .unwrap_or("")
+            let more = text_said
                 .split_whitespace()
                 .collect::<Vec<_>>()
                 .join(" ");

@@ -1249,6 +1249,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 ));
             }
             chases.push("a word to carry (`wants` lists who has one)".into());
+            chases.push("a flyting, a jest or a ballad with a creature that knows you, which wait on no want (`flyting <Name> \"<a line>\"`)".into());
             chases.push(
                 "a fight that costs you something, which is paid whole whatever the hour's count"
                     .into(),
@@ -1257,14 +1258,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 " Meanwhile, what does not wait on a want: {}.{goal}",
                 chases.join("; ")
             );
-            out.push((
+            // (Watch 100, four seats of four: the lull came between minutes 13 and 23
+            // and the card showed a door or a font sheet; this line was built and
+            // stood fifth.) With no fight on, it leads.
+            let lull = (
                 "waiting".into(),
                 format!(
                     "No creature that knows you pays double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and once more at plain pay inside it. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
                     super::exchange::clock_in(world, ms),
                     (ms + 59_999) / 60_000
                 ) + &goal,
-            ));
+            );
+            if fight_at.is_none() {
+                out.insert(0, lull);
+                here_n += 1;
+            } else {
+                out.push(lull);
+            }
         }
     }
     if let Some(r) = room {

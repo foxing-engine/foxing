@@ -4970,6 +4970,11 @@
     // A room's name typed bare after travel or where (`travel Court of Lethe`) is one
     // name: the tail was folded into the door's word, and "no exit 'court'" came back.
     // (Watch 77: `travel Gallery of Faces Turned Away anyway` went as the door "Gallery" and a tail; `walk` with the same words went through.)
+    // (Watch 100, a hunter: `attack smoky hollow anyway` and `attack "smoky hollow" anyway` were both refused, "attack takes at most 1 thing after it", where the world's own warning says `attack <its name> anyway`.) A creature's name and `anyway` are one thing to the world.
+    if (actor && verb === "attack" && rest.length > 1) {
+      const whole = rest.join(" ").replace(/"/g, "");
+      await run("attack", [whole]); return;
+    }
     if (actor && verb === "travel" && rest.length > 2 && !/"/.test(t) && /^anyway$/i.test(rest[rest.length - 1])) {
       const whole = rest.slice(0, -1).join(" ");
       print('(travel "' + whole + '" anyway)', "sys"); await run("travel", [whole, "anyway"]); return;

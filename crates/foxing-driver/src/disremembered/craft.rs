@@ -3516,6 +3516,7 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             // The memory spent.
             let mut spent: Option<EntityId> = None;
+            let mut spent_all: Vec<EntityId> = Vec::new();
             let mut spent_worth = 0.0;
             let mut spent_source: Option<String> = None;
             let mut spent_vividity: Option<f64> = None;
@@ -3616,6 +3617,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         .map_err(internal)?;
                 }
                 spent = Some(chunk);
+                spent_all = chunks.clone();
                 spent_worth = worth;
             }
             for id in &used {
@@ -3694,6 +3696,12 @@ pub fn register(world: &mut World, curves: Curves) {
                     r.name,
                     used_names.join(" and "),
                     match spent {
+                        // (Watch 100, the gate: "spending lupin", of three memories spent.)
+                        Some(_) if spent_all.len() > 1 => format!(
+                            ", spending {} ({} memories, {spent_worth:.1} in all)",
+                            spent_all.iter().map(|c| format!("chunk-{}", c.0)).collect::<Vec<_>>().join(" and "),
+                            spent_all.len()
+                        ),
                         Some(c) => format!(", spending chunk-{}", c.0),
                         // A chunk named for a recipe that takes none is kept, and said
                         // so (a maker thought it spent; Gnomeforge, 11-06).

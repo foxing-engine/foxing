@@ -3655,7 +3655,7 @@ pub fn register(world: &mut World, curves: Curves) {
                             w,
                             &actor,
                             format!(
-                                "The {dname} draws back for a blow that could be your last (it hits {a:.0}\u{2013}{:.0}, and you have {:.0}). Its clock holds for you this once, half a minute, and will not hold again this fight: `retreat` now, or strike if a strike will fell it.",
+                                "The {dname} draws back for a blow that could be your last (it hits {a:.0}\u{2013}{:.0}, and you have {:.0}). Its clock holds for you this once, half a minute, and will not hold again this fight: `retreat` now, or `attack anyway` if a strike will fell it (a strike can miss, and what it leaves standing answers).",
                                 a + 2.0,
                                 hp_said(w, citizen)
                             ),
