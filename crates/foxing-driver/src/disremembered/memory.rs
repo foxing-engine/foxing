@@ -140,6 +140,26 @@ pub fn sized(world: &World, actor: &str, face: f64, flat: bool) -> f64 {
     }
 }
 
+/// A prize quoted ahead of its earning, at the size this name would keep now:
+/// "4 to you as you stand (15 before the Clocktower's rate and your level size it:
+/// `help level`)", or the bare figure where nothing sizes it. (Watch 96, four
+/// seats of four: a slip "worth 15" paid 3 to 8, a sheet "worth 12" paid 3.)
+pub fn quoted(world: &World, actor: &str, face: f64, flat: bool) -> String {
+    let kept = sized(world, actor, face, flat);
+    if (kept - face).abs() < 0.05 {
+        format!("{face:.0}")
+    } else {
+        format!(
+            "{kept:.0} to you as you stand ({face:.0} before {} your level size it: `help level`)",
+            if flat {
+                "the Clocktower's rate and"
+            } else {
+                ""
+            }
+        )
+    }
+}
+
 /// Said with a name's first sized pay of a visit: the rule, and where it is whole.
 pub fn climb_note(world: &mut World, actor: &str) -> String {
     let Some(f) = super::find_citizen(world, actor) else {

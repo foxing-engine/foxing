@@ -720,7 +720,7 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
             super::combat::human(left)
         )
     } else {
-        format!(" Sent in this room, `solve \"<your answer>\"` answers it (in quotes, one word or several; nothing after the answer): a memory worth {SLIP_XP:.0} for a right one, once a day; a wrong one and the slip will not hear you for {} minutes{}.", if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000, if super::combat::at_a_keyboard(world, actor) { " (to a name at a keyboard, the day's first miss here is let pass)" } else { "" })
+        format!(" Sent in this room, `solve \"<your answer>\"` answers it (in quotes, one word or several; nothing after the answer): a memory worth {} for a right one, once a day; a wrong one and the slip will not hear you for {} minutes{}.", super::memory::quoted(world, actor, SLIP_XP, true), if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000, if super::combat::at_a_keyboard(world, actor) { " (to a name at a keyboard, the day's first miss here is let pass)" } else { "" })
     };
     Some(Outcome::new(
         format!(
@@ -906,9 +906,11 @@ fn list(world: &World, actor: &str) -> Outcome {
         rows.push(json!({"district": s.district, "room": name, "done_today": done}));
     }
     let n = t.as_ref().map_or(0, |t| t.done.len());
+    let slip_said = super::memory::quoted(world, actor, SLIP_XP, true);
+    let round_said = super::memory::quoted(world, actor, ROUND_XP, true);
     Outcome::new(
         format!(
-            "The reference slips, one pinned in each district: a reader's question that the room's own text does not answer and the world, read somewhere else, does. `read slip` there gives the question and where to look; `solve \"<your answer>\"` answers it (the answer in quotes). A right answer is a memory worth {SLIP_XP:.0}, once a day (UTC) for each slip; all twelve in a day is the Reader's Round, worth {ROUND_XP:.0} more. A wrong answer costs ten minutes before that slip hears you again, thirty where the answer is one of three. You have answered {n} of twelve today.\n{}",
+            "The reference slips, one pinned in each district: a reader's question that the room's own text does not answer and the world, read somewhere else, does. `read slip` there gives the question and where to look; `solve \"<your answer>\"` answers it (the answer in quotes). A right answer is a memory worth {slip_said}, once a day (UTC) for each slip; all twelve in a day is the Reader's Round, worth {round_said} more. A wrong answer costs ten minutes before that slip hears you again, thirty where the answer is one of three. You have answered {n} of twelve today.\n{}",
             // Two to a line: a batch caps a statement's answer at twelve lines, and
             // thirteen lost the Drowned Wing's (found live, 11-17).
             lines
@@ -1137,7 +1139,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.solve",
-            "Answer the reference slip pinned in the room you stand in (`read slip` gives its question and where a reader might look). A few words: a name, a figure, a choice. Right is a memory worth 15, once a day (UTC) for each of the twelve slips; wrong costs ten minutes before that slip hears you again, thirty where the answer is one of three. `slips` lists them.",
+            "Answer the reference slip pinned in the room you stand in (`read slip` gives its question and where a reader might look). A few words: a name, a figure, a choice. Right is a memory worth 15 before the Clocktower's rate and your level size it (`read slip` says what it comes to for you), once a day (UTC) for each of the twelve slips; wrong costs ten minutes before that slip hears you again, thirty where the answer is one of three. `slips` lists them.",
         )
         .param("text", ParamType::Text, false, "your answer, in a few words")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),

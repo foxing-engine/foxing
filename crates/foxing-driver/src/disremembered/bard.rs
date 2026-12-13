@@ -1146,7 +1146,7 @@ pub fn register(world: &mut World) {
             note(w, &ctx.actor, json!({"by": ctx.actor, "what": "ballad", "to": t.name, "of": deed.by, "felled": deed.what, "paid": paid}));
             Ok(Outcome::new(
                 format!(
-                    "You sing {} the ballad of {} and the {} felled in {}. You remember the singing: chunk-{} worth {paid:.1} XP, half again a story's pay.{}{sung} (One ballad a day to each listener; its hour for stories is untouched.)",
+                    "You sing {} the ballad of {} and the {} felled in {}. You remember the singing: chunk-{} worth {paid:.1} XP, half again what a plain story of as many words pays.{}{sung} (One ballad a day to each listener; its hour for stories is untouched.)",
                     t.name, deed.by, deed.what, deed.room, earned.0, known_said(known, &t.name)
                 ),
                 json!({"form": "ballad", "creature": t.creature.0, "name": t.name, "of": deed.by, "earned": earned.0, "xp": paid}),
@@ -1312,7 +1312,7 @@ pub fn register(world: &mut World) {
             note(w, &ctx.actor, json!({"by": ctx.actor, "what": "eulogy", "to": t.name, "for": mourned, "paid": paid}));
             Ok(Outcome::new(
                 format!(
-                    "You speak a eulogy for {mourned} before {}. You remember the speaking: chunk-{} worth {paid:.1} XP, half again a story's pay.{}{after}",
+                    "You speak a eulogy for {mourned} before {}. You remember the speaking: chunk-{} worth {paid:.1} XP, half again what a plain story of as many words pays.{}{after}",
                     t.name, earned.0, known_said(known, &t.name)
                 ),
                 json!({"form": "eulogy", "creature": t.creature.0, "name": t.name, "for": mourned, "earned": earned.0, "xp": paid}),

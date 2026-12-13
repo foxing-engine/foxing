@@ -335,9 +335,10 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
                 )
             })
             .collect();
+        let sheet_said = super::memory::quoted(world, actor, SHEET_XP, true);
         return Some(Outcome::new(
             format!(
-                "The card on the hall table: \"THE LETTERFORM ARCHIVE. A specimen sheet shows what a fount can do, and a compositor with time on his hands hides things in one. Eight sheets, one to a cabinet: {}. What a sheet says matters less than how it is set. `read sheet` in a cabinet shows it; `solve \"<a word>\"` there answers it: a memory worth {SHEET_XP:.0} for each, once, and something more for all eight. A wrong answer and the sheet is turned face down for five minutes.\"{}",
+                "The card on the hall table: \"THE LETTERFORM ARCHIVE. A specimen sheet shows what a fount can do, and a compositor with time on his hands hides things in one. Eight sheets, one to a cabinet: {}. What a sheet says matters less than how it is set. `read sheet` in a cabinet shows it; `solve \"<a word>\"` there answers it: a memory worth {sheet_said} for each, once, and something more for all eight. A wrong answer and the sheet is turned face down for five minutes.\"{}",
                 list.join("; "),
                 if super::combat::through_the_gate(world, actor) { format!(" {LEGEND}") } else { String::new() }
             ),

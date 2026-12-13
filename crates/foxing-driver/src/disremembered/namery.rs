@@ -359,7 +359,17 @@ pub(crate) fn ordinal(n: usize) -> String {
     WORDS
         .get(n.wrapping_sub(1))
         .map(|w| w.to_string())
-        .unwrap_or_else(|| format!("{n}th"))
+        // (Watch 96: "your 21th".)
+        .unwrap_or_else(|| {
+            let end = match (n % 10, n % 100) {
+                (_, 11..=13) => "th",
+                (1, _) => "st",
+                (2, _) => "nd",
+                (3, _) => "rd",
+                _ => "th",
+            };
+            format!("{n}{end}")
+        })
 }
 
 /// A name minted from a kind's syllables and a diminutive, for when the pool is

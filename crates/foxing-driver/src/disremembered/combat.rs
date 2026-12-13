@@ -2832,7 +2832,7 @@ fn leave_near(world: &mut World, actor: &str, citizen: EntityId) {
         narrate(
             world,
             actor,
-            format!("You are at level {:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a carry, which pays 30 to 60; a wanted story; a thing done by two; a hard fight) can carry you past it in one step, so it may be the next thing you do. `look` says what hunts in a room, and what it would do to you, before you fight there.", if level.fract() >= 0.95 { level.round() } else { level.floor() }),
+            format!("You are at level {:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a carry; a wanted story; a thing done by two; a hard fight) can carry you past it in one step, so it may be the next thing you do. `look` says what hunts in a room, and what it would do to you, before you fight there.", if level.fract() >= 0.95 { level.round() } else { level.floor() }),
         );
     }
 }
@@ -4519,6 +4519,16 @@ pub fn register(world: &mut World, curves: Curves) {
                     .filter(|e| e.kind == FELLED && e.payload["by"] == ctx.actor && now_ms - e.at.0 < 3_600_000)
                     .count();
                 let over_kill_cap = kills_this_hour >= kill_cap;
+                // (Watch 96: the statute was met at the twenty-first kill, eleven
+                // minutes in, and nowhere before. Said with the hour's first kill,
+                // and with the last one paid in full.)
+                let cap_ahead = if kills_this_hour == 0 {
+                    format!(" (by the statute kill_cap a name is paid in full for {kill_cap} kills an hour, and half for any past that)")
+                } else if kills_this_hour + 1 == kill_cap {
+                    format!(" (that was your {} kill of the hour, the last the statute kill_cap pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
+                } else {
+                    String::new()
+                };
                 let xp = if over_kill_cap { xp * 0.5 } else { xp };
                 // D124 a: one of a kind that hunts by the hour, felled off its hours.
                 let asleep = super::daynight::asleep(w, &cname);
@@ -4624,7 +4634,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     .map(|ms| format!(", halves every {}", human(ms)))
                     .unwrap_or_default();
                 lines.push(format!(
-                    "The {cname} comes apart.{also_line} You remember it: chunk-{} worth {xp:.1} XP{capped_line}{climb_line}, vividity {:.2}{halves}{}.{charm_line}{}{}",
+                    "The {cname} comes apart.{also_line} You remember it: chunk-{} worth {xp:.1} XP{capped_line}{climb_line}{cap_ahead}, vividity {:.2}{halves}{}.{charm_line}{}{}",
                     chunk.0,
                     vividity,
                     if vividity > 0.6 {
