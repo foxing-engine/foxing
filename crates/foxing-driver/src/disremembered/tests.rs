@@ -7132,6 +7132,26 @@ fn a_made_thing_can_be_named_once_it_holds_sixty_and_a_fixture_stands_in_a_room_
     );
     let book = made.result["item"].as_u64().unwrap();
     assert_eq!(craft::fixtures_in(&w, study).len(), 1);
+    // (Watches 99 to 101, a phone, three times: "Write in the book" sent the line
+    // and then the book's name as one text, and the line went onto the room.)
+    for text in [
+        "Tyler came by, and the fog is kind.\" \"a visitor book",
+        "\"A second line.\" \"a visitor book\"",
+        "A third line.\u{201d} \u{201c}a visitor book",
+        "A fourth line.\u{201c} \u{201d}a visitor book",
+    ] {
+        let wrote = ok(&mut w, "tyler", "append", json!([text]));
+        assert!(
+            wrote.summary.contains("now reads"),
+            "{text}: {}",
+            wrote.summary
+        );
+        assert!(
+            !wrote.summary.contains("visitor book\""),
+            "{}",
+            wrote.summary
+        );
+    }
     let out = ok(&mut w, "tyler", "name", json!(["The Study Book", "book"]));
     assert!(
         out.summary

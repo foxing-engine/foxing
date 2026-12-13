@@ -282,6 +282,44 @@ pub fn strangers(world: &World, actor: &str) -> usize {
         .count()
 }
 
+/// Ocho (Watches 97 to 101, five running: the lull's line never came, because one
+/// creature that knows the name, a room or a door away, was always at double). The
+/// lull as a name meets it: of the creatures that know it and want a story, at most
+/// a third at double. `(how many know it, the names at double, whose hour turns
+/// first and in how long)`.
+pub fn lull(world: &World, actor: &str) -> Option<(usize, Vec<String>, String, i64)> {
+    let mut known = 0usize;
+    let mut doubles: Vec<String> = Vec::new();
+    let mut first: Option<(String, i64)> = None;
+    for c in world.store.of_kind("creature") {
+        let Some(n) = super::mind::name(world, c.id) else {
+            continue;
+        };
+        if super::errand::of(world, c.id)
+            .and_then(|e| e.story)
+            .is_none()
+            || c.parent
+                .map_or(true, |r| super::plain_bool(world, r, super::ROOM, "hidden"))
+            || super::mind::regard(world, c.id, actor).is_none()
+        {
+            continue;
+        }
+        known += 1;
+        match meter(world, actor, c.id).turns_in() {
+            None => doubles.push(n),
+            Some(ms) => {
+                if first.as_ref().map_or(true, |f| ms < f.1) {
+                    first = Some((n, ms));
+                }
+            }
+        }
+    }
+    let (who, ms) = first?;
+    (doubles.is_empty() || (known >= 3 && doubles.len() * 3 <= known))
+        .then_some((known, doubles, who, ms))
+}
+
+#[allow(dead_code)]
 pub fn dry_until(world: &World, actor: &str) -> Option<(String, i64)> {
     let mut first: Option<(String, i64)> = None;
     for c in world.store.of_kind("creature") {

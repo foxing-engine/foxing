@@ -1219,7 +1219,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         && combat::engaged_with(world, f.citizen).is_none()
         && !did_lately(world, name, "waiting", 2 * 60_000)
     {
-        if let Some((who, ms)) = super::exchange::dry_until(world, name) {
+        if let Some((known, doubles, who, ms)) = super::exchange::lull(world, name) {
             // (Watch 96, three seats: "from minute 25 every double was half an hour
             // off, and it felt like wading with no cue". What still pays and what a
             // level is for next, said with when the first want turns.)
@@ -1249,7 +1249,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 ));
             }
             chases.push("a word to carry (`wants` lists who has one)".into());
-            chases.push("a flyting, a jest or a ballad with a creature that knows you, which wait on no want (`flyting <Name> \"<a line>\"`)".into());
+            chases.push("what is done with a creature and waits on no want: a flyting (a few points a win, once an hour a creature: `flyting <Name> \"<a line>\"`), a jest or a ballad (once a day each: `help jest`, `help ballad`), `coax <Name> follow` to walk with one".into());
             chases.push(
                 "a fight that costs you something, which is paid whole whatever the hour's count"
                     .into(),
@@ -1264,7 +1264,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             let lull = (
                 "waiting".into(),
                 format!(
-                    "No creature that knows you pays double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and once more at plain pay inside it. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
+                    "{}{who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and once more at plain pay inside it. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
+                    if doubles.is_empty() {
+                        "No creature that knows you pays double just now: ".to_string()
+                    } else {
+                        format!(
+                            "Of the {known} creatures that know you, only {} pay{} double just now (`wants` says where); of the rest, ",
+                            doubles.join(" and "),
+                            if doubles.len() == 1 { "s" } else { "" }
+                        )
+                    },
                     super::exchange::clock_in(world, ms),
                     (ms + 59_999) / 60_000
                 ) + &goal,

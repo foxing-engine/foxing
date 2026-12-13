@@ -1578,12 +1578,19 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 match named {
                     Some(n) => (Some(n), raw),
                     None => {
-                        let split = raw.rfind("\" \"").map(|i| (i, i + 3)).or_else(|| raw.rfind("\" item-").map(|i| (i, i + 2)));
+                        // Any quote mark, straight or curled either way: the
+                        // world curls them before a line reaches here.
+                        let is_q = |c: char| matches!(c, '"' | '\u{201c}' | '\u{201d}');
+                        let idx: Vec<(usize, char)> = raw.char_indices().collect();
+                        let split = (0..idx.len().saturating_sub(2))
+                            .rev()
+                            .find(|&k| is_q(idx[k].1) && idx[k + 1].1 == ' ' && (is_q(idx[k + 2].1) || raw[idx[k + 2].0..].starts_with("item-")))
+                            .map(|k| (idx[k].0, if is_q(idx[k + 2].1) { idx[k + 2].0 + idx[k + 2].1.len_utf8() } else { idx[k + 2].0 }));
                         match split {
                             Some((end, from)) => {
-                                let obj = raw[from..].trim().trim_matches('"').to_string();
+                                let obj = raw[from..].trim().trim_matches(is_q).to_string();
                                 if !obj.is_empty() && super::craft::resolve_object(w, &ctx.actor, f.citizen, &obj).is_ok() {
-                                    (Some(obj), raw[..end].trim().trim_matches('"').to_string())
+                                    (Some(obj), raw[..end].trim().trim_matches(is_q).to_string())
                                 } else {
                                     (None, raw)
                                 }
