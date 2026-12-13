@@ -3037,7 +3037,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // a fixture stands in a room the name may build in, and the row said
                 // so only after a memory had been chosen for it.
                 let needs_room = r.fixed && !may_build;
-                let can = missing.is_empty() && !needs_room && if r.fixed { level > 0.0 } else { best + 1e-9 >= asks };
+                let can = missing.is_empty() && !needs_room && if r.fixed { level > 0.0 } else { level + 1e-9 >= asks };
                 // A key asked for is that recipe alone (`recipes bandage` gave the
                 // surgeon's too); a word of a name finds every name with it.
                 let asked = !which.is_empty() && if by_key { r.key.to_lowercase() == which } else { r.name.to_lowercase().contains(&which) || r.name.to_lowercase().replace("'s ", " ").contains(&which.replace("'s ", " ")) };
@@ -3076,11 +3076,8 @@ pub fn register(world: &mut World, curves: Curves) {
                         " It stands in a room you may build in (yours, or one you are permitted in), and this is not one.".to_string()
                     } else if !r.fixed && best > 0.0 {
                         // ("your best is worth 0.0", of a memory worth 0.06.)
-                        if best < 0.1 {
-                            format!(" You lack one memory worth {}: the best you hold is worth under a tenth of one, and a making spends one memory whole.", price_said(asks))
-                        } else {
-                            format!(" You lack one memory worth {}: your best is worth {:.1}, and a making spends one memory whole.", price_said(asks), (best * 10.0).floor() / 10.0)
-                        }
+                        // D144 b: several memories may sum to it.
+                        format!(" You lack memories worth {} in all (one, or several joined with a plus: `word+word`; each is spent whole): everything you hold comes to {:.1}.", price_said(asks), (level * 10.0).floor() / 10.0)
                     } else { " You lack the memory to spend.".to_string() };
                 lines.push(if whole {
                     // In full, a row is what it is and what you lack; how it is
@@ -3126,7 +3123,7 @@ pub fn register(world: &mut World, curves: Curves) {
                             let name = x["name"].as_str()?;
                             let missing = x["missing"].as_array()?;
                             let asks = x["chunk_at_least"].as_f64().unwrap_or(0.0);
-                            let short = x["fixed"] != json!(true) && best + 1e-9 < asks;
+                            let short = x["fixed"] != json!(true) && level + 1e-9 < asks;
                             match (missing.len(), short, x["needs_room"] == json!(true)) {
                                 (1, false, false) => Some(format!("{name} (you lack {})", missing[0].as_str()?)),
                                 (0, true, false) => Some(format!("{name} (you lack one memory worth {} or more)", price_said(asks))),
@@ -3396,7 +3393,7 @@ pub fn register(world: &mut World, curves: Curves) {
     world.register(
         CommandSpec::new(
             "disremembered.craft",
-            "Make a thing from a recipe: the materials leave your satchel, the chunk is spent, and the thing is yours, remembering who made it.",
+            "Make a thing from a recipe: the materials leave your satchel, the chunk is spent, and the thing is yours, remembering who made it. Where a recipe asks a memory of some worth, several may sum to it: join their words with a plus (`craft lantern osier+umber`).",
         )
         .param("recipe", ParamType::String, true, "a recipe key from recipes")
         .param("chunk", ParamType::Entity, false, "a chunk of yours to spend, where the recipe asks one"),
@@ -3518,40 +3515,88 @@ pub fn register(world: &mut World, curves: Curves) {
                         )));
                     }
                     return Err(CommandError::precondition(format!(
-                        "{} takes a memory worth {:.0} or more at today's prices, and spends the whole of the one you give; name one by its word after the recipe (`craft {}` and the word; `chunks` lists yours).",
+                        "{} takes a memory worth {:.0} or more at today's prices, or several that sum to it, and spends the whole of each you give; name them by their words after the recipe, joined with a plus (`craft {}` and `word` or `word+word`; `chunks` lists yours).",
                         r.name,
                         (r.chunk_at_least * super::economy::rate(w, "price")).max(1.0),
                         r.key
                     )));
                 }
-                let chunk = super::memory::resolve_chunk(w, ctx, &arg, &[f.window])?;
-                let worth = w
-                    .store
-                    .read_field(chunk, super::CHUNK, "value", w.now())
-                    .ok()
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0);
+                // D144 b (David, 12-13): a making may be paid with several memories
+                // that sum to its figure, each spent whole: their words joined by
+                // "+" or a comma (`craft lantern osier+umber`). Since D143 a name
+                // that stands high earns small memories, and one alone no longer
+                // reaches what a making asks.
+                let words: Vec<String> = arg
+                    .split(|c: char| c == '+' || c == ',' || c.is_whitespace())
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty() && *t != "and")
+                    .map(str::to_string)
+                    .collect();
+                let mut chunks: Vec<EntityId> = Vec::new();
+                for word in &words {
+                    let c = super::memory::resolve_chunk(w, ctx, word, &[f.window])?;
+                    if !chunks.contains(&c) {
+                        chunks.push(c);
+                    }
+                }
+                let Some(&chunk) = chunks.first() else {
+                    return Err(CommandError::precondition(format!(
+                        "Name a memory by its word after the recipe (`craft {}` and the word; `chunks` lists yours).",
+                        r.key
+                    )));
+                };
+                let worth_of = |w: &World, c: EntityId| {
+                    w.store
+                        .read_field(c, super::CHUNK, "value", w.now())
+                        .ok()
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0)
+                };
+                let worth: f64 = chunks.iter().map(|c| worth_of(w, *c)).sum();
                 let asks = r.chunk_at_least * super::economy::rate(w, "price");
                 // A fixture asks a chunk, not a chunk worth N (D12): what the chunk is
                 // worth sets how long the fixture is remembered instead, so a first
                 // session's best fight lights a lamp that lasts an evening.
                 if worth < asks && !r.fixed {
+                    let said = chunks
+                        .iter()
+                        .map(|c| super::called::chunk_word(w, *c))
+                        .collect::<Vec<_>>()
+                        .join(" and ");
                     return Err(CommandError::precondition(format!(
-                        "Your memory {} is worth {worth:.1}; {} takes one worth {} or more at today's prices (`chunks` lists yours).",
-                        super::called::chunk_word(w, chunk), r.name, price_said(asks)
+                        "Your {} {said} {} worth {worth:.1}{}; {} takes {} or more at today's prices, in one memory or in several that sum to it: join their words with a plus (`craft {} {}+<another>`; `chunks` lists yours).",
+                        if chunks.len() == 1 { "memory" } else { "memories" },
+                        if chunks.len() == 1 { "is" } else { "are" },
+                        if chunks.len() == 1 { "" } else { " together" },
+                        r.name,
+                        price_said(asks),
+                        r.key,
+                        words.join("+")
                     )));
                 }
-                let viv = super::plain_num(w, chunk, super::CHUNK, "vividity").unwrap_or(0.0);
+                // The most vivid of them is the one the making is of.
+                let viv = chunks
+                    .iter()
+                    .map(|c| super::plain_num(w, *c, super::CHUNK, "vividity").unwrap_or(0.0))
+                    .fold(0.0, f64::max);
                 if viv < r.vividity_at_least {
                     return Err(CommandError::precondition(format!(
                         "Your memory {} has vividity {viv:.2}; {} takes a memory of {:.1} or more: one of a fight you nearly lost, or of a thing worked out by reading (`study`).",
                         super::called::chunk_word(w, chunk), r.name, r.vividity_at_least
                     )));
                 }
-                spent_source = Some(plain_str(w, chunk, super::CHUNK, "source").unwrap_or("something").to_string());
+                spent_source = Some(
+                    chunks
+                        .iter()
+                        .map(|c| plain_str(w, *c, super::CHUNK, "source").unwrap_or("something").to_string())
+                        .collect::<Vec<_>>()
+                        .join(", and "),
+                );
                 spent_vividity = Some(viv);
-                w.record(Actor::Citizen(ctx.actor.clone()), StoreEvent::EntityRemoved { id: chunk })
-                    .map_err(internal)?;
+                for c in &chunks {
+                    w.record(Actor::Citizen(ctx.actor.clone()), StoreEvent::EntityRemoved { id: *c })
+                        .map_err(internal)?;
+                }
                 spent = Some(chunk);
                 spent_worth = worth;
             }

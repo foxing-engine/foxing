@@ -1220,13 +1220,21 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         && !did_lately(world, name, "waiting", 15 * 60_000)
     {
         if let Some((who, ms)) = super::exchange::dry_until(world, name) {
+            // (Watch 96, three seats: "from minute 25 every double was half an hour
+            // off, and it felt like wading with no cue". What still pays and what a
+            // level is for next, said with when the first want turns.)
+            let lv = super::memory::level(world, f.window);
+            let goal = match super::rooms::next_gate(world, lv) {
+                Some((room, need)) => format!(" Meanwhile, what does not wait on a want: a slip or a sheet not yet answered today, a word to carry, a fight that costs you something. And what a level is for next: {room}'s door asks about {need:.0}, {:.0} above where you stand.", need - lv),
+                None => " Meanwhile, what does not wait on a want: a slip or a sheet not yet answered today, a word to carry, a fight that costs you something.".to_string(),
+            };
             out.push((
                 "waiting".into(),
                 format!(
                     "No creature's want pays you double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and once more at plain pay inside it. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
                     super::exchange::clock_in(world, ms),
                     (ms + 59_999) / 60_000
-                ),
+                ) + &goal,
             ));
         }
     }

@@ -3623,6 +3623,19 @@ pub fn gate_of(world: &World, room: EntityId) -> Option<f64> {
     GATES.iter().find(|(k, _)| *k == key).map(|(_, l)| *l)
 }
 
+/// The sprint ocho (David, 12-13), the lull: what a level is for next. The door
+/// that asks least above where a name stands: `(the room's name, what it asks)`.
+pub fn next_gate(world: &World, level: f64) -> Option<(String, f64)> {
+    GATES
+        .iter()
+        .filter(|(_, need)| *need > level + 0.5)
+        .filter_map(|(key, need)| {
+            let room = room_by_key(world, key)?;
+            Some((plain_str(world, room, ROOM, "name")?.to_string(), *need))
+        })
+        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+}
+
 /// The doors a name has gone through `anyway`.
 pub(crate) fn gates_passed(world: &World, citizen: EntityId) -> Vec<String> {
     match world

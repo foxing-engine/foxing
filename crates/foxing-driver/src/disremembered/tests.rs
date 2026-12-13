@@ -5238,7 +5238,24 @@ fn a_creature_leaves_something_behind_and_things_are_made_of_it() {
     )
     .unwrap_err();
     assert!(
-        err.to_string().contains("takes one worth 10 or more"),
+        err.to_string().contains(
+            "takes 10 or more at today's prices, in one memory or in several that sum to it"
+        ),
+        "{err}"
+    );
+    // D144 b: two that do not sum to it are refused together, by name.
+    let tiny = admin(&mut w, "dave", "earn", json!(["gnat", 3, 0.5]));
+    let tiny = format!("chunk-{}", tiny.result["chunk"].as_u64().unwrap());
+    let err = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "craft",
+        json!(["lantern", format!("{small}+{tiny}")]),
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("are worth") && err.to_string().contains("together"),
         "{err}"
     );
     let err = call(
@@ -5249,10 +5266,18 @@ fn a_creature_leaves_something_behind_and_things_are_made_of_it() {
         json!(["lantern"]),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("name one"), "{err}");
-    let big = admin(&mut w, "dave", "earn", json!(["hydra", 40, 1.0]));
+    assert!(err.to_string().contains("name them"), "{err}");
+    // D144 b: three that sum to it make it, each spent whole.
+    let big = admin(&mut w, "dave", "earn", json!(["hydra", 5, 1.0]));
     let big = format!("chunk-{}", big.result["chunk"].as_u64().unwrap());
-    let out = ok(&mut w, "dave", "craft", json!(["lantern", &big]));
+    let held = level(&mut w, "dave");
+    let out = ok(
+        &mut w,
+        "dave",
+        "craft",
+        json!(["lantern", format!("{small}+{tiny}, {big}")]),
+    );
+    assert!(level(&mut w, "dave") < held - 11.0);
     assert!(
         out.summary
             .starts_with("You make a lantern of a wisp ember and rag thread, spending chunk-"),
