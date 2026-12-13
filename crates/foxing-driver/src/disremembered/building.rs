@@ -1845,6 +1845,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 .unwrap_or("nowhere")
                 .to_string();
             let here_name = plain_str(w, here, ROOM, "name").unwrap_or("your room").to_string();
+            let mut from_keeper = String::new();
             if let Some(r) = from {
                 let leaving = format!("{given} the {kind} leaves, going to {here_name} at {}'s invitation.", ctx.actor);
                 let mark = r;
@@ -1856,6 +1857,9 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 // Watch 38: a creature invited out of another name's room left it
                 // with no word to the room's owner, wherever they were.
                 if let Some(owner) = w.store.entity(r).and_then(|e| e.owner.clone()).filter(|o| o != &ctx.actor) {
+                    // (Watch 95: "`invite` takes a creature from another keeper's
+                    // room unwarned". The keeper was told; the one asking was not.)
+                    from_keeper = format!(" It left a room {owner} keeps: {owner} has word of it, and may ask it back.");
                     let room_said = plain_str(w, r, ROOM, "name").unwrap_or("your room").to_string();
                     super::combat::narrate(w, &owner, format!("Word from {room_said}: {given} the {kind} has left it for {here_name}, at {}'s invitation. A creature goes where it is asked by a name it knows; `invite {given}` in a room of yours asks it back.", ctx.actor));
                 }
@@ -1878,7 +1882,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
             super::combat::narrate_others(w, f.citizen, &format!("{given} the {kind} arrives from {from_name}, invited to live here."), &ctx.actor);
             w.notice(format!("**{given}** the {kind} went to live in {here_name} at **{}**'s invitation.", ctx.actor));
             Ok(Outcome::new(
-                format!("{given} the {kind} comes from {from_name} and settles in {here_name}. It lives here now: what it wants, it wants from here, and `wants` will say so. It still goes looking for whoever keeps it, and comes back; and while it is at home here, what it holds fades at half the pace."),
+                format!("{given} the {kind} comes from {from_name} and settles in {here_name}. It lives here now: what it wants, it wants from here, and `wants` will say so. It still goes looking for whoever keeps it, and comes back; and while it is at home here, what it holds fades at half the pace.{from_keeper}"),
                 json!({"creature": creature.0, "name": given, "from": from.map(|r| r.0), "room": here.0}),
             ))
         }),

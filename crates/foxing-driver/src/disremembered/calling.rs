@@ -528,6 +528,9 @@ fn finish(
                     _ => 0.0,
                 };
             let pay = ((HELP_BASE + HELP_SHARE * gave).min(HELP_MAX) * 2.0).round() / 2.0;
+            // D143 d: what the hand comes to for this name.
+            let face = pay;
+            let pay = super::memory::sized(world, &h, pay, true);
             if super::memory::earn_chunk(
                 world,
                 &h,
@@ -542,7 +545,7 @@ fn finish(
                 super::combat::narrate(
                     world,
                     &h,
-                    format!("{name} has done what it set out to do ({how}), and you had a hand in it: a memory of that is yours, {pay:.1} XP, vivid ({HELP_BASE:.0} for the hand, and the rest for what you put into it)."),
+                    format!("{name} has done what it set out to do ({how}), and you had a hand in it: a memory of that is yours, {pay:.1} XP, vivid ({HELP_BASE:.0} for the hand, and the rest for what you put into it{}).", if (face - pay).abs() > 0.05 { format!(": {face:.1} in all, before the Clocktower's rate and your level sized it") } else { String::new() }),
                 );
                 paid.push(h);
             }

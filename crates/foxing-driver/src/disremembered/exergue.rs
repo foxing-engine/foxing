@@ -181,12 +181,15 @@ pub fn bar_story(
     );
     let curves = super::Curves::with_half_life(foxing_time::Duration::seconds(BAR_HALF_LIFE_S));
     let gist = super::exchange::gist(&text);
+    // D143 d: the slate's figure is the story's weight; what a name keeps of it is
+    // sized as all pay is.
+    let kept = super::memory::sized(world, &ctx.actor, weight, true);
     let chunk = super::memory::earn_chunk(
         world,
         &ctx.actor,
         f.window,
         &format!("a story weighed at the Counting Bar: \"{gist}\""),
-        weight,
+        kept,
         0.9,
         &curves,
     )?;
@@ -212,11 +215,12 @@ pub fn bar_story(
     );
     Ok(Outcome::new(
         format!(
-            "You tell the tapster a story of {} words, {money} of them about money ({money_kinds} different: the money in it is most of what it weighs). It weighs it, and chalks the figure: {weight:.0} ounces. {slate} You remember the telling: chunk-{} worth {weight:.0} XP, the slowest coin there is to fade: a day and more to halve, where the rest of what you carry halves in hours (`chunks` has its figure). Worth its weight; just not in gold.",
+            "You tell the tapster a story of {} words, {money} of them about money ({money_kinds} different: the money in it is most of what it weighs). It weighs it, and chalks the figure: {weight:.0} ounces. {slate} You remember the telling: chunk-{} worth {kept:.0} XP{}, the slowest coin there is to fade: a day and more to halve, where the rest of what you carry halves in hours (`chunks` has its figure). Worth its weight; just not in gold.",
             words.len(),
-            chunk.0
+            chunk.0,
+            if (kept - weight).abs() > 0.05 { " (its weight, sized by the Clocktower's rate and where you stand: `help level`)" } else { "" }
         ),
-        json!({"weighed": true, "words": words.len(), "money_words": money, "money_kinds": money_kinds, "xp": weight, "earned": chunk.0, "half_life_ms": BAR_HALF_LIFE_S * 1000}),
+        json!({"weighed": true, "words": words.len(), "money_words": money, "money_kinds": money_kinds, "xp": kept, "earned": chunk.0, "half_life_ms": BAR_HALF_LIFE_S * 1000}),
     ))
 }
 

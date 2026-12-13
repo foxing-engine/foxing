@@ -1061,6 +1061,8 @@
   body.thumb:not(.at-door) #staged { display: none !important; }
   body.thumb:not(.at-door) #verbbar, body.thumb:not(.at-door):not(.typing) #f, body.thumb:not(.at-door):not(.typing) #staged, body.thumb:not(.at-door):not(.typing) #picker, body.thumb:not(.at-door):not(.typing) #hint { display: none !important; }
   /* (Watch 68, two phones: "Look sits under the tab bar", "the tap on Invite landed on Satchel". Where the picture, the card and the words leave it less room than its buttons want, the dock is the thing that gives, and scrolls; it was pushed down under the tabs.) */
+  /* (Watch 95, a phone: the card unfolded pushed the dock off the screen. Unfolded it takes two fifths of the screen at most, and scrolls inside.) */
+  body.thumb #first.open { max-height: 40vh; overflow-y: auto; }
   body.thumb:not(.at-door) #thumb-dock { display: block; flex: 0 1 auto; min-height: 104px; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
   body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
   #thumb-dock.more:not(.busy) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), rgba(0,0,0,.25)); mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), rgba(0,0,0,.25)); }
@@ -3977,6 +3979,9 @@
         wsCommand("next", [turn ? "another" : "card"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { idea = i; render(); } }).catch(() => {});
       }, turn ? 0 : 1200);
     }
+    // (Watch 95, two seats: a road's card stayed up through a fight and kept `attack` off it until `tutorial skip`; and a typed `next another` turned nothing while a road's step was on the card. In a fight, and after a typed `next` until the road's step changes, the card is what next.)
+    let ideaOverRoad = "";
+    const overRoad = (t) => !!(t && t.view && idea && (hurtKey().charAt(0) === "f" || (ideaOverRoad && t.view.line === ideaOverRoad)));
     function tutShowing(t) { if (!t.view && afterRoad(t) && !idea && (!ideaAskedAt || Date.now() - ideaAskedAt < 6000)) return false; return !!(t.view || (!t.skipped && tutLeft(t).length) || (afterRoad(t) && idea)); }
     function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); return !!actor && !state.hidden && !allDone(); }
     function renderTut(t) {
@@ -3984,7 +3989,8 @@
       if (t.view && /chunk-\d+/.test(t.view.line || "")) t = Object.assign({}, t, { view: Object.assign({}, t.view, { line: t.view.line.replace(/chunk-(\d+)/g, (_, id) => chunkWord(id)) }) });
       const ol = document.createDocumentFragment();
       const list = $("first-steps");
-      const asIdea = afterRoad(t) && !!idea;
+      if (ideaOverRoad && !(t.view && t.view.line === ideaOverRoad)) ideaOverRoad = "";
+      const asIdea = (afterRoad(t) || overRoad(t)) && !!idea;
       $("first").classList.toggle("idea", asIdea); $("first-else").hidden = !asIdea; $("first-skip").hidden = asIdea;
       // (Watch 62: "Your first hours  what next" on the card of a name two hours old. Past the roads the card is only what next.)
       { const t = document.querySelector("#first .fh-title"); if (t) t.textContent = asIdea ? "" : "Your first hours"; }
@@ -4076,7 +4082,7 @@
     function render() {
       const sec = $("first"); if (!sec) return;
       // The idea is asked for again when the room, what is held, or the roads change.
-      { const t0 = tut(); if (actor && t0 && afterRoad(t0) && !state.hidden) {
+      { const t0 = tut(); if (actor && t0 && (afterRoad(t0) || (t0.view && hurtKey().charAt(0) === "f")) && !state.hidden) {
           const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length) + "|" + (t0.idea || 0) + "|" + hurtKey();
           // (Watch 49: one suggestion sat on the card for forty minutes of walking. Passed by in three rooms, it turns.)
           const roomNow = String((subs.room && subs.room.root && subs.room.root.id) || "");
@@ -4129,6 +4135,8 @@
     function doNow() {
       if (Date.now() - cardChangedAt < 800) { /* (Watch 69, a phone: "a 'do it' tapped just after the card changed did nothing, silently".) */ const d = $("first-do"); if (!d.dataset.held) { d.dataset.held = "1"; d.textContent = "it changed: tap again"; setTimeout(() => { delete d.dataset.held; if (d.textContent === "it changed: tap again") d.textContent = $("first-now").dataset.whole === "1" ? "do it" : "start it"; }, 1100); } return; }
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
+      // (Watch 95, a phone: "do it" tapped three times as the card changed walked six rooms. A walk taken from the card holds the button until it has had time to land.)
+      if (/^(travel|go)\b/.test(line)) { const d = $("first-do"); if (Date.now() < (doNow.walkUntil || 0)) { d.textContent = "walking\u2026"; setTimeout(() => { if (d.textContent === "walking\u2026") d.textContent = "do it"; }, 1200); return; } doNow.walkUntil = Date.now() + 2500; }
       // (Watch 48: a thing just done was offered again, and the card was made to turn once it was taken. Watch 61: so `attack`, taken, turned the card to `retreat` "at 22/31 against a wisp with 1 left", and it cost a blow for nothing. The world drops what is done from what it offers; the card is asked again after every reply and shows what is first.)
       if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }
       if (box.dataset.whole === "1") { if (box.dataset.step === "tutorial") handle(line); else { const [v, ...rest] = line.split(/\s+/); print(line, "you"); run(v, rest); } }
@@ -4165,10 +4173,11 @@
       else if (body && body.ok && body.result && typeof body.result.now === "string") nowStrip(body.result.now);
       else if (["attack", "retreat", "rest", "story", "remember", "craft", "dig", "hold"].includes(command)) nowStrip("");
       // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
+      if (command !== "next") ideaOverRoad = "";
       if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
       if (!body || !body.ok) return;
       // (Watch 94, a keyboard: the card says "`next another` turns to the next", and typed four times it changed nothing on the card: only the card's own arrow moved it. A typed `next` that answers with an idea is the card's idea too.)
-      if (command === "next" && body.result && body.result.idea && body.result.idea.line) { try { idea = body.result.idea; render(); } catch (e) {} }
+      if (command === "next" && body.result && body.result.idea && body.result.idea.line) { try { idea = body.result.idea; const t1 = tut(); if (t1 && t1.view && t1.view.line) ideaOverRoad = t1.view.line; render(); } catch (e) {} }
       const text = String(body.summary || "");
       if (command === "look") tick("look");
       // R22: the east step is east (or the Fogbank reached), not any door.

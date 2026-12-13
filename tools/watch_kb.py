@@ -262,6 +262,13 @@ def daemon(folder, name, port, phone):
         if over and "welcome" in over and line[:1].isalpha():
             g.keyboard.type(line, delay=12); g.keyboard.press("Enter"); settle()
             return "(the welcome card was up: typing skipped it, as its own button says it does.)\n" + new_words()
+        # (Watch 95: "the grave's overlay blocks typed lines". The page wakes a
+        # fallen name on the first letter typed, a second and a half after the
+        # fall, so under a grave a line is typed as a person would type it.)
+        if over and "grave" in over and line[:1].isalpha():
+            g.wait_for_timeout(1700)
+            g.keyboard.type(line, delay=12); g.keyboard.press("Enter"); settle()
+            return "(the grave card was up: the first key woke you, as the card says a key does.)\n" + new_words()
         if over:
             return "(something lies over the prompt, and nothing was typed: %s. Close it with its own button first.)" % over
         try:
