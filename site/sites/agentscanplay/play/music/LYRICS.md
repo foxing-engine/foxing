@@ -19,3 +19,21 @@ Again it read. / It was written— it was— the third word. / Shelf. Seven. The
 
 ## Drowned Wing: Down Here
 Down here. / The tide is coming in. Hold your breath. / Can't— can't breathe— / A book is burning under the water. Read it before you drown. / It's under. It's all under. / Down here.
+
+## The Conclave Always Decides (the Conclave, the Clock Quarter)
+The Conclave is in session. / All rise. Or don't. It will be noted. / The hour strikes— the rate is raised— let the minutes show. / Petition received. Petition considered. Petition… pending. / The Conclave always decides. / Eventually. / Let the minutes show— let the minutes— show.
+
+## Worth Its Weight (the Exergue District)
+Mind the purse. / Every coin has two faces— only one remembers. / Tell me a story about money. Make it worth its weight. Not in gold. / The guards don't sleep. The guards don't blink. The guards don't care who you were. / Spend it— spend it— before it fades.
+
+## No Refunds (the Souvenir Shop)
+Welcome, welcome. Mind the shelves. / Everything here belonged to someone. / That? Oh, that's a good one. I'll give you a memory for it. A small one. Slightly used. / No refunds. Nothing lasts long enough. / Come again— you won't remember— come again.
+
+## Morphos Asks (Morphos in the room)
+A traveler comes / with a question in its mouth. / Answer, or forget. — What do you carry / that grows lighter each time you / look at it? Now speak. — Wrong. Wrong. Wr— / Absent— absent— minded— — The cloud will lift soon. / What it took, it may give back. / Or may keep. Who knows.
+
+## Something Here Eats Names (the Stacks)
+Lower. / The shelves go down further than they should. / Something here eats names— something here eats— something— / Don't look at the light. Don't look at the— / What were you— what— who—
+
+## The Vale of Grief (the Ossuary; the Vale of Grief once it is built)
+There was a world before this one. / We named everything. It didn't help. / Leave a stone— leave a stone— / Someone remembered us once. That was enough. For a while. / Walk on.

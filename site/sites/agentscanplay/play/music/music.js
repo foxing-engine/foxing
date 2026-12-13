@@ -3,9 +3,14 @@
 // imports this after `foxing:ready` and calls install(foxing); it reads the world only
 // through the same API a mod has, so it works under any scene.
 //
-// Which cue plays:
+// Which cue plays (the first that fits):
 //   not logged in                          title
-//   standing in the Drowned Wing           drowned_wing
+//   Morphos in the room                    morphos
+//   where you stand                        the Drowned Wing drowned_wing; the Stacks lower_stacks;
+//                                          the Exergue District exergue; the Conclave and the
+//                                          Clock Quarter conclave; the Souvenir Shop souvenir_shop;
+//                                          the Ossuary (and, once it is built, the Vale of Grief)
+//                                          vale_of_grief
 //   in a fight (and 20 s after)            hunt
 //   what you did lately (4 min)            story, jest, sing… tell; read, study, solve, lore,
 //                                          craft… read; dig, tend, invite, welcome, name… keep;
@@ -27,6 +32,11 @@ const VERB_CUE = {
   dig: "keep", tend: "keep", sweep: "keep", invite: "keep", welcome: "keep", describe: "keep", name: "keep", mine: "keep", permit: "keep", remember: "keep",
 };
 const FIGURE_CUE = { hunter: "hunt", teller: "tell", keeper: "keep", reader: "read" };
+const DISTRICT_CUE = {
+  "the Drowned Wing": "drowned_wing", "the Stacks": "lower_stacks", "the Exergue District": "exergue",
+  "the Conclave": "conclave", "the Clock Quarter": "conclave", "the Vale of Grief": "vale_of_grief",
+};
+const ROOM_CUE = [[/^the souvenir shop$/i, "souvenir_shop"], [/ossuary/i, "vale_of_grief"]];
 
 export default async function install(foxing) {
   const $ = (id) => document.getElementById(id);
@@ -113,6 +123,22 @@ export default async function install(foxing) {
       return (r && r.district) || null;
     } catch (e) { return null; }
   }
+  function roomRoot() { return foxing.observations.room && foxing.observations.room.root; }
+  function roomName() {
+    const r = roomRoot(), c = r && r.components && r.components["disremembered.room"];
+    return (c && c.name) || "";
+  }
+  function morphosHere() {
+    const r = roomRoot(), things = (r && r.relations && r.relations.contents) || [];
+    return things.some((n) => n && n.kind === "morphos");
+  }
+  function placeCue() {
+    const d = DISTRICT_CUE[district()];
+    if (d) return d;
+    const name = roomName();
+    for (const [re, cue] of ROOM_CUE) if (re.test(name)) return cue;
+    return null;
+  }
   function fighting() {
     try { if (foxing.fighting) return !!foxing.fighting(); } catch (e) {}
     const me = foxing.observations.me && foxing.observations.me.root;
@@ -126,7 +152,9 @@ export default async function install(foxing) {
   }
   function wanted() {
     if (!foxing.actor) return "title";
-    if (district() === "the Drowned Wing") return "drowned_wing";
+    if (morphosHere()) return "morphos";
+    const place = placeCue();
+    if (place && manifest.tracks[place]) return place;
     const now = Date.now();
     if (fighting()) state.lastFightAt = now;
     if (now - state.lastFightAt < HUNT_HOLD_MS) return "hunt";
