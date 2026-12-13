@@ -23,7 +23,7 @@ went by policy, with ids.
 
 ## Decisions (D): one letter each; **waits** means yours, the rest go by policy
 
-D1 to D141 are decided, but for the one below, and are in the ledger with what was built for each. A new question is filed here with an id and lettered answers; answer with ids and letters: `D142 a`.
+D1 to D142 are decided, but for the one below, and are in the ledger with what was built for each (D142, 12-12: a word said in passing is no guess; R444). A new question is filed here with an id and lettered answers; answer with ids and letters: `D143 a`.
 
 - **D130 · "Would come back" is asked of testers who have never come back** (no code; the Watch's own design; decided a, 12-08 and 12-09; **amended by David, 12-11**: "we should sometimes include a tester that 'came back' but the key is that it is fun and they think it would be fun if they came back vs. they did everything that could be done"). A returning seat is in some Watches and not every one. Every tester is asked whether it was fun and whether coming back would be fun, and for the one thing it would come back for, or none; a returner is asked whether what it came back for was fun on the day, and is not sent to finish what is left to do. In the brief since R420.
  What the column showed when it was read (Watches 36 to 63, 106 testers): it averages 6.5, goes with Fun (correlation 0.78) and hardly with Clarity, Fairness or the surface (0.28, 0.29, 0.11). The sevens and eights name a thing of their own that is waiting, a thread left open, or a thing that is new tomorrow; the sixes and fives name no reason, or a sting.
