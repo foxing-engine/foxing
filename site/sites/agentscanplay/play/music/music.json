@@ -19,6 +19,8 @@
       "bars": 52,
       "loopStart": 27.776,
       "loopEnd": 127.68,
+      "loopStartSample": 1333248,
+      "loopEndSample": 6128640,
       "duration": 127.68,
       "loudnessLUFS": -18.0,
       "truePeakDb": -6.16
@@ -33,8 +35,10 @@
       },
       "bpm": 130.81,
       "bars": 52,
-      "loopStart": 37.1413,
+      "loopStart": 37.141333333,
       "loopEnd": 132.416,
+      "loopStartSample": 1782784,
+      "loopEndSample": 6355968,
       "duration": 132.416,
       "loudnessLUFS": -18.0,
       "truePeakDb": -7.34
@@ -50,7 +54,9 @@
       "bpm": 124.31,
       "bars": 44,
       "loopStart": 28.192,
-      "loopEnd": 113.3547,
+      "loopEnd": 113.354666667,
+      "loopStartSample": 1353216,
+      "loopEndSample": 5441024,
       "duration": 113.3547,
       "loudnessLUFS": -18.0,
       "truePeakDb": -5.83
@@ -65,8 +71,10 @@
       },
       "bpm": 124.31,
       "bars": 36,
-      "loopStart": 59.6907,
-      "loopEnd": 129.3653,
+      "loopStart": 59.690666667,
+      "loopEnd": 129.365333333,
+      "loopStartSample": 2865152,
+      "loopEndSample": 6209536,
       "duration": 129.3653,
       "loudnessLUFS": -18.0,
       "truePeakDb": -6.64
@@ -82,7 +90,9 @@
       "bpm": 93.36,
       "bars": 36,
       "loopStart": 34.592,
-      "loopEnd": 127.1253,
+      "loopEnd": 127.125333333,
+      "loopStartSample": 1660416,
+      "loopEndSample": 6102016,
       "duration": 127.1253,
       "loudnessLUFS": -18.0,
       "truePeakDb": -5.74
@@ -97,8 +107,10 @@
       },
       "bpm": 122.95,
       "bars": 40,
-      "loopStart": 49.2587,
-      "loopEnd": 127.3813,
+      "loopStart": 49.258666667,
+      "loopEnd": 127.381333333,
+      "loopStartSample": 2364416,
+      "loopEndSample": 6114304,
       "duration": 127.3813,
       "loudnessLUFS": -18.0,
       "truePeakDb": -4.93
@@ -114,6 +126,169 @@
       "duration": 9.16,
       "loudnessLUFS": -16.0,
       "truePeakDb": -5.11
+    },
+    "conclave": {
+      "title": "The Conclave Always Decides",
+      "kind": "loop",
+      "sunoId": "9a6b721d-a169-44f5-b5d0-94f15621a7d5",
+      "files": {
+        "ogg": "disremembered_conclave.ogg",
+        "mp3": "disremembered_conclave.mp3"
+      },
+      "bpm": 127.12,
+      "bars": 56,
+      "loopStart": 18.602666667,
+      "loopEnd": 123.925333333,
+      "loopStartSample": 892928,
+      "loopEndSample": 5948416,
+      "duration": 123.9253,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.28
+    },
+    "exergue": {
+      "title": "Worth Its Weight",
+      "kind": "loop",
+      "sunoId": "dac13df6-eaaf-4bbe-bd96-52959b99e947",
+      "files": {
+        "ogg": "disremembered_exergue.ogg",
+        "mp3": "disremembered_exergue.mp3"
+      },
+      "bpm": 125.0,
+      "bars": 40,
+      "loopStart": 55.178666667,
+      "loopEnd": 131.978666667,
+      "loopStartSample": 2648576,
+      "loopEndSample": 6334976,
+      "duration": 131.9787,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.73
+    },
+    "souvenir_shop": {
+      "title": "No Refunds",
+      "kind": "loop",
+      "sunoId": "2845d07a-3c2a-4e11-a88f-e86a83f5c0fa",
+      "files": {
+        "ogg": "disremembered_souvenir_shop.ogg",
+        "mp3": "disremembered_souvenir_shop.mp3"
+      },
+      "bpm": 63.92,
+      "bars": 24,
+      "loopStart": 45.226666667,
+      "loopEnd": 134.837333333,
+      "loopStartSample": 2170880,
+      "loopEndSample": 6472192,
+      "duration": 134.8373,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.46
+    },
+    "morphos": {
+      "title": "Morphos Asks",
+      "kind": "loop",
+      "sunoId": "71d6a897-e02b-4da6-bd5c-fda2afbbd11b",
+      "files": {
+        "ogg": "disremembered_morphos.ogg",
+        "mp3": "disremembered_morphos.mp3"
+      },
+      "bpm": 122.28,
+      "bars": 40,
+      "loopStart": 51.349333333,
+      "loopEnd": 129.664,
+      "loopStartSample": 2464768,
+      "loopEndSample": 6223872,
+      "duration": 129.664,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.61
+    },
+    "lower_stacks": {
+      "title": "Something Here Eats Names",
+      "kind": "loop",
+      "sunoId": "beeb4f75-8757-42ec-b963-13db7cca93fb",
+      "files": {
+        "ogg": "disremembered_lower_stacks.ogg",
+        "mp3": "disremembered_lower_stacks.mp3"
+      },
+      "bpm": 125.7,
+      "bars": 40,
+      "loopStart": 59.573333333,
+      "loopEnd": 136.010666667,
+      "loopStartSample": 2859520,
+      "loopEndSample": 6528512,
+      "duration": 136.0107,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.89
+    },
+    "vale_of_grief": {
+      "title": "The Vale of Grief",
+      "kind": "loop",
+      "sunoId": "0f2578e8-b150-434c-a0c7-a2b32a7297bd",
+      "files": {
+        "ogg": "disremembered_vale_of_grief.ogg",
+        "mp3": "disremembered_vale_of_grief.mp3"
+      },
+      "bpm": 65.41,
+      "bars": 16,
+      "loopStart": 66.122666667,
+      "loopEnd": 124.938666667,
+      "loopStartSample": 3173888,
+      "loopEndSample": 5997056,
+      "duration": 124.9387,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -5.15
+    },
+    "reading_rooms": {
+      "title": "Strike That",
+      "kind": "loop",
+      "sunoId": "883d316e-45c5-4e03-9cb7-a1d970bc2894",
+      "files": {
+        "ogg": "disremembered_reading_rooms.ogg",
+        "mp3": "disremembered_reading_rooms.mp3"
+      },
+      "bpm": 124.65,
+      "bars": 52,
+      "loopStart": 33.034666667,
+      "loopEnd": 134.112,
+      "loopStartSample": 1585664,
+      "loopEndSample": 6437376,
+      "duration": 134.112,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.59
+    },
+    "branch_line": {
+      "title": "Tickets, Please",
+      "kind": "loop",
+      "sunoId": "752c84c9-3160-4be3-954b-563892470d9c",
+      "files": {
+        "ogg": "disremembered_branch_line.ogg",
+        "mp3": "disremembered_branch_line.mp3"
+      },
+      "bpm": 63.92,
+      "bars": 24,
+      "loopStart": 51.061333333,
+      "loopEnd": 141.184,
+      "loopStartSample": 2450944,
+      "loopEndSample": 6776832,
+      "duration": 141.184,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.88
+    },
+    "letterform_archive": {
+      "title": "Turned Sorts",
+      "kind": "loop",
+      "sunoId": "ab805494-d234-4796-9166-441be4704027",
+      "files": {
+        "ogg": "disremembered_letterform_archive.ogg",
+        "mp3": "disremembered_letterform_archive.mp3"
+      },
+      "bpm": 62.5,
+      "bars": 24,
+      "loopStart": 38.56,
+      "loopEnd": 129.770666667,
+      "loopStartSample": 1850880,
+      "loopEndSample": 6228992,
+      "duration": 129.7707,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.14
     }
-  }
+  },
+  "playlist": "https://suno.com/playlist/b2a9480c-59ad-4e7e-a30d-64891ac75653"
 }
