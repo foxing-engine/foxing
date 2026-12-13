@@ -1030,7 +1030,10 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
                         faded.join("; ")
                     )
                 } else if since > 0 {
-                    format!("\n{since_said}: nobody touched any of it, and nothing has faded enough to mention.")
+                    // (R209, open since the Watch of 11-13: after a fall this read "nothing
+                    // touched any of it". It is of what stands in the world for the
+                    // name; what a fall took from what it carries is its own line.)
+                    format!("\n{since_said}: of what stands in the world for you, nobody touched any, and nothing has faded enough to mention.{}", if super::death::debt_said(world, actor).is_some() { " (What a fall took from what you carry is another thing, and is the line of it here.)" } else { "" })
                 } else {
                     String::new()
                 }

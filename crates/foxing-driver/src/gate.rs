@@ -665,6 +665,29 @@ fn died_since_last_message(world: &World, actor: &str) -> bool {
     })
 }
 
+/// R262, R264, R267 (the Watches of 11-21 and 11-22, open since): a shove that came
+/// between two messages. The sender wrote the next one for the room it was put out
+/// of, and its statements ran in the room it landed in. The room it was shoved to,
+/// if a blow shoved this name since the gate last answered it.
+fn shoved_since_last_message(world: &World, actor: &str) -> Option<String> {
+    let recent = world.recent_events(2000);
+    let last = recent
+        .iter()
+        .rev()
+        .find(|e| e.kind == "gate.reply" && e.payload["to"] == actor)
+        .map(|e| e.seq.0)?;
+    recent
+        .iter()
+        .rev()
+        .find(|e| {
+            e.seq.0 > last
+                && e.kind == crate::disremembered::stacks::TRICK
+                && e.payload["trick"] == "shoved"
+                && e.payload["citizen"] == actor
+        })
+        .and_then(|e| e.payload["room_name"].as_str().map(str::to_string))
+}
+
 /// The verbs a message may still run after a death the sender has not read yet: the
 /// ones that only read.
 /// Verbs that change nothing: a message of these alone costs no budget.
@@ -1709,8 +1732,19 @@ fn run_request(
     // written after it ran in the room it landed in ("No such creature here.
     // Here: keeper."). They were written for the room it left: only reads run.
     let mut shoved_at: Option<usize> = None;
+    let shoved_before = shoved_since_last_message(world, actor);
     let batch = dos.len() > 1;
     for st in dos {
+        if let (Some(room), false, None) = (&shoved_before, woke, shoved_at) {
+            let verb = st.verb.clone().unwrap_or_default();
+            if !AFTER_DEATH.contains(&verb.as_str()) {
+                report.fact(
+                    format!("Statement {} did not run: a blow shoved you into {room} since your last message, and this was written for the room you left; only reads run in this message", st.index),
+                    "gate",
+                );
+                continue;
+            }
+        }
         if let (Some(k), false) = (shoved_at, woke) {
             let verb = st.verb.clone().unwrap_or_default();
             if !AFTER_DEATH.contains(&verb.as_str()) {
