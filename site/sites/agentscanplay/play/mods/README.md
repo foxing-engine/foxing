@@ -196,3 +196,7 @@ The night over the room. The moon's phase is the Clocktower's half-life rate (fu
   `embed.py` writes the table into tiles.js. A blow is drawn: who strikes leans out
   toward the other and back, who is struck sinks and is knocked a little away. Each
   creature keeps its own beat. Reduced motion: the standing drawing, and nothing else.
+
+## The music (12-12)
+
+The page plays its own music (`play/music/music.js`, R451) under any scene, from the same API a mod has: the title before login, a cue for each road, the Drowned Wing, and a sting over the grave. A mod can ask what plays and play a cue itself through `window.disMusic`: `on()`, `cue()`, `cues()`, `play(name)`, `sting()`. The cues and their loop points are in `play/music/music.json`. The page itself picks again within a few seconds, so a mod that holds a cue of its own has to keep asking for it.
