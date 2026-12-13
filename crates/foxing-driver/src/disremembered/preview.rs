@@ -1300,6 +1300,17 @@ pub fn run_checked(
                 }
                 "craft" => {
                     let key = arg(0).trim().to_lowercase();
+                    // D144 b: "lantern osier+umber" is the recipe and its memories.
+                    let key = key
+                        .split_whitespace()
+                        .take_while(|t| !t.contains('+') && !t.contains(','))
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    let key = if super::craft::RECIPES.iter().any(|r| r.key == key || r.name.trim_start_matches("a ") == key) {
+                        key
+                    } else {
+                        key.split_whitespace().next().unwrap_or("").to_string()
+                    };
                     match super::craft::RECIPES.iter().find(|r| r.key == key || r.name.trim_start_matches("a ") == key) {
                         None => (false, format!("refused: no recipe called {key}; recipes lists them")),
                         Some(r) if r.fixed => match room {
