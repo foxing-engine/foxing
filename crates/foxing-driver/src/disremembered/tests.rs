@@ -24621,3 +24621,32 @@ fn other_names_are_found_and_what_two_do_pays_both() {
         narrative(&w, "dave", before)
     );
 }
+
+/// David, 12-13: "we have name collision (two things named Sallow)".
+#[test]
+fn two_creatures_of_one_name_are_told_apart_when_the_world_opens() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let (a, b) = two_named(&mut w, "dave");
+    let an = mind::name(&w, a).unwrap();
+    let mut changes = std::collections::BTreeMap::new();
+    changes.insert("name".to_string(), foxing_store::Field::Plain(json!(an)));
+    mind::set_mind_pub(&mut w, foxing_log::Actor::Driver, b, changes).unwrap();
+    assert_eq!(mind::name(&w, b), Some(an.clone()));
+    let before = events(&w);
+    mind::undouble(&mut w).unwrap();
+    assert_eq!(mind::name(&w, a), Some(an.clone()), "the first keeps it");
+    let bn = mind::name(&w, b).unwrap();
+    assert_ne!(bn.to_lowercase(), an.to_lowercase());
+    assert!(
+        narrative(&w, "dave", before)
+            .iter()
+            .any(|l| l.contains(&format!("is {bn} the wisp now"))),
+        "{:?}",
+        narrative(&w, "dave", before)
+    );
+    // And no name the house keeps is dealt to another.
+    assert!(super::namery::taken(&w).contains(&"sallow".to_string()));
+    mind::undouble(&mut w).unwrap();
+    assert_eq!(mind::name(&w, b), Some(bn));
+}

@@ -169,6 +169,7 @@ fn free_name_for(world: &World, creature: EntityId, kind: &str) -> (String, &'st
             .iter()
             .filter_map(|u| u["name"].as_str().map(str::to_string)),
     );
+    taken.extend(super::kept::house_names());
     let start = NAMES
         .iter()
         .position(|n| *n == name_for(creature))
@@ -181,6 +182,73 @@ fn free_name_for(world: &World, creature: EntityId, kind: &str) -> (String, &'st
     }
     let all_taken = super::namery::taken(world);
     (super::namery::mint(world, kind, &all_taken), "minted")
+}
+
+/// (David, 12-13: "we have name collision (two things named Sallow)": a mothwing
+/// was dealt the name of the Kept House's watchman.) Where two living creatures bear
+/// one name, the house's own keeps it, or else the one named first; the other is
+/// dealt a new name, and its keepers and the room are told. Run when the world opens.
+pub fn undouble(world: &mut World) -> Result<(), String> {
+    let mut named: Vec<(EntityId, String)> = world
+        .store
+        .of_kind("creature")
+        .filter_map(|e| name(world, e.id).map(|n| (e.id, n)))
+        .collect();
+    named.sort_by_key(|(id, _)| id.0);
+    let is_house = |world: &World, c: EntityId, n: &str| {
+        mind_field(world, c, "resident").is_some_and(|v| !v.is_null())
+            || mind_field(world, c, "heir_name").and_then(Value::as_str) == Some(n)
+    };
+    let mut seen: BTreeMap<String, EntityId> = BTreeMap::new();
+    let mut again: Vec<(EntityId, String, EntityId)> = Vec::new();
+    for (id, n) in &named {
+        let key = n.to_lowercase();
+        match seen.get(&key).copied() {
+            None => {
+                seen.insert(key, *id);
+            }
+            Some(first) => {
+                // The house's own keeps the name over one named before it.
+                if is_house(world, *id, n) && !is_house(world, first, n) {
+                    seen.insert(key, *id);
+                    again.push((first, n.clone(), *id));
+                } else {
+                    again.push((*id, n.clone(), first));
+                }
+            }
+        }
+    }
+    for (c, old, kept_by) in again {
+        let kind = plain_str(world, c, CREATURE, "name")
+            .unwrap_or("creature")
+            .to_string();
+        let keepers_now = keepers(world, c);
+        let new = match super::namery::draw(world, c).map_err(|e| e.to_string())? {
+            Some(n) => n,
+            None => {
+                let (n, how) = free_name_for(world, c, &kind);
+                super::namery::record_dealt(world, c, &kind, &keepers_now, &n, how)
+                    .map_err(|e| e.to_string())?;
+                n
+            }
+        };
+        let mut changes = BTreeMap::new();
+        changes.insert("name".to_string(), Field::Plain(json!(new)));
+        set_mind(world, Actor::Driver, c, changes).map_err(|e| e.to_string())?;
+        let other = display(world, kept_by);
+        let room = world
+            .store
+            .entity(c)
+            .and_then(|e| e.parent)
+            .and_then(|r| plain_str(world, r, super::ROOM, "name"))
+            .unwrap_or("its room")
+            .to_string();
+        for k in &keepers_now {
+            super::combat::narrate(world, k, format!("{old} the {kind}, which you keep, is {new} the {kind} now. Two bore the name {old}, and {other} had the better claim to it; yours keeps everything else it had (what it holds, what it wants, that it knows you). It is in {room}."));
+        }
+        world.notice(format!("**{old} the {kind}** in {room} is **{new} the {kind}** now: two bore the name {old}, and it stays with {other}."));
+    }
+    Ok(())
 }
 
 /// The window a creature keeps its memories in, if it has one.

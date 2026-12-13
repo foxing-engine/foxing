@@ -1330,6 +1330,7 @@ pub fn ensure_world(world: &mut World) -> Result<(), String> {
     namery::ensure(world)?;
     docent::ensure(world)?;
     docent::ensure_round(world)?;
+    mind::undouble(world)?;
     places::ensure(world);
     board::ensure(world)?;
     combat::ensure_regen(world)?;

@@ -204,6 +204,8 @@ pub fn taken(world: &World) -> Vec<String> {
         }
     }
     out.extend(super::mind::NAMES.iter().map(|s| s.to_string()));
+    // The Kept House's own are theirs whether or not they stand just now.
+    out.extend(super::kept::house_names());
     out.extend(pool(world));
     out.extend(
         used(world)
@@ -262,6 +264,19 @@ pub fn draw_for(
     keepers: &[String],
 ) -> Result<Option<String>, CommandError> {
     let mut pool = pool(world);
+    // (David, 12-13: "we have name collision (two things named Sallow)". The pool
+    // dealt a name stocked before the Kept House had a watchman of that name.) A
+    // pool name that something living bears, or the house keeps, is passed over
+    // and struck from the pool.
+    let borne: Vec<String> = world
+        .store
+        .of_kind("creature")
+        .filter(|e| e.id != who)
+        .filter_map(|e| super::mind::name(world, e.id))
+        .chain(super::kept::house_names())
+        .map(|n| n.to_lowercase())
+        .collect();
+    pool.retain(|n| !borne.contains(&n.to_lowercase()));
     if pool.is_empty() {
         return Ok(None);
     }

@@ -156,6 +156,16 @@ const PASSING_LINES: [[&str; 2]; 3] = [
 /// Who wrote a passing line, for `ascribe <line> traveler`.
 pub const PASSING: &str = "a traveler";
 
+/// Every name the house keeps for its own: the six, and the road's.
+pub fn house_names() -> Vec<String> {
+    RESIDENTS
+        .iter()
+        .map(|r| r.name)
+        .chain(ROAD_NAMES.iter().copied())
+        .map(str::to_string)
+        .collect()
+}
+
 /// The names travelers go by, one a stay in turn.
 const ROAD_NAMES: &[&str] = &[
     "Ostler", "Marram", "Tolland", "Sedge", "Bramwell", "Isk", "Corrie", "Fenn",
