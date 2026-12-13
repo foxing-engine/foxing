@@ -358,6 +358,15 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
                         .map(|e| e.keywords)
                         .unwrap_or_default(),
                 );
+                // (R264: the slip failed when the want turned between the reading
+                // of the signpost and the answer. The want before is taken too,
+                // for as long as a story for it still would be.)
+                any.extend(
+                    named_creatures(world)
+                        .iter()
+                        .find(|(_, n)| *n == name)
+                        .and_then(|(id, _)| super::errand::story_before(world, *id)),
+                );
                 Asked::named(
                     "A reader asks: the creature at the end of the signpost's first arm would sooner be told a story than struck. A story about what?".to_string(),
                     "`read signpost`, here",

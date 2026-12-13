@@ -109,7 +109,8 @@ fn lines(kind: &str) -> &'static [&'static str] {
             "{who} drifts through the back of a chair and seems embarrassed about it.",
             "{who} rehearses a shape it nearly remembers, gets as far as the shoulders, and gives up.",
             "{who} dims until it is only a place the fog is not, then comes back as if nothing had happened.",
-            "{who} follows {you} for three steps, at a polite distance, and then pretends it was going that way anyway.",
+            // (R264 and R280: "follows X for three steps" was said of two standing still, and three times in one reply.)
+            "{who} keeps {you} in the corner of its light for a while, at a polite distance, and then pretends it was looking at something else.",
             "{who} writes something on the air in its own light. It fades from the far end before the near end is done.",
         ],
         "mothwing" => &[

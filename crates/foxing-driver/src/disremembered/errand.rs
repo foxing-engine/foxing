@@ -319,6 +319,17 @@ pub fn clear_story(world: &mut World, creature: EntityId) -> Result<(), CommandE
     )
 }
 
+/// The want a creature had before its present one, if the present one is younger
+/// than the grace a story for the old one is still given: for a slip read just
+/// before the want turned (R264, open since 11-22).
+pub fn story_before(world: &World, creature: EntityId) -> Option<String> {
+    let e = of(world, creature)?;
+    if world.now().0 - e.story_at > GRACE_MS {
+        return None;
+    }
+    plain(&fields_of(world, creature), "story_prev").and_then(|v| v.as_str().map(str::to_string))
+}
+
 /// The want answered within GRACE_MS, if any: its keywords.
 /// The keyword sets of every want answered within the grace, latest first.
 /// Something the creature wanted once and no longer does: the oldest want on its

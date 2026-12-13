@@ -97,6 +97,17 @@ pub fn answer(text: &str) -> String {
         "\"East of me. The index has a card for every name, every creature that has one, every kind and every room, from the public record as it stands: `index \\\"wisp\\\"`, `index \\\"The Sump\\\"`. A reference slip is pinned to a drawer there, and the desk pays for its answer (`read slip`). It is the one room below where reading is the whole of the work.\"".to_string()
     } else if has(&["cure", "halved", "lost", "back", "undo", "mend", "restore"]) {
         "\"What a stamp halves stays halved; I know no cure, and the Restoration Bench mends books. What I can tell you is the order of things: shelve first, then come down; a chunk on the shelf is out of every reach but your own. And a fall here is a fall as anywhere: you wake at your door.\"".to_string()
+    // (R264, open since 11-22: it did not say what the Stacks do to a name on its
+    // leave.)
+    } else if has(&[
+        "leave",
+        "first hour",
+        "new name",
+        "grace",
+        "hundred",
+        "struck first",
+    ]) {
+        "\"A new name's leave holds down here as it does above: for its first hour, or until it holds a hundred, nothing strikes it first. What it strikes answers, and answers with its trick as well as its blow. The doors below ask their levels of everyone, leave or no leave.\"".to_string()
     } else if has(&["who", "docent", "name", "you"]) {
         "\"The Docent keeps the door and carries questions to a desk. I keep the stair and carry nothing: what I say I have by heart, and it is about what is below. Ask me what hunts here, the tricks, the ways, the lantern, or the index.\"".to_string()
     } else {
