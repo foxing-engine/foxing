@@ -493,7 +493,8 @@
   .row.click:hover { background: rgba(217,181,122,.08); }
   .row .sub { color: var(--dim); font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile.go { cursor: pointer; }
-  .sub.want { color: var(--dust); }
+  /* (David, 12-13: "I can't tell what story is needed": the want was cut to one line with an ellipsis. A want is shown whole.) */
+  .row .sub.want, .sub.want { color: var(--dust); white-space: normal; overflow: visible; text-overflow: clip; }
   #scene h2 .note { font-size: 11px; color: var(--dim); margin-left: 8px; }
   #wants .row, #mine .row { cursor: pointer; }
   /* D137 a (David, 12-09): on a phone a walk of more than three steps asks once, in the row itself. */
@@ -1243,7 +1244,7 @@
       </div>
     </section>
     <section id="wants-sec" data-panel="wants" hidden>
-      <h2>What the named want <span class="note" id="wants-note"></span></h2>
+      <h2 title="Every creature with a name wants something: a story about a thing, or a word carried to another. Hover a row for what it wants in full and what it would pay you now; click one to walk there.">What the named want <span class="note" id="wants-note"></span></h2>
       <div id="wants"></div>
     </section>
     <section id="mine-sec" data-panel="mine" hidden>
@@ -1374,7 +1375,7 @@
     </section>
     <section id="first" hidden aria-label="Your first hours">
       <div class="fh-head"><span class="fh-title">Your first hours</span><span class="fh-count" id="first-count"></span><button type="button" id="first-all" title="Every step of the first hours" aria-expanded="false">all steps</button><button type="button" id="first-hide" title="Close the first hours. They come back with ? on an empty line." aria-label="Close the first hours">×</button></div>
-      <div class="fh-now" id="first-now"><span class="fh-next">Next</span><code id="first-code"></code><span class="why" id="first-why"></span><button type="button" id="first-do" class="way">do it</button><button type="button" id="first-else" hidden title="Something else to do">↻ <span>something else</span></button><button type="button" id="first-skip" title="Skip this step; the next one comes up. All steps lists the ones you skipped.">skip</button><button type="button" id="first-more" title="Why this step, every step, and close" aria-expanded="false">▾</button></div>
+      <div class="fh-now" id="first-now"><span class="fh-next">Next</span><code id="first-code"></code><span class="why" id="first-why"></span><button type="button" id="first-do" class="way" title="Send this line as it stands, or put it in the prompt for you to finish">do it</button><button type="button" id="first-else" hidden title="Something else to do">↻ <span>something else</span></button><button type="button" id="first-skip" title="Skip this step; the next one comes up. All steps lists the ones you skipped.">skip</button><button type="button" id="first-more" title="Why this step, every step, and close" aria-expanded="false">▾</button></div>
       <ol id="first-steps" hidden></ol>
     </section>
     <div id="now-strip" hidden role="status" title="What this room means for you now: tap for all of it"></div>
@@ -2593,7 +2594,16 @@
       if (r.word) wants.push("word to " + r.word_to + ": “" + r.word + "”");
       const sub = document.createElement("span"); sub.className = "sub want"; sub.textContent = wants.join("; ") + (r.knows_you ? " · knows you" : "");
       n.append(sub); row.append(n);
-      row.title = (r.way && r.way.length ? "click: walk there; " : "") + (r.story ? "shift-click: story " + r.name : "");
+      // (David, 12-13: tooltips, "especially over the stories wanted": what it wants, how to tell it one, what it pays you now, and what a click does.)
+      { const tip = [r.name + " the " + r.kind + (r.room_name ? ", in " + r.room_name : "") + "."];
+        if (r.story) tip.push("It wants a story about " + r.story + ". Tell it one of a dozen or more different words about that, in your own words: story " + r.name + " \u201c\u2026\u201d. A story counts as the wanted one by what it is about.");
+        if (r.story && r.meter) tip.push("What it would pay you now: " + meterSay(r.meter) + ". Double is the wanted story's whole pay; plain is a telling alone; nothing means its hour with you has not turned.");
+        if (r.before && !r.told_this_hour) tip.push("Its want before this one, a story about " + r.before.story + ", is still taken for " + r.before.minutes + " more minutes.");
+        if (r.word) tip.push("It has a word for " + r.word_to + ": \u201c" + r.word + "\u201d. Tell it anything and it gives you the word; then walk to " + r.word_to + " and tell it the word. A carry pays by how far.");
+        if (r.door && r.door.level) tip.push("On the way: " + r.door.room + "'s door, for level " + Math.round(r.door.level) + " or so.");
+        if (r.knows_you) tip.push("It knows you: it holds a story of yours, or you have fed it or done what it asked.");
+        tip.push((r.way && r.way.length ? "Click: walk there (" + r.way.length + " step" + (r.way.length === 1 ? "" : "s") + "). " : r.way ? "Click: start a story to it. " : "No way you remember leads there yet. ") + (r.story ? "Shift-click: start the story from here." : ""));
+        row.title = tip.join("\n"); }
       row.addEventListener("click", (ev) => {
         if (ev.shiftKey && r.story) { prefill('story ' + r.name + ' "'); return; }
         if (r.way && !r.way.length) { if (r.story) prefill('story ' + r.name + ' "'); } else rowWalk(row, (r.way || []).length, r.room_name, () => walkTo(r.room, r.way, r.room_name));
@@ -4629,6 +4639,16 @@
     const el = $("lane");
     const last = {}, moved = {};
     let strikeAt = null, strikeAsked = 0;
+    const CELL_TIPS = {
+      level: "Your level: the sum of the memories you hold, as they stand now. It falls as they fade and when you spend one; attack and hit points are reckoned from it, and doors ask for one. The higher you stand, the smaller a new memory comes (help level).",
+      hp: "Hit points: what you have of what your level gives you. They mend on their own out of a fight, faster by a fire; at nothing you fall, and a fall takes a share of what you carry.",
+      satchel: "The things you carry: what creatures leave, what you gather, what you make.",
+      chunks: "How many memories you hold. Each has a size, a vividity and a word to call it by; each fades from the moment it is earned.",
+      falls: "Your falls in the last twelve hours. Each one halves what the next would cost you.",
+      here: "How long this visit has run.",
+      strike: "The Clocktower strikes on the hour and nudges what the world pays, what things cost and how fast memories fade.",
+      season: "The season the almanac is in, and what it changes while it lasts.",
+    };
     function cell(key, label, value, opts = {}) {
       const c = document.createElement("span"); c.dataset.key = key;
       const k = document.createElement("span"); k.className = "k"; k.textContent = label + " ";
@@ -4643,6 +4663,8 @@
       if (opts.state) { const st = document.createElement("span"); st.className = "state" + (opts.bad ? " bad" : ""); st.textContent = " " + opts.state; c.append(st); }
       if (opts.run) { c.classList.add("click"); c.title = opts.title || opts.run; c.addEventListener("click", () => { chain = after(() => run(opts.run, [])); }); }
       if (opts.go) { c.classList.add("click"); c.title = opts.title || ""; c.setAttribute("role", "button"); c.addEventListener("click", opts.go); }
+      // (David, 12-13: tooltips liberally. Each figure says what it is.)
+      { const tip = CELL_TIPS[key]; if (tip) c.title = tip + (c.title && c.title !== tip ? " Click: " + c.title + "." : ""); }
       return c;
     }
     // C5: what is in season, from the same public figures the hour comes from.
@@ -5959,6 +5981,12 @@
     box.addEventListener("keydown", (e) => { if (e.key === "Escape") done(); });
     show(); box.hidden = false; $("intro-next").focus();
   })();
+  // (David, 12-13: tooltips liberally.) Text the layout has cut to an ellipsis says itself whole on hover, wherever it is and whatever drew it.
+  document.addEventListener("mouseover", (e) => {
+    const t = e.target; if (!t || t.nodeType !== 1 || (t.title && t.dataset.autotip !== "1")) return;
+    if (t.children.length > 3 || !t.textContent || t.textContent.length > 600) return;
+    if (t.scrollWidth > t.clientWidth + 2 && getComputedStyle(t).textOverflow === "ellipsis") { t.title = t.textContent.trim(); t.dataset.autotip = "1"; }
+  }, { passive: true });
   let savedName = null, savedPass = null;
   try { savedName = localStorage.getItem("disremembered.name"); savedPass = sessionStorage.getItem("disremembered.pass"); } catch (e) {}
   if (savedName && savedPass) {
