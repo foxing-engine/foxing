@@ -753,7 +753,7 @@ pub fn why_missed(world: &World, creature: EntityId, text: &str) -> Option<Strin
     let since = world.now().0 - e.story_at;
     let turned = if (0..15 * 60_000).contains(&since) {
         format!(
-            " Its want turned {} ago: a list read before that named the last one.",
+            " This want of its is {} old: a list read before it turned named the one before.",
             super::combat::human(since)
         )
     } else {

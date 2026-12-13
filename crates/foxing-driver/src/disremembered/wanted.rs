@@ -287,11 +287,22 @@ fn settle(
         let hour = match super::exchange::meter(world, &from, creature) {
             // (Watch 71: under a "double" that stayed double the verdict said
             // nothing of the hour, and the planner could not tell kept from spent.)
-            m @ super::exchange::Meter::Double => format!(
-                " Its want is still, {}{}.",
-                m.said(world),
-                super::exchange::double_why(world, &from, creature)
-            ),
+            // (Watches 91 and 92, four testers: "Its want is still, from you:
+            // double", of a want that had turned in the minute the story was being
+            // weighed; the next story was told for the old one. Where it has
+            // turned, the verdict says to what.)
+            m @ super::exchange::Meter::Double => match super::errand::of(world, creature).and_then(|e| e.story).filter(|now| now != &want) {
+                Some(now) => format!(
+                    " Its want has turned since you told that, to a story about {now}; for that one it is, {}{}.",
+                    m.said(world),
+                    super::exchange::double_why(world, &from, creature)
+                ),
+                None => format!(
+                    " Its want is still, {}{}.",
+                    m.said(world),
+                    super::exchange::double_why(world, &from, creature)
+                ),
+            },
             m => format!(
                 " Its hour with you began with that story, so its want is now, {}.",
                 m.said(world)

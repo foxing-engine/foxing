@@ -3780,7 +3780,14 @@ pub fn register(world: &mut World) {
                             format!(
                                 "{}. (Health as left of whole; `hits` is what a blow of its takes; `worth` is the memory for felling one that holds nothing; `holding` is the memory it keeps, and a holder felled gives up the most of that.){}{sized}",
                                 rows.join("; "),
+                                // (Watches 89 and 90: a story a creature "has already,
+                                // whole" pays nothing, said only after it was told
+                                // again; nothing in `look <name>` said it held one.)
                                 wanted.concat()
+                                    + &super::mind::find_named(w, &want)
+                                        .filter(|(c, _)| w.store.entity(*c).and_then(|e| e.parent) == Some(room) && super::tales::holds_of(w, *c, &ctx.actor))
+                                        .map(|(c, _)| format!(" {} holds a story of yours (`tales` lists them): a story it holds pays once, so a new one is what it would pay for.", super::mind::display(w, c)))
+                                        .unwrap_or_default()
                             ),
                             json!({"creatures": rows}),
                         ));

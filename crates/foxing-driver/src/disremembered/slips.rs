@@ -401,7 +401,7 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
                     // which is the wrong answer": thirty doors under a hundredth are
                     // folded off it.)
                     let look = if doors.iter().filter(|d| d.0 < 0.01).count() > 0 {
-                        "`read doors all`, here (the wall leaves off the doors that are all but gone)"
+                        "`read doors all`, here (plain `read wall` leaves off the doors that are all but gone, and this has them)"
                     } else {
                         "`read wall`, here"
                     };
