@@ -182,22 +182,22 @@
       "truePeakDb": -5.46
     },
     "morphos": {
-      "title": "Morphos Asks",
+      "title": "Riddle Me This (Morphos Theme)",
       "kind": "loop",
-      "sunoId": "71d6a897-e02b-4da6-bd5c-fda2afbbd11b",
+      "sunoId": "a26eea11-aa1b-4f52-8e32-e0717ff9aea7",
       "files": {
         "ogg": "disremembered_morphos.ogg",
         "mp3": "disremembered_morphos.mp3"
       },
-      "bpm": 122.28,
-      "bars": 40,
-      "loopStart": 51.349333333,
-      "loopEnd": 129.664,
-      "loopStartSample": 2464768,
-      "loopEndSample": 6223872,
-      "duration": 129.664,
+      "bpm": 125.7,
+      "bars": 48,
+      "loopStart": 49.76,
+      "loopEnd": 141.184,
+      "loopStartSample": 2388480,
+      "loopEndSample": 6776832,
+      "duration": 141.184,
       "loudnessLUFS": -18.0,
-      "truePeakDb": -5.61
+      "truePeakDb": -6.14
     },
     "lower_stacks": {
       "title": "Something Here Eats Names",
