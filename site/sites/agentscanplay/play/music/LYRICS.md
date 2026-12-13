@@ -37,3 +37,12 @@ Lower. / The shelves go down further than they should. / Something here eats nam
 
 ## The Vale of Grief (the Ossuary; the Vale of Grief once it is built)
 There was a world before this one. / We named everything. It didn't help. / Leave a stone— leave a stone— / Someone remembered us once. That was enough. For a while. / Walk on.
+
+## Strike That (the Reading Rooms, C2)
+Quiet, please. / Tell it what you fought— fight what you told— / Erratum. For "remembered," read "forgot." / Hold your breath. Hold it— Strike that. / Quiet— quiet— please.
+
+## Tickets, Please (the Branch Line, C13)
+Tickets, please. / Every fifteen minutes— every fifteen— minutes— / Miss it and wait. Or walk. / The window is never the same window twice. / Postern Road— Namery Halt— Orchard Platform— Lookout End— Midden Sidings— / Tickets, please.
+
+## Turned Sorts (the LetterForm Archive, C20)
+Every face hides a word. / Set it backwards— read it forwards— / Mind your p's. And your q's. They're the same piece, turned. / Italic. Capital. Blackletter. Into the hellbox with the broken ones. / Every face— every face— hides a word.

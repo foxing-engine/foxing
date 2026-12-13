@@ -10,7 +10,10 @@
 //                                          the Exergue District exergue; the Conclave and the
 //                                          Clock Quarter conclave; the Souvenir Shop souvenir_shop;
 //                                          the Ossuary (and, once it is built, the Vale of Grief)
-//                                          vale_of_grief
+//                                          vale_of_grief; the Reading Rooms reading_rooms; the
+//                                          Branch Line's halts and carriage branch_line; the
+//                                          LetterForm Archive letterform_archive
+//                                          (a content expansion gets a cue of its own, 12-13)
 //   in a fight (and 20 s after)            hunt
 //   what you did lately (4 min)            story, jest, sing… tell; read, study, solve, lore,
 //                                          craft… read; dig, tend, invite, welcome, name… keep;
@@ -22,6 +25,8 @@
 // (`disremembered.music`, `disremembered.musicvol`). Nothing plays until the first click
 // or key (browsers ask for that), and the music rests while the tab is hidden.
 // A cue heard once this visit comes back at its loop, not its intro.
+// Now playing (12-13): Settings ▾ names the cue and links it and the soundtrack on
+// Suno; a cue's first start in a visit shows the same for six seconds, bottom left.
 
 const BASE = new URL("./", import.meta.url);
 const HUNT_HOLD_MS = 20000, ACTIVITY_MS = 4 * 60 * 1000, TICK_MS = 1500;
@@ -35,8 +40,15 @@ const FIGURE_CUE = { hunter: "hunt", teller: "tell", keeper: "keep", reader: "re
 const DISTRICT_CUE = {
   "the Drowned Wing": "drowned_wing", "the Stacks": "lower_stacks", "the Exergue District": "exergue",
   "the Conclave": "conclave", "the Clock Quarter": "conclave", "the Vale of Grief": "vale_of_grief",
+  "the Reading Rooms": "reading_rooms",
 };
-const ROOM_CUE = [[/^the souvenir shop$/i, "souvenir_shop"], [/ossuary/i, "vale_of_grief"]];
+// Rooms come before districts: a halt at the Orchard is the Branch Line's, not the Clock Quarter's.
+const ROOM_CUE = [
+  [/^the souvenir shop$/i, "souvenir_shop"],
+  [/ossuary/i, "vale_of_grief"],
+  [/^(postern road|namery halt|orchard platform|lookout end|midden sidings|the carriage)$/i, "branch_line"],
+  [/^the (specimen hall|hellbox|italic cabinet|cabinet of capitals|blackletter press|old style case|case room|small capitals|turned sorts|spacing bench)$/i, "letterform_archive"],
+];
 
 export default async function install(foxing) {
   const $ = (id) => document.getElementById(id);
@@ -56,6 +68,48 @@ export default async function install(foxing) {
   const fmt = document.createElement("audio").canPlayType('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
 
   let ctx = null, master = null, current = null, stingUntil = 0, stingSrc = null;
+  const PLAYLIST = manifest.playlist || null, toasted = new Set();
+  const songUrl = (t) => (t && t.sunoId ? "https://suno.com/song/" + t.sunoId : null);
+  function link(text, href) {
+    if (!href) return document.createTextNode(text);
+    const a = document.createElement("a");
+    a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = text;
+    return a;
+  }
+  let nowEl = null, toastEl = null, toastTimer = 0;
+  function nowLine() {
+    if (nowEl) return nowEl;
+    nowEl = document.createElement("span");
+    nowEl.id = "music-now"; nowEl.hidden = true; nowEl.style.cssText = "white-space:nowrap;opacity:.85;margin-left:.5em";
+    const at = (vol && vol.closest("label")) || (box && box.closest("label"));
+    if (at) at.after(nowEl);
+    return nowEl;
+  }
+  function credit(el, t) {
+    el.replaceChildren("\u266a ", link(t.title, songUrl(t)));
+    if (PLAYLIST) el.append(" \u00b7 ", link("the soundtrack on Suno", PLAYLIST));
+  }
+  function nowPlaying(name) {
+    const t = manifest.tracks[name];
+    if (!t || t.kind !== "loop") return;
+    const el = nowLine(); credit(el, t); el.hidden = false;
+    if (toasted.has(name)) return;
+    toasted.add(name);
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.id = "music-toast"; toastEl.setAttribute("role", "status");
+      toastEl.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:60;max-width:min(420px,80vw);padding:6px 12px;" +
+        "border-radius:14px;background:rgba(12,14,20,.86);color:#e8e2d0;font:13px/1.4 system-ui,sans-serif;" +
+        "box-shadow:0 2px 10px rgba(0,0,0,.4);transition:opacity .6s;opacity:0;pointer-events:auto";
+      document.body.append(toastEl);
+    }
+    credit(toastEl, t); toastEl.prepend("Now playing: ");
+    toastEl.querySelectorAll("a").forEach((a) => (a.style.color = "#f0c674"));
+    toastEl.hidden = false; requestAnimationFrame(() => (toastEl.style.opacity = "1"));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.style.opacity = "0"; setTimeout(() => (toastEl.hidden = true), 700); }, 6000);
+  }
+  function nowStopped() { if (nowEl) nowEl.hidden = true; }
   const buffers = {}, heard = new Set();
   const state = { lastFightAt: 0, activity: null, activityAt: 0, want: null, wantSince: 0 };
 
@@ -91,6 +145,7 @@ export default async function install(foxing) {
     heard.add(name);
     stop(fade);
     current = { name, src, gain };
+    nowPlaying(name);
   }
   function stop(fade = 1.5) {
     if (!current || !ctx) return;
@@ -133,11 +188,9 @@ export default async function install(foxing) {
     return things.some((n) => n && n.kind === "morphos");
   }
   function placeCue() {
-    const d = DISTRICT_CUE[district()];
-    if (d) return d;
     const name = roomName();
     for (const [re, cue] of ROOM_CUE) if (re.test(name)) return cue;
-    return null;
+    return DISTRICT_CUE[district()] || null;
   }
   function fighting() {
     try { if (foxing.fighting) return !!foxing.fighting(); } catch (e) {}
@@ -206,7 +259,7 @@ export default async function install(foxing) {
   if (box) box.addEventListener("change", () => {
     store.set("disremembered.music", box.checked ? "on" : "off");
     if (box.checked) unlock();
-    else { stop(1.0); stingUntil = 0; if (stingSrc) { try { stingSrc.stop(); } catch (e) {} stingSrc = null; } }
+    else { stop(1.0); nowStopped(); stingUntil = 0; if (stingSrc) { try { stingSrc.stop(); } catch (e) {} stingSrc = null; } }
   });
   if (vol) vol.addEventListener("input", () => {
     store.set("disremembered.musicvol", vol.value);

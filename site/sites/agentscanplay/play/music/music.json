@@ -234,6 +234,61 @@
       "duration": 124.9387,
       "loudnessLUFS": -18.0,
       "truePeakDb": -5.15
+    },
+    "reading_rooms": {
+      "title": "Strike That",
+      "kind": "loop",
+      "sunoId": "883d316e-45c5-4e03-9cb7-a1d970bc2894",
+      "files": {
+        "ogg": "disremembered_reading_rooms.ogg",
+        "mp3": "disremembered_reading_rooms.mp3"
+      },
+      "bpm": 124.65,
+      "bars": 52,
+      "loopStart": 33.034666667,
+      "loopEnd": 134.112,
+      "loopStartSample": 1585664,
+      "loopEndSample": 6437376,
+      "duration": 134.112,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.59
+    },
+    "branch_line": {
+      "title": "Tickets, Please",
+      "kind": "loop",
+      "sunoId": "752c84c9-3160-4be3-954b-563892470d9c",
+      "files": {
+        "ogg": "disremembered_branch_line.ogg",
+        "mp3": "disremembered_branch_line.mp3"
+      },
+      "bpm": 63.92,
+      "bars": 24,
+      "loopStart": 51.061333333,
+      "loopEnd": 141.184,
+      "loopStartSample": 2450944,
+      "loopEndSample": 6776832,
+      "duration": 141.184,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.88
+    },
+    "letterform_archive": {
+      "title": "Turned Sorts",
+      "kind": "loop",
+      "sunoId": "ab805494-d234-4796-9166-441be4704027",
+      "files": {
+        "ogg": "disremembered_letterform_archive.ogg",
+        "mp3": "disremembered_letterform_archive.mp3"
+      },
+      "bpm": 62.5,
+      "bars": 24,
+      "loopStart": 38.56,
+      "loopEnd": 129.770666667,
+      "loopStartSample": 1850880,
+      "loopEndSample": 6228992,
+      "duration": 129.7707,
+      "loudnessLUFS": -18.0,
+      "truePeakDb": -6.14
     }
-  }
+  },
+  "playlist": "https://suno.com/playlist/b2a9480c-59ad-4e7e-a30d-64891ac75653"
 }
