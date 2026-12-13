@@ -1429,6 +1429,11 @@ is, and `where <Name>` is the way to it. What two names can do:
   4 and the keeper 3, once a day a book and hand.
 - A want left with a creature you keep (`entrust`) is another name's to
   do; the bell, the gate and the echo each take two (`help bell`).
+- An ordinary creature two names struck pays each the share of it
+  their own blows took since it was last whole: the one who fells it
+  never under a quarter, a helper nothing under a tenth, and a fifth
+  over for the company. A helper's share does not count toward its
+  kills of the hour.
 - The twofold. With two names or more awake, a hollow, a revenant, a
   drowned, a footpad or a lamprey may come in twice the size of its
   kind and holding three times as much, and every name awake is told

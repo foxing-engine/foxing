@@ -19857,10 +19857,7 @@ fn an_ordinary_kill_two_names_had_a_hand_in_tells_them_both() {
         }
     }
     let last = last.expect("ann fells it");
-    assert!(
-        last.contains("dave had struck it before you felled it"),
-        "{last}"
-    );
+    assert!(last.contains("dave had struck it"), "{last}");
     assert!(
         narrative(&w, "dave", before)
             .iter()
@@ -20563,9 +20560,18 @@ fn a_creature_worn_down_by_another_pays_its_feller_a_share() {
         }
     }
     assert!(line.contains("comes apart"), "{line}");
+    // D146 a b: erin took seven of a wisp's hit points, and has her share of it
+    // with a fifth over; dave is told whose is whose.
     assert!(
-        line.contains("as large as the share of it your own blows took"),
+        line.contains("erin had struck it too") && line.contains("a fifth over for the company"),
         "{line}"
+    );
+    assert!(
+        narrative(&w, "erin", 0)
+            .iter()
+            .any(|l| l.contains("so that share is yours, with a fifth over")),
+        "{:?}",
+        narrative(&w, "erin", 0)
     );
 }
 

@@ -433,6 +433,10 @@ pub fn strikers(world: &World, creature: EntityId) -> Vec<String> {
 
 /// A blow of `actor`'s is about to land on `creature`, which has `hp_before`: on a
 /// boss it is written down. A blow on a whole one begins the list again.
+/// D146 a: a helper whose blows took less of it than this has no share.
+const HELPER_FLOOR: f64 = 0.1;
+/// D146 b: what a kill two names struck pays over, shared as the rest is.
+const COMPANY_OVER: f64 = 1.2;
 /// D60 b: the least of an ordinary creature's memory its feller is paid.
 pub const FELLER_FLOOR: f64 = 0.25;
 
@@ -4542,20 +4546,56 @@ pub fn register(world: &mut World, curves: Curves) {
                 } else {
                     strikers(w, creature).into_iter().filter(|n| *n != ctx.actor && super::find_citizen(w, n).is_some()).collect()
                 };
-                for other in &also {
-                    narrate(w, other, format!(
-                        "The {cname} you struck came apart under {}'s hand. Its memory is theirs, the smaller for what your blows took: only a boss's is shared among those who struck it.",
-                        ctx.actor
-                    ));
-                }
+                // D146 a b (David, 12-13, revisiting D60 b once D145 asked names to
+                // fight together): each name is paid the share of it its own blows
+                // took, the feller never under a quarter and a helper nothing under a
+                // tenth, and a kill two names struck pays a fifth over.
+                let (feller_of_it, helpers): (f64, Vec<(String, f64)>) = if shared_kind {
+                    (1.0, Vec::new())
+                } else {
+                    let max = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(1.0).max(1.0);
+                    let by: Vec<(String, f64)> = match w.store.entity(creature).and_then(|e| e.components.get(CREATURE)).and_then(|c| c.fields.get("dmg_by")) {
+                        Some(Field::Plain(Value::Object(o))) => o.iter().map(|(k, v)| (k.clone(), v.as_f64().unwrap_or(0.0))).collect(),
+                        _ => Vec::new(),
+                    };
+                    // A blow with nobody else's before it is the whole fight.
+                    let mine = if by.iter().all(|(k, _)| *k == ctx.actor) { max } else { by.iter().find(|(k, _)| *k == ctx.actor).map_or(0.0, |(_, d)| *d) };
+                    let f_share = (mine / max).clamp(FELLER_FLOOR, 1.0);
+                    let theirs: Vec<(String, f64)> = by.iter().filter(|(k, _)| also.contains(k)).map(|(k, d)| (k.clone(), d / max)).collect();
+                    let sum: f64 = theirs.iter().map(|(_, h)| h).sum();
+                    let fit = if sum > 1.0 - f_share && sum > 0.0 { (1.0 - f_share) / sum } else { 1.0 };
+                    (f_share, theirs.into_iter().map(|(k, h)| (k, h * fit)).collect())
+                };
+                let paid_helpers: Vec<(String, f64)> = helpers.iter().filter(|(_, h)| *h >= HELPER_FLOOR).cloned().collect();
+                let company_over = if paid_helpers.is_empty() { 1.0 } else { COMPANY_OVER };
+                let pct = |x: f64| (x * 100.0).round();
                 let also_line = if also.is_empty() {
                     String::new()
-                } else {
+                } else if paid_helpers.is_empty() {
                     format!(
-                        " {} had struck it before you felled it. The memory is yours alone, since the hand that fells an ordinary creature is the one that remembers; it is as large as the share of it your own blows took, and never under a quarter.",
+                        " {} had struck it before you felled it, for under a tenth of it, which earns no share. The memory is yours, as large as the share of it your own blows took, and never under a quarter.",
                         also.join(" and ")
                     )
+                } else {
+                    format!(
+                        " {} had struck it too. A creature two names struck pays each the share of it their own blows took (the one who fells it never under a quarter, a helper nothing under a tenth), and a fifth over for the company: yours is {:.0} in the hundred, {}.",
+                        paid_helpers.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>().join(" and "),
+                        pct(feller_of_it),
+                        paid_helpers.iter().map(|(n, h)| format!("{n}'s {:.0}", pct(*h))).collect::<Vec<_>>().join(", ")
+                    )
                 };
+                // (Watch 102: a debt was lost unsaid when another name felled its
+                // holder.) Whoever it held a felling of is told it went with it.
+                let owed: Vec<String> = super::mind::window_of(w, creature)
+                    .map(|win| {
+                        w.store
+                            .children(win)
+                            .filter(|e| e.kind == "chunk")
+                            .filter_map(|e| plain_str(w, e.id, super::CHUNK, "source").and_then(|s| s.strip_prefix("felling ")).map(str::to_string))
+                            .filter(|n| *n != ctx.actor && super::find_citizen(w, n).is_some())
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 let mut sharers: Vec<String> = if shared_kind {
                     strikers(w, creature).into_iter().filter(|n| *n == ctx.actor || super::find_citizen(w, n).is_some()).collect()
                 } else {
@@ -4570,20 +4610,8 @@ pub fn register(world: &mut World, curves: Curves) {
                 // the share of its hit points the feller took off it since it was
                 // last whole, and never under a quarter. A fight fought from whole is
                 // a whole share.
-                let mine_of_it = if shared_kind {
-                    1.0
-                } else {
-                    let max = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(1.0).max(1.0);
-                    let mine = match w.store.entity(creature).and_then(|e| e.components.get(CREATURE)).and_then(|c| c.fields.get("dmg_by")) {
-                        Some(Field::Plain(Value::Object(o))) => {
-                            // A blow with nobody else's before it is the whole fight.
-                            if o.keys().all(|k| *k == ctx.actor) { max } else { o.get(&ctx.actor).and_then(Value::as_f64).unwrap_or(0.0) }
-                        }
-                        _ => max,
-                    };
-                    (mine / max).clamp(FELLER_FLOOR, 1.0)
-                };
-                let share = share * mine_of_it;
+                let whole_share = share;
+                let share = share * feller_of_it * company_over;
                 let base_vividity = fight_vividity(w, f.citizen, creature);
                 let cap = super::memory::level(w, f.window) + KILL_PAY_OVER_LEVEL;
                 let xp = share.min(cap).max(0.0);
@@ -4614,6 +4642,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // D124 a: one of a kind that hunts by the hour, felled off its hours.
                 let asleep = super::daynight::asleep(w, &cname);
                 let xp = if asleep { xp * super::daynight::ASLEEP_SHARE } else { xp };
+                let asleep_share = if asleep { super::daynight::ASLEEP_SHARE } else { 1.0 };
                 // D143 a: and sized by the level its feller stands at, as all pay is.
                 let climb_line = super::memory::climb_note(w, &ctx.actor);
                 let xp = super::memory::sized(w, &ctx.actor, xp, false);
@@ -4706,6 +4735,33 @@ pub fn register(world: &mut World, curves: Curves) {
                         ctx.actor, sharers.len(), c.0
                     ));
                     shared_with.push(json!({"name": name, "chunk": c.0, "xp": (theirs * 10.0).round() / 10.0}));
+                }
+                // D146 a b: a helper's share of an ordinary creature, wherever it stands.
+                for (name, h) in &helpers {
+                    let Some(o) = super::find_citizen(w, name) else { continue };
+                    if *h < HELPER_FLOOR {
+                        narrate(w, name, format!(
+                            "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took under a tenth of it, which earns no share (a creature two names struck pays each the share its own blows took).",
+                            ctx.actor
+                        ));
+                        continue;
+                    }
+                    let due = whole_share * h * company_over * asleep_share;
+                    let theirs_cap = due.min(super::memory::level(w, o.window) + KILL_PAY_OVER_LEVEL).max(0.0);
+                    let theirs = super::memory::sized(w, name, theirs_cap, false);
+                    let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, base_vividity, &curves)?;
+                    let capped = if due > theirs_cap + 0.5 { format!(" (the share was {due:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
+                    narrate(w, name, format!(
+                        "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took {:.0} in the hundred of it, so that share is yours, with a fifth over for the company: chunk-{} worth {theirs:.1} XP{capped}. It does not count toward your kills of the hour.",
+                        ctx.actor, pct(*h), c.0
+                    ));
+                    shared_with.push(json!({"name": name, "chunk": c.0, "xp": (theirs * 10.0).round() / 10.0}));
+                }
+                for name in &owed {
+                    narrate(w, name, format!(
+                        "Word from {room_name}: the {cname} that felled you came apart under {}'s hand, and what it held of you went with it. That debt is closed; nothing is owed and nothing comes back.",
+                        ctx.actor
+                    ));
                 }
                 // R98: the chunk's clock in the kill line, the figure a fighter
                 // compares kinds by; R100/R124: the worth to a tenth, the figure
