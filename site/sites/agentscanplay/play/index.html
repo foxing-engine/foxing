@@ -3925,7 +3925,7 @@
         // the book is read.
         else if (it.fixed && room.owner && room.owner !== actor && !mayWrite) add("read " + (it.given_name || it.name), "read item-" + n.id);
         // (Watch 52: "Write in a lamp" opened "Write in the book", and the line went into the room's description. A book or a plaque is written in; any other fixture is read.)
-        else if (it.fixed && /book|plaque/i.test(it.name || "")) add("append " + (it.given_name || it.name), 'append "');
+        else if (it.fixed && /book|plaque/i.test(it.name || "")) add("append " + (it.given_name || it.name), "append " + (it.given_name || it.name) + ' "'); /* (Watch 99, a phone: "Write in the book" sent `append "…"` with no book named, and the line went onto the room's description.) */
         else if (it.fixed) add("read " + (it.given_name || it.name), "read item-" + n.id);
         // (Watch 68, a phone: a lamp stood in a room of one's own, the reply said a memory left in it holds it longer, and "Give a memory offers only 'To this room'". A thing of your making that stands here takes one too.)
         if (it.fixed && it.made_by === actor && cheapest) add("remember into " + (it.given_name || it.name), "remember " + chunkWord(cheapest.id) + " " + String(it.given_name || it.name).replace(/^(a|an|the) /i, "").split(" ").pop());

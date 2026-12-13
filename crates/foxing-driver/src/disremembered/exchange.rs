@@ -262,6 +262,26 @@ pub fn double_why(world: &World, actor: &str, creature: EntityId) -> &'static st
 
 /// When no named creature's want pays `actor` double just now: the first whose
 /// meter turns, and in how long. Nothing when one pays double, or none wants.
+/// How many named creatures with a want have never heard this name: each would pay
+/// double for the story it wants.
+pub fn strangers(world: &World, actor: &str) -> usize {
+    world
+        .store
+        .of_kind("creature")
+        .filter(|c| super::mind::name(world, c.id).is_some())
+        .filter(|c| {
+            super::errand::of(world, c.id)
+                .and_then(|e| e.story)
+                .is_some()
+        })
+        .filter(|c| {
+            !c.parent
+                .map_or(true, |r| super::plain_bool(world, r, super::ROOM, "hidden"))
+        })
+        .filter(|c| super::mind::regard(world, c.id, actor).is_none())
+        .count()
+}
+
 pub fn dry_until(world: &World, actor: &str) -> Option<(String, i64)> {
     let mut first: Option<(String, i64)> = None;
     for c in world.store.of_kind("creature") {
@@ -278,6 +298,13 @@ pub fn dry_until(world: &World, actor: &str) -> Option<(String, i64)> {
         if c.parent
             .map_or(true, |r| super::plain_bool(world, r, super::ROOM, "hidden"))
         {
+            continue;
+        }
+        // Ocho (Watches 97 to 99: the lull's line never came, because some creature
+        // across the world that had never heard this name always stood at double).
+        // The lull is of those that know the name: a stranger's want is said beside
+        // it, as a thing still to do.
+        if super::mind::regard(world, c.id, actor).is_none() {
             continue;
         }
         let ms = meter(world, actor, c.id).turns_in()?;

@@ -1471,7 +1471,7 @@ export default function install(m) {
             while (k < words.length - 1 && (a + " " + words[k]).length <= Math.ceil(full.length / 2) + 2) a += " " + words[k++];
             labelAt(a, x, y - 6.6 / T, -1); labelAt(words.slice(k).join(" "), x, y, -1);
           } }
-        hot.set(x + "," + y, { target: '"' + t.name + '"', label: t.name + " stands here — read it", primary: () => m.command("read", ['"' + t.name + '"']), menu: [{ label: "Read " + t.name, run: () => m.command("read", ['"' + t.name + '"']) }, { label: "Write a line in it", run: () => m.prefill('append "') }] });
+        hot.set(x + "," + y, { target: '"' + t.name + '"', label: t.name + " stands here — read it", primary: () => m.command("read", ['"' + t.name + '"']), menu: [{ label: "Read " + t.name, run: () => m.command("read", ['"' + t.name + '"']) }, { label: "Write a line in it", run: () => m.prefill("append " + t.name + ' "') }] });
         continue;
       }
       // How it stands: larger for what it holds (in steps, so the pixels stay

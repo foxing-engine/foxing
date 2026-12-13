@@ -4244,7 +4244,7 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
         tutorial::ideas(&w, "dave")
             .iter()
             .any(|(line, why)| line == "waiting"
-                && why.starts_with("No creature's want pays you double just now: ")),
+                && why.starts_with("No creature that knows you pays double just now: ")),
         "{:?}",
         tutorial::ideas(&w, "dave")
     );

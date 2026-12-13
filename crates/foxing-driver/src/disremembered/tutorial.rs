@@ -1233,6 +1233,11 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             let slips = super::slips::left_today(world, name);
             let sheets = super::letterform::left(world, f.citizen);
             let mut chases: Vec<String> = Vec::new();
+            match super::exchange::strangers(world, name) {
+                0 => {}
+                1 => chases.push("one named creature that has never heard you, whose want is at double (`wants`)".into()),
+                n => chases.push(format!("{n} named creatures that have never heard you, each with a want at double (`wants`)")),
+            }
             if slips > 0 {
                 chases.push(format!(
                     "{slips} of the twelve slips not answered today (`slips`)"
@@ -1255,7 +1260,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.push((
                 "waiting".into(),
                 format!(
-                    "No creature's want pays you double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and once more at plain pay inside it. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
+                    "No creature that knows you pays double just now: {who}'s is the first that will, at {} ({}m). A creature hears a want of its from you at double once an hour, and once more at plain pay inside it. `waiting` has each one's time; until then a fight, a sheet under glass or a making is what earns.",
                     super::exchange::clock_in(world, ms),
                     (ms + 59_999) / 60_000
                 ) + &goal,

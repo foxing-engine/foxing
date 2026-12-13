@@ -3655,11 +3655,23 @@ pub fn register(world: &mut World, curves: Curves) {
                             w,
                             &actor,
                             format!(
-                                "The {dname} draws back for a blow that could be your last (it hits {a:.0}\u{2013}{:.0}, and you have {mine:.0}). Its clock holds this one beat for you, and will not hold another this fight: `retreat` now, or strike if a strike will fell it.",
-                                a + 2.0
+                                "The {dname} draws back for a blow that could be your last (it hits {a:.0}\u{2013}{:.0}, and you have {:.0}). Its clock holds for you this once, half a minute, and will not hold again this fight: `retreat` now, or strike if a strike will fell it.",
+                                a + 2.0,
+                                hp_said(w, citizen)
                             ),
                         );
-                        return schedule_strike(w, &actor, citizen, creature);
+                        // (Watch 99, the hunter, three fights: "the beat is 10 s and my
+                        // next call took about 20 s, so I fell".) Half a minute, to the
+                        // second, where a clock's beat is ten or so.
+                        let due = w.now().plus(foxing_time::Duration::seconds(30));
+                        return w
+                            .schedule_once(
+                                JOB_STRIKE,
+                                due,
+                                json!({"creature": creature.0, "citizen": citizen.0, "actor": actor}),
+                                |p| p["creature"] == creature.0 && p["citizen"] == citizen.0,
+                            )
+                            .map(|_| ());
                     }
                 }
             }
@@ -3785,6 +3797,14 @@ pub fn register(world: &mut World, curves: Curves) {
             };
             let args = &args_said;
             let f = me(w, ctx)?;
+            // (Watches 98 and 99, two hunters: after a warning about a drowned, a
+            // bare `attack anyway` "turned on the silverfish".) `anyway` answers a
+            // warning about one creature: with no fight on, it says which.
+            if sure && args.str("creature").is_none() && engaged_with(w, f.citizen).is_none() {
+                return Err(CommandError::precondition(
+                    "`anyway` answers a warning about one creature, and no fight is on: say which, `attack <its name> anyway`. Nothing was struck.",
+                ));
+            }
             let room = super::rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             let here = creatures_in(w, room);
             // X6: a hand raised in the Courtroom never lands. The Bailiff has it.
