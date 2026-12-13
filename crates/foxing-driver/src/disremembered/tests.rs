@@ -9910,6 +9910,8 @@ fn the_third_word_hears_one_guess_to_a_story_and_moves_on_when_found() {
     // Ten minutes on it weighs one (and refuses it as a story inside the hour); the
     // same guess sent again later is not a second miss.
     w.fixed_now = Some(w.now().plus(Duration(secret::GUESS_EVERY_MS + 1000)));
+    // (D142: a refused story is a guess from a name that has asked for the word.)
+    ok(&mut w, "dave", "tell", json!([&who, "what is your word?"]));
     let guess = "A ferry crossed at dusk with one passenger who never said where the far bank was.";
     let weighed = call(
         &mut w,
@@ -14939,6 +14941,36 @@ fn a_creature_full_for_the_hour_still_answers_a_guess_at_its_word() {
         ok(&mut w, n, "story", json!([&given, "Once a candle was left burning on a sill that nobody owned, and it burned until the morning came."]));
     }
     // A guess from a fourth name is refused, weighed, and answered by the word.
+    // (D142: from a name that has asked it for its word; a word said in passing by
+    // one that has not is told so and weighed as nothing.)
+    let passing = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "story",
+        json!([&given, "Once a lantern and a tide and a hinge were left out on a sill that nobody owned until morning."]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        passing.contains("A word said in passing is not weighed as a guess")
+            || passing.contains("so none of them was weighed")
+            || !passing.contains("which it could have been"),
+        "{passing}"
+    );
+    assert_eq!(
+        w.recent_events(4000)
+            .iter()
+            .filter(|e| e.kind == secret::DECLINED && e.payload["from"] == "dave")
+            .count(),
+        0
+    );
+    ok(
+        &mut w,
+        "dave",
+        "tell",
+        json!([&given, "what is your word?"]),
+    );
     let guess = ["lantern", "tide", "hinge"]
         .into_iter()
         .find(|g| *g != word)

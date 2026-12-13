@@ -910,7 +910,7 @@ pub fn greet(world: &mut World, actor: &str, room: EntityId) {
 /// `None` when it has no name to answer with.
 /// Whether what was said (lowercased) asks a creature for the word it keeps: the
 /// world answers that itself, with the hint for the level the word is at.
-fn asks_word(t: &str) -> bool {
+pub fn asks_word(t: &str) -> bool {
     [
         "your word",
         "the word under",

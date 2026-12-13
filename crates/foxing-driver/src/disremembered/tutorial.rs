@@ -2230,7 +2230,11 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // whole way down". Where two or more hunt, the room is the fight.)
         let pack = room
             .and_then(|r| combat::sized_up_hunt(world, f.citizen, f.window, r))
-            .filter(|(n, _, not_yours)| *n >= 2 && *not_yours);
+            .filter(|(n, _, not_yours)| *n >= 2 && *not_yours)
+            // (Watch 94, a hunter at level 7 among three sighs: the card led with
+            // `retreat` from the first blow to the last, and in a first hour only
+            // the one struck strikes back: the room is not the fight.)
+            .filter(|_| !combat::unhurried(world, name) || combat::through_the_gate(world, name));
         if let Some((n, _, _)) = &pack {
             if let Some((_, y)) = out.iter_mut().find(|(l, _)| l == "attack") {
                 y.push_str(&format!(" But {n} hunt here, and they strike together: sized as a room, this is not yours as you stand."));

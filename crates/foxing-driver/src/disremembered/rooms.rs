@@ -811,7 +811,7 @@ pub const ROOMS: &[RoomDef] = &[
     RoomDef {
         key: "specimen-hall",
         name: "The Specimen Hall",
-        description: "A long room of flat drawers, each labelled with the name of a fount and most of them stuck. Down the middle runs a table under green shades, and on it a card, a ledger, and a composing stick somebody set down mid-line and never took up again. Five doors lead off to the cabinets, and behind some of those cabinets is another: eight in all. The sheets are under glass. Nothing hunts here; the only thing ever lost in this wing was a serif.",
+        description: "A long room of flat drawers, each labelled with the name of a fount and most of them stuck. Down the middle runs a table under green shades, and on it a card, a ledger, and a composing stick somebody set down mid-line and never took up again. Four doors lead off to the cabinets, two to a side, and each cabinet has another behind it: eight in all. A fifth door, the hellbox, opens to a name that has read all eight sheets. The sheets are under glass. Nothing hunts here; the only thing ever lost in this wing was a serif.",
         exits: &[("out", "namery"), ("italic", "italic-cabinet"), ("black", "blackletter-press"), ("column", "case-room"), ("turned", "turned-sorts"), ("hellbox", "hellbox")],
         spawn: None,
         former: &[],

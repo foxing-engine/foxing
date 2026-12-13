@@ -266,6 +266,12 @@ pub fn throes(
     if plain_str(world, creature, CREATURE, "name").is_some_and(super::reading::is_told) {
         return Ok((None, false));
     }
+    // (Watch 94, as Watch 11-14 of the usher: "a dead creature shoves": a felled
+    // dust devil put its feller through a door "even as it comes apart", for the
+    // walk back and nothing else. A shover's throes are quiet too.)
+    if matches!(trick_of(world, creature), Some(Trick::Shove)) {
+        return Ok((None, false));
+    }
     let (line, over) = play(world, curves, creature, citizen, actor, true)?;
     Ok((
         line.map(|l| format!("Even as it comes apart: {}", lower_first(&l))),

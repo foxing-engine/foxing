@@ -495,6 +495,49 @@ pub fn miss_said(world: &World, actor: &str, creature: EntityId, text: &str) -> 
     }
 }
 
+/// D142 (David, 12-12: "passing word should not count as a guess"). Watch 94, the
+/// gate: a second story inside Gilder's hour said "lanterns" in passing; it was
+/// refused, as any second story is, and "lantern" went on the record as a guess at
+/// Gilder's word and a miss; the same with Dunnock and "stairs". A story refused
+/// inside the hour is a guess only from a name that has asked this creature for its
+/// word since the word was last found: the asking is what makes a teller a guesser.
+pub fn hunting(world: &World, actor: &str, creature: EntityId) -> bool {
+    let name = super::mind::display(world, creature);
+    let events = super::lately::all(world);
+    let last_struck = events
+        .iter()
+        .rposition(|e| e.kind == STRUCK && e.payload["creature"] == creature.0);
+    events
+        .iter()
+        .skip(last_struck.map(|i| i + 1).unwrap_or(0))
+        .any(|e| {
+            (e.kind == super::speech::SAY
+                && e.payload["from"] == actor
+                && e.payload["to"].as_str() == Some(name.as_str())
+                && e.payload["text"]
+                    .as_str()
+                    .is_some_and(|t| super::talk::asks_word(&t.to_lowercase())))
+                || (e.kind == DECLINED
+                    && e.payload["from"] == actor
+                    && e.payload["creature"] == creature.0)
+        })
+}
+
+/// D142: what a refused story is told of a word it said in passing.
+pub fn passing_said(world: &World, actor: &str, creature: EntityId, text: &str) -> String {
+    if !would_strike_any(world, actor, creature) {
+        return String::new();
+    }
+    match carried_candidates(world, actor, creature, text) {
+        Some(g) if !g.is_empty() => format!(
+            " (That story said {}, which its word could be. A word said in passing is not weighed as a guess, and nothing is on the record: to try for its word, ask it first, `tell {} \"what is your word?\"`, and a story after that is a guess.)",
+            as_told(text, &g).join(" and "),
+            super::mind::display(world, creature)
+        ),
+        _ => String::new(),
+    }
+}
+
 /// Records a refused in-hour guess (D20 b). The same guess sent again is not a new
 /// miss (D32 a): the teller of 11-11 raised a tally from five to eight by resending.
 pub fn declined(

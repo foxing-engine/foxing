@@ -3513,7 +3513,7 @@
     const MORE_WORDS = [["What does a word mean?", 'help "'], ["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
     function more() {
       openSheet("More", "", (body) => {
-        for (const [label, line, icon] of MORE) { const b = btn(label, "", icon); b.addEventListener("click", () => { if (line === "@recipes") { closeSheet(); recipes(); } else if (line.charAt(0) === "@") { closeSheet(); tab(line.slice(1)); } else send(line); }); body.append(b); }
+        for (const [label, line, icon] of MORE) { const b = btn(label, "", icon); b.addEventListener("click", () => { if (line === "@recipes") { closeSheet(); recipes(); } else if (line.charAt(0) === "@") { closeSheet(); tab(line.slice(1)); } else { /* (Watch 94, a phone: one stray tap on the card's x and the card was gone for the visit, with nothing to bring it back. What next? brings it back.) */ if (line === "next") { try { firstHours.unhide(); } catch (e) {} } send(line); } }); body.append(b); }
         // (Watch 57: a keeper on a phone typed `welcome everyone` and `revoke`, having no button for either.)
         if (lastSt.mine) {
           body.append(Object.assign(document.createElement("h3"), { textContent: "this room of yours" }));
@@ -4183,7 +4183,7 @@
     }
     function onNamed(name) { if (!named) { named = name; render(); } }
     function begin() { load(); document.body.classList.add("card-pending"); setTimeout(() => document.body.classList.remove("card-pending"), 7000); render(); }
-    function hide() { state.hidden = true; save(); render(); }
+    function hide() { state.hidden = true; save(); render(); try { print(document.body.classList.contains("thumb") ? "The card is put away. More > What next? brings it back." : "The card is put away. ? brings it back.", "sys"); } catch (e) {} }
     function unhide() { state.hidden = false; save(); render(); }
     $("first-hide").addEventListener("click", hide);
     return { begin, onResult, onNamed, render, showing, unhide };
@@ -4822,6 +4822,8 @@
     if (!input.value.trim() && !asking && actor && keys.fighting()) input.value = keys.lastAttack();
     // D93 a: an open quote is closed for you (a story sent with one quote was refused whole).
     if (actor && !asking && (input.value.match(/"/g) || []).length % 2 === 1) input.value += '"';
+    // (Watch 94, a keyboard: `leave` typed "to see what leaving would say" ended the visit at once. The phone's button has asked twice since R437; the typed word asks once too.)
+    if (actor && !asking && /^\s*leave\s*$/i.test(input.value) && Date.now() - (window.__leaveAsked || 0) > 15000) { window.__leaveAsked = Date.now(); input.value = ""; print("Leave? That ends this visit: your name goes quiet and the next name is asked for. Type leave again within fifteen seconds to go; anything else stays.", "sys"); return; }
     const line = input.value; input.value = ""; $("hint").textContent = ""; renderPicker(); staged(); ghost();
     // P3: type ahead. A line sent while another is still out is printed at once,
     // marked as waiting, and goes in its turn; a refusal ahead of it stops the lines

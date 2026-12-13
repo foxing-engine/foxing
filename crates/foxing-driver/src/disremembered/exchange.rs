@@ -876,12 +876,19 @@ pub fn register(world: &mut World, curves: Curves) {
                 let word_left = super::secret::would_strike_any(w, &ctx.actor, creature);
                 // D20 b: a refused guess is a miss on the record; the hint below
                 // has already narrowed by it.
-                if word_left {
+                // D142: only from a name that has asked for its word; a word said
+                // in passing is told so and weighed as nothing.
+                let hunting = super::secret::hunting(w, &ctx.actor, creature);
+                if word_left && hunting {
                     super::secret::declined(w, &ctx.actor, creature, &text)?;
                 }
                 // R117, and D40c for every rung and source: a story that carried a
                 // word its word could be, and was not it, is told so by the word.
-                let not_it = super::secret::miss_said(w, &ctx.actor, creature, &text);
+                let not_it = if hunting {
+                    super::secret::miss_said(w, &ctx.actor, creature, &text)
+                } else {
+                    super::secret::passing_said(w, &ctx.actor, creature, &text)
+                };
                 return Err(CommandError::precondition(format!(
                     "{name}'s hour with you has begun{}. {}{not_it}{}",
                     match hour_turns_in(w, &ctx.actor, creature) {
@@ -902,10 +909,15 @@ pub fn register(world: &mut World, curves: Curves) {
             if full && !bonus_only && !wanted_early && !strikes {
                 // D40c: a guess at its word is weighed all the same, and answered.
                 let word_left = super::secret::would_strike_any(w, &ctx.actor, creature);
-                if word_left {
+                let hunting = super::secret::hunting(w, &ctx.actor, creature);
+                if word_left && hunting {
                     super::secret::declined(w, &ctx.actor, creature, &text)?;
                 }
-                let not_it = super::secret::miss_said(w, &ctx.actor, creature, &text);
+                let not_it = if hunting {
+                    super::secret::miss_said(w, &ctx.actor, creature, &text)
+                } else {
+                    super::secret::passing_said(w, &ctx.actor, creature, &text)
+                };
                 return Err(CommandError::precondition(format!(
                     "{name} has heard {STORIES_AN_HOUR} stories in its hour and is turning them over; it takes no more from anyone until that hour turns{}{} (every teller's stories count toward the {STORIES_AN_HOUR}, not yours alone, and the place that opens then goes to whoever tells first: if another name has it, this line comes again with the next minute). Another creature will still listen; `wants` lists them.{not_it}",
                     match room_in(w, creature) {
