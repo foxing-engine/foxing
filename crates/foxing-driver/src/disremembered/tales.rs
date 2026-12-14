@@ -746,6 +746,29 @@ pub fn register(world: &mut World) {
         // (Watch 41: `tales here` was refused for the "here".)
         .param("here", foxing_registry::ParamType::Text, false, "nothing; `here` is taken as said")
         .allowed(&[ActorKind::Citizen, ActorKind::Admin]),
-        Box::new(|w: &mut World, ctx, _args: &Args| list(w, &ctx.actor)),
+        Box::new(|w: &mut World, ctx, args: &Args| {
+            let mut out = list(w, &ctx.actor)?;
+            // (R282, Watch 36, and seen again 12-14: `tales Stave` in the Kept House
+            // gave Wimble's stories with no word that Stave was elsewhere.)
+            let asked = args.str("here").unwrap_or("").trim().to_string();
+            if !asked.is_empty() && !asked.eq_ignore_ascii_case("here") {
+                let there = find_citizen(w, &ctx.actor)
+                    .and_then(|f| super::rooms::room_of(w, f.citizen))
+                    .map(|room| {
+                        w.store
+                            .children(room)
+                            .filter(|e| e.kind == "creature")
+                            .any(|e| super::mind::name(w, e.id).is_some_and(|n| n.eq_ignore_ascii_case(&asked)))
+                    })
+                    .unwrap_or(false);
+                if !there {
+                    out.summary = format!(
+                        "{asked} is not in this room, and `tales` reads only the creatures that are (`where {asked}` finds it). Here: {}",
+                        out.summary
+                    );
+                }
+            }
+            Ok(out)
+        }),
     );
 }

@@ -4341,7 +4341,7 @@ fn a_want_just_answered_still_pays_for_a_while_and_the_next_stands() {
     assert_ne!(next, "a lantern that would not go out");
     let look = ok(&mut w, "tyler", "look", json!([]));
     assert!(
-        look.summary.contains("hours more)") || look.summary.contains("hour more)"),
+        look.summary.contains("hours more") || look.summary.contains("hour more"),
         "{}",
         look.summary
     );

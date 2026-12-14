@@ -3247,7 +3247,7 @@ pub fn register(world: &mut World, curves: Curves) {
         // Watch 39: `gather hollow water` was refused whole at the gate and took a
         // `travel` with it. A word after it is heard and not obeyed.
         .param("what", ParamType::String, false, "not needed: the room decides what it gives"),
-        Box::new(move |w: &mut World, ctx, _| {
+        Box::new(move |w: &mut World, ctx, args: &Args| {
             let f = me(w, ctx)?;
             let here = rooms::room_of(w, f.citizen).ok_or_else(|| internal("citizen has no room"))?;
             let text = format!(
@@ -3318,7 +3318,19 @@ pub fn register(world: &mut World, curves: Curves) {
                 json!({"by": ctx.actor, "room": here.0, "name": material, "item": id.0}),
             );
             Ok(Outcome::new(
-                format!("You take {material} from the {cue} here; it is in your satchel (item-{}). `recipes` says what it goes into.", id.0),
+                format!(
+                    "You take {material} from the {cue} here; it is in your satchel (item-{}). `recipes` says what it goes into.{}",
+                    id.0,
+                    // (R282, R284, R285: `gather ink` and `gather moss` gave a tallow end
+                    // and said nothing of the ink.) A word after `gather` is heard, and
+                    // answered where the room gave something else.
+                    match args.str("what").map(str::trim).filter(|a| !a.is_empty()) {
+                        Some(asked) if !material.to_lowercase().contains(&asked.to_lowercase()) => format!(
+                            " (You asked for {asked}: `gather` takes what the room gives, and this room gives {material}. `recipes {asked}` says where a making is found.)"
+                        ),
+                        _ => String::new(),
+                    }
+                ),
                 json!({"item": id.0, "name": material, "from": cue}),
             ))
         }),

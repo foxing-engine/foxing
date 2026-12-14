@@ -1667,6 +1667,15 @@ fn rejection(result: &CheckResult, report: &mut Report) {
                     .find(|(said, _)| *said == v)
                     .map(|(said, m)| (*said, *m))
             });
+        // (R285, Watch 40: "`use` is not a verb and nothing says a bandage works from
+        // the pocket".) What a name reaches for `use` to do is done by carrying.
+        if let Some(("use", _)) = meant {
+            report.fact(
+                "The world does not run `use`: nothing carried is used by a verb. A bandage, a salve or a charm works from your pocket by itself when its moment comes, a lantern does its work while it is carried, and `satchel` says what each thing you carry does",
+                "gate",
+            );
+            return;
+        }
         if let Some((said, m)) = meant {
             report.fact(
                 format!("The world does not run `{said}`. Did you mean `{m}`? (`help {}` shows a worked line; the `commands` tool lists every verb)", m.split(' ').next().unwrap_or(m)),

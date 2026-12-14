@@ -594,11 +594,13 @@ pub fn describe_as(world: &World, creature: EntityId, worded: bool) -> Option<St
                 // R120: "about 1 hour more" with eight minutes left sent a teller
                 // away to come back to a turned want.
                 let m = ((ms + 299_999) / 300_000 * 5).max(5);
-                format!(" (for about {m} minutes more)")
+                format!(" (for about {m} minutes more, or until a story meets it)")
             } else {
                 let h = (ms + 3_599_999) / 3_600_000;
                 format!(
-                    " (for about {h} hour{} more)",
+                    // (R282, Watch 36, and again in Watch 111: "for about 3 hours more" and a
+                    // new want four minutes later, the old one having been met.)
+                    " (for about {h} hour{} more, or until a story meets it)",
                     if h == 1 { "" } else { "s" }
                 )
             }
