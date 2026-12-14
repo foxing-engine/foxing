@@ -1250,7 +1250,12 @@ pub fn register(world: &mut World, curves: Curves) {
                     "{display} keeps {}, {:.1}, as its own memory of the story.",
                     if (face - paid).abs() < 0.05 { "half as much" } else { "half of what the story came to before your level sized your part" },
                     face / 2.0
-                )
+                ) + if repeats == 0 {
+                    // (Watches 106 and 107: "a like story paid half, said after".)
+                    " It has this one by heart for an hour: another story sharing two words in three with it, from any name, pays half, so make the next a different story."
+                } else {
+                    ""
+                }
             } else {
                 format!("{display} keeps {:.1} of it.", face / 2.0)
             };

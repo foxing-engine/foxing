@@ -2420,6 +2420,29 @@ fn clock_said(each: (f64, Option<u64>)) -> String {
 /// 49, 52). What hunts here comes one after another without a rest between, so the
 /// sum is: the blows to fell them all, against what they land meanwhile.
 /// `(how many hunt, the line, whether the room is not this name's as it stands)`.
+/// (Watches 106 and 107: "the price of a fall not said before it (33 at the
+/// Clocktower)".) What a fall would take as the name stands, for a sizing that is
+/// not plainly the name's: said before the blow, in the line that weighs the fight.
+fn fall_said(world: &World, citizen: EntityId, window: EntityId, verdict: &str) -> String {
+    if verdict.starts_with("yours") {
+        return String::new();
+    }
+    let shelf = world
+        .store
+        .children(citizen)
+        .find(|c| c.kind == "palace")
+        .map(|p| super::conclave::shelved(world, p.id))
+        .unwrap_or(0.0);
+    let level = super::memory::level(world, window) + shelf;
+    let falls = super::death::recent_falls(world, citizen);
+    let owed = level * death_share(level) * 0.5f64.powi(falls as i32).max(FALL_FLOOR);
+    if owed < 1.0 {
+        "; a fall here would take no memory, and wake you at your door shaken".to_string()
+    } else {
+        format!("; a fall here would take about {owed:.0} XP of the {level:.0} you hold, and wake you at your door shaken")
+    }
+}
+
 pub fn sized_up_hunt(
     world: &World,
     citizen: EntityId,
@@ -2512,9 +2535,10 @@ pub fn sized_up_hunt(
     Some((
         hunters.len(),
         format!(
-            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}{why}).{tricks} Once one has seen you, every line you send in the room is a round of the fight, a `look` or a `help` too",
+            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}{why}{}).{tricks} Once one has seen you, every line you send in the room is a round of the fight, a `look` or a `help` too",
             hunters.len(),
-            said.join(", ")
+            said.join(", "),
+            fall_said(world, citizen, window, verdict)
         ),
         not_yours,
     ))
@@ -2643,7 +2667,8 @@ pub fn sized_up(
         _ => String::new(),
     };
     Some(format!(
-        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict}){ends}"
+        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict}{}){ends}",
+        fall_said(world, citizen, window, verdict)
     ))
 }
 
@@ -2720,12 +2745,13 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
         ""
     };
     Some(format!(
-        "Sized up, as the fight stands: {who} falls in about {rounds:.0} more of your blows, misses counted{sword}{}; you fall in about {stand:.0} more of its{clock} ({verdict})",
+        "Sized up, as the fight stands: {who} falls in about {rounds:.0} more of your blows, misses counted{sword}{}; you fall in about {stand:.0} more of its{clock} ({verdict}{})",
         if told {
             ", a blade landing a quarter on it (it is fought by telling: `story <its kind> \"…\"`, of a fight you remember)"
         } else {
             ""
-        }
+        },
+        fall_said(world, citizen, window, verdict)
     ))
 }
 
