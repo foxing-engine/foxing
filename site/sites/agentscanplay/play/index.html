@@ -4004,7 +4004,21 @@
     let ideaAskedAt = 0;
     // (Watch 62: the card said "retreat … you have 7" at 3 of 33: it was asked after each thing sent, and a creature strikes between them. In a fight the card is asked again whenever what you have changes; out of one, when you become hurt or whole.)
     const hurtKey = () => { const b = subs.me && subs.me.root && subs.me.root.components && subs.me.root.components["disremembered.body"]; if (!b) return ""; const hp = timed(b.hp), max = Number(b.max_hp) || 0; return b.engaged ? "f" + Math.round(hp) : (max && hp < max * 0.7 ? "h" : "w"); };
+    /* David, 12-13: "let's work on the stale cards" (Watch 105: twelve of one seat's thirty-one confusions; a flyting offered at a name flyted already, an echo's half after it was ended, a want after it was met). The card was asked only after something the name itself sent, or on a change of room, of what it held, or of how hurt it was. It is asked too when a name comes into the room or leaves it, when word reaches the name from the world or another name, and every half minute it sits. */
+    const folkKey = () => { try { const r = subs.room && subs.room.root; return (((r && r.relations && r.relations.contents) || []).filter(n => n.kind === "citizen" && n.owner && n.owner !== actor && ((n.components || {})["disremembered.presence"] || {}).here !== false).map(n => n.owner).sort().join(",")); } catch (e) { return ""; } };
+    /* An ask is a line sent, and a line sent is what the world calls being awake: so the card asks on its own only for ten minutes after the name last did something itself. An open tab does not keep a name awake. */
+    let ideaLastAsk = 0, lastOwnAt = 0;
+    function freshen(why) {
+      if (!actor || state.hidden || document.hidden) return;
+      if (Date.now() - lastOwnAt > 600000) return;
+      if (!$("first").classList.contains("idea")) return;
+      if ($("compose").hidden === false || typeof writing !== "undefined" && writing) return;
+      if (Date.now() - ideaLastAsk < (why === "word" ? 2500 : 25000)) return;
+      askIdea(false);
+    }
+    setInterval(() => { try { freshen("time"); } catch (e) {} }, 30000);
     function askIdea(turn) {
+      ideaLastAsk = Date.now();
       clearTimeout(ideaTimer);
       // (Watch 58: at level 45 the card asked "which road?" again for the first seconds of every page, until what is next had come back. It waits for that, six seconds at most.)
       if (!idea && !ideaAskedAt) { ideaAskedAt = Date.now(); setTimeout(() => { try { render(); } catch (e) {} }, 6100); }
@@ -4116,7 +4130,7 @@
       const sec = $("first"); if (!sec) return;
       // The idea is asked for again when the room, what is held, or the roads change.
       { const t0 = tut(); if (actor && t0 && (afterRoad(t0) || (t0.view && hurtKey().charAt(0) === "f")) && !state.hidden) {
-          const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length) + "|" + (t0.idea || 0) + "|" + hurtKey();
+          const k = actor + "|" + ((subs.room && subs.room.root && subs.room.root.id) || "") + "|" + (((subs.window && subs.window.root.relations && subs.window.root.relations.contents) || []).length) + "|" + ((t0.done || []).length) + "|" + (t0.idea || 0) + "|" + hurtKey() + "|" + folkKey();
           // (Watch 49: one suggestion sat on the card for forty minutes of walking. Passed by in three rooms, it turns.)
           const roomNow = String((subs.room && subs.room.root && subs.room.root.id) || "");
           if (idea && roomNow !== ideaRoom) { ideaRoom = roomNow; if (idea.line === ideaSeen) ideaPassed += 1; else { ideaSeen = idea.line; ideaPassed = 0; } }
@@ -4206,7 +4220,7 @@
       else if (body && body.ok && body.result && typeof body.result.now === "string") nowStrip(body.result.now);
       else if (["attack", "retreat", "rest", "story", "remember", "craft", "dig", "hold"].includes(command)) nowStrip("");
       // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
-      if (command !== "next") ideaOverRoad = "";
+      if (command !== "next") { ideaOverRoad = ""; lastOwnAt = Date.now(); }
       if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
       if (!body || !body.ok) return;
       // (Watch 94, a keyboard: the card says "`next another` turns to the next", and typed four times it changed nothing on the card: only the card's own arrow moved it. A typed `next` that answers with an idea is the card's idea too.)
@@ -4230,7 +4244,7 @@
     function hide() { state.hidden = true; save(); render(); try { print(document.body.classList.contains("thumb") ? "The card is put away. More > What next? brings it back." : "The card is put away. ? brings it back.", "sys"); } catch (e) {} }
     function unhide() { state.hidden = false; save(); render(); }
     $("first-hide").addEventListener("click", hide);
-    return { begin, onResult, onNamed, render, showing, unhide };
+    return { begin, onResult, onNamed, render, showing, unhide, freshen };
   })();
 
   // ---- quality of life: the room tells a person at the keyboard what happened ----
@@ -4467,6 +4481,7 @@
   // body catches up, four seconds at most.
   let hpSaid = null;
   function heard(text) {
+    try { firstHours.freshen("word"); } catch (e) {}
     { const m = /hits you for [\d.]+: [\d.]+ \u2192 ([\d.]+) of [\d.]+/.exec(text); if (m) { hpSaid = { v: Number(m[1]), until: Date.now() + 4000 }; setTimeout(() => { try { lane.render(); } catch (e) {} }, 0); } }
     // Once: the same sentence can arrive pushed and again inside the next reply.
     const said = unfolded(text);
