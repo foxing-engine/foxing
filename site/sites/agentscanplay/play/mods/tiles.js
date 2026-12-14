@@ -1723,7 +1723,10 @@ export default function install(m) {
     const chunks = (win && win.relations && win.relations.contents) || [];
     let level = 0; for (const c of chunks) { const ch = c.components["disremembered.chunk"]; if (ch && ch.value != null) level += m.timed(ch.value); }
     const y0 = 6, x0 = W - 122;
-    ctx.fillStyle = "rgba(18,26,37,.78)"; ctx.fillRect((x0 - 4) * SCALE, 0, 126 * SCALE, 11 * SCALE);
+    // (R279, seen again 12-14 in the Souvenir Shop: the room's title and these figures sat
+    // on the top shelf's jars, the band being only under the figures.) The band runs the
+    // picture's whole width, so what a room draws along its top is behind one strip.
+    ctx.fillStyle = "rgba(18,26,37,.78)"; ctx.fillRect(0, 0, W * SCALE, 11 * SCALE);
     say("hud|hp", "hp", x0, y0, { size: 5, align: "left" });
     px(x0 + 12, y0 - 2, 40, 4, NIGHT);
     if (hp != null) px(x0 + 12, y0 - 2, Math.round(40 * Math.max(0, Math.min(1, hp / max))), 4, hp / max > 0.5 ? MOSS : hp / max > 0.25 ? DUST : EMBER);
