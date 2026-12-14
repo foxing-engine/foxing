@@ -2637,7 +2637,11 @@ pub fn sized_up(
     // more than twenty blows is said as no fight, with what striking it costs.
     if rounds > 20.0 && !is_aggressive(world, c.0) && super::mind::name(world, c.0).is_none() {
         return Some(format!(
-            "Sized up, as you stand now: nothing here is a fight for you. {who} keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
+            "Sized up, as you stand now: nothing here is a fight for you. {} keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
+            {
+                let mut ch = who.chars();
+                ch.next().map(|f| f.to_uppercase().collect::<String>() + ch.as_str()).unwrap_or_default()
+            },
             fall_said(world, citizen, window, verdict)
         ));
     }

@@ -3716,7 +3716,7 @@ pub fn gate_of(world: &World, room: EntityId) -> Option<f64> {
 fn cuts_said(world: &World, actor: &str, c: &serde_json::Value) -> String {
     let mut cuts: Vec<String> = Vec::new();
     if super::combat::over_kill_cap(world, actor) {
-        cuts.push("it pays you half that figure now: you are past the kills an hour that pay in full, unless the fight costs you something".into());
+        cuts.push("it pays you half that figure now: you are past the kills an hour that pay in full (an hour counted back from now, so the count falls as old kills pass out of it). A close fight is paid whole all the same: one that takes off you at least as many hit points as it leaves you with".into());
     }
     let others = c["id"]
         .as_u64()

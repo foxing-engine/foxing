@@ -1254,7 +1254,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     // (Watches 106 and 107: "a like story paid half, said after". Watch 109, three
                     // seats: R479 said "pays half" here and a name's own near-copy paid nothing,
                     // which is the rule; the sentence was wrong, and is the rule now.)
-                    " It holds this one now, for five days: told to it again by you, or one much like it (two words in three the same), pays you nothing; and for an hour a like story from another name pays that name half. Make your next a different story."
+                    " It holds this one now, for five days: told to it again by you, or one much like it (two words in three the same), pays you nothing; and for an hour a like story from another name pays that name half. And its hour with you has begun: for an hour it hears from you only a story that carries its want's own words or its hidden word, so take a different story to a different creature."
                 } else {
                     ""
                 }

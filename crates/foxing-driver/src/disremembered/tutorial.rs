@@ -1569,10 +1569,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             {
                 out.push((
                     format!("travel \"{cab}\""),
-                    format!("{} is under glass in {cab}, a cabinet of this archive, and you have not read it: a word is hidden in how it is set, `read sheet` there shows it, and finding the word is a memory.", {
+                    format!("{} is under glass in {cab}, a cabinet of this archive, and you have not read it: a word is hidden in how it is set, `read sheet` there shows it, and finding the word is a memory, {}.", {
                         let mut c = sheet.chars();
                         c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
-                    }),
+                    }, super::memory::quoted(world, name, super::letterform::SHEET_XP, true)),
                 ));
             }
         }
