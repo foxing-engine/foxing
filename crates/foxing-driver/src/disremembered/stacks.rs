@@ -96,7 +96,7 @@ pub enum Trick {
 /// surprise on its first strike; the quickstart knew and the room did not).
 pub fn trick_said(t: Trick) -> &'static str {
     match t {
-        Trick::Venom => "its bite works for a minute after",
+        Trick::Venom => "its bite works for a minute after: four more bites of 2, 8 hit points in all, that a bandage does not close and that follow you out of the room",
         Trick::Usher => "one hit in two shows you to another room",
         Trick::Forget => "one hit in two halves one of your three largest chunks",
         // (Watch 75, a trader: "it does not say it shelves a chunk of mine", and

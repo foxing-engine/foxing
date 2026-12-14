@@ -2989,6 +2989,38 @@ pub fn describe_as(
                         {
                             "; one hit in three shows you to another room".to_string()
                         }
+                        // (Watch 108, the gate: "the footpad's pocket theft: 'a tenth
+                        // off one memory'; real 0.6 to 5.0 XP, told after".) The
+                        // tenth, as figures, of what the reader holds now.
+                        Some(t @ super::stacks::Trick::Clip) => {
+                            let mut held: Vec<f64> = super::find_citizen(world, actor)
+                                .map(|f| {
+                                    world
+                                        .store
+                                        .children(f.window)
+                                        .filter(|e| e.kind == "chunk")
+                                        .filter_map(|e| {
+                                            world
+                                                .store
+                                                .read_field(e.id, super::CHUNK, "value", world.now())
+                                                .ok()
+                                                .and_then(|v| v.as_f64())
+                                        })
+                                        .filter(|v| *v >= 0.05)
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            held.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                            match (held.first(), held.last()) {
+                                (Some(lo), Some(hi)) => format!(
+                                    "; {} (of what you hold now, a tenth is {:.1} to {:.1} a time)",
+                                    super::stacks::trick_said(t),
+                                    lo / 10.0,
+                                    hi / 10.0
+                                ),
+                                _ => format!("; {}", super::stacks::trick_said(t)),
+                            }
+                        }
                         Some(t) => format!("; {}", super::stacks::trick_said(t)),
                         None => String::new(),
                     },
