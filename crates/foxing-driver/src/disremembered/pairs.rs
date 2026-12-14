@@ -1053,6 +1053,20 @@ pub fn deeds(world: &World, n: usize) -> Vec<String> {
 /// What the card says of a thing for two that this name could do now: the other
 /// hand is already on it, or the name stands where one begins. (R368 left: "the
 /// card does not point at any of the three".) `(the line to send, why)`.
+/// (Watches 76 and 80: an echo's 30 carried two names past level 100 nine and
+/// fourteen minutes in, "0 to 175 in 14 minutes", and a new name's leave ended
+/// there unwarned.) Said where a thing for two is offered to a name still on leave.
+fn leave_caveat(world: &World, actor: &str, level: f64, face: f64) -> String {
+    let on_leave =
+        find_citizen(world, actor).is_some_and(|f| super::combat::sheltered(world, f.citizen));
+    let pay = super::memory::sized(world, actor, face, true);
+    if on_leave && level < 100.0 && level + pay >= 100.0 {
+        format!(" (Its pay, about {pay:.0} to you, would carry you past level 100, where a new name's leave ends: after it, what hunts strikes first.)")
+    } else {
+        String::new()
+    }
+}
+
 pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> {
     let f = find_citizen(world, actor)?;
     let room = super::rooms::room_of(world, f.citizen)?;
@@ -1104,6 +1118,7 @@ pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> 
                 if key == other { "here".to_string() } else { format!("at {}", room_name(world, other)) },
                 if paid_today(world, actor, "gate") { format!(" (you have had your pay for it today: your turn pays {by}, and you again from {})", pays_again(world, actor, "gate")) } else { String::new() }
             );
+            let why = format!("{why}{}", leave_caveat(world, actor, level, GATE_PAY));
             return Some(if key == other {
                 ("take key".into(), why)
             } else {
@@ -1122,6 +1137,7 @@ pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> 
                     super::combat::human(left),
                     quoted(st["half"]["text"].as_str().unwrap_or(""))
                 );
+                let why = format!("{why}{}", leave_caveat(world, actor, level, ECHO_PAY));
                 return Some(if at_well {
                     ("story echo \"".into(), why)
                 } else {
@@ -1131,7 +1147,7 @@ pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> 
             None if at_well => {
                 return Some((
                     "story echo \"".into(),
-                    format!("The echo here takes a story only in two voices. Begin one, {HALF_WORDS} words or more: it holds your half for an hour, and whoever ends it in that time is paid with you."),
+                    format!("The echo here takes a story only in two voices. Begin one, {HALF_WORDS} words or more: it holds your half for an hour, and whoever ends it in that time is paid with you.{}", leave_caveat(world, actor, level, ECHO_PAY)),
                 ));
             }
             _ => {}

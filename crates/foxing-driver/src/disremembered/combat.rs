@@ -4394,6 +4394,14 @@ pub fn register(world: &mut World, curves: Curves) {
             if twofold_held {
                 lines.push(super::company::held_line(w, creature, &ctx.actor, &cname, room));
             }
+            // (Watches 76, 103 and 104: "it has learned to shove… shoved me to the
+            // Watch-fire mid-fight. It was on `look` only, with no warning in the
+            // fight lines.") A trick that ends a fight is said at the first blow.
+            if opening {
+                if let Some(t @ (super::stacks::Trick::Shove | super::stacks::Trick::Usher)) = super::stacks::trick_of(w, creature) {
+                    lines.push(format!("(This one has learned a trick that can end the fight before either of you falls: {}.)", super::stacks::trick_said(t)));
+                }
+            }
             if telling.is_none() && told_kind {
                 lines.push(super::reading::blade_said(&cname));
             }
@@ -4646,12 +4654,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 // minutes in, and nowhere before. Said with the hour's first kill,
                 // and with the last one paid in full.)
                 let cap_ahead = if kills_this_hour == 0 {
-                    format!(" (by the statute kill_cap a name is paid in full for {kill_cap} kills an hour, and half for any past that; a fight that cost you something, one whose memory comes at vividity 0.5 or more, is paid whole whatever the count)")
+                    format!(" (by the Conclave's statute on kills (`statutes`) a name is paid in full for {kill_cap} kills an hour, and half for any past that; a fight that cost you something, one whose memory comes at vividity 0.5 or more, is paid whole whatever the count)")
                 } else if kills_this_hour + 1 < kill_cap && kills_this_hour + 1 >= kill_cap.saturating_sub(5) {
                     // (Watch 102: "the kill line could show N of 20".)
                     format!(" (kill {} of the {kill_cap} an hour that pay in full)", kills_this_hour + 1)
                 } else if kills_this_hour + 1 == kill_cap {
-                    format!(" (that was your {} kill of the hour, the last the statute kill_cap pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
+                    format!(" (that was your {} kill of the hour, the last the Conclave's statute on kills pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
                 } else {
                     String::new()
                 };
@@ -4685,7 +4693,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     String::new()
                 };
                 let capped_line = if over_kill_cap {
-                    format!("{capped_line} (by the statute kill_cap, a name is paid in full for {kill_cap} kills an hour; this was your {}, and pays half)", super::namery::ordinal(kills_this_hour + 1))
+                    format!("{capped_line} (by the Conclave's statute on kills (`statutes`), a name is paid in full for {kill_cap} kills an hour; this was your {}, and pays half)", super::namery::ordinal(kills_this_hour + 1))
                 } else {
                     capped_line
                 };

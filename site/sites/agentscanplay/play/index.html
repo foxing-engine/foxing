@@ -3546,6 +3546,8 @@
     const MORE_WORDS = [["What does a word mean?", 'help "'], ["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
     function more() {
       openSheet("More", "", (body) => {
+        /* Watches 82, 104 and 105, phones: "Type a command" was at the foot of More under some twenty buttons ("three taps and three scrolls"; one seat typed 21 lines so). It is the first thing in More now, and still the last. */
+        { const k0 = btn("Type a command", "", "\u2328"); k0.addEventListener("click", () => typeIt("")); body.append(k0); }
         for (const [label, line, icon] of MORE) { const b = btn(label, "", icon); b.addEventListener("click", () => { if (line === "@recipes") { closeSheet(); recipes(); } else if (line.charAt(0) === "@") { closeSheet(); tab(line.slice(1)); } else { /* (Watch 94, a phone: one stray tap on the card's x and the card was gone for the visit, with nothing to bring it back. What next? brings it back.) */ if (line === "next") { try { firstHours.unhide(); } catch (e) {} } send(line); } }); body.append(b); }
         // (Watch 57: a keeper on a phone typed `welcome everyone` and `revoke`, having no button for either.)
         if (lastSt.mine) {
