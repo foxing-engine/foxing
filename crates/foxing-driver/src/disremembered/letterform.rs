@@ -251,9 +251,9 @@ pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
             // (The legend is for a reader with no page: at the page its examples
             // were drawn as the faces they name.)
             // (Watch 63, the gate: "only five cabinet doors listed; unsure where the other three are".)
-            0 => format!("Eight cabinets, a sheet in each, and none of them read by you yet (`read sheet` in a cabinet; `read card` here says how). A sheet read is a memory, {}; the eighth, with the fount whole, {} more. Not all eight open off this hall: some are behind another, through its far door.{}", super::memory::quoted(world, actor, SHEET_XP, true), super::memory::quoted(world, actor, FOUNT_XP, true), if super::combat::through_the_gate(world, actor) { format!(" {LEGEND}") } else { String::new() }),
+            0 => format!("Eight cabinets, a sheet in each, and none of them read by you yet (`read sheet` in a cabinet; `read card` here says how). A sheet solved (its hidden word found and said) is a memory, {}; the eighth, with the fount whole, {} more. Not all eight open off this hall: some are behind another, through its far door.{}", super::memory::quoted(world, actor, SHEET_XP, true), super::memory::quoted(world, actor, FOUNT_XP, true), if super::combat::through_the_gate(world, actor) { format!(" {LEGEND}") } else { String::new() }),
             n if n >= SHEETS.len() => "You have read all eight sheets: the fount is whole, and the hall's ledger has your name.".to_string(),
-            n => format!("You have read {n} of the eight sheets (some cabinets are behind another, through its far door). A sheet read is a memory, {}; the eighth, with the fount whole, {} more.", super::memory::quoted(world, actor, SHEET_XP, true), super::memory::quoted(world, actor, FOUNT_XP, true)),
+            n => format!("You have read {n} of the eight sheets (some cabinets are behind another, through its far door). A sheet solved (its hidden word found and said) is a memory, {}; the eighth, with the fount whole, {} more.", super::memory::quoted(world, actor, SHEET_XP, true), super::memory::quoted(world, actor, FOUNT_XP, true)),
         });
     }
     let (_, s) = sheet_in(world, room)?;

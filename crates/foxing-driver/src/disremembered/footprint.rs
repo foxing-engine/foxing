@@ -228,9 +228,10 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
             };
             want_said.push(match meter {
                 Meter::Double => format!(
-                    "a story about {s}{turned} [{}{}]",
+                    "a story about {s}{turned} [{}{}{}]",
                     meter.said(world, actor),
-                    super::exchange::double_why(world, actor, e.id)
+                    super::exchange::double_why(world, actor, e.id),
+                    super::exchange::heard_said(world, e.id)
                 ),
                 Meter::Plain(_) | Meter::Nothing(_) => {
                     format!("a story about {s}{still} [{}]", meter.said(world, actor))

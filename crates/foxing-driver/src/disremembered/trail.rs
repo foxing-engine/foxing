@@ -226,7 +226,7 @@ pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
                 .map(|j| j.due)?;
             let left = (due.0 - world.now().0).max(0);
             Some(format!(
-                "You are on a tussock, and the bog has noticed: it takes a liking to you in {}.",
+                "You are on a tussock, and the bog has noticed: it takes a liking to you in {} (a fifth of your hit points, it may keep one thing you carry, and it puts you back the way you came; walk on before then and it costs nothing).",
                 super::combat::human(left)
             ))
         }

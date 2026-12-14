@@ -250,6 +250,19 @@ pub fn meter(world: &World, actor: &str, creature: EntityId) -> Meter {
 /// (Watch 69, the gate: "Pettifer's meter read 'from you: double' 40 seconds after
 /// my first story… Wimble, in the same state, read 'plain, once'. Nothing says why
 /// they differ.")
+/// (Watches 107 to 111, six seats: a wanted story quoted "double: 3 to 17" paid 1.0,
+/// "it has heard one much like it in its hour; this one pays half", said after: two
+/// names had told the one want in the want's own words.) What it has heard this
+/// hour, said beside the quote.
+pub fn heard_said(world: &World, creature: EntityId) -> String {
+    match heard_this_hour(world, creature) {
+        0 => String::new(),
+        n => format!(
+            "; it has heard {n} this hour, and a story sharing two words in three with one of them pays half of that, so tell it in words of your own"
+        ),
+    }
+}
+
 pub fn double_why(world: &World, actor: &str, creature: EntityId) -> &'static str {
     if told_this_hour(world, actor, creature)
         && super::meaning::free_follow_up(world, actor, creature)
