@@ -588,6 +588,25 @@ pub fn ask(
         super::combat::narrate(world, actor, line);
         return Ok((line.to_string(), 0));
     }
+    // D148 a (David, 12-14): asked for a named creature's word, the Docent gives that
+    // creature's own hint, the one it gives to whoever tells it a story that misses,
+    // and never more than that. It is by heart: no question is spent, no desk asked.
+    if low.contains("word") || low.contains("listens for") || low.contains("keep") {
+        let named = text
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|t| t.len() >= 3)
+            .find_map(|t| super::mind::find_named(world, t).map(|(c, _)| c));
+        if let Some(c) = named {
+            if let Some(h) = super::secret::hint(world, actor, c) {
+                let line = format!(
+                    "The Docent does not say a creature's word, and gives what the creature itself would: \"{}\" (No question spent.)",
+                    h.trim()
+                );
+                super::combat::narrate(world, actor, line.clone());
+                return Ok((line, 0));
+            }
+        }
+    }
     if (low.contains("what have you found")
         || low.contains("lost and found")
         || low.contains("what did you find")

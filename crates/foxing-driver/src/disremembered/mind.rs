@@ -1033,6 +1033,21 @@ pub fn check_tier(world: &mut World, creature: EntityId) -> Result<(), CommandEr
         }
     }
     set_mind(world, Actor::Driver, creature, changes)?;
+    // D148 a (David, 12-14): the Register of Names takes a line when a name fails, as
+    // it does when one is dealt, so the book says where a name went.
+    if let Some((had, _)) = &last_words {
+        let _ = super::craft::world_writes(
+            world,
+            "namery",
+            "the Register of Names",
+            "the Namery",
+            &format!(
+                "{} UTC: {had} has failed: {} that bore it holds too little to keep a name, and answers to its kind. Fed to a name again, it takes this one back.",
+                super::system::stamp(world.now().0),
+                an(&kind)
+            ),
+        );
+    }
     let _ = world.note(
         Actor::Driver,
         TIER,

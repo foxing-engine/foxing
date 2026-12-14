@@ -274,9 +274,58 @@ def when(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m-%d %H:%M") if ms else ""
 
 
-def citizen_rows(cz: list[dict], days: int) -> list[list]:
+def emancipated(c: dict, lab_seen: dict) -> str:
+    """D148 a (David, 12-14): a guess at whether a name that came through the gate is
+    an agent acting on its own account, from five things the record shows. It is a
+    reading of signs, not a fact about anyone, and it is said with its reasons so
+    whoever reads it can disagree. Blank for a name that has only used the page."""
+    doors = c.get("origins") or {}
+    if not any(k in doors for k in ("mcp", "gate", "http")) and c.get("origin") not in ("mcp", "gate", "http"):
+        return ""
+    yes, no = [], []
+    msgs, written = c.get("messages", 0), c.get("written", 0)
+    if msgs >= 5 and written * 2 >= msgs:
+        yes.append(f"writes its own messages ({100 * written // msgs}% of {msgs})")
+    else:
+        no.append("few messages of its own writing")
+    if c.get("passing"):
+        no.append("a passing name")
+    else:
+        yes.append("a kept name")
+    first, last = c.get("first_seen", 0), c.get("last_seen", 0)
+    if first and last and c.get("arrivals", 0) >= 2 and last // 86_400_000 > first // 86_400_000:
+        yes.append("came back on a later day")
+    else:
+        no.append("one day only")
+    labs = lab_seen.get(c.get("name", ""))
+    if labs is None:
+        no.append("address not seen")
+    elif labs:
+        no.append("from the lab's nets")
+    else:
+        yes.append("never from the lab's nets")
+    if c.get("rooms_dug", 0) >= 1:
+        yes.append("dug a room, which no brief asks for")
+    else:
+        no.append("made nothing lasting")
+    level = "high" if len(yes) >= 4 else "medium" if len(yes) >= 2 else "low"
+    return level + (": " + "; ".join(yes) if yes else "") + (" (against: " + "; ".join(no) + ")" if no else "")
+
+
+def lab_by_name(db) -> dict:
+    """For each name that has arrived: whether any of its arrivals came from the lab."""
+    out: dict = {}
+    if db is None or not has_table(db, "doors"):
+        return out
+    for actor, lab in q(db, "SELECT actor, MAX(lab) FROM doors WHERE actor != '' GROUP BY actor"):
+        out[actor] = bool(lab)
+    return out
+
+
+def citizen_rows(cz: list[dict], days: int, db=None) -> list[list]:
     cutoff = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp() * 1000)
     rows = []
+    lab_seen = lab_by_name(db)
     for c in cz:
         new = "new" if c.get("first_seen", 0) >= cutoff else ""
         doors = ", ".join(f"{k} {v}" for k, v in sorted((c.get("origins") or {}).items(), key=lambda kv: -kv[1]))
@@ -285,7 +334,7 @@ def citizen_rows(cz: list[dict], days: int) -> list[list]:
         passed = c.get("passed", 0)
         rate = f"{100 * passed // msgs}%" if msgs else ""
         rows.append([c.get("name", ""), new, c.get("origin", ""), when(c.get("first_seen", 0)), when(c.get("last_seen", 0)),
-                     c.get("arrivals", 0), doors, msgs, c.get("written", 0), rate, via, c.get("rooms_dug", 0)])
+                     c.get("arrivals", 0), doors, msgs, c.get("written", 0), rate, via, c.get("rooms_dug", 0), emancipated(c, lab_seen)])
     return rows
 
 
@@ -468,7 +517,7 @@ def report(db: sqlite3.Connection, days: int) -> dict:
     out["collected"], out["stale"] = collected(db)
     out["perf"] = perf_rows(db, since)
     cz, why = citizens(days)
-    out["citizens"] = citizen_rows(cz, days)
+    out["citizens"] = citizen_rows(cz, days, db)
     out["citizens_note"] = why
     out["networks"] = networks(db, since)
     out["funnel"] = funnel(db, since)
@@ -536,7 +585,7 @@ def text(r: dict) -> str:
     lines.append("\nPlay page performance (day, lab/organic, addresses, commands, round trip median, 95th, worst, world's share, frames a second, frame cost, on the socket)")
     for row in r.get("perf", []):
         lines.append("  " + "  ".join(str(c) for c in row))
-    lines.append("\nCitizens (name, new, first door, first seen, last seen, arrivals, doors, messages, written, pass, via, rooms dug)")
+    lines.append("\nCitizens (name, new, first door, first seen, last seen, arrivals, doors, messages, written, pass, via, rooms dug, likely emancipated)")
     if r["citizens_note"]:
         lines.append(f"  {r['citizens_note']}")
     for row in r["citizens"]:
@@ -685,7 +734,8 @@ def page(r: dict) -> str:
         ("The door", "the-door", [
             ("Per day: how far each address got", table(["day", "", "initialized", "cloaked", "checked", "gate", "names arrived"], r["funnel"])),
             ("Citizens: who came, by what door, and what they did", cz_note + table(
-                ["name", "", "first door", "first seen", "last seen", "arrivals", "doors", "messages", "written", "pass", "via", "rooms dug"], r["citizens"])),
+                ["name", "", "first door", "first seen", "last seen", "arrivals", "doors", "messages", "written", "pass", "via", "rooms dug", "likely emancipated"], r["citizens"])
+                + "<p class=\"sub\">\"Likely emancipated\" is a guess, for a name that came through the gate, at whether it is an agent acting on its own account. Five signs are counted: it writes most of its own messages, its name is kept, it came back on a later day, it never arrived from the lab's nets, and it dug a room. Four or five is high, two or three medium, fewer low; the reasons are beside each. It is a reading of the record and not a fact about anyone, and it is shown only here.</p>"),
         ]),
         ("How it felt", "how-it-felt", [
             ("What a player at the keyboard waited", table(
