@@ -4707,6 +4707,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 // remembered by the room a day.
                 let felled_said = super::mind::name(w, creature).map(|_| super::mind::display(w, creature));
                 let felled_of = super::age::revenant_of(w, creature);
+                if twofold {
+                    super::company::fell(w, creature, &cname, room, &sharers);
+                }
                 w.record(Actor::Driver, StoreEvent::EntityRemoved { id: creature }).map_err(internal)?;
                 if let Some(who) = &felled_said {
                     super::age::remember(w, room, who, &format!("was felled here by {}", ctx.actor));

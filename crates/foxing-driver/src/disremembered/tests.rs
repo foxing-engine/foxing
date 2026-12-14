@@ -24585,6 +24585,7 @@ fn other_names_are_found_and_what_two_do_pays_both() {
         .unwrap();
     }
     let two = two.expect("a twofold comes with two names awake");
+    login(&mut w, "erin", "test", PASS).unwrap();
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(look.summary.contains("is a twofold"), "{}", look.summary);
     // (Watch 104) and its own row says which it is, with the share.
@@ -24638,6 +24639,14 @@ fn other_names_are_found_and_what_two_do_pays_both() {
         }
     }
     assert!(felled, "a second name's blow fells it");
+    // (Watch 105) a name awake with no share of it hears that it fell, and to whom.
+    assert!(
+        narrative(&w, "erin", before)
+            .iter()
+            .any(|l| l.contains("the twofold hollow has fallen, to")),
+        "{:?}",
+        narrative(&w, "erin", before)
+    );
     assert!(
         narrative(&w, "dave", before)
             .iter()

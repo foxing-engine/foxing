@@ -418,7 +418,7 @@ fn check_words(line: &str, max: usize, what: &str) -> Result<String, CommandErro
     }
     if let Some(word) = crate::gate::world_checker().collision(&line) {
         return Err(CommandError::precondition(format!(
-            "'{word}' is a word CLEAR reserves; it may not be said so."
+            "'{word}' is one of the few words the gate keeps for its own grammar, and a line may not carry it: say it another way (a door, a lock, the fence; to fade, to rot), and nothing is spent."
         )));
     }
     Ok(line)
@@ -717,7 +717,9 @@ pub fn styled(world: &World, name: &str) -> Option<String> {
             "{}{}",
             e.map(|(text, by, _)| format!(", \u{201c}{text}\u{201d} ({by}'s name for them)"))
                 .unwrap_or_default(),
-            t.map(|t| format!(", {t}")).unwrap_or_default()
+            // (Watch 105: "Also here: Pnshrikev, Prattler, Gndunlinx, Prattler" read
+            // a rung as a name.)
+            t.map(|t| format!(" the {t}")).unwrap_or_default()
         )),
     }
 }
@@ -1427,7 +1429,8 @@ pub fn register(world: &mut World) {
                             )
                         } else {
                             format!(
-                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: theirs is the better ({their_score} to {mine}), and the field is {them}'s.{}{} Yours came to {mine}: {mine_how}.",
+                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: {} ({their_score} to {mine}), and the field is {them}'s.{}{} Yours came to {mine}: {mine_how}.",
+                                if their_score == mine { "it is a tie, and a tie goes to the line that stood first, theirs" } else { "theirs is the better" },
                                 if marked_by_them { " What they put on you stands until its hour is out; another line may be tried." } else { "" },
                                 match show { Some(c) => format!(" You answered, and remember the match: chunk-{} worth {show_xp:.0} XP.", c.0), None => String::new() }
                             )
@@ -1525,7 +1528,7 @@ pub fn register(world: &mut World) {
                 let chunk = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("a flyting won against {name}"), xp, 0.7, &curves)?;
                 did(w, &ctx.actor, "won");
                 return Ok(Outcome::new(
-                    format!("You flyte {name}, and it gives as good as it has, which is less than you gave ({mine} to {its}). The field is yours: chunk-{} worth {xp:.0} XP (6 for a win by a hair, up to 18 for a rout). It bears no grudge; it is already improving its line.", chunk.0),
+                    format!("You flyte {name}, and it gives as good as it has, which is less than you gave ({mine} to {its}). The field is yours: chunk-{} worth {xp:.0} XP ({} for a win by a hair, up to {} for a rout, as you stand). Yours came to {mine}: {mine_how}. It bears no grudge; it is already improving its line.", chunk.0, super::memory::sized(w, &ctx.actor, 6.0, true).round(), super::memory::sized(w, &ctx.actor, 18.0, true).round()),
                     json!({"against": name, "won": true, "mine": mine, "theirs": its, "earned": chunk.0}),
                 ));
             }

@@ -2872,7 +2872,7 @@ pub fn describe_as(
                         // no row said which; its figure was the whole, "31 to you",
                         // and paid 15.) The twofold's row says so, with the share.
                         if c["id"].as_u64().is_some_and(|id| super::company::is_twofold(world, EntityId(id))) {
-                            format!(", THE TWOFOLD, holding {xp:.0} in all ({}){holds}", super::company::share_said(world, actor, xp, 2))
+                            format!(", THE TWOFOLD, holding {xp:.0} in all ({})", super::company::share_said(world, actor, xp, 2))
                         } else
                         // D124 a: off its hours, half of that, and said so here.
                         if c["name"]
@@ -3435,7 +3435,7 @@ pub fn describe_as(
             .zip(others.iter())
             .map(|(said, n)| {
                 match super::tending::title(world, n.split(" (").next().unwrap_or(n)) {
-                    Some((t, _)) => format!("{said}, {t}"),
+                    Some((t, _)) => format!("{said} the {t}"),
                     None => said,
                 }
             })

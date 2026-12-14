@@ -415,7 +415,7 @@ pub fn arrived(
             world,
             n,
             format!(
-                "Word goes round: a twofold {kind} has come into {at}. It has two hearts, and falls only to two names whose blows land inside five minutes of each other; what it holds, {xp:.0}, is shared evenly among those who struck it ({mine}), and is paid whole whatever the hour's count. `company` says who else is awake, and `where \"{at}\"` is the way."
+                "Word goes round: a twofold {kind} has come into {at}. It has two hearts, and falls only to two names whose blows land inside five minutes of each other; what it holds, {xp:.0}, is shared evenly among those who struck it ({mine}), and is paid whole whatever the hour's count. It stands until it is felled, and word goes round again when it is. `company` says who else is awake, and `where \"{at}\"` is the way."
             ),
         );
     }
@@ -486,6 +486,41 @@ pub fn held_line(
     };
     let mine = share_said(world, actor, held, 2);
     format!("It is a twofold, and has two hearts: your blow stills one, and it stands at 1 until another name's blow lands inside five minutes of yours (then the next blow from either fells it, and the {held:.0} it holds is shared evenly: {mine}).{call} `retreat` costs you nothing but its mending.")
+}
+
+/// (Watch 105, three seats: a name that struck a twofold, or walked to one, heard
+/// nothing when it fell; "the twofold vanishing without a word".) Everyone awake
+/// who has no share of it is told it fell, to whom, and whether a blow of theirs
+/// had gone stale.
+pub fn fell(world: &mut World, creature: EntityId, kind: &str, room: EntityId, sharers: &[String]) {
+    let blades: Vec<String> = twofold_field(world, creature)
+        .and_then(|v| v["blades"].as_object().map(|m| m.keys().cloned().collect()))
+        .unwrap_or_default();
+    let at = plain_str(world, room, ROOM, "name")
+        .unwrap_or("a room")
+        .to_string();
+    let by = match sharers {
+        [one] => one.clone(),
+        [a, b] => format!("{a} and {b}"),
+        many => format!("{} names", many.len()),
+    };
+    let told: Vec<String> = world
+        .active_within(AWAKE_MS)
+        .into_iter()
+        .filter(|n| !sharers.contains(n) && find_citizen(world, n).is_some())
+        .collect();
+    for n in told {
+        let mine = if blades.contains(&n) {
+            " A blow of yours was on it, but it had mended whole since, or you fell: a share is for the blows landed since it was last whole."
+        } else {
+            ""
+        };
+        super::combat::narrate(
+            world,
+            &n,
+            format!("Word from {at}: the twofold {kind} has fallen, to {by}.{mine} Another may come when a room of its kind next fills (one stands in the world at a time)."),
+        );
+    }
 }
 
 /// `look`'s line for a twofold standing here.

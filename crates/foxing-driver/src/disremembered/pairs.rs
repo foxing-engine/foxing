@@ -409,7 +409,7 @@ fn rope(
             }
             Ok(Outcome::new(
                 format!(
-                    "You take a rope and lean on it. The bell swings out, hangs, and does not sound: it is hung for two ringers, and the other rope is a pace further than an arm. You can hold this one ten minutes, for as long as you stand here (the hourhand is what standing here costs). Another name here, sending `take rope` in that time, rings it, and each of you is paid for it once a day.{}",
+                    "You take a rope and lean on it. The bell swings out, hangs, and does not sound: it is hung for two ringers, and the other rope is a pace further than an arm. You can hold this one ten minutes, for as long as you stand here (the hourhand is what standing here costs: once it has turned on you it strikes with every line you send, a `tell` or a `where` as much as a blow, so send your word for a second ringer before you take the rope). Another name here, sending `take rope` in that time, rings it, and each of you is paid for it once a day.{}",
                     if others.is_empty() {
                         " Nobody else is in the room: the rope will slip back, and nothing is spent."
                     } else {
@@ -529,6 +529,13 @@ fn turn(
             // card said so to a name that asked it; ten minutes is not long to ask.)
             let here_name = room_name(world, key);
             for (n, at) in on_trail(world, &[actor]) {
+                // (Watch 105: "Pays 22 each", and a name paid for the gate that
+                // day turned the twin and was told after.)
+                let had = if paid_today(world, &n, "gate") {
+                    format!(" (The gate has paid you today: your turn opens it and pays {actor}, and you again from {}.)", pays_again(world, &n, "gate"))
+                } else {
+                    String::new()
+                };
                 let said = if at == other_key {
                     format!("The key in the post here shivers in its lock: {actor} has its twin turned at {here_name} and a hand on it, for ten minutes. `take key` here in that time opens the gate in the Hollow Way, and both of you are paid.")
                 } else if at == key {
@@ -536,7 +543,7 @@ fn turn(
                 } else {
                     format!("A lock turns over somewhere along the trail, and holds: {actor} has a key turned at {here_name} and a hand on it, for ten minutes. Its twin is at {other_name}: turned in that time by another name (`take key` there; `travel \"{other_name}\"` walks there), the gate in the Hollow Way opens and both are paid.")
                 };
-                super::combat::narrate(world, &n, said);
+                super::combat::narrate(world, &n, format!("{said}{had}"));
             }
             Ok(Outcome::new(
                 format!(
@@ -1091,10 +1098,11 @@ pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> 
             }
             let other = KEY_ROOMS.iter().copied().find(|o| *o != k).unwrap_or(k);
             let why = format!(
-                "{by} has the key turned at {} and a hand on it, for {} more. Its twin is {}: turned in that time, the gate in the Hollow Way opens and both of you are paid.",
+                "{by} has the key turned at {} and a hand on it, for {} more. Its twin is {}: turned in that time, the gate in the Hollow Way opens and both of you are paid{}.",
                 room_name(world, k),
                 super::combat::human(left),
-                if key == other { "here".to_string() } else { format!("at {}", room_name(world, other)) }
+                if key == other { "here".to_string() } else { format!("at {}", room_name(world, other)) },
+                if paid_today(world, actor, "gate") { format!(" (you have had your pay for it today: your turn pays {by}, and you again from {})", pays_again(world, actor, "gate")) } else { String::new() }
             );
             return Some(if key == other {
                 ("take key".into(), why)
