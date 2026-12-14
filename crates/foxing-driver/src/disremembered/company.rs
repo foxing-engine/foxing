@@ -447,8 +447,25 @@ pub fn share_said(world: &World, name: &str, held: f64, n: usize) -> String {
     };
     let share = (held / n.max(1) as f64).min(super::memory::level(world, f.window) + 60.0);
     let mine = super::memory::sized(world, name, share, false);
+    // (Watch 106, all four seats: "about 41 to you" paid 28, a third name having
+    // struck; and a share that carried a new name past level 100 unwarned.)
+    let level = super::memory::level(world, f.window);
+    let third = super::memory::sized(
+        world,
+        name,
+        (held / (n.max(1) + 1) as f64).min(level + 60.0),
+        false,
+    );
+    let leave = if super::combat::sheltered(world, f.citizen)
+        && level < 100.0
+        && level + third >= 100.0
+    {
+        "; and it would carry you past level 100, where a new name's leave ends and what hunts strikes first"
+    } else {
+        ""
+    };
     format!(
-        "between two that comes to about {mine:.0} to you as you stand: a share is at most your level plus sixty, and sized by your level"
+        "between two that comes to about {mine:.0} to you as you stand, and about {third:.0} if a third name strikes it too: a share is at most your level plus sixty, and sized by your level{leave}"
     )
 }
 
@@ -518,6 +535,11 @@ pub fn fell(world: &mut World, creature: EntityId, kind: &str, room: EntityId, s
     let by = match sharers {
         [one] => one.clone(),
         [a, b] => format!("{a} and {b}"),
+        many if many.len() <= 5 => format!(
+            "{} and {}",
+            many[..many.len() - 1].join(", "),
+            many[many.len() - 1]
+        ),
         many => format!("{} names", many.len()),
     };
     let told: Vec<String> = world

@@ -4399,7 +4399,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // fight lines.") A trick that ends a fight is said at the first blow.
             if opening {
                 if let Some(t @ (super::stacks::Trick::Shove | super::stacks::Trick::Usher)) = super::stacks::trick_of(w, creature) {
-                    lines.push(format!("(This one has learned a trick that can end the fight before either of you falls: {}.)", super::stacks::trick_said(t)));
+                    lines.push(format!("(This one has a trick that can end the fight before either of you falls: {}.)", super::stacks::trick_said(t)));
                 }
             }
             if telling.is_none() && told_kind {
@@ -4761,8 +4761,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, if twofold { base_vividity.max(0.5) } else { base_vividity }, &curves)?;
                     let capped = if share > theirs_cap + 0.5 { format!(" (the share was {share:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
                     narrate(w, name, format!(
-                        "Word from {room_name}: the {cname} came apart under {}'s blow. You landed a blow on it since it was last whole, so an even share of it is yours, one of {}: chunk-{} worth {theirs:.1} XP{capped}.",
-                        ctx.actor, sharers.len(), c.0
+                        "Word from {room_name}: the {}{cname} came apart under {}'s blow. You landed a blow on it since it was last whole, so an even share of it is yours, one of {}: chunk-{} worth {theirs:.1} XP{capped}.",
+                        if twofold { "twofold " } else { "" }, ctx.actor, sharers.len(), c.0
                     ));
                     shared_with.push(json!({"name": name, "chunk": c.0, "xp": (theirs * 10.0).round() / 10.0}));
                 }

@@ -532,7 +532,7 @@ fn turn(
                 // (Watch 105: "Pays 22 each", and a name paid for the gate that
                 // day turned the twin and was told after.)
                 let had = if paid_today(world, &n, "gate") {
-                    format!(" (The gate has paid you today: your turn opens it and pays {actor}, and you again from {}.)", pays_again(world, &n, "gate"))
+                    format!(" (The gate has paid you today: your turn opens it and pays {actor}, not you.{})", pays_again(world, &n, "gate"))
                 } else {
                     String::new()
                 };
@@ -589,7 +589,10 @@ pub fn would_take(world: &World, actor: &str, room: EntityId, arg: &str) -> Opti
             ),
             None => (
                 true,
-                "takes one of the bell's two ropes and holds it ten minutes; nobody has the other, so it rings only if another name here sends `take rope` in that time. Nothing is spent either way".to_string(),
+                format!(
+                    "takes one of the bell's two ropes and holds it ten minutes; nobody has the other, so it rings only if another name here sends `take rope` in that time. Nothing is spent either way, but the Clocktower's hourhand hunts: once it has turned on you it strikes with every line you send, so send your word for a second ringer BEFORE you take the rope{}",
+                    if paid_today(world, actor, "bell") { format!(" (the bell has paid you today, so a ringing now pays the other name and not you.{})", pays_again(world, actor, "bell")) } else { String::new() }
+                ),
             ),
         });
     }
@@ -642,7 +645,10 @@ pub fn would_take(world: &World, actor: &str, room: EntityId, arg: &str) -> Opti
             _ => (
                 true,
                 format!(
-                    "turns the key and holds it, ten minutes at most and only while you stand here; nobody has its twin turned at {other_name}, so the gate opens only if another name turns that one in the time. Nothing is spent either way"
+                    "turns the key and holds it, ten minutes at most and only while you stand here; nobody has its twin turned at {other_name}, so the gate opens only if another name turns that one in the time. Nothing is spent either way{}",
+                    // (Watch 106, two seats: told the gate had paid them that day
+                    // only after the key was turned; the dry run and `look` silent.)
+                    if paid_today(world, actor, "gate") { format!(" (the gate has paid you today, so an opening now pays the other name and not you.{})", pays_again(world, actor, "gate")) } else { String::new() }
                 ),
             ),
         });
@@ -1116,7 +1122,7 @@ pub fn idea(world: &World, actor: &str, level: f64) -> Option<(String, String)> 
                 room_name(world, k),
                 super::combat::human(left),
                 if key == other { "here".to_string() } else { format!("at {}", room_name(world, other)) },
-                if paid_today(world, actor, "gate") { format!(" (you have had your pay for it today: your turn pays {by}, and you again from {})", pays_again(world, actor, "gate")) } else { String::new() }
+                if paid_today(world, actor, "gate") { format!(" (you have had your pay for it today: your turn pays {by} and not you.{})", pays_again(world, actor, "gate").trim_end_matches('.')) } else { String::new() }
             );
             let why = format!("{why}{}", leave_caveat(world, actor, level, GATE_PAY));
             return Some(if key == other {

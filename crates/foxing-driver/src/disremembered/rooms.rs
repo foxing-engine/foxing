@@ -3411,6 +3411,20 @@ pub fn describe_as(
             ));
         }
     }
+    // (Watch 106, three seats: a twofold's share, a story and a blow each carried a
+    // new name past level 100 "with no warning"; the one warning is said once, at
+    // 40.) From 60 on, the room says how far off the edge is, every time it is read.
+    if !brief {
+        if let Some(f) = super::find_citizen(world, actor) {
+            let level = super::memory::level(world, f.window);
+            if (60.0..100.0).contains(&level) && super::combat::sheltered(world, f.citizen) {
+                text.push_str(&format!(
+                    " (You are at level {level:.0}, on a new name's leave: at 100 it ends for good and what hunts strikes first. {:.0} more does it, which one shared kill or one thing for two can pay.)",
+                    100.0 - level
+                ));
+            }
+        }
+    }
     text.push_str(&if others.is_empty() {
         // "You are alone" beside a named creature that greets you read as a
         // contradiction: alone of citizens, said so when something is here.
@@ -3434,19 +3448,31 @@ pub fn describe_as(
             // L3: a keeper of standing is known by it.
             .zip(others.iter())
             .map(|(said, n)| {
-                match super::tending::title(world, n.split(" (").next().unwrap_or(n)) {
-                    Some((t, _)) => format!("{said} the {t}"),
-                    None => said,
+                // (Watch 106: "Pnscoterq (at a keyboard, fighting hollow) the
+                // Prattler", and "the Householder the Prattler".) The ranks stand
+                // with the name, joined, before what the name is doing.
+                let bare = n.split(" (").next().unwrap_or(n);
+                let mut ranks: Vec<String> = Vec::new();
+                if let Some((t, _)) = super::tending::title(world, bare) {
+                    ranks.push(t.to_string());
+                }
+                if let Some(t) = super::bard::title(world, bare) {
+                    ranks.push(t.to_string());
+                }
+                let ranked = if ranks.is_empty() {
+                    said
+                } else {
+                    let with = format!("{bare} the {}", ranks.join(" and "));
+                    match said.strip_prefix(bare) {
+                        Some(rest) => format!("{with}{rest}"),
+                        None => said,
+                    }
+                };
+                match super::bard::epithet_said(world, bare) {
+                    Some(e) => format!("{ranked}{e}"),
+                    None => ranked,
                 }
             })
-            // L2: and a teller by theirs, and by what another has dubbed them.
-            .zip(others.iter())
-            .map(
-                |(said, n)| match super::bard::styled(world, n.split(" (").next().unwrap_or(n)) {
-                    Some(s) => format!("{said}{s}"),
-                    None => said,
-                },
-            )
             .collect();
         let shown = &inked[..inked.len().min(super::NAMES_SHOWN)];
         match others.len() - shown.len() {

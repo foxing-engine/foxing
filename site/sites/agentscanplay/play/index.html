@@ -2124,7 +2124,11 @@
     };
   })();
 
+  /* Watch 106: after a flyting at a name or a creature, the "flyting <Name>" button stayed and was refused (one face in half an hour; a creature once an hour). The page remembers whom this tab has flyted and leaves the button out for half an hour. */
+  const flytedAt = {};
+  function flytedLately(name) { const t = flytedAt[String(name || "").toLowerCase()]; return !!t && Date.now() - t < 1800000; }
   async function run(command, args, auto) {
+    try { if (/flyting$/.test(String(command)) && args && args[0]) flytedAt[String(args[0]).toLowerCase()] = Date.now(); } catch (e) {}
     if (!actor) { print("Log in first: login <name> <passphrase>, or just press Enter.", "err"); return; }
     lastAct = Date.now();
     // A slow reply shows it is coming (the board takes a few seconds): a newcomer retypes.
@@ -3910,7 +3914,7 @@
           add("story " + mind.name, 'story ' + mind.name + ' "');
           add("tell " + mind.name, 'tell ' + mind.name + ' "');
           /* Watch 104, a phone: "flyting a creature has no button", typed. */
-          add("flyting " + mind.name, 'flyting ' + mind.name + ' "');
+          if (!flytedLately(mind.name)) add("flyting " + mind.name, 'flyting ' + mind.name + ' "');
         } else if (c.name === "echo") {
           add("story echo", 'story echo "');
         } else if (WALKERS.test(c.name || "")) {
@@ -3939,7 +3943,7 @@
         else add("take " + (it.given_name || it.name), "take item-" + n.id);
       } else if (n.kind === "citizen") {
         const cz = n.components["disremembered.citizen"] || {}, p = n.components["disremembered.presence"];
-        if (cz.name && cz.name !== actor && !(p && p.here === false)) { add("tell " + cz.name, 'tell ' + cz.name + ' "'); add("flyting " + cz.name, 'flyting ' + cz.name + ' "'); }
+        if (cz.name && cz.name !== actor && !(p && p.here === false)) { add("tell " + cz.name, 'tell ' + cz.name + ' "'); if (!flytedLately(cz.name)) add("flyting " + cz.name, 'flyting ' + cz.name + ' "'); }
       } else if (n.kind === "docent") {
         add("ask the Docent", 'tell docent "');
       } else if (n.kind === "morphos") {

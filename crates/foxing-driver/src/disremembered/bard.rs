@@ -707,21 +707,11 @@ fn creature_epithet(world: &World, c: EntityId) -> Option<(String, String, i64)>
     })?
 }
 
-/// A name in the list of who is here, with what it is called for now.
-pub fn styled(world: &World, name: &str) -> Option<String> {
-    let (epithet, _) = marks_on(world, name);
-    let title = title(world, name);
-    match (epithet, title) {
-        (None, None) => None,
-        (e, t) => Some(format!(
-            "{}{}",
-            e.map(|(text, by, _)| format!(", \u{201c}{text}\u{201d} ({by}'s name for them)"))
-                .unwrap_or_default(),
-            // (Watch 105: "Also here: Pnshrikev, Prattler, Gndunlinx, Prattler" read
-            // a rung as a name.)
-            t.map(|t| format!(" the {t}")).unwrap_or_default()
-        )),
-    }
+/// The name another has put on `name`, as the list of who is here says it.
+pub fn epithet_said(world: &World, name: &str) -> Option<String> {
+    marks_on(world, name)
+        .0
+        .map(|(text, by, _)| format!(", \u{201c}{text}\u{201d} ({by}'s name for them)"))
 }
 
 /// What `look` adds for a room: jests standing on names here, epithets on creatures
