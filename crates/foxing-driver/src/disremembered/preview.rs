@@ -753,6 +753,16 @@ pub fn run_checked(
                             // free guess.
                             // D132 a: by the one meter (a first story weighed free
                             // opens the next, and this had not heard of it).
+                            // (Watch 110, the gate: the dry run of a near-copy said
+                            // "heard once, at plain pay" and the telling paid nothing.)
+                            // A story it holds whole of this name's is said so first.
+                            Some(_) if super::tales::holds_whole(world, c, actor, &arg(1)) => (
+                                true,
+                                format!(
+                                    "tells {} a story it already holds whole of yours (this one, or one sharing two words in three with it): it keeps the telling five days more and pays nothing, and no hour of its listening is spent (unless it carries its hidden word, which a dry run does not say)",
+                                    mind::display(world, c)
+                                ),
+                            ),
                             Some(_)
                                 if matches!(
                                     super::exchange::meter(world, actor, c),

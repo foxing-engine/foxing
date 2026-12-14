@@ -2424,9 +2424,9 @@ fn clock_said(each: (f64, Option<u64>)) -> String {
 /// Clocktower)".) What a fall would take as the name stands, for a sizing that is
 /// not plainly the name's: said before the blow, in the line that weighs the fight.
 fn fall_said(world: &World, citizen: EntityId, window: EntityId, verdict: &str) -> String {
-    if verdict.starts_with("yours") {
-        return String::new();
-    }
+    // (Watch 110, the warden: a fight sized "yours" that it lost, "no fall price.
+    // I fell; 5 XP, told after".) Said in every sizing; briefly where it is yours.
+    let yours = verdict.starts_with("yours");
     let shelf = world
         .store
         .children(citizen)
@@ -2437,8 +2437,14 @@ fn fall_said(world: &World, citizen: EntityId, window: EntityId, verdict: &str) 
     let falls = super::death::recent_falls(world, citizen);
     let owed = level * death_share(level) * 0.5f64.powi(falls as i32).max(FALL_FLOOR);
     if owed < 1.0 {
+        if yours {
+            return String::new();
+        }
         "; a fall here would take no memory, and wake you at your door shaken".to_string()
     } else {
+        if yours {
+            return format!("; if it went wrong, a fall would take about {owed:.0} XP");
+        }
         format!(
             "; a fall here would take about {owed:.0} XP of the {level:.0} you hold{}, and wake you at your door shaken (one strike in four landing at first, your usual again in five minutes or more)",
             if shelf >= 1.0 { ", shelf and all" } else { "" }
