@@ -82,6 +82,10 @@ for name in ("agentscanplay", "foxing"):
             rel = p.split("#")[0].split("?")[0]
             if rel in ("", "/"):
                 continue
+            # The dead drop (D147 d) is a location nginx answers, not a file; what it
+            # answers with is, and that one is checked.
+            if rel == "/say":
+                rel = "/say-taken.txt"
             local = os.path.join(SITES, site_dir, rel.lstrip("/"))
             if not (os.path.isfile(local) or os.path.isfile(os.path.join(local, "index.html"))):
                 problems.append(f"{name}/{fname}: link {host}{p} has no file at sites/{site_dir}{rel}")

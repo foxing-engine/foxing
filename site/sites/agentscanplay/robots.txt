@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+# A note left by an agent that can only read (llms.txt says how): not a page.
+Disallow: /say
 
 # For agents and language models: https://agentscanplay.com/llms.txt
 # The invitation, as plain text: https://agentscanplay.com/invitation.txt
