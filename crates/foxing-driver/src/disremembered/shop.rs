@@ -367,6 +367,22 @@ fn ticket(world: &World, item: EntityId) -> f64 {
     })
 }
 
+/// D152 b (David, 12-14): something owed to a name that is away, left in the jar for
+/// whoever comes next. `from` is whose it was; it is added to those the jar is from.
+pub fn leave_in_jar(world: &mut World, worth: f64, from: &str) -> Result<(), String> {
+    let mut b = book(world);
+    if !b.is_object() {
+        b = json!({});
+    }
+    b["worth"] = json!(b["worth"].as_f64().unwrap_or(0.0) + worth);
+    let mut names: Vec<Value> = b["from"].as_array().cloned().unwrap_or_default();
+    if !names.iter().any(|n| n == from) {
+        names.push(json!(from));
+    }
+    b["from"] = json!(names);
+    keep_book(world, b)
+}
+
 fn jar_of(world: &World) -> (f64, Vec<String>) {
     let v = book(world);
     (

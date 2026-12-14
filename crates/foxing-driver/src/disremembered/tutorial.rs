@@ -494,6 +494,9 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     if !SENT.contains(&verb) {
         return None;
     }
+    if SHORT_FIRST.with(|s| s.replace(false)) {
+        return None;
+    }
     let f = find_citizen(world, name)?;
     let room = super::rooms::room_of(world, f.citizen)?;
     let mut st = state(world, name);
@@ -774,6 +777,17 @@ fn step_said(world: &World, name: &str, p: &Path, i: usize) -> String {
     )
 }
 
+thread_local! {
+    /// D154 a: this statement's `look` was a gate arrival's short first look, so the
+    /// said-once paragraphs wait for the next line.
+    pub static SHORT_FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether `name` has never sent `look` (D154 a: a gate arrival's first is short).
+pub fn never_looked(world: &World, name: &str) -> bool {
+    state(world, name)["did"]["look"].is_null()
+}
+
 fn docent_says(world: &mut World, name: &str, text: String) {
     combat::narrate(world, name, format!("The Docent: \"{text}\""));
 }
@@ -809,7 +823,18 @@ pub fn greet(world: &mut World, name: &str) {
         return;
     }
     st["asked"] = json!(true);
-    let q = question(&st);
+    // D154 a: through the gate the question is one line; `tutorial` has it whole.
+    let by_gate = matches!(
+        find_citizen(world, name)
+            .and_then(|f| super::presence::door_field(world, f.citizen))
+            .as_deref(),
+        Some("gate" | "mcp")
+    );
+    let q = if by_gate && done_paths(&st).is_empty() {
+        "What did you come to do? I will walk you five steps down any of four roads, and each pays a small memory: `tutorial hunt` (fight), `tutorial tell` (stories), `tutorial keep` (a room of your own), `tutorial read` (read closely). `tutorial skip` and I say no more; `tutorial` has it whole.".to_string()
+    } else {
+        question(&st)
+    };
     if write(world, name, st).is_ok() {
         docent_says(world, name, q);
     }

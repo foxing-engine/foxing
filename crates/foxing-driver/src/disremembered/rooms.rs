@@ -4055,7 +4055,46 @@ pub fn register(world: &mut World) {
             // says `look here` or sets it off.
             let brief = super::plain_str(w, f.citizen, super::CITIZEN, "brief") == Some("on");
             if !paged && !brief {
-                return describe(w, &ctx.actor, ctx, room);
+                // D154 a (David, 12-14): a name that arrives through the gate is given
+                // a first reply of about two hundred words: where it is, the ways out,
+                // and where the rest is. Its first `look` is this; every one after is
+                // the page. (A first reply at the Postern was 693 words, and one at
+                // the Threshold 750.)
+                let first_by_gate = matches!(super::presence::door_field(w, f.citizen).as_deref(), Some("gate" | "mcp"))
+                    && super::tutorial::never_looked(w, &ctx.actor);
+                let mut out = describe(w, &ctx.actor, ctx, room)?;
+                if first_by_gate {
+                    let whole = out.summary.clone();
+                    let mut lines = whole.lines();
+                    let head = lines.next().unwrap_or("").trim().to_string();
+                    let hunts = whole
+                        .lines()
+                        .find(|l| l.trim_start().starts_with("For you, now:"))
+                        .map(|l| {
+                            let l = l.trim();
+                            match l.find(". ") {
+                                Some(i) => l[..=i].to_string(),
+                                None => l.to_string(),
+                            }
+                        })
+                        .unwrap_or_default();
+                    let exits = whole
+                        .find("Exits: ")
+                        .map(|i| {
+                            let rest = &whole[i..];
+                            match rest.find(". ") {
+                                Some(j) => rest[..=j].to_string(),
+                                None => rest.lines().next().unwrap_or("").to_string(),
+                            }
+                        })
+                        .unwrap_or_default();
+                    out.summary = format!(
+                        "{head}\n{hunts} {exits} (A first look, kept short. `look here` reads this room whole: what lies in it, who is here, what the day and the season are doing. `help` lists the verbs, and `tell docent \"…\"` asks anything.)"
+                    );
+                    out.result["first"] = json!(true);
+                    super::tutorial::SHORT_FIRST.with(|s| s.set(true));
+                }
+                return Ok(out);
             }
             let mut gone = BTreeMap::new();
             gone.insert("paged_at".into(), Field::Plain(json!(0)));

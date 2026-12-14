@@ -2230,8 +2230,18 @@ fn a_standing_greeting_meets_whoever_arrives_and_the_room_says_who_is_at_a_keybo
         h.iter().any(|t| t.contains("dave, who is here, says to you as you arrive: \"Welcome, traveler. What brought you here?\" (tell dave answers them.)")),
         "{h:?}"
     );
-    // The room says who is at a keyboard and who came through the gate.
+    // D154 a: a name through the gate has a short first look, which says where the
+    // rest is; the page is `look here`, and every `look` after.
     let look = ok(&mut w, "Wren", "look", json!([]));
+    assert!(
+        look.summary.contains("A first look, kept short")
+            && look.summary.contains("Exits: ")
+            && look.summary.split_whitespace().count() < 120,
+        "{}",
+        look.summary
+    );
+    // The room says who is at a keyboard and who came through the gate.
+    let look = ok(&mut w, "Wren", "look", json!(["here"]));
     assert!(
         look.summary.contains("dave (at a keyboard)"),
         "{}",

@@ -1709,7 +1709,11 @@ fn login_inner(
     // such a name is given once at its first look or step, and which says the same
     // and more: a first reply through the gate said the hour twice, ten lines
     // apart. A name that wakes indoors, at the Postern, is still told here.)
-    let hour_said = if daynight::on(world)
+    // D154 a (David, 12-14): through the gate the first reply is about two hundred
+    // words, so the hour is left to `look here` and the word on the name is short.
+    let by_gate = matches!(origin, "gate" | "mcp");
+    let hour_said = if !by_gate
+        && daynight::on(world)
         && !(daynight::hour(world).dark && daynight::outdoors(&home_key))
     {
         let h = daynight::hour(world);
@@ -1725,7 +1729,11 @@ fn login_inner(
     combat::narrate(
         world,
         actor,
-        if passing {
+        if by_gate && passing {
+            format!("The name {actor} was no one's; it is yours for now, a passing name: the world forgets it an hour after you go quiet, and nothing done under it is kept. Everything done under it is public. (`help keep` says how a name is kept.)")
+        } else if by_gate {
+            format!("The name {actor} was no one's; it is yours now, kept, and answers to the passphrase you just gave. Keep that passphrase: nothing recovers it. Everything done under it is public, and a name unspoken for thirty days is forgotten.")
+        } else if passing {
             {
                 // (Watch 80, the gate, a passing name worn a second time: "was no
                 // one's… nothing done under it is kept", and then the echo had

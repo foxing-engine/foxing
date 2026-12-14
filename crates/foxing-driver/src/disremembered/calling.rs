@@ -49,6 +49,8 @@ pub const REST_MS: i64 = 6 * 3_600_000;
 pub const CHOOSE_WAIT_MS: i64 = 20 * 60_000;
 /// A calling nobody could finish is let go.
 pub const GIVE_UP_MS: i64 = 3 * 86_400_000;
+/// A debt to a name that is away waits this long, then goes in the shop's jar (D152 b).
+pub const DEBT_WAIT_MS: i64 = 86_400_000;
 /// What helping a calling through is worth, and what the creature keeps of it.
 pub const HELP_XP: f64 = 15.0;
 /// What helping a calling through pays (David, 11-26: "helping a calling should be
@@ -1068,6 +1070,33 @@ pub fn step(world: &mut World, c: EntityId) -> Result<bool, String> {
                                 c,
                                 false,
                                 "the name it owed has gone out of the world",
+                                vec![],
+                            )?;
+                            return Ok(true);
+                        }
+                        // D152 b (David, 12-14: a debt to a kept name that is away
+                        // "waits at their home up to three days and nobody can settle
+                        // it for them"; "after a day it goes into the jar by the
+                        // Souvenir Shop's door"). What it owed, sized as it would have
+                        // been for the name it owed, is whoever comes next's.
+                        if goal == "debt"
+                            && now - since >= DEBT_WAIT_MS
+                            && super::shop::room(world).is_some()
+                        {
+                            let owed = super::memory::sized(world, &who, HELP_XP, true);
+                            super::shop::leave_in_jar(world, owed, &name)?;
+                            super::combat::narrate_room(
+                                world,
+                                c,
+                                &format!(
+                                    "{name} has waited a day for {who}, who has not come. It walks what it owed, {owed:.0} XP, up Lantern Row and leaves it in the jar by the Souvenir Shop's door, for whoever comes next."
+                                ),
+                            );
+                            finish(
+                                world,
+                                c,
+                                true,
+                                &format!("its debt to {who}, who was away a day, left in the jar by the Souvenir Shop's door"),
                                 vec![],
                             )?;
                             return Ok(true);
