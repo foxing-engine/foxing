@@ -713,6 +713,40 @@ pub fn bars(world: &World, from: EntityId, to: EntityId) -> Option<String> {
 }
 
 /// What a room with one of these says of it, with how it stands now.
+/// What the thing for two in this room is to `actor` today, said in the room before
+/// the act: that it has paid them, and so pays only the other; and at the bell, what
+/// standing under the hourhand costs.
+pub fn yours_line(world: &World, room: EntityId, actor: &str) -> Option<String> {
+    let key = key_of(world, room)?;
+    let had = |what: &str, act: &str, other: &str| {
+        paid_today(world, actor, what).then(|| {
+            format!(
+                "({} has paid you today: {act} now pays {other} and not you.{})",
+                match what {
+                    "bell" => "The bell",
+                    "gate" => "The gate",
+                    _ => "The echo",
+                },
+                pays_again(world, actor, what)
+            )
+        })
+    };
+    if key == BELL_ROOM {
+        let hand = "(The hourhand hunts here: once it has turned on you it strikes with every line you send, a `tell` as much as a blow, so send word for a second ringer before you take the rope.)";
+        return Some(match had("bell", "a ringing", "the other ringer") {
+            Some(h) => format!("{hand} {h}"),
+            None => hand.to_string(),
+        });
+    }
+    if KEY_ROOMS.contains(&key) {
+        return had("gate", "a turn of this key", "whoever turns its twin");
+    }
+    if key == "trail-well" {
+        return had("echo", "a story begun or ended here", "the other voice");
+    }
+    None
+}
+
 pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     let key = key_of(world, room)?;
     let st = state(world);

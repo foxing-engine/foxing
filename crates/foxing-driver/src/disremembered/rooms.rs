@@ -2861,6 +2861,16 @@ pub fn describe_as(
                     .as_u64()
                     .and_then(|id| super::plain_num(world, EntityId(id), super::CREATURE, "xp"))
                 {
+                    // (Watch 107: a twofold that had felled a name lost its mark, its
+                    // row read "holding 8", and the room still said one stood.) A
+                    // twofold's row says so whatever else is true of it.
+                    Some(xp)
+                        if (c["mind"]["name"].is_string()
+                            || c["mind"]["level"].as_f64().map(super::up).unwrap_or(0.0) >= 0.5)
+                            && c["id"].as_u64().is_some_and(|id| super::company::is_twofold(world, EntityId(id))) =>
+                    {
+                        format!(", THE TWOFOLD, holding {xp:.0} in all ({}){holds}", super::company::share_said(world, actor, xp, 2))
+                    }
                     // (One that holds something is felled for what it holds, not
                     // for this: no figure there.)
                     Some(xp)
@@ -2883,10 +2893,10 @@ pub fn describe_as(
                                 ", worth {:.0} asleep, {xp:.0} awake{}{holds}",
                                 xp * super::daynight::ASLEEP_SHARE,
                                 worth_to(world, actor, xp * super::daynight::ASLEEP_SHARE)
-                                    .replace(" to you as you stand)", " to you as you stand, asleep as it is)")
-                            )
+                                    .replace(" to you as you stand)", " to you as you stand, asleep as it is)"),
+                            ) + &cuts_said(world, actor, c)
                         } else {
-                            format!(", worth {xp:.0}{}{holds}", worth_to(world, actor, xp))
+                            format!(", worth {xp:.0}{}{}{holds}", worth_to(world, actor, xp), cuts_said(world, actor, c))
                         }
                     }
                     // (Watch 63, at a keyboard: "damp hollow (23/23, hits 4-6,
@@ -3329,6 +3339,13 @@ pub fn describe_as(
         text.push(' ');
         text.push_str(&t);
     }
+    // (Watch 107, the phone and a keyboard: the gate's "it has paid you today" is
+    // in the dry run, and neither has one.) What a thing for two is to the reader
+    // today is said in the room, before the act.
+    if let Some(t) = super::pairs::yours_line(world, room, actor) {
+        text.push(' ');
+        text.push_str(&t);
+    }
     // R277: the season, where every name first stands.
     if plain_str(world, room, ROOM, "key") == Some(ARRIVAL) {
         if let Some(t) = super::almanac::threshold_line(world) {
@@ -3659,6 +3676,28 @@ pub const GATES: &[(&str, f64)] = &[
 pub fn gate_of(world: &World, room: EntityId) -> Option<f64> {
     let key = plain_str(world, room, ROOM, "key")?;
     GATES.iter().find(|(k, _)| *k == key).map(|(_, l)| *l)
+}
+
+/// (Watch 107, the hunter: `look` said "20 to you" and the 25th kill of the hour paid
+/// 10; "26 to you" and a kill another name had struck paid 12.8. "Make look's figure
+/// carry every cut.") What will come off a row's figure for this reader, said beside it.
+fn cuts_said(world: &World, actor: &str, c: &serde_json::Value) -> String {
+    let mut cuts: Vec<String> = Vec::new();
+    if super::combat::over_kill_cap(world, actor) {
+        cuts.push("half of that: you are past the kills an hour that pay in full, unless the fight costs you something".into());
+    }
+    let others = c["id"]
+        .as_u64()
+        .map(|id| super::combat::others_struck(world, EntityId(id), actor))
+        .unwrap_or(0);
+    if others > 0 {
+        cuts.push("less the share another name's blows have taken of it, which is theirs".into());
+    }
+    if cuts.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", cuts.join("; and "))
+    }
 }
 
 /// (Watch 97, the hunter: "`look` always shows the base figure and never the figure

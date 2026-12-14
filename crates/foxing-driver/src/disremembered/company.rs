@@ -458,7 +458,7 @@ pub fn share_said(world: &World, name: &str, held: f64, n: usize) -> String {
     );
     let leave = if super::combat::sheltered(world, f.citizen)
         && level < 100.0
-        && level + third >= 100.0
+        && level + mine >= 100.0
     {
         "; and it would carry you past level 100, where a new name's leave ends and what hunts strikes first"
     } else {

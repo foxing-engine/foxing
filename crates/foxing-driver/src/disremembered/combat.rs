@@ -528,6 +528,33 @@ pub const DIED: &str = "disremembered.died";
 /// id in the same message is told so).
 pub const FELLED: &str = "disremembered.felled";
 
+/// Whether `actor`'s next kill is past the hour's count that pays in full.
+pub fn over_kill_cap(world: &World, actor: &str) -> bool {
+    let now = world.now().0;
+    let cap = super::conclave::statute(world, "kill_cap") as usize;
+    super::lately::events(world, FELLED)
+        .iter()
+        .filter(|e| e.kind == FELLED && e.payload["by"] == actor && now - e.at.0 < 3_600_000)
+        .count()
+        >= cap
+}
+
+/// How many other names have struck `creature` since it was last whole.
+pub fn others_struck(world: &World, creature: EntityId, actor: &str) -> usize {
+    match world
+        .store
+        .entity(creature)
+        .and_then(|e| e.components.get(CREATURE))
+        .and_then(|c| c.fields.get("dmg_by"))
+    {
+        Some(Field::Plain(Value::Object(o))) => o
+            .iter()
+            .filter(|(k, v)| *k != actor && v.as_f64().unwrap_or(0.0) > 0.0)
+            .count(),
+        _ => 0,
+    }
+}
+
 /// The share of the window a death costs at this level.
 pub fn death_share(level: f64) -> f64 {
     DEATH_SHARE_MAX * level.max(0.0) / (level.max(0.0) + DEATH_SCALE)
@@ -2894,7 +2921,7 @@ pub fn leave_by_level(world: &mut World, actor: &str, citizen: EntityId) {
     narrate(
         world,
         actor,
-        "You have walked on, and the grace a new name is given is over, now and for good: creatures that hunt will attack you first. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it strikes every few seconds while you stay: `retreat`, then `travel` out. Nothing else has changed.".to_string(),
+        "You are in another room, and the grace a new name is given is over, now and for good (it ends in the first room come into after level 100, walked into or shoved into): creatures that hunt will attack you first. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it strikes every few seconds while you stay: `retreat`, then `travel` out. Nothing else has changed.".to_string(),
     );
 }
 
