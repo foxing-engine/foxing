@@ -1088,7 +1088,7 @@ Stopped Clocktower hangs on two ropes: `take rope`, and a second name
 sending the same within the minute rings it. The gate in the Hollow
 Way has no keyhole: its two locks are on posts at the Picnic That
 Waited and at the Lookout, a key stays turned only while a hand holds
-it (`take key`, five minutes at most), and two names, one at each, open
+it (`take key`, ten minutes at most), and two names, one at each, open
 the gate for a quarter of an hour (`travel gate`; `read lock`). The
 echo down the Wishing Well takes a story only in two voices: one name
 begins it (`story echo "eight words or more"`), another ends it within

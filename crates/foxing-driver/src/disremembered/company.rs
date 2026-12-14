@@ -82,10 +82,12 @@ pub fn where_said(world: &World, me: &str) -> Option<String> {
         .iter()
         .take(6)
         .map(|a| {
+            // (Watch 104, the phone: a dense paragraph, "no per-name buttons", and
+            // twelve lines typed.) A line in backticks is a tap on the page.
             if a.room.is_some() && a.room == here {
-                format!("{} here with you", a.name)
+                format!("{} here with you (`tell {} \"`)", a.name, a.name)
             } else {
-                format!("{} in {}", a.name, a.room_name)
+                format!("{} in {} (`where {}`)", a.name, a.room_name, a.name)
             }
         })
         .collect();

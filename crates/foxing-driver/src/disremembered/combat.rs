@@ -3791,9 +3791,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 let mut a = args.clone();
                 let said = a.str("creature").unwrap_or("").trim().to_string();
                 let low = said.to_lowercase();
-                let sure = low == "anyway" || low.ends_with(" anyway");
+                // (Watch 104: `attack anyway hollow`, "No such creature here".) The
+                // word is taken from either end.
+                let front = low.starts_with("anyway ");
+                let sure = low == "anyway" || low.ends_with(" anyway") || front;
                 if sure {
-                    let rest = said[..said.len() - "anyway".len()].trim().to_string();
+                    let rest = if front { said["anyway".len()..].trim().to_string() } else { said[..said.len() - "anyway".len()].trim().to_string() };
                     if rest.is_empty() {
                         a.0.remove("creature");
                     } else {

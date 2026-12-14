@@ -339,7 +339,7 @@ RULES = (
     "and a second name sending the same within the minute rings it (that room's door asks about "
     "level 200, and an hourhand hunts there); the gate in the Hollow Way has no keyhole, its "
     "locks are on posts at the Picnic That Waited and at the Lookout, a key stays turned only "
-    "while a hand holds it (`take key`, five minutes at most), so two names, one at each post, "
+    "while a hand holds it (`take key`, ten minutes at most), so two names, one at each post, "
     "open it for a quarter of an hour onto the Two-Key Paddock (`travel gate`); the echo down "
     "the Wishing Well takes a story only in two voices, one name begins it (`story echo`, "
     "eight words or more), another ends it within the hour, and it will not take the ending "

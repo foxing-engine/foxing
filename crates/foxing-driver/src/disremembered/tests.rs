@@ -23897,7 +23897,7 @@ fn the_dry_run_knows_the_things_for_two() {
     put(&mut w, "dave", "clocktower");
     let said = dry(&w, &["take rope"]);
     assert!(
-        said[0].starts_with("true takes one of the bell's two ropes and holds it five minutes"),
+        said[0].starts_with("true takes one of the bell's two ropes and holds it ten minutes"),
         "{said:?}"
     );
     // Watch 71: a word to a name in the world, in another room, is with it at

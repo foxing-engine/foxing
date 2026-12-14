@@ -3907,6 +3907,8 @@
         if (named) {
           add("story " + mind.name, 'story ' + mind.name + ' "');
           add("tell " + mind.name, 'tell ' + mind.name + ' "');
+          /* Watch 104, a phone: "flyting a creature has no button", typed. */
+          add("flyting " + mind.name, 'flyting ' + mind.name + ' "');
         } else if (c.name === "echo") {
           add("story echo", 'story echo "');
         } else if (WALKERS.test(c.name || "")) {
@@ -3935,7 +3937,7 @@
         else add("take " + (it.given_name || it.name), "take item-" + n.id);
       } else if (n.kind === "citizen") {
         const cz = n.components["disremembered.citizen"] || {}, p = n.components["disremembered.presence"];
-        if (cz.name && cz.name !== actor && !(p && p.here === false)) add("tell " + cz.name, 'tell ' + cz.name + ' "');
+        if (cz.name && cz.name !== actor && !(p && p.here === false)) { add("tell " + cz.name, 'tell ' + cz.name + ' "'); add("flyting " + cz.name, 'flyting ' + cz.name + ' "'); }
       } else if (n.kind === "docent") {
         add("ask the Docent", 'tell docent "');
       } else if (n.kind === "morphos") {
