@@ -1251,8 +1251,10 @@ pub fn register(world: &mut World, curves: Curves) {
                     if (face - paid).abs() < 0.05 { "half as much" } else { "half of what the story came to before your level sized your part" },
                     face / 2.0
                 ) + if repeats == 0 {
-                    // (Watches 106 and 107: "a like story paid half, said after".)
-                    " It has this one by heart for an hour: another story sharing two words in three with it, from any name, pays half, so make the next a different story."
+                    // (Watches 106 and 107: "a like story paid half, said after". Watch 109, three
+                    // seats: R479 said "pays half" here and a name's own near-copy paid nothing,
+                    // which is the rule; the sentence was wrong, and is the rule now.)
+                    " It holds this one now, for five days: told to it again by you, or one much like it (two words in three the same), pays you nothing; and for an hour a like story from another name pays that name half. Make your next a different story."
                 } else {
                     ""
                 }

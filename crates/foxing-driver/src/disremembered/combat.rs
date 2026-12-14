@@ -2439,7 +2439,10 @@ fn fall_said(world: &World, citizen: EntityId, window: EntityId, verdict: &str) 
     if owed < 1.0 {
         "; a fall here would take no memory, and wake you at your door shaken".to_string()
     } else {
-        format!("; a fall here would take about {owed:.0} XP of the {level:.0} you hold, and wake you at your door shaken")
+        format!(
+            "; a fall here would take about {owed:.0} XP of the {level:.0} you hold{}, and wake you at your door shaken (one strike in four landing at first, your usual again in five minutes or more)",
+            if shelf >= 1.0 { ", shelf and all" } else { "" }
+        )
     }
 }
 
@@ -2625,9 +2628,18 @@ pub fn sized_up(
     } else {
         "not yours as you stand"
     };
-    // (Nor where it is no fight at all: a shopkeep that falls in 235 blows.)
-    if quiet_officer && (verdict.starts_with("yours") || rounds > 20.0) {
+    if quiet_officer && verdict.starts_with("yours") {
         return None;
+    }
+    // (Watch 109: at level 49 an engrosser was "about 16 rounds" and fells in four,
+    // and the room sized nothing; in the Kept House "a watgazer falls in about 492
+    // of your blows" read as a fight on offer.) What keeps to itself and would take
+    // more than twenty blows is said as no fight, with what striking it costs.
+    if rounds > 20.0 && !is_aggressive(world, c.0) && super::mind::name(world, c.0).is_none() {
+        return Some(format!(
+            "Sized up, as you stand now: nothing here is a fight for you. {who} keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
+            fall_said(world, citizen, window, verdict)
+        ));
     }
     let clock = clock_said(each);
     // C21 (David, 11-25: "2:b"): the sword's one in twenty is in the count, and said.
@@ -2673,7 +2685,39 @@ pub fn sized_up(
             "; and that count is only if it does not end the fight first: {}",
             super::stacks::trick_said(t)
         ),
-        _ => String::new(),
+        // (Watch 109: "each engrosser blow also shelved 40, 6 and 3 XP of mine. That
+        // is only a clause in `look blunt engrosser`, not in the room line.") Any
+        // other trick is part of the price, and is said with the sizing.
+        Some(
+            t @ (super::stacks::Trick::Enter
+            | super::stacks::Trick::Forget
+            | super::stacks::Trick::Clip),
+        ) => {
+            // The memories it reaches, as figures: the least and the most held now.
+            let mut held: Vec<f64> = world
+                .store
+                .children(window)
+                .filter(|e| e.kind == "chunk")
+                .filter_map(|e| {
+                    world
+                        .store
+                        .read_field(e.id, CHUNK, "value", world.now())
+                        .ok()
+                        .and_then(|v| v.as_f64())
+                })
+                .filter(|v| *v >= 0.05)
+                .collect();
+            held.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            match (held.first(), held.last()) {
+                (Some(lo), Some(hi)) => format!(
+                    "; and it has a trick: {} (the memories you hold now are worth {lo:.0} to {hi:.0} each)",
+                    super::stacks::trick_said(t)
+                ),
+                _ => format!("; and it has a trick: {}", super::stacks::trick_said(t)),
+            }
+        }
+        Some(t) => format!("; and it has a trick: {}", super::stacks::trick_said(t)),
+        None => String::new(),
     };
     Some(format!(
         "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict}{}){ends}",
