@@ -518,7 +518,7 @@ pub fn held_line(
         format!(" The call has gone to {}.", to.join(" and "))
     };
     let mine = share_said(world, actor, held, 2);
-    format!("It is a twofold, and has two hearts: your blow stills one, and it stands at 1 until another name's blow lands inside five minutes of yours (then the next blow from either fells it, and the {held:.0} it holds is shared evenly: {mine}).{call} `retreat` costs you nothing but its mending.")
+    format!("It is a twofold, and has two hearts: your blow stills one, and it stands at 1 until another name's blow lands inside five minutes of yours (then the next blow from either fells it, and the {held:.0} it holds is shared evenly: {mine}).{call} `retreat` costs you what any retreat does, the one blow it lands as you turn, and it mends while you wait.")
 }
 
 /// (Watch 105, three seats: a name that struck a twofold, or walked to one, heard

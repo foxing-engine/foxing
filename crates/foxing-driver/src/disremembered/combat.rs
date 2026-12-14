@@ -2577,7 +2577,6 @@ pub fn sized_up(
         // hunt are (the Watch of 11-22: the sitters and the keepers were left out as
         // "officers", so the Gallery and the Oubliette had no line at their doors).
         .filter(|c| !super::mind::shaken(world, c.0))
-        .filter(|c| !OFFICERS.contains(&c.1.as_str()) || is_aggressive(world, c.0))
         // Nor what is not fought at all: a room's residents, the walkers.
         .filter(|c| {
             !super::tending::is_resident_kind(&c.1)
@@ -2596,6 +2595,12 @@ pub fn sized_up(
         })
         .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))?;
     let (_, rounds, stand, c) = worst;
+    // (Watch 108, a phone, on the Escapement Stair: "Nothing here hunts; the
+    // engrossers keep to themselves", a row that said "112 to you", and no line
+    // that sized the fight. It fell, and lost 58.) An officer that keeps to itself
+    // is sized where the fight is not plainly the name's; where it is, it is left
+    // out as it was, so a room of clerks is not a room of fights.
+    let quiet_officer = OFFICERS.contains(&c.1.as_str()) && !is_aggressive(world, c.0);
     let each = blows_each(world, citizen, c.0);
     let who = match super::mind::name(world, c.0) {
         Some(n) => n,
@@ -2620,6 +2625,10 @@ pub fn sized_up(
     } else {
         "not yours as you stand"
     };
+    // (Nor where it is no fight at all: a shopkeep that falls in 235 blows.)
+    if quiet_officer && (verdict.starts_with("yours") || rounds > 20.0) {
+        return None;
+    }
     let clock = clock_said(each);
     // C21 (David, 11-25: "2:b"): the sword's one in twenty is in the count, and said.
     let sword = if super::craft::carries(world, citizen, "sword").is_some() {

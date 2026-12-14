@@ -265,8 +265,7 @@ fn set_with_door(
         // quiet" from it (R116).
         fields.insert(
             "last_act_at".into(),
-            Field::Plain(json!(world
-                .last_active(actor)
+            Field::Plain(json!(acted(world, actor, citizen)
                 .map(|t| t.0)
                 .unwrap_or(now.0))),
         );
@@ -377,6 +376,22 @@ pub fn returned(world: &mut World, actor: &str) -> Result<(), String> {
 /// lock: ten seconds in which nothing was answered. The rest wait for the next ticks.
 pub const MOST_A_TICK: usize = 12;
 
+/// When a name last acted: as the process heard it, or, of a name it has not heard
+/// since it started, as its citizen keeps it (to the minute).
+fn acted(world: &World, actor: &str, citizen: EntityId) -> Option<foxing_time::Timestamp> {
+    world.last_active(actor).or_else(|| {
+        match world
+            .store
+            .entity(citizen)
+            .and_then(|e| e.components.get(PRESENCE))
+            .and_then(|c| c.fields.get("seen_at"))
+        {
+            Some(Field::Plain(v)) => v.as_i64().map(foxing_time::Timestamp),
+            _ => None,
+        }
+    })
+}
+
 /// Every citizen quiet for [`ABSENCE`] goes. A citizen the process has not heard from
 /// since it started is quiet since then.
 pub fn sweep(world: &mut World) -> Result<(), String> {
@@ -388,7 +403,7 @@ pub fn sweep(world: &mut World) -> Result<(), String> {
         .filter(|(actor, id)| {
             is_here(world, *id)
                 && now
-                    .since(world.last_active(actor).unwrap_or(world.started))
+                    .since(acted(world, actor, *id).unwrap_or(world.started))
                     .0
                     >= ABSENCE.0
         })

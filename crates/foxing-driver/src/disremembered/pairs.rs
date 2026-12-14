@@ -732,7 +732,7 @@ pub fn yours_line(world: &World, room: EntityId, actor: &str) -> Option<String> 
         })
     };
     if key == BELL_ROOM {
-        let hand = "(The hourhand hunts here: once it has turned on you it strikes with every line you send, a `tell` as much as a blow, so send word for a second ringer before you take the rope.)";
+        let hand = "(The hourhand hunts here: once it has turned on you it strikes with every line you send, a `tell` or a refused line as much as a blow, and on its own clock between them, so send word for a second ringer before you take the rope.)";
         return Some(match had("bell", "a ringing", "the other ringer") {
             Some(h) => format!("{hand} {h}"),
             None => hand.to_string(),

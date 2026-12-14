@@ -339,3 +339,4 @@ disremembered.citizen.climb_said
 disremembered.citizen.clock_grace
 disremembered.creature.twofold
 disremembered.citizen.story_rules_said
+disremembered.presence.seen_at

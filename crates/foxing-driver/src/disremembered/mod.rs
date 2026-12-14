@@ -591,6 +591,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("back_after", FieldKind::Plain, Visibility::Owner)
             // D58 b: the level a name had when it last acted.
             .field("level_last", FieldKind::Plain, Visibility::Owner)
+            // (Watch 108: a deploy six minutes before two names came back, and neither
+            // was told it had been away: when a name last acted was kept only in the
+            // process.) When it last acted, to the minute, kept across a restart.
+            .field("seen_at", FieldKind::Plain, Visibility::Owner)
             // The door they last came by: session, terminal (a keyboard), http, gate, mcp.
             .field("door", FieldKind::Plain, Visibility::Public)
             // The log position up to which words left for them have been delivered.
@@ -1153,6 +1157,20 @@ pub fn level_kept(world: &mut World, ctx: &CallContext) {
         return;
     };
     combat::leave_reached(world, &ctx.actor, f.citizen);
+    let now = world.now().0;
+    if plain_num(world, f.citizen, presence::PRESENCE, "seen_at")
+        .map_or(true, |t| now - t as i64 >= 60_000)
+    {
+        let _ = world.record(
+            foxing_log::Actor::Driver,
+            foxing_store::StoreEvent::FieldSet {
+                id: f.citizen,
+                component: presence::PRESENCE.into(),
+                field: "seen_at".into(),
+                value: serde_json::json!(now),
+            },
+        );
+    }
     // Watch 51: "Pnhaven is Tended now" came five minutes after the look said so,
     // and the picture's header said "bare" over a Kept room. A keeper's own room is
     // settled after each thing its keeper does in it, not only on the wander clock.
