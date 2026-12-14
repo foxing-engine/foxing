@@ -30,6 +30,20 @@ const LEAST_SHARED: f64 = 4.0;
 const LINE_WRITER: f64 = 4.0;
 const LINE_KEEPER: f64 = 3.0;
 
+/// A name the house runs its own errands under (the Bindery's, which the Docent's
+/// answers and the nightly binding are sent as): a tool at work, not somebody
+/// about. `FOXING_SERVICE_ACTORS` names them, commas between; unset, it is Bindery.
+/// (R287, from 12-05: "the Bindery's citizen is not left remembered at the Threshold
+/// after its run"; and Watches 103 to 105: Bindery in `company` as awake, sent a
+/// twofold's call, and flyted off the card, three seats.) Such a name is not listed
+/// as here or awake, is not counted toward a twofold's coming or told of one, and
+/// is not a hearer a story in company pays.
+pub fn is_service(name: &str) -> bool {
+    let list = std::env::var("FOXING_SERVICE_ACTORS").unwrap_or_else(|_| "Bindery".into());
+    list.split(',')
+        .any(|n| !n.trim().is_empty() && n.trim().eq_ignore_ascii_case(name))
+}
+
 pub struct Awake {
     pub name: String,
     pub room: Option<EntityId>,
@@ -41,7 +55,7 @@ pub fn awake(world: &World, me: &str) -> Vec<Awake> {
     let mut out: Vec<Awake> = world
         .active_within(AWAKE_MS)
         .into_iter()
-        .filter(|n| n != me)
+        .filter(|n| n != me && !is_service(n))
         .filter_map(|n| {
             let f = find_citizen(world, &n)?;
             if !super::presence::is_here(world, f.citizen)
@@ -378,7 +392,9 @@ pub fn arrived(
         .active_within(AWAKE_MS)
         .into_iter()
         .filter(|n| {
-            find_citizen(world, n).is_some_and(|f| super::presence::is_here(world, f.citizen))
+            !is_service(n)
+                && find_citizen(world, n)
+                    .is_some_and(|f| super::presence::is_here(world, f.citizen))
         })
         .collect();
     if awake.len() < 2 {
@@ -507,7 +523,7 @@ pub fn fell(world: &mut World, creature: EntityId, kind: &str, room: EntityId, s
     let told: Vec<String> = world
         .active_within(AWAKE_MS)
         .into_iter()
-        .filter(|n| !sharers.contains(n) && find_citizen(world, n).is_some())
+        .filter(|n| !sharers.contains(n) && !is_service(n) && find_citizen(world, n).is_some())
         .collect();
     for n in told {
         let mine = if blades.contains(&n) {

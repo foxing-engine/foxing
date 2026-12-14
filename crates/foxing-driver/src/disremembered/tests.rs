@@ -24684,3 +24684,24 @@ fn two_creatures_of_one_name_are_told_apart_when_the_world_opens() {
     mind::undouble(&mut w).unwrap();
     assert_eq!(mind::name(&w, b), Some(bn));
 }
+
+/// R287 and Watches 103 to 105: the name the house runs its errands under is not
+/// somebody about.
+#[test]
+fn the_houses_own_errand_name_is_not_listed_as_awake_or_here() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    // (No other test logs in a Quireworker, so the variable is safe to set here.)
+    std::env::set_var("FOXING_SERVICE_ACTORS", "Bindery, Quireworker");
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "Quireworker", "test", PASS).unwrap();
+    ok(&mut w, "Quireworker", "look", json!([]));
+    assert!(super::company::is_service("bindery") && !super::company::is_service("dave"));
+    let c = ok(&mut w, "dave", "company", json!([]));
+    assert!(
+        c.summary.starts_with("No other name has acted"),
+        "{}",
+        c.summary
+    );
+    let look = ok(&mut w, "dave", "look", json!([]));
+    assert!(!look.summary.contains("Quireworker"), "{}", look.summary);
+}

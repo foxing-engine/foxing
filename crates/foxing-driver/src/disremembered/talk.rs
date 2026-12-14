@@ -513,7 +513,7 @@ pub(crate) fn others_here(world: &World, room: EntityId, me: &str) -> Vec<String
         .children(room)
         .filter(|e| e.kind == "citizen" && presence::is_here(world, e.id))
         .filter_map(|e| e.owner.clone())
-        .filter(|o| o != me)
+        .filter(|o| o != me && !super::company::is_service(o))
         .collect()
 }
 

@@ -467,7 +467,7 @@ pub fn split(world: &World, room: EntityId, me: &str) -> (Vec<String>, Vec<(Stri
         let Some(name) = plain_str(world, e.id, CITIZEN, "name") else {
             continue;
         };
-        if name == me {
+        if name == me || super::company::is_service(name) {
             continue;
         }
         let shown = describe_citizen(world, e.id, name);
