@@ -1347,6 +1347,18 @@ pub fn run_checked(
                             },
                             None => (false, "refused: no room to stand in".into()),
                         },
+                        // (Watch 113, two seats: "the craft gloss dry run says only 'makes
+                        // a marginal gloss, if you carry what it is made of'. The real
+                        // craft spent 12.5 XP… never said beforehand.") A making that
+                        // takes a memory says so, and what it does to a level.
+                        Some(r) if r.chunk_at_least > 0.0 => (
+                            true,
+                            format!(
+                                "makes {}, if you carry what it is made of, and SPENDS the memory you name, whole: {:.1} or more at today's prices, and your level falls by what that memory is worth (name the smallest that will do)",
+                                r.name,
+                                (r.chunk_at_least * super::economy::rate(world, "price")).max(1.0)
+                            ),
+                        ),
                         Some(r) => (true, format!("makes {}, if you carry what it is made of", r.name)),
                     }
                 }

@@ -300,7 +300,11 @@ fn told_so_far(world: &World, citizen: EntityId, creature: EntityId) -> BTreeSet
 
 /// Which remembered fight a telling is of: the most vivid kind it names.
 fn fight_named(text_words: &[String], fights: &[(String, f64)]) -> Option<(String, f64)> {
-    let joined = format!(" {} ", text_words.join(" "));
+    // (Watch 113: a kind written as a possessive, with the apostrophe a phone types,
+    // did not count as naming the fight.) A possessive names its kind.
+    let joined = format!(" {} ", text_words.join(" "))
+        .replace('\u{2019}', "'")
+        .replace("'s ", " ");
     fights
         .iter()
         .filter(|(kind, _)| {

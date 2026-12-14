@@ -92,6 +92,21 @@ pub enum Trick {
     Bleed,
 }
 
+/// The same of one creature where it stands: a shusher in the Reading Rooms shows a
+/// name out one hit in three (D78 b), an usher of the Stacks one in two. (Watch 113,
+/// three seats: `look` said three and the fight's own line said two.)
+pub fn trick_said_of(world: &World, creature: EntityId, t: Trick) -> &'static str {
+    let reading = world
+        .store
+        .entity(creature)
+        .and_then(|e| e.parent)
+        .is_some_and(|r| super::reading::is_room(world, r));
+    match t {
+        Trick::Usher if reading => "one hit in three shows you to another room",
+        _ => trick_said(t),
+    }
+}
+
 /// What a kind's trick does, in a few words, for `look` (F25: the censor's ray was a
 /// surprise on its first strike; the quickstart knew and the room did not).
 pub fn trick_said(t: Trick) -> &'static str {

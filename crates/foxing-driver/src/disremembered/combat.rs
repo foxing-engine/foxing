@@ -2510,7 +2510,7 @@ pub fn sized_up_hunt(
                 tricks.push_str(&format!(
                     " Of the {}: {}.",
                     c.1,
-                    super::stacks::trick_said(t)
+                    super::stacks::trick_said_of(world, c.0, t)
                 ));
             }
         }
@@ -2693,7 +2693,7 @@ pub fn sized_up(
     let ends = match super::stacks::trick_of(world, c.0) {
         Some(t @ (super::stacks::Trick::Shove | super::stacks::Trick::Usher)) => format!(
             "; and that count is only if it does not end the fight first: {}",
-            super::stacks::trick_said(t)
+            super::stacks::trick_said_of(world, c.0, t)
         ),
         // (Watch 109: "each engrosser blow also shelved 40, 6 and 3 XP of mine. That
         // is only a clause in `look blunt engrosser`, not in the room line.") Any
@@ -4476,6 +4476,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
             }
             let chp = (chp_before - dmg).max(0.0);
+            // (Watch 113, three seats in the Reading Rooms: a telling that landed 8 on
+            // a thing shown at "8 left" left "a sliver", it struck back, and a name
+            // fell to it. A thing's hit points are not whole and its figures are.) A
+            // blow that leaves less than one hit point fells: what is shown as
+            // nothing left is nothing left.
+            let chp = if landed && !twofold_held && chp > 0.0 && chp < 1.0 { 0.0 } else { chp };
             if landed {
                 // D43: who has landed a blow on a boss since it was last whole.
                 struck(w, &ctx.actor, creature, &cname, chp_before, dmg).map_err(internal)?;
@@ -4515,7 +4521,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // fight lines.") A trick that ends a fight is said at the first blow.
             if opening {
                 if let Some(t @ (super::stacks::Trick::Shove | super::stacks::Trick::Usher)) = super::stacks::trick_of(w, creature) {
-                    lines.push(format!("(This one has a trick that can end the fight before either of you falls: {}.)", super::stacks::trick_said(t)));
+                    lines.push(format!("(This one has a trick that can end the fight before either of you falls: {}.)", super::stacks::trick_said_of(w, creature, t)));
                 }
             }
             if telling.is_none() && told_kind {

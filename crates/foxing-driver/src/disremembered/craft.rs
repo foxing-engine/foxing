@@ -3539,14 +3539,14 @@ pub fn register(world: &mut World, curves: Curves) {
                     // 8 made it. A fixture takes any; the figure is what lasts longest.)
                     if r.fixed {
                         return Err(CommandError::precondition(format!(
-                            "{} takes one memory of any worth, spent whole (one worth {:.0} or more at today's prices makes it last longest); name one by its word after the recipe (`craft {}` and the word; `chunks` lists yours).",
+                            "{} takes one memory of any worth, spent whole (one worth {:.1} or more at today's prices makes it last longest); name one by its word after the recipe (`craft {}` and the word; `chunks` lists yours).",
                             r.name,
                             (r.chunk_at_least * super::economy::rate(w, "price")).max(1.0),
                             r.key
                         )));
                     }
                     return Err(CommandError::precondition(format!(
-                        "{} takes a memory worth {:.0} or more at today's prices, or several that sum to it, and spends the whole of each you give; name them by their words after the recipe, joined with a plus (`craft {}` and `word` or `word+word`; `chunks` lists yours).",
+                        "{} takes a memory worth {:.1} or more at today's prices, or several that sum to it, and spends the whole of each you give; name them by their words after the recipe, joined with a plus (`craft {}` and `word` or `word+word`; `chunks` lists yours).",
                         r.name,
                         (r.chunk_at_least * super::economy::rate(w, "price")).max(1.0),
                         r.key
