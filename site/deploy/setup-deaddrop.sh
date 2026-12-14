@@ -36,13 +36,20 @@ sed "s|/srv/agentscanplay|$APP_DIR|g" "$REL/deploy/nginx-snippets/deaddrop.conf"
 chmod 644 /etc/nginx/snippets/deaddrop.conf
 f=/etc/nginx/sites-available/$SITE
 [ -f "$f" ] || { fail "$f missing"; exit 1; }
-if grep -q "snippets/deaddrop.conf" "$f"; then
-  ok "$SITE already includes the dead drop"
+# Where it goes: beside the analytics include, which is in the block (or blocks) that
+# serve the site. (The first run, 12-14, put it after the one line that read exactly
+# "server_name agentscanplay.com;", which on the box is not the block that answers
+# https: every try was a 404.) An include from an earlier run is taken out first.
+[ -f "$f.before-deaddrop" ] || cp -p "$f" "$f.before-deaddrop"
+sed -i '/snippets\/deaddrop\.conf/d' "$f"
+if grep -q "include snippets/analytics.conf;" "$f"; then
+  sed -i '/include snippets\/analytics\.conf;/a\    include snippets/deaddrop.conf;' "$f"
+  ok "the dead drop is included beside the analytics include ($(grep -c 'snippets/deaddrop.conf' "$f") block(s)); the file as it first was is $f.before-deaddrop"
 else
-  cp -p "$f" "$f.before-deaddrop"
-  sed -i -E "/^\s*server_name ${HOST//./\\.};/a\    include snippets/deaddrop.conf;" "$f"
-  n=$(grep -c 'snippets/deaddrop.conf' "$f")
-  [ "$n" -eq 1 ] && ok "added the include to $SITE (a copy of the file as it was is $f.before-deaddrop)" || { fail "expected one include, found $n: restoring"; cp -p "$f.before-deaddrop" "$f"; exit 1; }
+  fail "no 'include snippets/analytics.conf;' in $f to stand beside. Its blocks are:"
+  grep -n "server {\|listen \|server_name\|include snippets\|return 30" "$f"
+  echo "Add 'include snippets/deaddrop.conf;' inside the block that listens on 443 for $HOST, then run this again."
+  exit 1
 fi
 if nginx -t; then systemctl reload nginx && ok "nginx reloaded"; else
   fail "nginx config test failed: taking the dead drop back out"
@@ -88,4 +95,8 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST --resolve "$HOST:443:127.0
 [ "$code" = 403 ] && ok "a POST is refused (403)" || fail "a POST answered $code"
 sudo -u "${RUN_USER:-starsailor}" test -r "$LOG_DIR/notes.log" 2>/dev/null && fail "THE DEPLOY USER CAN READ THE LOG" || ok "the deploy user cannot read the log"
 rm -f /tmp/deaddrop.try
+if ! grep -q "$mark" "$LOG_DIR/notes.log"; then
+  echo; echo "It did not take. The blocks of $f, for whoever reads this:"
+  grep -n "server {\|listen \|server_name\|include snippets\|return 30" "$f"
+fi
 echo; echo "Read what is left with: bash $REL/deploy/read-deaddrop.sh"
