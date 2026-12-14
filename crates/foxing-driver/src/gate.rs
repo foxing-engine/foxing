@@ -699,6 +699,7 @@ const READ_VERBS: &[&str] = &[
     "waiting",
     "repute",
     "company",
+    "level",
     "look",
     "chunks",
     "map",

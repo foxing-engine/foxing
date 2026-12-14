@@ -1418,7 +1418,7 @@ pub fn register(world: &mut World) {
                     return Ok(Outcome::new(
                         if won {
                             format!(
-                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: yours is the better ({mine} to {their_score}), and the field is yours.{}{}",
+                                "\u{201c}{line}\u{201d} against \u{201c}{their_line}\u{201d}: yours is the better ({mine} to {their_score}), and the field is yours.{}{} Yours came to {mine}: {mine_how}.",
                                 match chunk {
                                     Some(c) => format!(" You remember it: chunk-{} worth {flyting_xp:.0} XP.", c.0),
                                     None => format!(" No memory this time: the house pays for {PAID_WINS_A_NAME} wins over the same name in a day."),

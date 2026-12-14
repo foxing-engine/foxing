@@ -161,6 +161,7 @@ approved_verbs:
   study: {params: [{name: thing, type: entity, required: false}, {name: answer, type: text, required: false}]}
   repute: {params: []}
   company: {params: []}
+  level: {params: []}
   ballad: {params: [{name: creature, type: entity, required: true}, {name: text, type: text, required: true}]}
   jest: {params: [{name: creature, type: entity, required: true}, {name: text, type: text, required: true}, {name: who, type: entity, required: true}]}
   eulogy: {params: [{name: creature, type: entity, required: true}, {name: text, type: text, required: true}]}

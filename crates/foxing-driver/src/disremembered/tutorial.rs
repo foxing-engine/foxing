@@ -1221,8 +1221,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .filter(|a| a.room.is_some() && a.room == room)
                 .map(|a| a.name)
                 .collect();
+            // (Watch 104, three seats: the card's flyting filled the first name
+            // listed, one still in its first hour or challenged already, and was
+            // refused.) The line fills a name that can be flyted; with none, a word.
+            let open = here_too.iter().find(|n| {
+                super::find_citizen(world, n).is_some_and(|o| !combat::sheltered(world, o.citizen))
+                    && super::bard::challenge_on(world, n).is_none()
+            });
             if let Some(first) = here_too.first() {
-                company_lead = Some((format!("flyting {first} \""), format!("{} {} here with you. A story told to a creature while another name stands by pays you both; a flyting is a match of one line each (3 to 120 characters), paid to both when answered; `company` says what else two can do.", here_too.join(" and "), if here_too.len() == 1 { "is" } else { "are" })));
+                let are = if here_too.len() == 1 { "is" } else { "are" };
+                company_lead = Some(match open {
+                    Some(n) => (format!("flyting {n} \""), format!("{} {are} here with you. A story told to a creature while another name stands by pays you both; a flyting at {n} is a match of one line each (3 to 120 characters), paid to both when answered; `company` says who else is awake.", here_too.join(" and "))),
+                    None => (format!("tell {first} \""), format!("{} {are} here with you. A story told to a creature while another name stands by pays you both, and this says a word to {first}. (No flyting just now: a name in its first hour is let alone, and a name answers one challenge at a time.) `company` says who else is awake.", here_too.join(" and "))),
+                });
             }
         }
     }

@@ -96,7 +96,11 @@ pub fn where_said(world: &World, me: &str) -> Option<String> {
     Some(format!("{}{more}", parts.join(", ")))
 }
 
-/// What two names can do, in a line.
+/// What two names can do, in a line; the whole of it is `help company`.
+pub const TWO_SHORT: &str = "Together: a story told to a creature while one of them stands by pays you both; `flyting <Name> \"<a line>\"` reaches any of them, there or not; a twofold falls only to two. `tell <Name> \"<words>\"` reaches one anywhere and `where <Name>` is the way. `help company` has the rest, with what each pays you as you stand.";
+
+/// What two names can do, at length.
+#[allow(dead_code)]
 pub const TWO_CAN: &str = "With another name: a story told to a creature while the other stands by pays you both (the listener half of it, the teller half over, once an hour a pair); `flyting <Name> \"<a line of 3 to 120 characters>\"` challenges any name awake, there or not, and both are paid for an answered one; a line in a book another keeps pays writer and keeper once a day (`append \"<a line>\" <the book>`); a creature two names struck pays each the share its own blows took and a fifth over; a want left with a creature you keep is another name's to do (`help entrust`); the Clocktower's bell, the Hollow Way's gate and the Wishing Well's echo each take two (`help bell`); and a twofold, where one stands, falls only to two names whose blows land inside five minutes of each other (`help twofold`). `tell <Name> \"<words>\"` reaches a name wherever it stands, and `where <Name>` is the way to it. Every figure a help line gives is before your level sizes it (`help level`).";
 
 /// A story `teller` was paid `face` for was told in `room`: whoever stands by has a
@@ -269,6 +273,24 @@ pub fn line_written(
 }
 
 pub fn register(world: &mut World) {
+    // (Watch 104, the gate: "`level` is not a verb, though `help level` is
+    // everywhere", and a batch of statements ran nothing for it.)
+    world.register(
+        CommandSpec::new(
+            "disremembered.level",
+            "Your level now, and what a memory earned at it comes to: a read.",
+        )
+        .allowed(&[ActorKind::Citizen]),
+        Box::new(|w: &mut World, ctx, _args: &Args| {
+            let f = super::me(w, ctx)?;
+            let level = super::memory::level(w, f.window);
+            let parts = super::memory::sized(w, &ctx.actor, 100.0, false);
+            Ok(Outcome::new(
+                format!("Your level is {level:.0}: your memories added up as they stand now, so it falls as they fade. A memory earned at this level comes at {parts:.0} parts in 100 of what a line quotes before sizing (`help level` says why; `chunks` lists what you hold)."),
+                json!({"level": level, "parts": parts}),
+            ))
+        }),
+    );
     world.register(
         CommandSpec::new(
             "disremembered.company",
@@ -283,8 +305,10 @@ pub fn register(world: &mut World) {
                 .map(|a| json!({"name": a.name, "room": a.room.map(|r| r.0), "room_name": a.room_name}))
                 .collect();
             let said = match where_said(w, &ctx.actor) {
-                Some(s) => format!("Awake besides you: {s}. {TWO_CAN}"),
-                None => format!("No other name has acted in the last ten minutes. A word left with `tell <Name> \"<words>\"` waits for one, and a want left with a creature you keep, or a line in your book, is there when they come. {TWO_CAN}"),
+                // (Watch 104, three seats: the same 190 words of rules after the
+                // names, every time.) The names, and the rules a line long.
+                Some(s) => format!("Awake besides you: {s}. {TWO_SHORT}"),
+                None => "No other name has acted in the last ten minutes. A word left with `tell <Name> \"<words>\"` waits for one, and a want left with a creature you keep, or a line in your book, is there when they come. `help company` says what two can do.".to_string(),
             };
             Ok(Outcome::new(said, json!({"awake": names})))
         }),

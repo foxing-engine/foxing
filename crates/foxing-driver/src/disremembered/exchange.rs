@@ -1207,6 +1207,15 @@ pub fn register(world: &mut World, curves: Curves) {
             // What a telling is and how it is weighed is said with a session's first
             // story; after it, the figures and what is new.
             let rules_first = super::combat::first_this_session(w, &ctx.actor, f.citizen, "story_rules_said");
+            // The second prize, said at length with the first story and in a clause after.
+            let tale_said = match (rules_first, tale_said.find(" A second prize, apart from its want:"), tale_said.find("(`messages` keeps it).")) {
+                (false, Some(a), Some(b)) if b > a => format!(
+                    "{} It weighs the story against the meaning it keeps too, and will say in a minute or so.{}",
+                    &tale_said[..a],
+                    &tale_said[b + "(`messages` keeps it).".len()..]
+                ),
+                _ => tale_said,
+            };
             let answer = if wanted && reading && !rules_first {
                 format!("I will keep that, and turn it over.{own}{under} I hold {level:.0} now.")
             } else if wanted && reading {

@@ -1060,6 +1060,27 @@ pub fn mine(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError> 
     )
 }
 
+/// `row` without the parenthesis that begins with `open`, to its matching close.
+fn cut_paren(row: &str, open: &str) -> String {
+    let Some(at) = row.find(open) else {
+        return row.to_string();
+    };
+    let mut depth = 0i32;
+    for (i, ch) in row[at..].char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return format!("{}{}", &row[..at], &row[at + i + 1..]);
+                }
+            }
+            _ => {}
+        }
+    }
+    row.to_string()
+}
+
 /// How many creatures `wants` alone lists.
 const WANTS_SHORT: usize = 8;
 
@@ -1093,6 +1114,10 @@ pub fn register(world: &mut World, curves: Curves) {
                         rows[..WANTS_SHORT]
                             .iter()
                             .map(|r| {
+                                // (Watch 104: the short list grew from 430 words to
+                                // 744 in twelve minutes as these piled up.)
+                                let r = cut_paren(r, " (a new want: ");
+                                let r = cut_paren(&r, " (its want before this one");
                                 r.replace(", like the one it has mostly forgotten", "")
                                     .replace(", wants a story about ", ": ")
                                     .replace("[from you: ", "[")

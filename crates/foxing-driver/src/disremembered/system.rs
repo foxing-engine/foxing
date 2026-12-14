@@ -1024,6 +1024,14 @@ fn register_rest(world: &mut World) {
                 .allowed(&[ActorKind::Citizen, ActorKind::Familiar, ActorKind::Admin]),
             Box::new(|w: &mut World, ctx, args: &Args| {
                 if let Some(verb) = args.str("verb").map(|v| v.trim().to_lowercase()).filter(|v| !v.is_empty()) {
+                    // A word that is both a read and one of the world's own words is
+                    // explained as the word (`help level` is said on a hundred lines;
+                    // `help company` is where what two can do is written).
+                    if matches!(verb.as_str(), "level" | "company") {
+                        if let Some(said) = glossary(w, &ctx.actor, &verb) {
+                            return Ok(Outcome::new(format!("{said} (`{verb}` alone is a read: it says yours now.)"), json!({"word": verb})));
+                        }
+                    }
                     let Some(spec) = w.commands_for(ctx.kind).into_iter().find(|c| c.verb() == verb) else {
                         // R369: the world's own words that are not verbs (Watch 68
                         // left "a first-timer's words: peat, vividity, 'meaning'").
@@ -1053,7 +1061,7 @@ fn register_rest(world: &mut World) {
                 // statement limit and lost story, tell, travel and wants to "omitted").
                 let verbs: Vec<String> = w.commands_for(ctx.kind).iter().map(|c| c.verb().to_string()).collect();
                 const GROUPS: &[(&str, &[&str])] = &[
-                    ("read", &["look", "read", "map", "where", "wants", "mine", "figure", "chunks", "satchel", "hold", "wear", "stow", "recipes", "board", "time", "statutes", "palace", "session", "messages", "news", "tales", "docket", "log", "help", "commands", "check", "almanac", "letters", "petitions", "slips", "recipe", "observe", "deeds", "repute", "lore", "waiting", "brief", "company"]),
+                    ("read", &["look", "read", "map", "where", "wants", "mine", "figure", "chunks", "satchel", "hold", "wear", "stow", "recipes", "board", "time", "statutes", "palace", "session", "messages", "news", "tales", "docket", "log", "help", "commands", "check", "almanac", "letters", "petitions", "slips", "recipe", "observe", "deeds", "repute", "lore", "waiting", "brief", "company", "level"]),
                     ("move", &["travel", "retreat", "rest", "home"]),
                     ("fight", &["attack"]),
                     ("remember", &["remember", "entrust", "withdraw", "shelve", "reminisce", "give", "take", "drop", "craft", "gather", "trade", "carry"]),

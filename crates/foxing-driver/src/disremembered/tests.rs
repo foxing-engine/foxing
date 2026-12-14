@@ -18210,7 +18210,10 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     let fourth = "The baker lent his neighbor a copper pan the winter the river froze, and asked after it every spring, and never saw it again.";
     let out = ok(&mut w, "tyler", "story", json!([&a_name, fourth]));
     assert!(
-        out.summary.contains("weighing your story against that too"),
+        out.summary.contains("weighing your story against that too")
+            || out
+                .summary
+                .contains("weighs the story against the meaning it keeps too"),
         "{}",
         out.summary
     );
@@ -18318,7 +18321,10 @@ fn stories_go_round_oftener_and_the_second_word_is_a_meaning() {
     let eighth = "The miller's daughter rowed the doctor over the flooded ford at midnight and would take no coin, only his word to come again.";
     let out = ok(&mut w, "tyler", "story", json!([&a_name, eighth]));
     assert!(
-        out.summary.contains("weighing your story against that too"),
+        out.summary.contains("weighing your story against that too")
+            || out
+                .summary
+                .contains("weighs the story against the meaning it keeps too"),
         "{}",
         out.summary
     );
@@ -24457,6 +24463,9 @@ fn other_names_are_found_and_what_two_do_pays_both() {
     // Alone in the Fogbank, with tyler at the Threshold.
     let c = ok(&mut w, "dave", "company", json!([]));
     assert!(c.summary.contains("tyler in "), "{}", c.summary);
+    assert!(c.summary.split_whitespace().count() < 90, "{}", c.summary);
+    let lv = ok(&mut w, "dave", "level", json!([]));
+    assert!(lv.summary.starts_with("Your level is "), "{}", lv.summary);
     // (Watch 103) a kind with none of it here, and a name that is elsewhere.
     let err = call(
         &mut w,
@@ -24491,7 +24500,8 @@ fn other_names_are_found_and_what_two_do_pays_both() {
     let card = super::tutorial::ideas(&w, "dave");
     assert!(
         card.first()
-            .is_some_and(|(cmd, text)| cmd.starts_with("flyting tyler")
+            .is_some_and(|(cmd, text)| (cmd.starts_with("flyting tyler")
+                || cmd.starts_with("tell tyler"))
                 && text.contains("tyler is here with you")),
         "{:?}",
         card.first()
