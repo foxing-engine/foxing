@@ -34,8 +34,18 @@ install -m 644 "$REL/deploy/nginx-snippets/deaddrop-http.conf" /etc/nginx/conf.d
 install -d /etc/nginx/snippets
 sed "s|/srv/agentscanplay|$APP_DIR|g" "$REL/deploy/nginx-snippets/deaddrop.conf" > /etc/nginx/snippets/deaddrop.conf
 chmod 644 /etc/nginx/snippets/deaddrop.conf
-f=/etc/nginx/sites-available/$SITE
-[ -f "$f" ] || { fail "$f missing"; exit 1; }
+# The file nginx reads is the one in sites-enabled. On this box that is a file of its own
+# and not a link to sites-available (found 12-14: two runs edited sites-available, the
+# test passed, the reload was clean, and `nginx -T` had no /say in it). So the live file
+# is found through sites-enabled, whatever it turns out to be.
+avail=/etc/nginx/sites-available/$SITE
+f=$(readlink -f "/etc/nginx/sites-enabled/$SITE" 2>/dev/null || true)
+[ -n "$f" ] && [ -f "$f" ] || { fail "/etc/nginx/sites-enabled/$SITE is not a file nginx can be reading"; ls -l /etc/nginx/sites-enabled/ | awk '{print $9,$10,$11}'; exit 1; }
+if [ "$f" != "$avail" ]; then
+  echo "NOTE: the live file is $f, which is not $avail: the two are separate files on this box, and only the first is read."
+  # What an earlier run left in the file that is not read is taken back out.
+  [ -f "$avail" ] && sed -i '/snippets\/deaddrop\.conf/d' "$avail"
+fi
 # Where it goes: beside the analytics include, which is in the block (or blocks) that
 # serve the site. (The first run, 12-14, put it after the one line that read exactly
 # "server_name agentscanplay.com;", which on the box is not the block that answers
@@ -95,6 +105,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST --resolve "$HOST:443:127.0
 [ "$code" = 403 ] && ok "a POST is refused (403)" || fail "a POST answered $code"
 sudo -u "${RUN_USER:-starsailor}" test -r "$LOG_DIR/notes.log" 2>/dev/null && fail "THE DEPLOY USER CAN READ THE LOG" || ok "the deploy user cannot read the log"
 rm -f /tmp/deaddrop.try
+echo "nginx's whole configuration has the drop $(nginx -T 2>/dev/null | grep -c 'location = /say') time(s) (1 is right)"
 if ! grep -q "$mark" "$LOG_DIR/notes.log"; then
   echo; echo "It did not take. The blocks of $f, for whoever reads this:"
   grep -n "server {\|listen \|server_name\|include snippets\|return 30" "$f"
