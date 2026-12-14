@@ -24577,6 +24577,21 @@ fn other_names_are_found_and_what_two_do_pays_both() {
     let two = two.expect("a twofold comes with two names awake");
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(look.summary.contains("is a twofold"), "{}", look.summary);
+    // (Watch 104) and its own row says which it is, with the share.
+    let them = ok(&mut w, "dave", "look", json!(["hollow"]));
+    assert!(
+        them.summary.contains("THE TWOFOLD")
+            && them.summary.contains("between two that comes to about"),
+        "{}",
+        them.summary
+    );
+    let help = ok(&mut w, "dave", "help", json!(["bell"]));
+    assert!(
+        help.summary
+            .contains("To you as you stand now, each is about: the bell"),
+        "{}",
+        help.summary
+    );
     let target = format!("creature-{}", two.0);
     let before = events(&w);
     let mut held = false;

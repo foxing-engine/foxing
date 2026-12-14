@@ -310,6 +310,16 @@ fn move_citizen(
 /// The world's own words that are not verbs, each in a line or two and where to
 /// read more: `help vividity`, `help meaning`, `help peat`. A verb of the same
 /// spelling is the verb's help, as before.
+/// (Watches 103 and 104, every seat: "help says the echo pays 30, and it paid 8".)
+/// The two-name figures as the reader stands, said under the help that quotes them.
+fn pairs_to_you(world: &World, actor: &str) -> String {
+    let q = |face: f64| super::memory::sized(world, actor, face, true);
+    format!(
+        " To you as you stand now, each is about: the bell {:.0}, the echo {:.0}, the gate {:.0}; a flyting won of another name {:.0}, and one lost {:.0}; a line in another's book {:.0}. (A higher level is paid less for the same deed: `help level`.)",
+        q(25.0), q(30.0), q(40.0), q(super::bard::FLYTING_XP), q(super::bard::SHOW_XP), q(4.0)
+    )
+}
+
 fn glossary(world: &World, actor: &str, word: &str) -> Option<String> {
     let w = word.trim().trim_matches('"').to_lowercase();
     let w = w.trim_start_matches("the ").trim();
@@ -376,6 +386,26 @@ fn glossary(world: &World, actor: &str, word: &str) -> Option<String> {
         // for none: it gave the rule's three tenths a word where the hour and the
         // season had halved it, and "two tellings" where `wants` said three. The
         // figures are read from the world as it stands when the word is asked.)
+        if matches!(
+            w,
+            "two"
+                | "pair"
+                | "pairs"
+                | "together"
+                | "bell"
+                | "rope"
+                | "gate"
+                | "echo"
+                | "paddock"
+                | "company"
+                | "twofold"
+                | "awake"
+                | "names"
+                | "players"
+                | "others"
+        ) {
+            return Some(format!("{said}{}", pairs_to_you(world, actor)));
+        }
         if matches!(w, "meter" | "double" | "plain" | "brackets") {
             let rate = super::economy::rate(world, "pay");
             let (_, times) = super::exchange::telling_now(world);

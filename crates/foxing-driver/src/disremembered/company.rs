@@ -471,6 +471,7 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     let kind = plain_str(world, c.id, CREATURE, "name").unwrap_or("creature");
     let held = super::plain_num(world, c.id, CREATURE, "xp").unwrap_or(0.0);
     Some(format!(
-        "One {kind} here is a twofold, twice the size of its kind: it falls only to two names whose blows land inside five minutes of each other, and the {held:.0} it holds is shared evenly among them, so the figure beside it is the whole and not your share (`company` says who is awake)."
+        "One {kind} here is a twofold ({}; its row in `look {kind}` is marked THE TWOFOLD), twice the size of its kind: it falls only to two names whose blows land inside five minutes of each other, and the {held:.0} it holds is shared evenly among them (`company` says who is awake).",
+        super::mind::as_listed(world, c.id)
     ))
 }

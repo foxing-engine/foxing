@@ -4654,7 +4654,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 };
                 let xp = if over_kill_cap { xp * 0.5 } else { xp };
                 // D124 a: one of a kind that hunts by the hour, felled off its hours.
-                let asleep = super::daynight::asleep(w, &cname);
+                // (Watch 104: a twofold quoted at 31 paid 15, halved for the hour it
+                // was felled in and nowhere said.) A twofold is not caught asleep.
+                let asleep = super::daynight::asleep(w, &cname) && !twofold;
                 let xp = if asleep { xp * super::daynight::ASLEEP_SHARE } else { xp };
                 let asleep_share = if asleep { super::daynight::ASLEEP_SHARE } else { 1.0 };
                 // D143 a: and sized by the level its feller stands at, as all pay is.

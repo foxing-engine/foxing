@@ -2868,6 +2868,12 @@ pub fn describe_as(
                             && xp >= 0.5
                             && c["mind"]["level"].as_f64().map(super::up).unwrap_or(0.0) < 0.5 =>
                     {
+                        // (Watch 104, four seats: "One hollow here is a twofold", and
+                        // no row said which; its figure was the whole, "31 to you",
+                        // and paid 15.) The twofold's row says so, with the share.
+                        if c["id"].as_u64().is_some_and(|id| super::company::is_twofold(world, EntityId(id))) {
+                            format!(", THE TWOFOLD, holding {xp:.0} in all ({}){holds}", super::company::share_said(world, actor, xp, 2))
+                        } else
                         // D124 a: off its hours, half of that, and said so here.
                         if c["name"]
                             .as_str()
