@@ -50,11 +50,20 @@ fi
 # serve the site. (The first run, 12-14, put it after the one line that read exactly
 # "server_name agentscanplay.com;", which on the box is not the block that answers
 # https: every try was a 404.) An include from an earlier run is taken out first.
-[ -f "$f.before-deaddrop" ] || cp -p "$f" "$f.before-deaddrop"
+# The copy of the file as it first was is kept OUTSIDE nginx's folders. (12-14: it was
+# kept beside the live file, in sites-enabled, where nginx reads every file: the copy
+# was loaded as a second site of the same name, and nginx warned "conflicting server
+# name … ignored" for each of its blocks.) A copy an earlier run left there is moved.
+bak="/root/agentscanplay-nginx.before-deaddrop"
+if [ -f "$f.before-deaddrop" ]; then
+  [ -f "$bak" ] || mv "$f.before-deaddrop" "$bak"
+  rm -f "$f.before-deaddrop"
+fi
+[ -f "$bak" ] || cp -p "$f" "$bak"
 sed -i '/snippets\/deaddrop\.conf/d' "$f"
 if grep -q "include snippets/analytics.conf;" "$f"; then
   sed -i '/include snippets\/analytics\.conf;/a\    include snippets/deaddrop.conf;' "$f"
-  ok "the dead drop is included beside the analytics include ($(grep -c 'snippets/deaddrop.conf' "$f") block(s)); the file as it first was is $f.before-deaddrop"
+  ok "the dead drop is included beside the analytics include ($(grep -c 'snippets/deaddrop.conf' "$f") block(s)); the file as it first was is $bak"
 else
   fail "no 'include snippets/analytics.conf;' in $f to stand beside. Its blocks are:"
   grep -n "server {\|listen \|server_name\|include snippets\|return 30" "$f"
@@ -63,7 +72,7 @@ else
 fi
 if nginx -t; then systemctl reload nginx && ok "nginx reloaded"; else
   fail "nginx config test failed: taking the dead drop back out"
-  [ -f "$f.before-deaddrop" ] && cp -p "$f.before-deaddrop" "$f"
+  [ -f "$bak" ] && cp -p "$bak" "$f"
   rm -f /etc/nginx/conf.d/deaddrop-http.conf /etc/nginx/snippets/deaddrop.conf
   nginx -t && systemctl reload nginx
   exit 1
