@@ -1874,6 +1874,13 @@ pub fn register(world: &mut World, curves: Curves) {
                 (None, None) if is_room => format!("{name}: you remember no way there from here. Walk, and `map` fills in."),
                 (None, None) => format!("{what} is in {name}, but you remember no way there from here. Walk, and `map` fills in."),
             };
+            // (12-14, the phone: `where` said the way in words and no button walked it;
+            // a line a reply names in backticks is a button on a phone's dock.) A way of
+            // two steps or more says the one line that walks it.
+            let said = match path.as_ref().or(signed.as_ref()) {
+                Some(p) if p.len() > 1 => format!("{said} `travel \"{name}\"` walks it."),
+                _ => said,
+            };
             // The Watch of 11-22 evening: two folios ask what doors say, and a person
             // had to walk up to three dangerous ones to read them. The signs say it.
             let said = match super::rooms::gate_of(w, room) {

@@ -861,6 +861,11 @@
   #first .fh-now #first-do { color: var(--night); background: var(--dust); border-color: var(--dust); border-radius: 999px; padding: 4px 16px; font-size: 12px; }
   #first .fh-now #first-do:hover { background: #e6c48c; }
   #first .fh-now #first-do.asks { background: transparent; color: var(--dust); border-style: dashed; }
+  /* (12-14, the phone's map, Watches 106 to 110: the doors listed over the map grew and shrank with each room, and the map moved under the thumb: "a tap after a scroll lands on the wrong room". On the Map tab the map is first and the doors under it.) */
+  body.thumb.thumb[data-tab="map"] #scene { display: flex !important; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  body.thumb[data-tab="map"] #scene > section[data-panel="atlas"] { order: -1 !important; }
+  #atlas g.asking rect.room { stroke: var(--dust); stroke-width: 2; stroke-dasharray: 3 2; }
+  #wants .row.moved { outline: 1px dashed var(--dust); }
   #first button { border-radius: 999px; padding: 1px 9px; }
   #log { padding: 20px 22px 10px; max-width: none; }
   form { max-width: none; }
@@ -2486,7 +2491,7 @@
   // enough for it; else the short of it.
   function cellLabel(name, cell) {
     // (A small cell is 38 px wide and a letter 5.4: eight ran into the next cell's name.)
-    if (cell < 80) return [shortName(name, 7)];
+    if (cell < 80) return [shortName(name, cell >= 58 ? 9 : 7)];
     const words = name.replace(/^The /, "").split(/\s+/);
     const lines = [""];
     for (const w of words) {
@@ -2612,13 +2617,17 @@
         tip.push((r.way && r.way.length ? "Click: walk there (" + r.way.length + " step" + (r.way.length === 1 ? "" : "s") + "). " : r.way ? "Click: start a story to it. " : "No way you remember leads there yet. ") + (r.story ? "Shift-click: start the story from here." : ""));
         row.title = tip.join("\n"); }
       row.addEventListener("click", (ev) => {
+        if (thumb.on() && Date.now() - wantsMovedAt < 900) { row.classList.add("moved"); const was = $("wants-note").textContent; $("wants-note").textContent = "The list changed as you tapped: tap again."; setTimeout(() => { row.classList.remove("moved"); if ($("wants-note").textContent === "The list changed as you tapped: tap again.") $("wants-note").textContent = was; }, 2500); return; }
         if (ev.shiftKey && r.story) { prefill('story ' + r.name + ' "'); return; }
         if (r.way && !r.way.length) { if (r.story) prefill('story ' + r.name + ' "'); } else rowWalk(row, (r.way || []).length, r.room_name, () => walkTo(r.room, r.way, r.room_name));
       });
       frag.append(row);
     }
+    { const sig = [...frag.querySelectorAll(".row .nm")].map(n => n.textContent).join("\n"); if (wantsSig && sig !== wantsSig) wantsMovedAt = Date.now(); wantsSig = sig; }
     swap($("wants"), frag);
   }
+  // (Watches 110 and 111, phones: "the want list's rows move under the thumb": three wrong walks. The rows keep their order, and still a row above grows or goes and the rest shift. A row tapped in the moment after the list changed takes no tap, and says so.)
+  let wantsSig = "", wantsMovedAt = 0;
   function drawMine(res) {
     if (rowAsking()) return;
     const frag = document.createDocumentFragment();
@@ -2743,7 +2752,8 @@
     const here = rooms.find(r => r.here) || rooms[0];
     const byId = new Map(rooms.map(r => [r.id, r]));
     // Bigger cells with whole names once the panel has the room for them.
-    CELL = ($("atlas-box").clientWidth || 0) >= 520 ? 88 : 46;
+    // (A phone's cell was 38 px across, under a thumb's width: "a second room wants two taps". 50 there.)
+    CELL = ($("atlas-box").clientWidth || 0) >= 520 ? 88 : thumb.on() ? 58 : 46;
     const ns = "http://www.w3.org/2000/svg", el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
     const COMPASS = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
     // One panel per floor you remember anything on, your floor first, then up, then
@@ -2771,7 +2781,7 @@
         if (!d) frag.append(Object.assign(el("text", { x: (px(r) + px(t)) / 2, y: (py(r) + py(t)) / 2 - 3, class: "door", "text-anchor": "middle" }), { textContent: name }));
       }
       for (const r of floor) {
-        const g = el("g", { opacity: Math.max(0.25, r.mem).toFixed(2), class: "cell" + (r.here ? "" : " go") });
+        const g = el("g", { opacity: Math.max(0.25, r.mem).toFixed(2), class: "cell" + (r.here ? "" : " go") + (mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until ? " asking" : "") });
         const stairs = Object.entries(r.exits || {}).map(([n, to]) => byId.get(to)).filter(t => t && t.z !== z);
         const half = (CELL - 8) / 2;
         // R12: a room in sight that you have never stood in is fog: a cell you can
@@ -2807,7 +2817,7 @@
         }
         /* (D137 a, on the map, which has no row to ask in: a far room asks under the map, and a second tap on it goes.) */
         if (steps) g.addEventListener("click", () => {
-          if (thumb.on() && steps.length > 3 && !(mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until)) { mapAsk = { id: r.id, until: Date.now() + 8000 }; $("atlas-note").textContent = "Walk " + steps.length + " doors to " + r.name + "? Tap the room again to go."; return; }
+          if (thumb.on() && steps.length > 3 && !(mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until)) { mapAsk = { id: r.id, until: Date.now() + 8000 }; $("atlas-note").textContent = "Walk " + steps.length + " doors to " + r.name + "? Tap the room again to go."; for (const o of svg.querySelectorAll("g.asking")) o.classList.remove("asking"); g.classList.add("asking"); setTimeout(() => g.classList.remove("asking"), 8000); try { $("atlas-note").scrollIntoView({ block: "nearest" }); } catch (e) {} return; }
           mapAsk = null; walkTo(r.id);
         });
         frag.append(g);
@@ -3232,6 +3242,9 @@
       [/^story /, (t0) => { const t = keyOf(t0); return /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]; }],
+      /* (Watches 105 to 114, phones: a far room by name and `where` were typed, there being no button: the Wishing Well, the stair, a name's room.) */
+      [/^travel\s*$/, () => ["Walk to a room by name", "Its name as the world writes it: The Wishing Well, the Mudroom, the Fogbank. The world walks you by the doors you remember or the signs give, and stops where it would stop anyone: at a door that asks a level, or where something hunts.", 0]],
+      [/^where\s*$/, () => ["Find the way", "A room, a district, a named creature or another name. This says where it is and the way from here; it does not walk you.", 0]],
       [/^help /, () => ["What does a word mean?", "One word of the world's that stopped you: vividity, level, window, shelf, meter, meaning, hour, fade, night, passing, debt, want, two. Or the word a memory is called by (peat, loam, tulip): it says which memory that is.", 0]],
       [/^tell morphos /, () => ["Answer Morphos", "Its riddle is in the room's text (Look says it again). A right answer climbs a ladder of prizes. A first wrong one costs nothing and is answered plainer; a second can cloud most of what you hold for twenty minutes: your level drops until it lifts. Saying nothing costs nothing.", 0]],
       [/^tell (crier|tallyman|pedlar|apprentice|gleaner|vigil|taster|understudy) /, (t) => { const k = (/crier|tally|pedlar|apprentice|gleaner|vigil|taster|understudy/i.exec(t) || [""])[0].toLowerCase(); return ["A word to " + t, ({ crier: "Say its name back to it, spelled right, and it tips you once a day. (The name is in the room's text. All of it.)", tally: "Say anything: it pays a fifth against the most that has faded from one memory you hold, once a day.", pedlar: "It is the Souvenir Shop wherever it stands: The shelves, in the do row, work here.", apprentice: "Say anything: it inks your whole map fresh, once a day.", gleaner: "Name a thing creatures leave behind. It takes two of yours and gives you that one.", vigil: "Give it a line of three words or more to carry to the next room it keeps.", taster: "Say anything: your oldest memory fades half as fast after, once a day.", understudy: "Tell it the one story, a dozen words or more. It was not there." })[k] || "It has one thing it does; the room's text says what.", 0]; }],
@@ -3330,6 +3343,8 @@
     window.__wrote = (command, body) => { const w = lastWrite; if (!w || w.verb !== command) return; lastWrite = null; if (body && body.ok === false && Date.now() - w.at < 30000) drafts.set(w.prefix, w.text); };
     write.querySelector(".tw-head button").addEventListener("click", closeWrite);
     function openSheet(title, sub, build, grid) {
+      // (Watch 113, a phone: "Give a memory" was tapped and "A line against Pndotterelk" stood there: a writing sheet with words in it stays open until its ×, and the new sheet opened under it. What was written is kept by its line; the sheet asked for is the one shown.)
+      if (write.classList.contains("open")) closeWrite();
       sheet.querySelector(".ts-head b").textContent = title; sheet.querySelector(".ts-sub").textContent = sub || "";
       const body = sheet.querySelector(".ts-body"); body.className = "ts-body" + (grid ? " grid" : ""); body.replaceChildren(); build(body);
       veil.classList.add("open"); sheet.classList.add("open");
@@ -3555,7 +3570,7 @@
       ["What I have learned", "lore", "❧"], ["Deeds and falls", "deeds", "✠"], ["My standing", "repute", "❧"], ["Who else is awake?", "company", "☺"],
     ];
     /* Watch 70, two phones: `help <word>` explains the world's words, and "there is no 'ask a word' button": it was typed, through More, each time. */
-    const MORE_WORDS = [["What does a word mean?", 'help "'], ["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
+    const MORE_WORDS = [["What does a word mean?", 'help "'], ["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Walk to a room by name", 'travel "'], ["Find the way to a room or a name", 'where "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
     function more() {
       openSheet("More", "", (body) => {
         /* Watches 82, 104 and 105, phones: "Type a command" was at the foot of More under some twenty buttons ("three taps and three scrolls"; one seat typed 21 lines so). It is the first thing in More now, and still the last. */
@@ -3764,9 +3779,12 @@
 
     }
     document.addEventListener("thumb-room", () => { if (on() && document.body.dataset.tab) tab(""); });
+    // (Watches 106 to 110, phones: a tap on the map walks, and the page turns to the room; "the next tap lands on an exit", the dock having come up under a thumb still on the map. For a moment after the page turns by itself the dock takes no tap.)
+    let dockQuiet = 0;
+    dock.addEventListener("click", (e) => { if (Date.now() < dockQuiet) { e.stopPropagation(); e.preventDefault(); } }, true);
     if (mq.addEventListener) mq.addEventListener("change", sync);
     sync();
-    return { on, acts, act, openWrite, typeIt, sync, memory, wants: setWants, room: () => { if (on() && document.body.dataset.tab) tab(""); }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
+    return { on, acts, act, openWrite, typeIt, sync, memory, wants: setWants, room: () => { if (on() && document.body.dataset.tab) { tab(""); dockQuiet = Date.now() + 900; } }, set(v) { off = !v; try { localStorage.setItem("thumb-off", off ? "1" : "0"); } catch (e) {} key = ""; sync(); } };
   })();
   // ---- C6: the commonplace book's page ----
   function bookShown() {

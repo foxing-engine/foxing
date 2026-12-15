@@ -7599,7 +7599,7 @@ fn where_finds_a_way_you_remember_and_travel_takes_a_room_name() {
     ok(&mut w, "dave", "travel", json!(["west"]));
     let out = ok(&mut w, "dave", "where", json!(["the midden"]));
     assert_eq!(
-        out.summary, "The Midden: the way from here, as you remember it, is 2 steps: east, south.",
+        out.summary, "The Midden: the way from here, as you remember it, is 2 steps: east, south. `travel \"The Midden\"` walks it.",
         "{}",
         out.summary
     );
