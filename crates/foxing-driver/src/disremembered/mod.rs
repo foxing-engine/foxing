@@ -43,6 +43,7 @@ mod identity;
 pub mod kept;
 pub mod kindle;
 pub mod lately;
+pub mod lean;
 pub mod letterform;
 pub mod letters;
 pub mod life;

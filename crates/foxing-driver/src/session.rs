@@ -63,6 +63,10 @@ enum Frame {
         /// it, the world's news, and whatever touches something it subscribes to.
         #[serde(default)]
         events: Option<String>,
+        /// David, 12-14: a phone's page says it is one, and is sent every reply
+        /// short (`disremembered::lean`).
+        #[serde(default)]
+        lean: bool,
     },
     Command {
         id: Value,
@@ -343,6 +347,7 @@ async fn run(socket: WebSocket, s: Shared) {
     let mut changes = s.changed.subscribe();
     let mut actor: Option<String> = None;
     let mut admin = false;
+    let mut lean = false;
     let mut cursor: u64 = 0;
     // S15: this session fell behind the announcements and has not been caught up.
     let mut behind = false;
@@ -452,8 +457,9 @@ async fn run(socket: WebSocket, s: Shared) {
                     }
                 };
                 match frame {
-                    Frame::Login { actor: name, passphrase, session, admin: token, events } => {
+                    Frame::Login { actor: name, passphrase, session, admin: token, events, lean: phone } => {
                         all_events = events.as_deref() == Some("all");
+                        lean = phone;
                         // The cursor is the log's head from before the login, so what the
                         // login itself said to the name (the Docent's greeting, words left
                         // for them) is pushed rather than lost behind the cursor.
@@ -537,6 +543,14 @@ async fn run(socket: WebSocket, s: Shared) {
                                     let cj = crate::net::passage_json(&c);
                                     if cj["result"]["idea"]["line"].is_string() {
                                         v["card"] = cj["result"]["idea"].clone();
+                                    }
+                                }
+                                // A phone is sent what it sent for, short.
+                                if lean && !auto {
+                                    for key in ["summary", "error"] {
+                                        if let Some(t) = v[key].as_str() {
+                                            v[key] = json!(crate::disremembered::lean::trim(t));
+                                        }
                                     }
                                 }
                                 v

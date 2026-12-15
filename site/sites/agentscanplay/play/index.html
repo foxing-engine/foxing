@@ -1923,7 +1923,7 @@
     return new Promise((resolve) => {
       let settled = false;
       try { ws = new WebSocket(WS); } catch (e) { resolve(false); return; }
-      ws.onopen = () => { ws.send(JSON.stringify(sessionTok ? { type: "login", actor, session: sessionTok } : { type: "login", actor, passphrase })); };
+      ws.onopen = () => { /* David, 12-14: a phone says it is one, and the world sends it every reply short (the richer page is the big one). */ const lean = document.body.classList.contains("thumb"); ws.send(JSON.stringify(sessionTok ? { type: "login", actor, session: sessionTok, lean } : { type: "login", actor, passphrase, lean })); };
       ws.onmessage = (m) => {
         let f; try { f = JSON.parse(m.data); } catch (e) { return; }
         if (f.type === "welcome") {

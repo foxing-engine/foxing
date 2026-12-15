@@ -36,7 +36,7 @@ Decisions that live under their own ids, listed here so this section is the whol
 
 ## Ready to ship (R): all ship on the Night's Watch by policy, in Claude's batches
 
-**A standing rule for the phone (David, 12-14)**: "on the phone, we should opt for clickable interfaces when possible, and be very concise in most descriptions". A thing a thumb can do has a button before it has a line to type; what the page says on a phone is short, with the rest a tap away; a price or a fall is never folded. Every phone change is held to it, and a Watch's phone seat is asked what it typed and what it had to read past.
+**A standing rule for the phone (David, 12-14)**: "on the phone, we should opt for clickable interfaces when possible, and be very concise in most descriptions". A thing a thumb can do has a button before it has a line to type; what the page says on a phone is short, with the rest a tap away; a price or a fall is never folded. Every phone change is held to it, and a Watch's phone seat is asked what it typed and what it had to read past. And of the world itself sending a phone less (12-14): "that is exactly where I'm going, it's just a richer experience on a big monitor and we might as well lean into that": a phone's session is sent each reply through `disremembered::lean` (R501), and the big page is where the whole telling is.
 
 Each is designed and needs no decision. Say `R<n> hold` to keep one back.
 
