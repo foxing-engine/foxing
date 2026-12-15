@@ -67,6 +67,10 @@ const HOUR_MS: i64 = 3_600_000;
 /// checker's own limit at `/v0/check` and twenty statements of a hundred words.
 pub const MAX_MESSAGE_BYTES: usize = 8 * 1024;
 
+/// The gate's hour: this many messages to a name, and what a refused one costs.
+pub const BUDGET_AN_HOUR: f64 = 60.0;
+pub const REFUSAL_COST: f64 = 0.25;
+
 /// What one compiled line costs over `POST /v0/command`: a quarter of a message, so
 /// the hour holds 240 lines against the gate's 1,200 statements, and the gate is the
 /// better deal for anything that is not a person typing.

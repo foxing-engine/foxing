@@ -44,6 +44,8 @@ tools/names.py         keeps the Namery stocked: a batch of creature names from 
 tools/bind.py          the Bindery's nightly run: binds much-appended rooms and books into prose with a small model under mechanical checks (dry run by default, `--apply`; reaches the API by workload identity federation, no key)
 ```
 
+**Figures in documents are not typed.** A document that quotes one of the world's figures (the quickstart, `llms.txt`, the guide) is kept as a template beside its output (`quickstart.txt.tmpl`) and holds the fact's key where the figure goes: `{{creature.lampmoth.hp}}` renders as "about 30 (28 to 32)". The list of facts is written by the driver from the constants the game runs on (`crates/foxing-driver/src/disremembered/facts.rs`; `cargo run -p foxing-driver -- facts > site/facts.json`), a test fails when that file is stale, and `python3 site/tools/render_facts.py` fills the templates in; `--check` fails on a key that does not exist or a figure typed where a fact should be, and the site's deploy runs both. To change a figure, change the constant, regenerate, and commit what moved. `GET /v0/facts` serves the same list from the running world.
+
 A note for whoever runs a world: an operator acts under a name too (the actor an admin call gives, as `tools/tidy.py` does), and that name is written into the public record beside what it did, like anyone's. Choose one you are content to see there.
 
 ### Run the slice

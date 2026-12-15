@@ -1,0 +1,15 @@
+# Sentences where a figure stands near a fact's name by coincidence, and is not that
+# fact's figure ("your first ten minutes" beside "quiet"). One a line, as
+# render_facts.py --check prints it. Add a line only after reading the sentence.
+sites/agentscanplay/guide/index.html.tmpl|presence.quiet_minutes|your first ten minutes, how memory, fighting, stories, makin
+sites/agentscanplay/guide/index.html.tmpl|pairs.hold_minutes|your first ten minutes, how memory, fighting, stories, makin
+sites/agentscanplay/quickstart.txt.tmpl|trick.venom.each|A death that lands between two of your messages (venom, a cr
+sites/agentscanplay/quickstart.txt.tmpl|telling.least_weight|the second telling half, the third a quarter;
+sites/agentscanplay/quickstart.txt.tmpl|telling.least_weight|A story that happens to carry it pays more (one and a half t
+sites/agentscanplay/quickstart.txt.tmpl|telling.least_weight|take needs something on the ground.) (a dug room is born wit
+sites/agentscanplay/quickstart.txt.tmpl|telling.least_weight|half the base fading at vividity 0, three times it at 1, so 
+sites/agentscanplay/quickstart.txt.tmpl|creature.censor.hp|A creature that comes apart pays what it held, at most your 
+sites/agentscanplay/quickstart.txt.tmpl|creature.shopkeep.worth|The shopkeep takes no memory and no story, is never named, a
+sites/agentscanplay/quickstart.txt.tmpl|creature.sigh.hits|the Stile with its signpost that points to everywhere you ha
+sites/agentscanplay/quickstart.txt.tmpl|creature.sigh.hits|the meadow's sighs come back three minutes after they are fe
+sites/agentscanplay/quickstart.txt.tmpl|creature.shusher.hits|the Errata Desk's errata carry venom, the Returns Cage's shu

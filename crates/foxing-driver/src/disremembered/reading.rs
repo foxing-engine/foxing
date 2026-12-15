@@ -39,7 +39,7 @@ pub const LAMPMOTH: &str = "lampmoth";
 pub const BLADE_SHARE: f64 = 0.25;
 /// New words to a point of damage, before the memory's vividity; and the most words
 /// one telling is counted for.
-const WORDS_A_POINT: f64 = 2.5;
+pub const WORDS_A_POINT: f64 = 2.5;
 const MOST_WORDS: usize = 60;
 /// D39 a: what the memory's vividity is worth to a telling: a quarter of the words'
 /// weight at vividity 0, one and three quarters at 1, so a dull memory lands a
@@ -47,8 +47,8 @@ const MOST_WORDS: usize = 60;
 /// from three quarters to one and a half, and word count swamped it.)
 /// D73 b (David, 12-05): the floor is a half, not a quarter: a dull memory lands
 /// twice what it did, and the gap to a vivid one is three and a half to one.
-const VIVIDITY_FLOOR: f64 = 0.5;
-const VIVIDITY_SPAN: f64 = 1.25;
+pub const VIVIDITY_FLOOR: f64 = 0.5;
+pub const VIVIDITY_SPAN: f64 = 1.25;
 /// D76 b: the commonest words are not marked by a proofreader (plain prose was).
 const COMMON: &[&str] = &[
     "that",

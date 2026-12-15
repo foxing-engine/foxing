@@ -41,7 +41,8 @@ const ROPE_HOLD_MS: i64 = KEY_HOLD_MS;
 /// How long a key stays turned under a hand.
 // (Watches 103 and 104: the gate was held ten minutes four times and its twin
 // never turned; a second name is a walk and a `tell` away, and a gate agent polls.)
-const KEY_HOLD_MS: i64 = 10 * 60_000;
+pub const KEY_HOLD_MINUTES: i64 = 10;
+const KEY_HOLD_MS: i64 = KEY_HOLD_MINUTES * 60_000;
 /// How long the gate stands open once both are turned.
 const GATE_OPEN_MS: i64 = 15 * 60_000;
 /// How long the echo keeps the first half of a story.

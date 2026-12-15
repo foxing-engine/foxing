@@ -706,7 +706,10 @@ pub(crate) mod tests {
             budget: Arc::new(Mutex::new(crate::observe::Budget::new(30, 10_000))),
             limits: foxing_query::Limits::default(),
             checker: Arc::new(crate::gate::checker()),
-            hour_budget: Arc::new(Mutex::new(crate::gate::HourBudget::new(60.0, 0.25))),
+            hour_budget: Arc::new(Mutex::new(crate::gate::HourBudget::new(
+                crate::gate::BUDGET_AN_HOUR,
+                crate::gate::REFUSAL_COST,
+            ))),
             changed: tokio::sync::broadcast::channel(8).0,
             announced: Arc::new(Mutex::new(None)),
             rooms: Arc::default(),

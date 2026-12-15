@@ -73,6 +73,12 @@ fn main() {
         .filter(|v| !v.is_empty());
 
     let args: Vec<String> = std::env::args().collect();
+    // `foxing-driver facts`: the world's figures as the code holds them, printed and
+    // nothing else done (no world is opened). `site/facts.json` is this, written out.
+    if args.get(1).map(String::as_str) == Some("facts") {
+        print!("{}", disremembered::facts::file());
+        return;
+    }
     if args.get(1).map(String::as_str) == Some("import") {
         let Some(dir) = args.get(2) else {
             eprintln!("usage: foxing-driver import <dir>   (with FOXING_LOG_URL set)");
@@ -375,7 +381,7 @@ fn main() {
         hour_budget: Arc::new(Mutex::new({
             // R226: the hours running when the driver last stopped, from beside the
             // operator's log (no file, no memory of them: a local world starts fresh).
-            let mut b = gate::HourBudget::new(60.0, 0.25);
+            let mut b = gate::HourBudget::new(gate::BUDGET_AN_HOUR, gate::REFUSAL_COST);
             if let Some(path) = &budget_file {
                 if let Ok(text) = std::fs::read_to_string(path) {
                     if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {

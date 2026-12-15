@@ -35,6 +35,7 @@ pub mod economy;
 pub mod errand;
 pub mod exchange;
 pub mod exergue;
+pub mod facts;
 pub mod figure;
 pub mod footprint;
 pub mod grammar;

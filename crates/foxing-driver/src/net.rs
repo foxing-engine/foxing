@@ -1075,6 +1075,14 @@ async fn map(State(s): State<Shared>) -> KeptReply {
     })
 }
 
+/// `GET /v0/facts`: the world's figures as the code holds them, and the few that move
+/// while it runs, read now. Public: it is what every document quotes from.
+async fn facts(State(s): State<Shared>) -> KeptReply {
+    kept_reply(&s, "facts", stands::SCHEMA, |w| {
+        Ok(crate::disremembered::facts::to_json(w))
+    })
+}
+
 /// `GET /v0/board`: the leaderboard. Public: what each name holds now and what the
 /// record says it earned, kept, gave, told and carried.
 async fn board(State(s): State<Shared>) -> KeptReply {
@@ -1789,6 +1797,7 @@ pub fn router(shared: Shared) -> Router {
         .route("/v0/schema", get(schema))
         .route("/v0/map", get(map))
         .route("/v0/board", get(board))
+        .route("/v0/facts", get(facts))
         .route("/v0/economy", get(economy))
         .route("/v0/conclave", get(conclave))
         .route("/v0/bindery", get(bindery))

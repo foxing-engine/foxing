@@ -220,6 +220,8 @@ pub const VENOM_DAMAGE: f64 = 2.0;
 pub const JOB_VENOM: &str = "disremembered.venom";
 /// The ushering and the ray each land one hit in this many.
 pub const ONE_IN: u32 = 2;
+/// A shusher of the Reading Rooms shows a name out one hit in this many (D78 b).
+pub const SHUSHER_ONE_IN: u32 = 3;
 /// A trick on the record: `{trick, creature, kind, citizen, ...}`. Public.
 pub const TRICK: &str = "disremembered.trick";
 
@@ -361,7 +363,7 @@ fn play(
             // D78 b (David, 12-05): a shusher shows you out one hit in three; the
             // Stacks' ushers one in two, as before.
             let one_in = if here.is_some_and(|h| super::reading::is_room(world, h)) {
-                3
+                SHUSHER_ONE_IN
             } else {
                 ONE_IN
             };

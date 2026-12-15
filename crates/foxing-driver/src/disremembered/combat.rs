@@ -932,9 +932,12 @@ pub(crate) fn spawn_one(
     // pick the weaker one; the worth is found out at the end.
     // D22 (a): a tenth either way, so what it holds, not the roll, is what the hit
     // points say.
-    let hp = (super::jitter(world, d.hp, 0.95, 1.05) * 10.0).round() / 10.0;
-    let xp =
-        (super::jitter(world, d.xp, 0.75, 1.25) * super::economy::rate(world, "worth")).round();
+    let hp = (super::jitter(world, d.hp, super::facts::HP_LOW, super::facts::HP_HIGH) * 10.0)
+        .round()
+        / 10.0;
+    let xp = (super::jitter(world, d.xp, super::facts::XP_LOW, super::facts::XP_HIGH)
+        * super::economy::rate(world, "worth"))
+    .round();
     let mut fields = BTreeMap::new();
     fields.insert("name".into(), Field::Plain(json!(d.name)));
     fields.insert("hp".into(), Field::Plain(json!(hp)));

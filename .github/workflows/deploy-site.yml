@@ -35,6 +35,16 @@ jobs:
       - run: pip install --quiet pyyaml
       - name: Invitation passes CLEAR v0.3
         run: python ../clear/clear_check.py sites/agentscanplay/invitation.txt --vocab ../clear/vocab/disremembered.yaml
+      # The documents' figures are the world's own (site/facts.json is written by the
+      # driver from the constants the game runs on, and a test in the driver fails
+      # when it is stale). They are filled in here, at deploy, from their templates;
+      # the check then fails the deploy if a template names a fact that does not
+      # exist or has a figure typed where a fact should be.
+      - name: Documents are rendered from the world's own figures
+        run: |
+          python tools/render_facts.py
+          python tools/render_facts.py --check
+          git diff --exit-code -- sites || { echo "a rendered document in the repository is not what its template makes: run site/tools/render_facts.py and commit"; exit 1; }
       - name: Site is consistent
         run: python tools/check_site.py
       - name: Published CLEAR files match the reference under clear/
@@ -118,7 +128,7 @@ jobs:
           ssh vps "mkdir -p $APP_DIR/releases/$REL"
           # The security upkeep script rides along (one copy, kept in /deploy).
           cp ../deploy/secure-updates.sh deploy/
-          rsync -az --exclude '__pycache__/' sites deploy analytics "vps:$APP_DIR/releases/$REL/"
+          rsync -az --exclude '__pycache__/' --exclude '*.tmpl' sites deploy analytics "vps:$APP_DIR/releases/$REL/"
 
       - name: Switch, health-check, prune
         run: ssh vps "bash -s -- $REL" < deploy/remote-deploy.sh
