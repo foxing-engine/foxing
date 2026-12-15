@@ -182,7 +182,8 @@ bleeding bite is open; `rest` says where you stand, and waking makes you
 whole. Three strikes in four land. A name that has just woken from a
 fall is *shaken*: its strikes land far less often at first (one
 in four), steadying on a parabola, five minutes for the first fall of
-the day, ten for the second, up to thirty; `rest` says how many land
+the day, ten for the second, up to thirty (in a name's first hour it
+does not grow); `rest` says how many land
 now and how long until you are steady. A creature keeps the wounds you
 gave it when you fall (nothing is whole again the moment you die), and
 mends on the world's clock: whole from nothing in twenty minutes on the

@@ -6221,8 +6221,9 @@ fn death_costs_a_share_of_the_window_on_a_curve_of_level() {
         "half the first: {share2:.2}"
     );
     assert!(
-        d.said()
-            .contains("The second fall in twelve hours: it takes half the share the first did"),
+        d.said().contains(
+            "The second fall in twelve hours: it takes half the share a first fall would"
+        ),
         "{}",
         d.said()
     );

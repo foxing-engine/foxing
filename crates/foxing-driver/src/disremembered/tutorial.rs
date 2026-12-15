@@ -405,7 +405,9 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
     {
         why = format!("{steps} steps. {why}");
     }
-    (line, why)
+    // (Watch 114, a phone: "[[leave.ends_at_level]]" raw in a card. The card's
+    // words are kept in the store and read from there, past the reply's filling.)
+    (line, super::facts::fill(&why).into_owned())
 }
 
 fn path(key: &str) -> Option<&'static Path> {
@@ -1160,6 +1162,19 @@ fn onward(world: &World, name: &str, key: &str) -> Option<String> {
 /// the card shows one, and "something else" turns to the next.
 pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     let (out, _) = ideas_here(world, name);
+    out
+}
+
+/// The card's words are read from the store, past the reply's filling: fill them here.
+fn filled(mut out: Vec<(String, String)>) -> Vec<(String, String)> {
+    for (line, why) in out.iter_mut() {
+        if let std::borrow::Cow::Owned(l) = super::facts::fill(line) {
+            *line = l;
+        }
+        if let std::borrow::Cow::Owned(w) = super::facts::fill(why) {
+            *why = w;
+        }
+    }
     out
 }
 
@@ -2530,7 +2545,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if let Some(lead) = company_lead {
         out.insert(0, lead);
     }
-    (out, kept_here)
+    (filled(out), kept_here)
 }
 
 /// How long a line turned away from stays at the back of the card.

@@ -384,6 +384,19 @@ fn play(
                 .filter_map(|k| super::rooms::room_by_key(world, k))
                 .filter(|r| Some(*r) != here)
                 .collect();
+            // (Watch 114, the diver, level 215: an usher's "another room" was the
+            // Deep Reserve, whose door asks 400, and leaving cost 27 hit points.
+            // As a shove since D123 a: not through a door that asks more than the
+            // name holds, unless there is no other room to show it to.)
+            let level = super::find_citizen(world, actor)
+                .map(|f| super::memory::level(world, f.window))
+                .unwrap_or(0.0);
+            let within: Vec<EntityId> = rooms
+                .iter()
+                .copied()
+                .filter(|r| super::rooms::gate_of(world, *r).map_or(true, |need| need <= level))
+                .collect();
+            let rooms = if within.is_empty() { rooms } else { within };
             let Some(&to) = rooms.get(world.roll(rooms.len().max(1) as u32) as usize) else {
                 return Ok((None, false));
             };

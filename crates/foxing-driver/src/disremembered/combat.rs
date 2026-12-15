@@ -3379,7 +3379,7 @@ impl Death {
         // something was lost, and the free fall says why it was free.
         if self.fall > 1 && self.lost.is_some() {
             out.push_str(&format!(
-                " The {} fall in twelve hours: it takes {} the first did (a share of what you hold now, so more held is more taken).",
+                " The {} fall in twelve hours: it takes {} a first fall would at the level you hold now (the share grows with level, so it is not half of what your first took if you have climbed since).",
                 super::death::ordinal(self.fall),
                 match self.fall {
                     2 => "half the share",

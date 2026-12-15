@@ -213,12 +213,14 @@ pub fn relations() -> Vec<(&'static str, &'static str, RelationKind)> {
 /// each with what its argument is, if it takes one, and where a client can list the
 /// values (`room` takes a room key; `window` and `palace` take a citizen's name).
 pub fn roots() -> Value {
-    // D155 a: `forms` are the literal values `root` takes, to copy as written.
+    // D155 a: `forms` are the literal values `root` takes, to copy as written; a
+    // word in angle brackets is to be replaced (Watch 114, the gate: `{"window":
+    // "dave"}` copied as written is an unknown root, there being no dave).
     json!([
         {"name": "self", "description": "You: the citizen.", "forms": ["self"]},
         {"name": "here", "description": "The room you stand in.", "forms": ["here"]},
-        {"name": "window", "description": "Your active window of chunks, or another citizen's: you still see only what is yours to see.", "arg": "citizen", "optional": true, "forms": ["window", {"window": "dave"}]},
-        {"name": "palace", "description": "Your Memory Palace, or another citizen's.", "arg": "citizen", "optional": true, "forms": ["palace", {"palace": "dave"}]},
+        {"name": "window", "description": "Your active window of chunks, or another citizen's: you still see only what is yours to see.", "arg": "citizen", "optional": true, "forms": ["window", {"window": "<a citizen's name>"}]},
+        {"name": "palace", "description": "Your Memory Palace, or another citizen's.", "arg": "citizen", "optional": true, "forms": ["palace", {"palace": "<a citizen's name>"}]},
         {"name": "room", "description": "A room, by key.", "arg": "room key", "values": {"kind": "room", "component": ROOM, "field": "key"}, "forms": [{"room": "threshold"}]},
         {"name": "entity", "description": "Any entity, by id.", "arg": "id", "forms": [{"entity": 12}, 12]}
     ])

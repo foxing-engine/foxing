@@ -23,6 +23,18 @@ pub const STORY: &str = "disremembered.story";
 
 /// A story is at least this many words, and worth up to this many.
 pub(crate) const MIN_WORDS: usize = 12;
+
+/// How many different words a story has, as it is paid by.
+pub(crate) fn distinct_words(text: &str) -> usize {
+    text.split_whitespace()
+        .map(|w| {
+            w.trim_matches(|c: char| !c.is_alphanumeric())
+                .to_lowercase()
+        })
+        .filter(|w| !w.is_empty())
+        .collect::<std::collections::BTreeSet<_>>()
+        .len()
+}
 /// Distinct words at which a story's vividity reaches 0.9 (D6).
 pub const VIVID_WORDS: f64 = 200.0;
 pub(crate) const MAX_WORDS_PAID: usize = 60;
@@ -836,12 +848,7 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             let words = text.split_whitespace().count();
             // Paid by distinct words: fifty-five "la"s paid as much as a real story once.
-            let distinct = text
-                .split_whitespace()
-                .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase())
-                .filter(|w| !w.is_empty())
-                .collect::<std::collections::BTreeSet<_>>()
-                .len();
+            let distinct = distinct_words(&text);
             if distinct < MIN_WORDS {
                 // With what it wants, so the next try is the one that pays double: a
                 // person tried "move away" and "run" on a wispling and left.

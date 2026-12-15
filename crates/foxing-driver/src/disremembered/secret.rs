@@ -741,7 +741,11 @@ pub fn hint(world: &World, actor: &str, creature: EntityId) -> Option<String> {
     // never had.
     let lent = from == "lore";
     let said = match level {
-        _ if lent => format!("There is a word under the others, and I do not say it. It is not mine; it is one of this world's own words, the kind the Threshold and the Fogbank are made of{}.{}", if level > 1 { ", the next of three" } else { "" }, if level == 1 { " A story may try three of the words it could be; try more and none of them counts." } else { "" }),
+        // (Watch 114, the word-hunter, after D150 c took the list away: "the kind the
+        // Threshold and the Fogbank are made of" fitted none of minute, orchard, ember
+        // and ashes, and "three of the words it could be" cannot be counted by one
+        // who is never shown them.)
+        _ if lent => format!("There is a word under the others, and I do not say it. It is not mine; it is one of twenty plain nouns this world is fond of, three to seven letters each, and I do not list them{}. A story that misses it earns the next hint: its length, then its first letter, then its last.{}", if level > 1 { " (the next of three)" } else { "" }, if level == 1 { " A story may carry up to three of the twenty; one that carries more is not weighed." } else { "" }),
         1 if from == "wanted" => "There is a word under the others, and I do not say it. It was in something I wanted before you came, and have not forgotten; ask me what I wanted once. A story may try three of the words it could be; try more and none of them counts.".to_string(),
         1 if born => "There is a word under the others, and I do not say it. It is the one that made me; whoever carried it knows it, and the record of my birth has it. A story may try three of the words it could be; try more and none of them counts.".to_string(),
         1 => "There is a word under the others, and I do not say it. It was in the first thing anyone told me; ask me to recite the first story. A story may try three of the words it could be; try more and none of them counts.".to_string(),

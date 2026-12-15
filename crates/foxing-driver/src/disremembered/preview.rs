@@ -745,6 +745,20 @@ pub fn run_checked(
                             false,
                             "refused: the echo keeps no memory; what is given it comes back up the chain".to_string(),
                         ),
+                        // (Watch 114, the gate: a story of nine words was "ok… worth
+                        // double" in the dry run and refused at a quarter when sent.)
+                        ("story", Some(c))
+                            if mind::name(world, c).is_some()
+                                && super::exchange::distinct_words(&arg(1)) < super::exchange::MIN_WORDS =>
+                        {
+                            (
+                                false,
+                                format!(
+                                    "refused: a story is at least [[story.least_words|words]] different words, and that was {}",
+                                    super::exchange::distinct_words(&arg(1))
+                                ),
+                            )
+                        }
                         ("story", Some(c)) => match mind::name(world, c) {
                             // R212: inside its hour with the teller the gate still hears
                             // the story it wants (once, at plain pay) and one that

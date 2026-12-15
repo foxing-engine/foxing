@@ -2734,7 +2734,7 @@ pub fn describe_as(
             }
         }
         if key == "lower-stacks" && super::craft::carries(world, f.citizen, "lantern").is_none() {
-            text.push_str(" Twenty rooms below, and the map of them fades as you walk them; a lantern in the hand (craft lantern) keeps it twice as long. Nothing lives on this landing: `where lamprey`, `where usher`, `where censor` say where each kind does.");
+            text.push_str(" Twenty rooms below, and the map of them fades as you walk them; a lantern in the hand (craft lantern) keeps it three times as long. Nothing lives on this landing: `where lamprey`, `where usher`, `where censor` say where each kind does.");
         }
     }
     // F17: a creature invited away leaves a trace here for two hours.
