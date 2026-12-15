@@ -1259,6 +1259,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // Another name's challenge, or another name here, leads the card outside a
     // fight, until something has been done about it.
     let mut company_lead: Option<(String, String)> = None;
+    // (Watch 120: a word in hand is kept apart from the list and set at its head
+    // when the list is made: see where it is used.)
+    let mut carry_lead: Option<(String, String)> = None;
     if combat::engaged_with(world, f.citizen).is_none() {
         if let Some((by, line, _, left)) = super::bard::challenge_on(world, name) {
             company_lead = Some((format!("flyting {by} \""), format!("{by} flytes you: \u{201c}{line}\u{201d} Answer inside {} with a line of your own, 3 to [[flyting.most_characters]] characters, from wherever you stand: the better line has the field, and both of you a memory.", combat::human(left))));
@@ -1867,7 +1870,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         } else {
             format!("where {who}")
         };
-        out.push((
+        carry_lead = Some((
             line,
             format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. This goes to where {who} is (or says where, if you know no way); standing with it, `tell {who} \"{w}\"` delivers the word, and a carry pays by how far, the more for each leg it sends you on."),
         ));
@@ -2112,16 +2115,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // (Watch 69, a keyboard: "the card stayed on `deeds`… while I was in fights or
     // after falls", the same debt read three times. Once `deeds` has been read it
     // is not the card's line again for a while.)
-    if (hurt || combat::shaken(world, f.citizen).is_some())
-        && !did_lately(world, name, "deeds", 15 * 60_000)
-    {
+    // (Watches 118 to 120, the hunter, after five falls of six: "the card said
+    // travel The Mudroom; the debt was only in the grave text and `waiting`". It was
+    // said here hurt or shaken, and as a walk when the holder's room was sized
+    // "yours"; whole, steady and with a holder not yet "yours", it was not said.
+    // It is said whenever something is owed, until `deeds` has been read.)
+    if !did_lately(world, name, "deeds", 15 * 60_000) {
         if let Some(d) = super::death::debt_said(world, name) {
             let d = d
                 .strip_prefix("the ")
                 .map(|r| format!("The {r}"))
                 .unwrap_or(d);
             let at = here_n.min(out.len());
-            out.insert(at, ("deeds".into(), format!("{d}. Mend and steady first ({}): this says where what felled you stands, and what it still holds.", if hurt { "you are hurt" } else { "a fall leaves your blows unsteady for a while" })));
+            out.insert(at, ("deeds".into(), format!("{d}. Mend and steady first ({}): this says where what felled you stands, and what it still holds.", if hurt { "you are hurt" } else if combat::shaken(world, f.citizen).is_some() { "a fall leaves your blows unsteady for a while" } else { "it felled you once" })));
         }
     }
     // D128 a: what felled this name holds what it took, and gives it back felled.
@@ -2724,13 +2730,6 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // slip`; the debt appears only in `deeds`"; and at level 239 of the Ossuary's
     // 250 the card said "travel The Mudroom".) Whole and out of a fight, what a
     // fall left owed leads; and a door twenty-five short or less is named first.
-    // (A line turned from, or led with five times untaken, has gone to the back, and
-    // is not brought forward again by being one of these.)
-    let passed_by = |l: &str| {
-        st["passed"][l]
-            .as_i64()
-            .is_some_and(|t| world.now().0 - t < PASSED_MS)
-    };
     // (Watch 119, the hunter: hurt at 17 of 35 with the Undertow twelve short, and
     // after its second and third falls, "the card said travel The Mudroom": these
     // had waited on a name being whole. Hurt, the card's first word is `rest`, which
@@ -2783,18 +2782,31 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         if let Some(at) = out.iter().position(|(l, y)| {
             (y.contains("of what it took from you when you fell")
                 || y.contains("Mend and steady first"))
-                && !passed_by(l)
+                && !st["passed"][l.as_str()]
+                    .as_i64()
+                    .is_some_and(|t| world.now().0 - t < 60_000)
         }) {
             let it = out.remove(at);
             out.insert(0, it);
         }
     }
-    if let Some(at) = out
-        .iter()
-        .position(|(l, y)| y.contains("You carry a word from") && !passed_by(l))
-    {
-        let it = out.remove(at);
-        out.insert(0, it);
+    // (Watch 120, three seats: a carried word first with its hearer four times of
+    // four, and on the walk none of four for one seat and thirteen of fourteen for
+    // another. Among the list it was one more line: dropped when another line
+    // walked to the same room, sent to the back when a walk there had been turned
+    // from. A word in hand is why the name is walking: it is set at the head of the
+    // list, in place of any other line that is the same walk, and steps back only
+    // for the minute after it is itself turned from.)
+    if let Some(lead) = carry_lead {
+        out.retain(|(l, _)| *l != lead.0);
+        let just_turned = st["passed"][&lead.0]
+            .as_i64()
+            .is_some_and(|t| world.now().0 - t < 60_000);
+        if just_turned {
+            out.push(lead);
+        } else {
+            out.insert(0, lead);
+        }
     }
     (filled(out), kept_here)
 }
