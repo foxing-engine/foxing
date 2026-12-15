@@ -1139,6 +1139,8 @@
   #thumb-write .tw-head { display: flex; align-items: center; gap: 8px; padding-top: 6px; }
   #thumb-write .tw-head b { flex: 1; font-size: 16px; color: var(--vellum); }
   #thumb-write .tw-why { color: var(--dim); font-size: 13px; margin: 0 0 8px; }
+  /* (12-14, concise on a phone: a sheet's own words are two lines, and a tap has the rest. A question the sheet is the answer to, a riddle or a slip's, is never cut.) */
+  #thumb-write .tw-why.blurb:not(.open), #thumb-sheet .ts-sub:not(.open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
   #thumb-write textarea { font: inherit; font-size: 17px; line-height: 1.4; color: var(--ink); background: var(--night); border: 1px solid #3a4960; border-radius: 10px; padding: 10px 12px; min-height: 104px; max-height: 34vh; resize: none; width: 100%; box-sizing: border-box; }
   #thumb-write .tw-open { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; scrollbar-width: none; }
   #thumb-write .tw-open[hidden] { display: none; }
@@ -1687,6 +1689,15 @@
   // end; a stretch that is whole rows has its own, named by how it begins.
   const FOLD_A = "\u2063", FOLD_Z = "\u2064";
   const unfolded = (t) => (t || "").replace(/[\u2063\u2064]/g, "");
+  /* David, 12-14: "on the phone, we should opt for clickable interfaces when possible, and be very concise in most descriptions". The world's replies carry their rules in parentheses, and a phone read them through a few lines of screen. On a phone an aside of seventy letters or more is folded behind the row's "more" (a tap opens it); one that names a cost or a fall is left standing, a price being said before the act; and a line it names in backticks is on the dock as a button all the same. */
+  function foldAsides(text) {
+    if (!text || !document.body.classList.contains("thumb")) return text;
+    const fold = (t) => t.replace(/( ?)\(([^()\n\u2063\u2064]{70,})\)/g, (whole, sp, inner) => /\b(costs?|spends?|spent|falls?|fell|loses?|lost|takes?|pays?|paid|worth|anyway)\b/i.test(inner) ? whole : FOLD_A + sp + "(" + inner + ")" + FOLD_Z);
+    if (!text.includes(FOLD_A)) return fold(text);
+    let out = "", i = 0;
+    while (i < text.length) { const a = text.indexOf(FOLD_A, i); if (a < 0) { out += fold(text.slice(i)); break; } const z = text.indexOf(FOLD_Z, a); out += fold(text.slice(i, a)); if (z < 0) { out += text.slice(a); break; } out += text.slice(a, z + 1); i = z + 1; }
+    return out;
+  }
   function moreBtn(label, spans) {
     const b = document.createElement("button"); b.type = "button"; b.className = "morebtn"; b.textContent = "\u25b8 " + label; b.setAttribute("aria-expanded", "false");
     b.addEventListener("click", (ev) => {
@@ -1760,7 +1771,7 @@
       const why = document.createElement("span"); why.className = "why"; why.append(mark(m ? m[0] : text)); el.append(why);
       if (m && text.length > m[0].length) fill(el, text.slice(m[0].length));
     }
-    else if (cls === "" || cls === "tell") fill(el, text); else el.textContent = raw;
+    else if (cls === "" || cls === "tell") fill(el, cls === "" ? foldAsides(text) : text); else el.textContent = raw;
     for (const e of el.querySelectorAll(".earn")) if (e.querySelector(".word")) e.classList.add("flash");
     log.appendChild(el);
     // A mod may listen for what is printed (the scene puts speech in bubbles).
@@ -3243,6 +3254,7 @@
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
         : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]; }],
       /* (Watches 105 to 114, phones: a far room by name and `where` were typed, there being no button: the Wishing Well, the stair, a name's room.) */
+      [/^name /, () => ["Name it", "A thing of yours that holds enough memory takes a name, and is known by it after.", 0]],
       [/^travel\s*$/, () => ["Walk to a room by name", "Its name as the world writes it: The Wishing Well, the Mudroom, the Fogbank. The world walks you by the doors you remember or the signs give, and stops where it would stop anyone: at a door that asks a level, or where something hunts.", 0]],
       [/^where\s*$/, () => ["Find the way", "A room, a district, a named creature or another name. This says where it is and the way from here; it does not walk you.", 0]],
       [/^help /, () => ["What does a word mean?", "One word of the world's that stopped you: vividity, level, window, shelf, meter, meaning, hour, fade, night, passing, debt, want, two. Or the word a memory is called by (peat, loam, tulip): it says which memory that is.", 0]],
@@ -3275,6 +3287,9 @@
     let fightsKnown = null;
     const freshWants = () => quiet("wants").then((r) => { const rows = r && r.result && r.result.wants; if (rows) setWants(rows); if (r && r.result && Array.isArray(r.result.fights)) fightsKnown = r.result.fights.map(String); return !!rows; }).catch(() => false);
     let writing = null;
+    const whyAsked = () => { const y = write.querySelector(".tw-why"); y.classList.remove("blurb"); return y; };
+    write.querySelector(".tw-why").addEventListener("click", (e) => e.currentTarget.classList.toggle("open"));
+    sheet.querySelector(".ts-sub").addEventListener("click", (e) => e.currentTarget.classList.toggle("open"));
     function openWrite(fill, target) {
       // The words go where the line left room for them: an open quote, an empty
       // pair, or the tutorial's "A Name" (Watch 45: `dig cell pansy ""Forge Cell"`).
@@ -3289,14 +3304,15 @@
       why += remembered();
       writing = { prefix, min, max: max || 0 };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
+      { const y = write.querySelector(".tw-why"); y.classList.add("blurb"); y.classList.remove("open"); }
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
       if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = again[1] + remembered(); });
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
-      if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
+      if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) whyAsked().textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
       // P6 (David, 12-08): the question stays on the sheet its answer is written on (a slip's or a sheet's was a tap and a scroll away when the answer was asked for).
-      if (/^study folio /.test(prefix)) quiet("study", ["folio"]).then((r) => { const q = String((r && r.summary) || "").replace(/`/g, "").replace(/\s+/g, " ").trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = (q.length > 460 ? "\u2026" + q.slice(-460) : q); }).catch(() => {});
+      if (/^study folio /.test(prefix)) quiet("study", ["folio"]).then((r) => { const q = String((r && r.summary) || "").replace(/`/g, "").replace(/\s+/g, " ").trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) whyAsked().textContent = (q.length > 460 ? "\u2026" + q.slice(-460) : q); }).catch(() => {});
       // (A sheet's question is in how it is set, which a line of plain words cannot show: Watch 61 read "{i|l}" on the sheet. Only a slip's is carried here.)
-      if (/^solve /.test(prefix) && (solveNoun || "slip") === "slip") quiet("read", [solveNoun || "slip"]).then((r) => { const q = String((r && r.summary) || "").replace(/`/g, "").replace(/\s+/g, " ").split(" Sent in this room")[0].trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) write.querySelector(".tw-why").textContent = (q.length > 420 ? q.slice(0, 420) + "\u2026" : q) + " (A word or a few; a wrong answer may cost time.)"; }).catch(() => {});
+      if (/^solve /.test(prefix) && (solveNoun || "slip") === "slip") quiet("read", [solveNoun || "slip"]).then((r) => { const q = String((r && r.summary) || "").replace(/`/g, "").replace(/\s+/g, " ").split(" Sent in this room")[0].trim(); if (q && r.ok !== false && writing && writing.prefix === prefix) whyAsked().textContent = (q.length > 420 ? q.slice(0, 420) + "\u2026" : q) + " (A word or a few; a wrong answer may cost time.)"; }).catch(() => {});
       openings(/^story /.test(prefix));
       veil.classList.add("open"); write.classList.add("open"); requestAnimationFrame(() => ta.focus());
     }
@@ -3345,7 +3361,7 @@
     function openSheet(title, sub, build, grid) {
       // (Watch 113, a phone: "Give a memory" was tapped and "A line against Pndotterelk" stood there: a writing sheet with words in it stays open until its ×, and the new sheet opened under it. What was written is kept by its line; the sheet asked for is the one shown.)
       if (write.classList.contains("open")) closeWrite();
-      sheet.querySelector(".ts-head b").textContent = title; sheet.querySelector(".ts-sub").textContent = sub || "";
+      sheet.querySelector(".ts-head b").textContent = title; sheet.querySelector(".ts-sub").textContent = sub || ""; sheet.querySelector(".ts-sub").classList.remove("open");
       const body = sheet.querySelector(".ts-body"); body.className = "ts-body" + (grid ? " grid" : ""); body.replaceChildren(); build(body);
       veil.classList.add("open"); sheet.classList.add("open");
       /* (Watch 71, a phone: "More opens where I left it, its top under the tab bar".) A sheet opens at its top. */
@@ -3558,6 +3574,8 @@
         const gone = c ? "it spends this memory: your level goes from " + myLevel.toFixed(0) + " to " + Math.max(0, myLevel - timed(c.value)).toFixed(0) : "it spends this memory";
         for (const f of feedable) { const b = btn("Give it to " + f, "", "\u2726", gone); b.addEventListener("click", () => send("remember " + chunkWord(id) + " " + (/ /.test(f) ? '"' + f + '"' : f))); body.append(b); }
         const r = btn("Put it into this room", "", "\u2302", (lastSt.mine ? "this room of yours lasts longer for it; " : "this room is not yours, and is remembered a while longer for it; ") + gone); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
+        /* (Watches 105 to 113, phones: no button for the shelf.) */
+        const sh = btn("Put it on your shelf", "", "\u25A4", "put by, it fades about five times slower"); sh.addEventListener("click", () => send("shelve " + chunkWord(id))); body.append(sh);
         const k = btn("Keep it", "", "\u00D7"); k.addEventListener("click", () => closeSheet()); body.append(k);
       });
     }

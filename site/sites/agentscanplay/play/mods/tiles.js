@@ -2151,6 +2151,8 @@ export default function install(m) {
         ] : []),
         ["drop " + it.name, () => m.command("drop", ['"' + it.name + '"'])],
         ["read " + it.name, () => m.command("read", ["item-" + it.id])],
+        // (Watches 105 to 113, phones: naming a thing was typed, there being no button.)
+        ...(thumb ? [["name it \u2026", () => m.prefill("name item-" + it.id + ' "')]] : []),
         ["give to \u2026", () => m.prefill("give " + (/ /.test(it.name) ? '"' + it.name.replace(/^(?:a|an|the) /, "") + '"' : it.name) + " ")],
       ];
       satMenu.replaceChildren(...rows.map(([label, run]) => {
