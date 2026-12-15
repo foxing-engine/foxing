@@ -19,7 +19,6 @@
 //! one more event in the log for it.
 
 use super::*;
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 /// How often the counts are written down.
@@ -47,9 +46,11 @@ struct Counts {
     dirty: bool,
 }
 
-thread_local! {
-    static COUNTS: RefCell<Counts> = RefCell::new(Counts::default());
-}
+/// One table for the process: the world is spoken to from many threads, one at a
+/// time, and a table to each would have written over the others'. (A test's worlds
+/// share it too, which is why what was written down is read once and then only
+/// added to.)
+static COUNTS: std::sync::Mutex<Option<Counts>> = std::sync::Mutex::new(None);
 
 /// The situation a name stands in, as the table keys it: `2w0y|the Wilds`.
 pub fn situation(world: &World, name: &str) -> Option<String> {
@@ -82,6 +83,11 @@ pub fn situation(world: &World, name: &str) -> Option<String> {
 /// After a thing a name sent itself: count it under where the name stood before,
 /// and note where it stands now for the next.
 pub fn sent(world: &mut World, name: &str, verb: &str) {
+    // (Not in the suite: its hundreds of worlds would share the one table, and a
+    // world written to by another's counts is not the world its test made.)
+    if cfg!(test) {
+        return;
+    }
     let now = world.now().0;
     let here = situation(world, name);
     // (The line the card last showed this name, as the world keeps it: asked for
@@ -92,8 +98,11 @@ pub fn sent(world: &mut World, name: &str, verb: &str) {
         .unwrap_or("")
         .to_string();
     let stored = docent::field(world, "coach");
-    let flush = COUNTS.with(|c| {
-        let mut c = c.borrow_mut();
+    let Ok(mut guard) = COUNTS.lock() else {
+        return;
+    };
+    let flush = {
+        let c = guard.get_or_insert_with(Counts::default);
         if !c.loaded {
             c.loaded = true;
             c.flushed_at = now;
@@ -154,7 +163,8 @@ pub fn sent(world: &mut World, name: &str, verb: &str) {
         } else {
             None
         }
-    });
+    };
+    drop(guard);
     if let Some(table) = flush {
         let mut changes = BTreeMap::new();
         changes.insert("coach".to_string(), table);
