@@ -2504,6 +2504,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             };
             let n = here_n.min(out.len());
             let mut tail = out.split_off(n);
+            // (Watch 119, a blind thumb: "travel Lantern Rest… (You left it 0s ago)",
+            // and 14 seconds, and 51: walked back five times. A room left under
+            // three minutes ago is not a walk the card offers at all.)
+            tail.retain(|(l, _)| left(l).map_or(true, |t| now_ms - t >= WALKED_BACK_MS));
             tail.sort_by_key(|(l, _)| left(l).unwrap_or(0));
             for (l, why) in tail.iter_mut() {
                 if let Some(t) = left(l) {
@@ -2555,6 +2559,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // not hurt, to a room four steps off or fewer that the name has not stood in
     // these ten minutes, and to a creature it has not told this hour.)
     let whole = combat::hp(world, f.citizen) >= combat::max_hp(world, f.citizen) * 0.7;
+    // (Watch 119, the gate: "two hollows began hunting in my room; the first line was
+    // `where The Ossuary … 31 short`". A door is not named over what hunts here.)
+    let calm = !room.is_some_and(|r| {
+        combat::creatures_in(world, r)
+            .iter()
+            .any(|c| combat::is_aggressive(world, c.0))
+    });
     if combat::engaged_with(world, f.citizen).is_none()
         && whole
         && !out.iter().any(|(l, _)| l.starts_with("story "))
@@ -2614,7 +2625,11 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (Watch 117, two seats: 15 and 71 short of the Oubliette's door, "the card
         // never named it"; it was in `waiting`, three taps off.) With no story to
         // walk to, the door a name is within sixty of is a thing to climb for.
-        if nearest.is_none() && level >= 100.0 && !did_lately(world, name, "where", 5 * 60_000) {
+        if nearest.is_none()
+            && level >= 100.0
+            && calm
+            && !did_lately(world, name, "where", 5 * 60_000)
+        {
             if let Some((n, asks)) = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
                 .iter()
                 .filter_map(|k| super::rooms::room_by_key(world, k))
@@ -2624,7 +2639,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         super::rooms::gate_of(world, r)?,
                     ))
                 })
-                .filter(|(_, asks)| *asks > level && *asks - level <= 60.0 && *asks - level > 25.0)
+                .filter(|(_, asks)| *asks > level && *asks - level <= 60.0)
                 .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
             {
                 let line = format!("where \"{n}\"");
@@ -2716,10 +2731,20 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             .as_i64()
             .is_some_and(|t| world.now().0 - t < PASSED_MS)
     };
-    if whole && combat::engaged_with(world, f.citizen).is_none() {
+    // (Watch 119, the hunter: hurt at 17 of 35 with the Undertow twelve short, and
+    // after its second and third falls, "the card said travel The Mudroom": these
+    // had waited on a name being whole. Hurt, the card's first word is `rest`, which
+    // is not a list and is not gone over; a door is named over a list or a walk
+    // whatever the name's hurts, and a debt as soon as it stands.)
+    if combat::engaged_with(world, f.citizen).is_none() {
         // (Not over what the room itself offers to do: a dig where the digging is
         // done, a slip to answer, a story wanted here. Over a list, or a walk.)
+        // (Watch 119, a phone: the Ossuary 23 short and then 8, and the card said the
+        // Gallery, 58 short: the far door's line was first, and stood in the way
+        // of the near one. One door is named, the nearest.)
         if level >= 20.0
+            && calm
+            && !out.iter().any(|(l, _)| l.starts_with("where \""))
             && !did_lately(world, name, "where", 5 * 60_000)
             && out
                 .first()
@@ -2756,7 +2781,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             }
         }
         if let Some(at) = out.iter().position(|(l, y)| {
-            y.contains("of what it took from you when you fell") && !passed_by(l)
+            (y.contains("of what it took from you when you fell")
+                || y.contains("Mend and steady first"))
+                && !passed_by(l)
         }) {
             let it = out.remove(at);
             out.insert(0, it);
@@ -2764,7 +2791,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     }
     if let Some(at) = out
         .iter()
-        .position(|(l, y)| y.starts_with("You carry a word from") && !passed_by(l))
+        .position(|(l, y)| y.contains("You carry a word from") && !passed_by(l))
     {
         let it = out.remove(at);
         out.insert(0, it);
@@ -2778,6 +2805,8 @@ const LEAD_SAYS: &str = "here with you. A story told to a creature while another
 const LEAD_MS: i64 = 30 * 60_000;
 /// How long a room just left is not one the card walks a name back to.
 const WALKED_FROM_MS: i64 = 600_000;
+/// And how long a room just left is not offered as a walk back at all.
+const WALKED_BACK_MS: i64 = 180_000;
 
 /// How long a line turned away from stays at the back of the card.
 const PASSED_MS: i64 = 20 * 60_000;
