@@ -14,7 +14,7 @@
 //!   of a last blow, that is a rule said once, or that is a creature's price to you;
 //! - what the dock already shows as buttons: who and what is here, that nobody else
 //!   is, the way back, and where the rest of the page is;
-//! - the doors of a walk, one by one: a walk says how many and where to;
+//! - the doors of a walk, one by one: a walk says how many steps and where to;
 //! - the sizing's small print (that misses are counted, the clock of a fight).
 //!
 //! Nothing here changes what happens, what is paid or what is owed: only the words.
@@ -81,7 +81,7 @@ fn between(text: &str, from: &str, to: &str) -> String {
 }
 
 /// "You walk by out (Mudroom), then east (Threshold), to the Undertow." as
-/// "You walk 2 doors to the Undertow."
+/// "You walk 2 steps to the Undertow."
 fn walk(text: &str) -> String {
     let Some(rest) = text.strip_prefix("You walk by ") else {
         return text.to_string();
@@ -97,7 +97,7 @@ fn walk(text: &str) -> String {
         return text.to_string();
     }
     format!(
-        "You walk {doors} doors to {}.{}",
+        "You walk {doors} steps to {}.{}",
         &rest[to + 5..end],
         &rest[end + 1..]
     )
@@ -184,7 +184,7 @@ mod tests {
         let arrive = "You walk by out (Mudroom), then east (Threshold), then dive, to the Undertow. The Undertow. A current.\nExits: west (Cistern). Here: sly hollow, wary hollow. (`look hollow` has one's figures; `look them`, everyone's.) No other citizen is here. The way back is `out`, or `surface`. (`look` has the rest of the page.)";
         assert_eq!(
             trim(arrive),
-            "You walk 3 doors to the Undertow. The Undertow. A current.\nExits: west (Cistern)."
+            "You walk 3 steps to the Undertow. The Undertow. A current.\nExits: west (Cistern)."
         );
         let one = "You go east. The Reading Pool.";
         assert_eq!(trim(one), one);

@@ -1693,10 +1693,20 @@
   function foldAsides(text) {
     if (!text || !document.body.classList.contains("thumb")) return text;
     const fold = (t) => t.replace(/( ?)\(([^()\n\u2063\u2064]{70,})\)/g, (whole, sp, inner) => /\b(costs?|spends?|spent|falls?|fell|loses?|lost|takes?|pays?|paid|worth|anyway)\b/i.test(inner) ? whole : FOLD_A + sp + "(" + inner + ")" + FOLD_Z);
-    if (!text.includes(FOLD_A)) return fold(text);
+    if (!text.includes(FOLD_A)) return longs(fold(text));
     let out = "", i = 0;
     while (i < text.length) { const a = text.indexOf(FOLD_A, i); if (a < 0) { out += fold(text.slice(i)); break; } const z = text.indexOf(FOLD_Z, a); out += fold(text.slice(i, a)); if (z < 0) { out += text.slice(a); break; } out += text.slice(a, z + 1); i = z + 1; }
     return out;
+  }
+  /* (Watch 115, a phone, of the replies still too long, news and a story's and `waiting`: "cut each to its first three sentences plus a tap for more".) On a phone a paragraph of seventy words or more is its first three sentences, and the rest is behind "more". What a room means for you now, and a rule said once, are left whole. */
+  function longs(text) {
+    return text.split("\n").map((para) => {
+      if (para.includes(FOLD_A) || /^\s*(For you, now|\(Said once)/.test(para) || (para.match(/\S+/g) || []).length < 70) return para;
+      let at = 0, n = 0; const re = /[.!?]["\u201d)]?\s+(?=[A-Z"\u201c(])/g; let m;
+      while (n < 3 && (m = re.exec(para))) { at = m.index + m[0].length; n++; }
+      if (n < 3 || para.length - at < 80) return para;
+      return para.slice(0, at).replace(/\s+$/, "") + FOLD_A + " " + para.slice(at) + FOLD_Z;
+    }).join("\n");
   }
   function moreBtn(label, spans) {
     const b = document.createElement("button"); b.type = "button"; b.className = "morebtn"; b.textContent = "\u25b8 " + label; b.setAttribute("aria-expanded", "false");
@@ -2828,7 +2838,7 @@
         }
         /* (D137 a, on the map, which has no row to ask in: a far room asks under the map, and a second tap on it goes.) */
         if (steps) g.addEventListener("click", () => {
-          if (thumb.on() && steps.length > 3 && !(mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until)) { mapAsk = { id: r.id, until: Date.now() + 8000 }; $("atlas-note").textContent = "Walk " + steps.length + " doors to " + r.name + "? Tap the room again to go."; for (const o of svg.querySelectorAll("g.asking")) o.classList.remove("asking"); g.classList.add("asking"); setTimeout(() => g.classList.remove("asking"), 8000); try { $("atlas-note").scrollIntoView({ block: "nearest" }); } catch (e) {} return; }
+          if (thumb.on() && steps.length > 3 && !(mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until)) { mapAsk = { id: r.id, until: Date.now() + 8000 }; $("atlas-note").textContent = "Walk " + steps.length + " steps to " + r.name + "? Tap the room again to go."; for (const o of svg.querySelectorAll("g.asking")) o.classList.remove("asking"); g.classList.add("asking"); setTimeout(() => g.classList.remove("asking"), 8000); try { $("atlas-note").scrollIntoView({ block: "nearest" }); } catch (e) {} return; }
           mapAsk = null; walkTo(r.id);
         });
         frag.append(g);
@@ -3356,7 +3366,7 @@
     sendB.addEventListener("click", () => { if (!writing || !ta.value.trim()) return; const words = ta.value.trim().replace(/\s+/g, " ").replace(/"/g, "'"); const line = writing.build ? writing.build(words) : writing.prefix + '"' + words + '"'; lastWrite = { prefix: writing.prefix, text: ta.value, verb: line.split(/\s+/)[0], at: Date.now() }; drafts.delete(writing.prefix); ta.value = ""; send(line); });
     // (Watches 109 to 113, phones: "a refused draft is lost": a story a word short was written again from nothing.) What the world refuses is kept by its line, and the sheet opened again has it.
     let lastWrite = null;
-    window.__wrote = (command, body) => { const w = lastWrite; if (!w || w.verb !== command) return; lastWrite = null; if (body && body.ok === false && Date.now() - w.at < 30000) drafts.set(w.prefix, w.text); };
+    window.__wrote = (command, body) => { const w = lastWrite; if (!w || w.verb !== command) return; lastWrite = null; /* (Watch 115, two phones: a room's name refused in the walk sheet came back in it, and the next was written after it: "The Wishing WellThe Mudroom". A draft is kept when it is writing: six words or more.) */ if (body && body.ok === false && Date.now() - w.at < 30000 && (w.text.trim().match(/\S+/g) || []).length >= 6) drafts.set(w.prefix, w.text); };
     write.querySelector(".tw-head button").addEventListener("click", closeWrite);
     function openSheet(title, sub, build, grid) {
       // (Watch 113, a phone: "Give a memory" was tapped and "A line against Pndotterelk" stood there: a writing sheet with words in it stays open until its ×, and the new sheet opened under it. What was written is kept by its line; the sheet asked for is the one shown.)
@@ -3575,7 +3585,7 @@
         for (const f of feedable) { const b = btn("Give it to " + f, "", "\u2726", gone); b.addEventListener("click", () => send("remember " + chunkWord(id) + " " + (/ /.test(f) ? '"' + f + '"' : f))); body.append(b); }
         const r = btn("Put it into this room", "", "\u2302", (lastSt.mine ? "this room of yours lasts longer for it; " : "this room is not yours, and is remembered a while longer for it; ") + gone); r.addEventListener("click", () => send("remember " + chunkWord(id))); body.append(r);
         /* (Watches 105 to 113, phones: no button for the shelf.) */
-        const sh = btn("Put it on your shelf", "", "\u25A4", "put by, it fades about five times slower"); sh.addEventListener("click", () => send("shelve " + chunkWord(id))); body.append(sh);
+        const sh = btn("Put it on your shelf", "", "\u25A4", (c ? "put by, it fades about five times slower, and it leaves your level: " + myLevel.toFixed(0) + " to " + Math.max(0, myLevel - timed(c.value)).toFixed(0) : "put by, it fades slower, and it leaves your level")); sh.addEventListener("click", () => send("shelve " + chunkWord(id))); body.append(sh);
         const k = btn("Keep it", "", "\u00D7"); k.addEventListener("click", () => closeSheet()); body.append(k);
       });
     }
@@ -3989,7 +3999,7 @@
         const cz = n.components["disremembered.citizen"] || {}, p = n.components["disremembered.presence"];
         if (cz.name && cz.name !== actor && !(p && p.here === false)) { add("tell " + cz.name, 'tell ' + cz.name + ' "'); if (!flytedLately(cz.name)) add("flyting " + cz.name, 'flyting ' + cz.name + ' "'); }
       } else if (n.kind === "docent") {
-        add("ask the Docent", 'tell docent "');
+        add("tell the Docent", 'tell docent "');
       } else if (n.kind === "morphos") {
         add("tell Morphos", 'tell morphos "');
       } else if (n.kind === "traveler") {
@@ -5319,6 +5329,8 @@
       // the prompt, and a thumb found no way through. The warning has been read by
       // whoever taps its own line: it goes at once.
       if (/^travel [a-z-]{1,16} anyway$/.test(line)) { input.value = ""; print(line, "you"); const w = line.split(" "); chain = after(() => run("travel", [w[1], "anyway"])); return; }
+      // (Watch 115, a phone: the word `anyway` in a walk's stop was tapped, and "The world does not run anyway". The word alone is the line it was said of, with it.)
+      if (line === "anyway") { const last = [...document.querySelectorAll("#log .line.you")].pop(); const was = last ? (last.textContent || "").replace(/^[>\u276F\s]+/, "").trim() : ""; if (/^(travel|go|retreat|attack)\b/.test(was) && !/\banyway$/.test(was)) { handle(was + " anyway"); return; } }
       if (line) { prefill(line); return; }
     }
     if (!getSelection().toString()) input.focus();

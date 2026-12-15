@@ -4950,7 +4950,30 @@ pub fn register(world: &mut World, curves: Curves) {
                     FELLED,
                     json!({"by": ctx.actor, "creature": creature.0, "kind": cname, "room": room.0, "name": super::mind::name(w, creature)}),
                 );
-                return Ok(Outcome::new(lines.join(" "), json!({"creature": cname, "creature_id": creature.0, "killed": true, "chunk": chunk.0, "xp": xp, "vividity": vividity, "hp": my_hp, "shared_with": shared_with, "left": left.as_ref().map(|(id, n)| json!({"item": id.0, "name": n}))})));
+                // (Watch 115, two phones: with the last thing felled, when the room
+                // fills was said only by a `look`; "the card, strip and dock said
+                // nothing".) A kill that empties a room that refills says when, in
+                // what the page holds as "for you, now".
+                let mut felled = json!({"creature": cname, "creature_id": creature.0, "killed": true, "chunk": chunk.0, "xp": xp, "vividity": vividity, "hp": my_hp, "shared_with": shared_with, "left": left.as_ref().map(|(id, n)| json!({"item": id.0, "name": n}))});
+                let left_here = w
+                    .store
+                    .children(room)
+                    .any(|e| e.kind == "creature" && e.id != creature);
+                if !left_here {
+                    if let Some(ms) = w
+                        .jobs
+                        .pending()
+                        .filter(|j| j.kind == JOB_RESPAWN && j.payload["room"] == room.0)
+                        .map(|j| j.due.0 - w.now().0)
+                        .min()
+                    {
+                        felled["now"] = json!(format!(
+                            "Nothing left to fight here: something drifts in within about {}.",
+                            human(ms.max(5_000))
+                        ));
+                    }
+                }
+                return Ok(Outcome::new(lines.join(" "), felled));
             }
 
             // It strikes back.
