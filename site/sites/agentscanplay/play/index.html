@@ -4087,8 +4087,10 @@
       }, turn ? 0 : 1200);
     }
     // (Watch 95, two seats: a road's card stayed up through a fight and kept `attack` off it until `tutorial skip`; and a typed `next another` turned nothing while a road's step was on the card. In a fight, and after a typed `next` until the road's step changes, the card is what next.)
-    let ideaOverRoad = "";
-    const overRoad = (t) => !!(t && t.view && idea && (hurtKey().charAt(0) === "f" || (ideaOverRoad && t.view.line === ideaOverRoad)));
+    let ideaOverRoad = "", roadPassed = "";
+    const overRoad = (t) => !!(t && t.view && idea && (hurtKey().charAt(0) === "f" || (ideaOverRoad && t.view.line === ideaOverRoad) || (roadPassed && t.view.line === roadPassed)));
+    // D157 a: a road's step passed by six times stays passed until the road moves on; a line of the card's own is turned from as the button turns it.
+    window.__turnCard = () => { try { const t = tut(); if (t && t.view && t.view.line && !overRoad(t)) roadPassed = t.view.line; } catch (e) {} askIdea(true); };
     function tutShowing(t) { if (!t.view && afterRoad(t) && !idea && (!ideaAskedAt || Date.now() - ideaAskedAt < 6000)) return false; return !!(t.view || (!t.skipped && tutLeft(t).length) || (afterRoad(t) && idea)); }
     function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); return !!actor && !state.hidden && !allDone(); }
     function renderTut(t) {
@@ -4931,7 +4933,8 @@
     const sec = $("first"); if (!sec || sec.hidden) return;
     const said = (sec.querySelector("code") || sec).textContent;
     if (said !== cardSaid) { cardSaid = said; cardLines = 0; sec.classList.remove("stale"); return; }
-    if (++cardLines >= 6) sec.classList.add("stale");
+    // D157 a (David, 12-15; Watches 114 and 115, three seats: "a card that never folds"). Six lines sent with the card unchanged and it does not fold any more: it turns to the next thing, as "something else" would.
+    if (++cardLines >= 6) { cardLines = 0; try { if (window.__turnCard) window.__turnCard(); } catch (e) {} }
   });
   // (Watch 87, two keyboards: folded, the card took a new step and went on showing the old one as a sliver, its buttons dead. A card whose line changes opens again.)
   try { new MutationObserver(() => { const sec = $("first"); if (!sec || !sec.classList.contains("stale")) return; const said = (sec.querySelector("code") || sec).textContent; if (said !== cardSaid) { cardSaid = said; cardLines = 0; sec.classList.remove("stale"); } }).observe($("first"), { childList: true, subtree: true, characterData: true }); } catch (e) {}

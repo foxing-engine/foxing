@@ -2548,22 +2548,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         out.extend(late);
     }
     out.extend(set_down);
-    // (Watch 116, all four seats: "the card is right until level 100, then loops";
-    // "left on `lore` for ten lines"; at the gate, "rank by pay and name the nearest
-    // wanted story". Past its first things a card was `lore`, `slips` and a room's
-    // own thing to read, while a creature a few doors off wanted a story at double.)
-    // With no story to tell where it stands and nothing but lists to offer first,
-    // the card names the nearest creature that wants one and would pay it double,
-    // by a way the name remembers and no door it cannot pass.
-    let filler = |l: &str, y: &str| {
-        matches!(l, "lore" | "slips" | "recipes" | "waiting")
-            || y.contains("(Offered once a room.)")
-    };
-    // (Watch 118, all four seats, and the scores fell for it: "many of the lines
-    // were 4-7 step story walks"; "the card swapped from rest to a 5-step walk under
-    // my thumb"; "sent me back where I had just been". The walk is offered whole,
-    // not hurt, to a room four steps off or fewer that the name has not stood in
-    // these ten minutes, and to a creature it has not told this hour.)
+    // D159 a (David, 12-15): the card's order is one table (`ORDER`, below). Six
+    // Watches (115 to 120) and eight builds had each put a rule at the end of this
+    // list, to move one line to the head of it, and each was undone somewhere by the
+    // rule beneath. What follows only MAKES the lines a name may want past its first
+    // things (the nearest wanted story, the fight nearby that pays best, the next
+    // door); where each stands is the table's to say, and nothing here says first.
     let whole = combat::hp(world, f.citizen) >= combat::max_hp(world, f.citizen) * 0.7;
     // (Watch 119, the gate: "two hollows began hunting in my room; the first line was
     // `where The Ossuary … 31 short`". A door is not named over what hunts here.)
@@ -2572,69 +2562,112 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             .iter()
             .any(|c| combat::is_aggressive(world, c.0))
     });
-    if combat::engaged_with(world, f.citizen).is_none()
-        && whole
-        && !out.iter().any(|(l, _)| l.starts_with("story "))
-        && out.first().map_or(true, |(l, y)| filler(l, y))
-    {
-        let hl =
-            super::Curves::from_env().active_half_life.0 as f64 * super::atlas::ATLAS_HALF_LIVES;
-        let nearest = super::footprint::wants(world, name, hl).ok().and_then(|v| {
-            v["wants"]
-                .as_array()?
-                .iter()
-                .filter(|r| {
-                    r["story"].is_string()
-                        && r["door"].is_null()
-                        && r["home_name"].is_null()
-                        && r["meter"]["state"] == "double"
-                        && r["told_this_hour"] != json!(true)
-                        && r["way"]
-                            .as_array()
-                            .is_some_and(|w| !w.is_empty() && w.len() <= 4)
-                        && r["room"].as_u64().is_some_and(|id| {
-                            super::atlas::left_at(world, f.citizen, foxing_store::EntityId(id))
-                                .map_or(true, |t| world.now().0 - t > WALKED_FROM_MS)
-                        })
-                })
-                .min_by_key(|r| r["way"].as_array().map_or(99, Vec::len))
-                .cloned()
-        });
-        // (Watch 117, three seats: "`next another` x5 gave the identical Quail Nook
-        // line each time"; and a phone walked between two rooms four times after a
-        // creature that had moved on. A line turned from is not put first again
-        // while it is still turned from: the next thing is.)
-        let turned = |l: &str| {
-            st["passed"][l]
-                .as_i64()
-                .is_some_and(|t| world.now().0 - t < PASSED_MS)
-        };
-        let nearest = nearest.filter(|r| {
-            !turned(&format!(
-                "travel \"{}\"",
-                r["room_name"].as_str().unwrap_or("")
-            ))
-        });
-        // (Watch 118, a phone: "walked to the Digging five times for 'Hobart the wisp
-        // is there'. Hobart was never there." Two rooms are called An Unnamed
-        // Digging, and a walk by that name goes to the other.) A room whose name
-        // another room has is not one the card can send a name to by name.
-        let nearest = nearest.filter(|r| {
-            let n = r["room_name"].as_str().unwrap_or("");
-            world
-                .store
-                .of_kind("room")
-                .filter(|e| plain_str(world, e.id, ROOM, "name") == Some(n))
-                .count()
-                == 1
-        });
+    // (Watch 117, three seats: "`next another` x5 gave the identical Quail Nook line
+    // each time". A line turned from is not made again while it is turned from.)
+    let turned = |l: &str| {
+        st["passed"][l]
+            .as_i64()
+            .is_some_and(|t| world.now().0 - t < PASSED_MS)
+    };
+    // (Watch 118, a phone: "walked to the Digging five times for 'Hobart the wisp is
+    // there'. Hobart was never there." Two rooms are called An Unnamed Digging, and a
+    // walk by that name goes to the other.) A room whose name another room has is not
+    // one the card can send a name to by name.
+    let one_of_its_name = |n: &str| {
+        world
+            .store
+            .of_kind("room")
+            .filter(|e| plain_str(world, e.id, ROOM, "name") == Some(n))
+            .count()
+            == 1
+    };
+    let fresh = |id: foxing_store::EntityId| {
+        super::atlas::left_at(world, f.citizen, id)
+            .map_or(true, |t| world.now().0 - t > WALKED_FROM_MS)
+    };
+    if combat::engaged_with(world, f.citizen).is_none() {
+        // (Watch 116, all four seats: "the card is right until level 100, then
+        // loops"; at the gate, "rank by pay and name the nearest wanted story".)
+        // The nearest creature that wants a story and would pay it double, by a way
+        // the name remembers and no door it cannot pass. (Watch 118: whole, to a room
+        // a few steps off that the name has not stood in these ten minutes, and to a
+        // creature it has not told this hour.)
+        if whole && !out.iter().any(|(l, _)| l.starts_with("story ")) {
+            let hl = super::Curves::from_env().active_half_life.0 as f64
+                * super::atlas::ATLAS_HALF_LIVES;
+            let nearest = super::footprint::wants(world, name, hl).ok().and_then(|v| {
+                v["wants"]
+                    .as_array()?
+                    .iter()
+                    .filter(|r| {
+                        r["story"].is_string()
+                            && r["door"].is_null()
+                            && r["home_name"].is_null()
+                            && r["meter"]["state"] == "double"
+                            && r["told_this_hour"] != json!(true)
+                            && r["way"]
+                                .as_array()
+                                .is_some_and(|w| !w.is_empty() && w.len() <= NEAR_STEPS + 1)
+                            && r["room"]
+                                .as_u64()
+                                .is_some_and(|id| fresh(foxing_store::EntityId(id)))
+                    })
+                    .min_by_key(|r| r["way"].as_array().map_or(99, Vec::len))
+                    .cloned()
+            });
+            if let Some(r) = nearest.filter(|r| {
+                let n = r["room_name"].as_str().unwrap_or("");
+                !turned(&format!("travel \"{n}\"")) && one_of_its_name(n)
+            }) {
+                let steps = r["way"].as_array().map_or(0, Vec::len);
+                out.push((
+                    format!("travel \"{}\"", r["room_name"].as_str().unwrap_or("")),
+                    format!(
+                        "{steps} step{}. {} the {} is there and wants a story about {}: one it wants is paid twice ({}).",
+                        if steps == 1 { "" } else { "s" },
+                        r["name"].as_str().unwrap_or("A creature"),
+                        r["kind"].as_str().unwrap_or("creature"),
+                        r["story"].as_str().unwrap_or("something"),
+                        r["meter"]["said"].as_str().unwrap_or("double")
+                    ),
+                ));
+            }
+        }
+        // (Watches 117 to 120, every seat past level 100: each found what paid at its
+        // height unaided (hollows by night, the Gallery's sitters, the Conclave's
+        // engrossers) and "the card named none of it".) A win is remembered by how
+        // close the fight was, so the fight that pays a name best is the hardest one
+        // that is still its own. Of the rooms it has seen within a few steps, by a
+        // way no door stops, the card names that one: whole, past its first hour, and
+        // never a room where what hunts together is more than it can stand.
+        if whole && calm && level >= PAYS_FROM && !combat::sheltered(world, f.citizen) {
+            if let Some((to, steps, kind, rounds, stand)) =
+                room.and_then(|r| best_fight_near(world, &f, r))
+            {
+                if let Some(n) = plain_str(world, to, ROOM, "name") {
+                    let line = format!("travel \"{n}\"");
+                    if !turned(&line) && one_of_its_name(n) && fresh(to) {
+                        out.push((
+                            line,
+                            format!(
+                                "{steps} step{}. {} {kind} is there, and of the fights within {NEAR_STEPS} steps it is the one that would pay you best as you stand: {PAYS_BEST}, and this one is yours and not easy (it falls in about {rounds:.0} of your blows, you in about {stand:.0} of its). `look` there sizes it again before a blow.",
+                                if steps == 1 { "" } else { "s" },
+                                if kind.starts_with(['a', 'e', 'i', 'o', 'u']) { "An" } else { "A" },
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
         // (Watch 117, two seats: 15 and 71 short of the Oubliette's door, "the card
-        // never named it"; it was in `waiting`, three taps off.) With no story to
-        // walk to, the door a name is within sixty of is a thing to climb for.
-        if nearest.is_none()
-            && level >= 100.0
+        // never named it". Watch 119, a phone: the Ossuary 23 short and then 8, and
+        // the card said the Gallery, 58 short.) One door is named, the nearest above
+        // the name: nearly reached it is a thing to do now, and further off a thing
+        // to climb for, which the table sets apart.
+        if level >= DOOR_FROM
             && calm
-            && !did_lately(world, name, "where", 5 * 60_000)
+            && !out.iter().any(|(l, _)| l.starts_with("where \""))
+            && !did_lately(world, name, "where", DOOR_ASKED_MS)
         {
             if let Some((n, asks)) = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
                 .iter()
@@ -2645,40 +2678,22 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         super::rooms::gate_of(world, r)?,
                     ))
                 })
-                .filter(|(_, asks)| *asks > level && *asks - level <= 60.0)
+                .filter(|(_, asks)| *asks > level && *asks - level <= DOOR_FAR)
                 .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
             {
-                let line = format!("where \"{n}\"");
-                if !turned(&line) {
-                    out.insert(
-                        0,
-                        (
-                            line,
-                            format!(
-                                "The door of {n} is for level {asks:.0} or so, and you are {:.0} short of it: the next door down, and a thing to climb for. This says the way; what you fight, tell and carry on the way there is what gets you through it.",
-                                (asks.round() - level.round()).max(1.0)
-                            ),
-                        ),
-                    );
+                let short = (asks.round() - level.round()).max(1.0);
+                if asks - level <= DOOR_NEAR {
+                    out.push((
+                        format!("where \"{n}\""),
+                        format!("The door of {n} is for level {asks:.0} or so, and you are {short:.0} short of it: {DOOR_NEARLY}. This says the way."),
+                    ));
+                } else if level >= PAYS_FROM {
+                    out.push((
+                        format!("where \"{n}\""),
+                        format!("The door of {n} is for level {asks:.0} or so, and you are {short:.0} short of it: {DOOR_NEXT}. This says the way; what you fight, tell and carry on the way there is what gets you through it."),
+                    ));
                 }
             }
-        }
-        if let Some(r) = nearest {
-            let steps = r["way"].as_array().map_or(0, Vec::len);
-            out.insert(
-                0,
-                (
-                    format!("travel \"{}\"", r["room_name"].as_str().unwrap_or("")),
-                    format!(
-                        "{steps} step{}. {} the {} is there and wants a story about {}: one it wants is paid twice ({}).",
-                        if steps == 1 { "" } else { "s" },
-                        r["name"].as_str().unwrap_or("A creature"),
-                        r["kind"].as_str().unwrap_or("creature"),
-                        r["story"].as_str().unwrap_or("something"),
-                        r["meter"]["said"].as_str().unwrap_or("double")
-                    ),
-                ),
-            );
         }
     }
     // One line is offered once (a creature here may be both unmet and wanting).
@@ -2700,115 +2715,238 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         }
         keep
     });
-    if let Some(lead) = company_lead {
-        // D156 a (David, 12-14; Watch 114, a phone newcomer at 15 XP with two wisps
-        // to fight: "tell Gnwaxwingk …" first, through six lines of fighting, until
-        // the card folded). Another name here leads once; when the name has sent two
-        // other things since, it steps behind the room's own first thing. A
-        // challenge to answer leads for as long as it stands.
-        let behind = lead.1.contains(LEAD_SAYS)
-            && st["lead"]["line"].as_str() == lead.0.split_whitespace().nth(1)
-            && st["lead"]["sent"].as_u64().unwrap_or(0) >= 2
-            && st["lead"]["at"]
-                .as_i64()
-                .is_some_and(|a| world.now().0 - a < LEAD_MS);
-        // (Watch 117: and turned from, it goes to the back like any other line.)
-        let turned = st["passed"][&lead.0]
-            .as_i64()
-            .is_some_and(|t| world.now().0 - t < PASSED_MS);
-        if turned {
-            out.push(lead);
-        } else {
-            out.insert(if behind { out.len().min(1) } else { 0 }, lead);
-        }
-    }
-    // (Watch 117, three seats, the gate among them: "I held a carried word and the
-    // carried-to creature was in the room. The card offered a story, a flyting or
-    // lore first"; it took three to six turns to reach the telling.) A word carried
-    // to one who stands here is told first: it is why the name walked.
-    // (Watch 118, the hunter: "after every one of three falls the card read `read
-    // slip`; the debt appears only in `deeds`"; and at level 239 of the Ossuary's
-    // 250 the card said "travel The Mudroom".) Whole and out of a fight, what a
-    // fall left owed leads; and a door twenty-five short or less is named first.
-    // (Watch 119, the hunter: hurt at 17 of 35 with the Undertow twelve short, and
-    // after its second and third falls, "the card said travel The Mudroom": these
-    // had waited on a name being whole. Hurt, the card's first word is `rest`, which
-    // is not a list and is not gone over; a door is named over a list or a walk
-    // whatever the name's hurts, and a debt as soon as it stands.)
+    // In a fight the order is the fight's own, as it was left above: the blow, and
+    // the way out. Out of one, the table's.
     if combat::engaged_with(world, f.citizen).is_none() {
-        // (Not over what the room itself offers to do: a dig where the digging is
-        // done, a slip to answer, a story wanted here. Over a list, or a walk.)
-        // (Watch 119, a phone: the Ossuary 23 short and then 8, and the card said the
-        // Gallery, 58 short: the far door's line was first, and stood in the way
-        // of the near one. One door is named, the nearest.)
-        if level >= 20.0
-            && calm
-            && !out.iter().any(|(l, _)| l.starts_with("where \""))
-            && !did_lately(world, name, "where", 5 * 60_000)
-            && out
-                .first()
-                .map_or(true, |(l, y)| filler(l, y) || l.starts_with("travel \""))
-        {
-            if let Some((n, asks)) = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
-                .iter()
-                .filter_map(|k| super::rooms::room_by_key(world, k))
-                .filter_map(|r| {
-                    Some((
-                        plain_str(world, r, ROOM, "name")?.to_string(),
-                        super::rooms::gate_of(world, r)?,
-                    ))
-                })
-                .filter(|(_, asks)| *asks > level && *asks - level <= 25.0)
-                .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
-            {
-                let line = format!("where \"{n}\"");
-                let turned = st["passed"][&line]
+        // D156 a (David, 12-14): another name here leads once; when the name has sent
+        // two other things since, it steps behind what the room itself offers.
+        let behind = company_lead.as_ref().is_some_and(|lead| {
+            st["lead"]["line"].as_str() == lead.0.split_whitespace().nth(1)
+                && st["lead"]["sent"].as_u64().unwrap_or(0) >= 2
+                && st["lead"]["at"]
                     .as_i64()
-                    .is_some_and(|t| world.now().0 - t < PASSED_MS);
-                {
-                    let it = (line, format!(
-                        "The door of {n} is for level {asks:.0} or so, and you are {:.0} short of it: one good fight, a wanted story or a carry from here. This says the way.",
-                        (asks.round() - level.round()).max(1.0)
-                    ));
-                    // (Turned from, it is at the back with the rest that were.)
-                    if turned {
-                        out.push(it);
-                    } else {
-                        out.insert(0, it);
-                    }
-                }
-            }
-        }
-        if let Some(at) = out.iter().position(|(l, y)| {
-            (y.contains("of what it took from you when you fell")
-                || y.contains("Mend and steady first"))
-                && !st["passed"][l.as_str()]
-                    .as_i64()
-                    .is_some_and(|t| world.now().0 - t < 60_000)
-        }) {
-            let it = out.remove(at);
-            out.insert(0, it);
-        }
-    }
-    // (Watch 120, three seats: a carried word first with its hearer four times of
-    // four, and on the walk none of four for one seat and thirteen of fourteen for
-    // another. Among the list it was one more line: dropped when another line
-    // walked to the same room, sent to the back when a walk there had been turned
-    // from. A word in hand is why the name is walking: it is set at the head of the
-    // list, in place of any other line that is the same walk, and steps back only
-    // for the minute after it is itself turned from.)
-    if let Some(lead) = carry_lead {
-        out.retain(|(l, _)| *l != lead.0);
-        let just_turned = st["passed"][&lead.0]
-            .as_i64()
-            .is_some_and(|t| world.now().0 - t < 60_000);
-        if just_turned {
-            out.push(lead);
-        } else {
+                    .is_some_and(|a| world.now().0 - a < LEAD_MS)
+        });
+        if let Some(lead) = company_lead {
+            out.retain(|(l, _)| *l != lead.0);
             out.insert(0, lead);
         }
+        // (Watch 120: a word in hand stands in place of any other line that is the
+        // same walk.)
+        if let Some(lead) = carry_lead {
+            out.retain(|(l, _)| *l != lead.0);
+            out.insert(0, lead);
+        }
+        let hunted = room.is_some_and(|r| combat::hunter_in(world, r).is_some())
+            && !combat::sheltered(world, f.citizen);
+        let peril = hp < max * 0.4;
+        let every = EVERY_IDEA.with(|e| e.get());
+        let tier = |l: &str, y: &str| {
+            let seen = Seen {
+                line: l,
+                why: y,
+                here: here_lines.iter().any(|h| h == l),
+                hunted,
+                peril,
+                behind,
+            };
+            let row = ORDER
+                .iter()
+                .find(|r| (r.2)(&seen))
+                .map_or(TIER_ELSE, |r| r.0);
+            // A line turned from goes behind all that was not: for a minute where it
+            // is a word in hand or a debt, which are not things to be let lie, and
+            // for twenty where it is anything else.
+            let since = st["passed"][l].as_i64().map(|t| world.now().0 - t);
+            let back = !every
+                && since.is_some_and(|s| {
+                    s < if row <= TIER_OWED {
+                        OWED_TURNED_MS
+                    } else {
+                        PASSED_MS
+                    }
+                });
+            if back {
+                TIER_TURNED
+            } else {
+                row
+            }
+        };
+        // (A stable sort: within a tier the lines keep the order they were made in,
+        // which is where what names do most, once counted, will re-order them.)
+        out.sort_by_key(|(l, y)| tier(l, y));
     }
     (filled(out), kept_here)
+}
+
+/// What the table is shown of a line: the line, its reason, and how the name stands.
+struct Seen<'a> {
+    line: &'a str,
+    why: &'a str,
+    /// One of what the room itself offers.
+    here: bool,
+    /// Something hunts where the name stands, and the name is out of its first hour.
+    hunted: bool,
+    /// Under two fifths of its blood.
+    peril: bool,
+    /// Another name here has led the card already, and two things were sent since.
+    behind: bool,
+}
+
+/// A row of the card's order: its tier (lower is sooner), what it is, and whether a
+/// line is one of it.
+type Row = (u8, &'static str, fn(&Seen) -> bool);
+
+/// A word in hand and a debt owed: the tiers a turn sets back for a minute only.
+const TIER_OWED: u8 = 20;
+/// Anything no row names: a walk, a road, a thing to do elsewhere.
+const TIER_ELSE: u8 = 70;
+/// What was turned from.
+const TIER_TURNED: u8 = 90;
+const OWED_TURNED_MS: i64 = 60_000;
+
+/// D159 a (David, 12-15): the card's order, whole. A line is of the first row that
+/// knows it, top to bottom; the card is the lowest tier's first line, and "something
+/// else" goes down the list. The rules that MAKE a line are above, one to a thing,
+/// and none of them says where its line stands: this does, and only this.
+///
+/// (What every seat of six Watches wanted past level 100, in its words: a word in
+/// hand, a debt, what hunts here, a door nearly reached, what pays best nearby, and
+/// only then a list.)
+const ORDER: &[Row] = &[
+    (0, "a challenge that waits on an answer", |s| {
+        s.line.starts_with("flyting ") && s.why.contains(" flytes you: ")
+    }),
+    (0, "badly hurt: how long until whole", |s| {
+        s.line == "rest" && s.peril
+    }),
+    (10, "a word in hand, to its hearer", |s| {
+        s.why.contains("You carry a word from ")
+    }),
+    (20, "what a fall left owed", |s| {
+        s.why.contains("of what it took from you when you fell")
+            || s.why.contains("Mend and steady first")
+    }),
+    (30, "what hunts here: the fight, or the quiet door", |s| {
+        s.hunted
+            && s.here
+            && (s.line.starts_with("attack") || s.why.contains("Something hunts here"))
+    }),
+    (35, "another name here, said once", |s| {
+        s.why.contains(LEAD_SAYS) && !s.behind
+    }),
+    (36, "back after a while: what waited", |s| {
+        s.why.starts_with("You are back:")
+    }),
+    (38, "no memory held: the smallest fight", |s| {
+        s.why.starts_with("You hold no memory") || s.why.contains(". You hold no memory")
+    }),
+    (80, "a list, or a room's plaque", |s| {
+        matches!(s.line, "lore" | "slips" | "recipes" | "waiting")
+            || s.why.contains("(Offered once a room.)")
+    }),
+    (85, "a walk back, with nothing new", |s| {
+        s.why.contains("(You left it ")
+    }),
+    (40, "what this room itself offers", |s| s.here),
+    (45, "another name here, after", |s| {
+        s.why.contains(LEAD_SAYS)
+    }),
+    (50, "a door nearly reached", |s| s.why.contains(DOOR_NEARLY)),
+    (60, "what pays best nearby", |s| {
+        s.why.contains(" is there and wants a story about ") || s.why.contains(PAYS_BEST)
+    }),
+    (65, "the next door down", |s| s.why.contains(DOOR_NEXT)),
+];
+
+/// The words by which a row knows its line.
+const DOOR_NEARLY: &str = "one good fight, a wanted story or a carry from here";
+const DOOR_NEXT: &str = "the next door down, and a thing to climb for";
+const PAYS_BEST: &str = "a win is remembered by how close the fight was";
+
+/// How near a room is for the card to send a name there for what pays.
+const NEAR_STEPS: usize = 3;
+/// The level from which the card names a fight elsewhere, and a door further off.
+const PAYS_FROM: f64 = 100.0;
+/// A fight this far toward even is worth the walk; an easier one pays next to nothing.
+const PAYS_CLOSE: f64 = 0.35;
+/// From what level a door is named at all, how far short is "nearly", how far is
+/// named at all, and how long after `where` was last asked it is let lie.
+const DOOR_FROM: f64 = 20.0;
+const DOOR_NEAR: f64 = 25.0;
+const DOOR_FAR: f64 = 60.0;
+const DOOR_ASKED_MS: i64 = 300_000;
+
+/// The fight within `NEAR_STEPS` of `from` that would pay this name best: the
+/// hardest that is still its own, in a room it has seen, by a way no door stops.
+/// The room, the steps to it, the creature's kind, and the fight sized (its blows to
+/// fall, the name's).
+fn best_fight_near(
+    world: &World,
+    f: &super::Found,
+    from: foxing_store::EntityId,
+) -> Option<(foxing_store::EntityId, usize, String, f64, f64)> {
+    // Rooms by steps, through rooms the name has seen.
+    let mut reached: Vec<(foxing_store::EntityId, Vec<String>)> = vec![(from, Vec::new())];
+    let mut i = 0usize;
+    while i < reached.len() {
+        let (at, path) = reached[i].clone();
+        i += 1;
+        if path.len() >= NEAR_STEPS {
+            continue;
+        }
+        for (dir, to) in super::rooms::exits_of(world, at) {
+            if reached.iter().any(|(r, _)| *r == to)
+                || !super::atlas::has_seen(world, f.citizen, to)
+            {
+                continue;
+            }
+            let mut p = path.clone();
+            p.push(dir);
+            reached.push((to, p));
+        }
+    }
+    reached
+        .into_iter()
+        .filter(|(_, path)| !path.is_empty())
+        .filter(|(_, path)| {
+            super::rooms::first_stop(world, f.citizen, f.window, from, path).is_none()
+        })
+        // Not a room where what hunts together is more than the name can stand.
+        .filter(|(to, _)| {
+            combat::sized_up_hunt(world, f.citizen, f.window, *to)
+                .map_or(true, |(n, _, not_yours)| n < 2 && !not_yours)
+        })
+        .filter_map(|(to, path)| {
+            combat::creatures_in(world, to)
+                .into_iter()
+                .filter(|c| !super::mind::shaken(world, c.0))
+                .filter(|c| {
+                    !super::tending::is_resident_kind(&c.1)
+                        && !super::antics::is_walker(&c.1)
+                        && c.1 != super::pairs::ECHO
+                })
+                // A creature with a name is told, not fought, unless it hunts.
+                .filter(|c| {
+                    super::mind::name(world, c.0).is_none() || combat::is_aggressive(world, c.0)
+                })
+                .filter_map(|c| {
+                    let (rounds, stand) = combat::size_up(world, f.citizen, f.window, c.0);
+                    let each = combat::blows_each(world, f.citizen, c.0);
+                    let spare = if each.1.is_some() { 1.0 } else { 0.0 };
+                    let cost = (rounds + spare) * each.0 + 1.0;
+                    (cost < stand && cost / stand >= PAYS_CLOSE)
+                        .then(|| (cost / stand, rounds, stand, c.1.clone()))
+                })
+                .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+                .map(|(close, rounds, stand, kind)| (close, to, path.len(), kind, rounds, stand))
+        })
+        .max_by(|a, b| {
+            a.0.partial_cmp(&b.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(b.2.cmp(&a.2))
+        })
+        .map(|(_, to, steps, kind, rounds, stand)| (to, steps, kind, rounds, stand))
 }
 
 /// D156 a: the words by which another name's being here leads the card, and how
@@ -3400,4 +3538,84 @@ pub fn register(world: &mut World) {
             Ok(Outcome::new(said, json!({"tutorial": st})))
         }),
     );
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    fn tier_of(line: &str, why: &str, here: bool, hunted: bool, peril: bool) -> u8 {
+        let seen = Seen {
+            line,
+            why,
+            here,
+            hunted,
+            peril,
+            behind: false,
+        };
+        ORDER
+            .iter()
+            .find(|r| (r.2)(&seen))
+            .map_or(TIER_ELSE, |r| r.0)
+    }
+
+    /// D159 a: the order every seat of six Watches asked for, held in one place.
+    #[test]
+    fn the_cards_order_is_the_table_and_reads_as_it_was_asked_for() {
+        let word = tier_of(
+            "travel \"The Mudroom\"",
+            "2 steps. You carry a word from Ada for Hob: \u{201c}kettle\u{201d}.",
+            false,
+            false,
+            false,
+        );
+        let debt = tier_of(
+            "deeds",
+            "Teague holds 40. Mend and steady first (you are hurt): this says where.",
+            false,
+            false,
+            false,
+        );
+        let hunt = tier_of("attack hollow", "Sized up: yours.", true, true, false);
+        let room = tier_of("read slip", "A slip lies here.", true, false, false);
+        let door = tier_of(
+            "where \"The Ossuary\"",
+            &format!("You are 8 short of it: {DOOR_NEARLY}. This says the way."),
+            false,
+            false,
+            false,
+        );
+        let pays = tier_of(
+            "travel \"The Gallery\"",
+            &format!("2 steps. A sitter is there: {PAYS_BEST}."),
+            false,
+            false,
+            false,
+        );
+        let far = tier_of(
+            "where \"The Gallery\"",
+            &format!("You are 58 short of it: {DOOR_NEXT}."),
+            false,
+            false,
+            false,
+        );
+        let walk = tier_of("travel \"The Roost\"", "Your room.", false, false, false);
+        let list = tier_of("lore", "You have read 3 of 9.", false, false, false);
+        let plaque = tier_of(
+            "read plaque",
+            "A few lines. (Offered once a room.)",
+            true,
+            false,
+            false,
+        );
+        let order = [word, debt, hunt, room, door, pays, far, walk, list];
+        assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?}");
+        // A room's plaque is a list, though it is in the room.
+        assert_eq!(plaque, list);
+        // Badly hurt, how long until whole is said before anything.
+        assert!(tier_of("rest", "You are hurt.", true, false, true) < word);
+        assert_eq!(tier_of("rest", "You are hurt.", true, false, false), room);
+        // A fight here is the room's own thing where nothing hunts.
+        assert_eq!(tier_of("attack wisp", "A wisp.", true, false, false), room);
+    }
 }

@@ -46,6 +46,21 @@ struct Counts {
     dirty: bool,
 }
 
+/// The row that says whose doings the table holds (D158 a).
+const OF: &str = "_of";
+
+/// D158 a: whether what `name` does is counted: it came by the page, and is not one
+/// of a Watch's testers.
+fn counted(door: Option<&str>, name: &str) -> bool {
+    let tester = {
+        let mut c = name.chars();
+        matches!(c.next(), Some('G' | 'P'))
+            && c.next() == Some('n')
+            && c.next().is_some_and(char::is_lowercase)
+    };
+    door == Some("session") && !tester
+}
+
 /// One table for the process: the world is spoken to from many threads, one at a
 /// time, and a table to each would have written over the others'. (A test's worlds
 /// share it too, which is why what was written down is read once and then only
@@ -88,6 +103,12 @@ pub fn sent(world: &mut World, name: &str, verb: &str) {
     if cfg!(test) {
         return;
     }
+    // D158 a (David, 12-15): people at the page only. An agent at the gate sends
+    // twenty statements a message and is not whom the card is for; and a Watch's own
+    // testers (their names begin Gn or Pn) play to a brief, not as a person would.
+    if !counted(world.door_of(name), name) {
+        return;
+    }
     let now = world.now().0;
     let here = situation(world, name);
     // (The line the card last showed this name, as the world keeps it: asked for
@@ -106,8 +127,13 @@ pub fn sent(world: &mut World, name: &str, verb: &str) {
         if !c.loaded {
             c.loaded = true;
             c.flushed_at = now;
-            if let Some(Value::Object(m)) = stored {
+            // (What was counted before D158 was everyone's, the Watches' testers
+            // most of all: a table without the mark of whose it is is not read.)
+            if let Some(Value::Object(m)) = stored.filter(|t| t[OF].is_object()) {
                 for (k, verbs) in m {
+                    if k == OF {
+                        continue;
+                    }
                     let row = c.table.entry(k).or_default();
                     for (v, n) in verbs.as_object().into_iter().flatten() {
                         row.insert(
@@ -149,17 +175,18 @@ pub fn sent(world: &mut World, name: &str, verb: &str) {
         if c.dirty && now - c.flushed_at >= FLUSH_MS {
             c.flushed_at = now;
             c.dirty = false;
-            Some(json!(c
-                .table
-                .iter()
-                .map(|(k, verbs)| (
-                    k.clone(),
-                    json!(verbs
+            Some(json!(std::iter::once((
+                OF.to_string(),
+                json!({"page": [1, 0]})
+            ))
+            .chain(c.table.iter().map(|(k, verbs)| (
+                k.clone(),
+                json!(verbs
                         .iter()
                         .map(|(v, n)| (v.clone(), json!([n.0, n.1])))
                         .collect::<serde_json::Map<_, _>>())
-                ))
-                .collect::<serde_json::Map<_, _>>()))
+            )))
+            .collect::<serde_json::Map<_, _>>()))
         } else {
             None
         }
@@ -169,5 +196,19 @@ pub fn sent(world: &mut World, name: &str, verb: &str) {
         let mut changes = BTreeMap::new();
         changes.insert("coach".to_string(), table);
         let _ = docent::write(world, changes);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_coach_counts_people_at_the_page_and_not_the_gate_or_a_watch() {
+        assert!(super::counted(Some("session"), "Maren"));
+        assert!(!super::counted(Some("gate"), "Maren"));
+        assert!(!super::counted(Some("mcp"), "Maren"));
+        assert!(!super::counted(None, "Maren"));
+        assert!(!super::counted(Some("session"), "Gnwaxwingk"));
+        assert!(!super::counted(Some("session"), "Pnverify"));
+        assert!(super::counted(Some("session"), "Gina"));
     }
 }

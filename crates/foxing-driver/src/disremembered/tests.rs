@@ -22791,6 +22791,13 @@ fn the_card_offers_nothing_the_world_then_refuses() {
                     }
                     sent += 1;
                     if let Err(e) = send_line(&mut w, who, &line) {
+                        // (A bare `attack` inside a second and a half of a kill in
+                        // the same room is held back as a blow typed ahead: this
+                        // loop sends with no time between, as no reader of a card
+                        // does. It is the world's guard, not a line gone stale.)
+                        if e.to_string().contains("that blow was meant for it") {
+                            continue;
+                        }
                         refused.push(format!(
                             "[{who} in {key}{}] `{line}` ({}) => {e}",
                             if night { " by night" } else { "" },
