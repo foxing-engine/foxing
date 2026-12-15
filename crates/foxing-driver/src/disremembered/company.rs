@@ -101,7 +101,10 @@ pub fn where_said(world: &World, me: &str) -> Option<String> {
             if a.room.is_some() && a.room == here {
                 format!("{} here with you (`tell {} \"`)", a.name, a.name)
             } else {
-                format!("{} in {} (`where {}`)", a.name, a.room_name, a.name)
+                format!(
+                    "{} in {} (`where {}` says the way)",
+                    a.name, a.room_name, a.name
+                )
             }
         })
         .collect();

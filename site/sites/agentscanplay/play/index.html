@@ -860,6 +860,7 @@
   #first .fh-now code { color: var(--vellum); }
   #first .fh-now #first-do { color: var(--night); background: var(--dust); border-color: var(--dust); border-radius: 999px; padding: 4px 16px; font-size: 12px; }
   #first .fh-now #first-do:hover { background: #e6c48c; }
+  #first .fh-now #first-do.asks { background: transparent; color: var(--dust); border-style: dashed; }
   #first button { border-radius: 999px; padding: 1px 9px; }
   #log { padding: 20px 22px 10px; max-width: none; }
   form { max-width: none; }
@@ -2160,6 +2161,7 @@
       print(body.reply.trim(), "clear");
     }
     emit("result", command, args, body);
+    try { if (window.__wrote) window.__wrote(command, body); } catch (e) {}
     firstHours.onResult(command, args, body);
     if (command === "attack" && body && body.ok && body.result && body.result.killed === true) felledSound();
     if (body.ok && /^(dig|remember|story|tell|append|craft|name|describe|take|drop|attack|give|permit|welcome|revoke|unbind)$/.test(command)) refreshBoards(true);
@@ -3311,15 +3313,21 @@
       const words = (ta.value.trim().match(/\S+/g) || []).length;
       const min = writing ? writing.min : 0, max = writing ? writing.max : 0;
       if (max) { const n = ta.value.trim().length; count.textContent = n + " of " + max + " characters" + (n > max ? ": too long by " + (n - max) : ""); count.classList.toggle("ok", n >= 3 && n <= max); sendB.disabled = n < 3 || n > max; return; }
-      count.textContent = min ? words + " of " + min + " words" + (words >= min ? ", and more is welcome" : "") : (words ? words + " word" + (words === 1 ? "" : "s") : "");
-      count.classList.toggle("ok", !!min && words >= min); sendB.disabled = !ta.value.trim();
+      // (12-14, the phone: a story of six words was sent from a sheet that said "6 of 12 words", and refused. A story is counted as the world counts it, by its different words, and is not sent short.)
+      const differ = writing && /^story /.test(writing.prefix) && !/^story (the )?echo\b/i.test(writing.prefix);
+      const have = differ ? new Set((ta.value.toLowerCase().match(/\S+/g) || []).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean)).size : words;
+      count.textContent = min ? have + " of " + min + (differ ? " different words" : " words") + (have >= min ? ", and more is welcome" : "") : (words ? words + " word" + (words === 1 ? "" : "s") : "");
+      count.classList.toggle("ok", !!min && have >= min); sendB.disabled = !ta.value.trim() || (!!min && have < min);
     }
     // Watch 49: a sheet closed by its × lost a long draft. What was written is kept by its line, until it is sent.
     const drafts = new Map();
     function closeWrite() { if (writing && ta.value.trim()) drafts.set(writing.prefix, ta.value); write.classList.remove("open"); if (!sheet.classList.contains("open")) veil.classList.remove("open"); writing = null; ta.blur(); }
     ta.addEventListener("input", counted);
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendB.click(); } });
-    sendB.addEventListener("click", () => { if (!writing || !ta.value.trim()) return; const words = ta.value.trim().replace(/\s+/g, " ").replace(/"/g, "'"); const line = writing.build ? writing.build(words) : writing.prefix + '"' + words + '"'; drafts.delete(writing.prefix); ta.value = ""; send(line); });
+    sendB.addEventListener("click", () => { if (!writing || !ta.value.trim()) return; const words = ta.value.trim().replace(/\s+/g, " ").replace(/"/g, "'"); const line = writing.build ? writing.build(words) : writing.prefix + '"' + words + '"'; lastWrite = { prefix: writing.prefix, text: ta.value, verb: line.split(/\s+/)[0], at: Date.now() }; drafts.delete(writing.prefix); ta.value = ""; send(line); });
+    // (Watches 109 to 113, phones: "a refused draft is lost": a story a word short was written again from nothing.) What the world refuses is kept by its line, and the sheet opened again has it.
+    let lastWrite = null;
+    window.__wrote = (command, body) => { const w = lastWrite; if (!w || w.verb !== command) return; lastWrite = null; if (body && body.ok === false && Date.now() - w.at < 30000) drafts.set(w.prefix, w.text); };
     write.querySelector(".tw-head button").addEventListener("click", closeWrite);
     function openSheet(title, sub, build, grid) {
       sheet.querySelector(".ts-head b").textContent = title; sheet.querySelector(".ts-sub").textContent = sub || "";
@@ -3636,7 +3644,7 @@
       else if (saidAt.room !== st.room && saidAt.at && Date.now() - saidAt.at < 8000) saidAt.room = st.room;
       // (In a fight, only the "anyway" a warning asked for: at 1 hit point Retreat
       // answered "retreat anyway turns all the same", and no button said it.)
-      const said = saidAt.room !== st.room ? [] : replyCmds().filter(t => !st.fight || /^(retreat|attack|travel \S+) anyway$/.test(t)).filter(t => !entries.some(e => e.fill === t || e.label.toLowerCase() === t.toLowerCase()) && (/\s/.test(t) || WHOLE.test(t)) && !(/^take /.test(t) && entries.some(e => /^take /.test(e.label) && e.label.toLowerCase().endsWith(t.toLowerCase().split(" ").pop()))));
+      const said = saidAt.room !== st.room ? [] : replyCmds().filter(t => !st.fight || /^(retreat|attack|travel \S+) anyway$/.test(t)).filter(t => st.fight || (!/^retreat\b/.test(t) && (!/^attack\b/.test(t) || entries.some(e => /^attack\b/.test(String(e.fill || ""))))) /* (Watch 114, a phone: "retreat" on the dock out of any fight, from a reply's own words, and an `attack` at hollows that had gone.) */).filter(t => !entries.some(e => e.fill === t || e.label.toLowerCase() === t.toLowerCase()) && (/\s/.test(t) || WHOLE.test(t)) && !(/^take /.test(t) && entries.some(e => /^take /.test(e.label) && e.label.toLowerCase().endsWith(t.toLowerCase().split(" ").pop()))));
       const k = JSON.stringify([entries.map(e => e.label + "|" + e.fill), st, said]); if (k === key) return; key = k;
       const go = [], here = new Map(), does = [];
       for (const e of entries) {
@@ -4058,6 +4066,7 @@
         if ($("first-why").textContent !== ideaWhy) $("first-why").classList.remove("open");
         $("first-why").textContent = ideaWhy;
         $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";
+        { const m = /^(\d+) steps?\b/.exec(ideaWhy); if (m && doNow.farLine === idea.line && Date.now() < (doNow.farUntil || 0)) $("first-do").textContent = "walk " + m[1] + " steps? tap to go"; else $("first-do").classList.remove("asks"); }
         list.classList.remove("roads");
         $("first-now").dataset.line = idea.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
         $("first-all").hidden = true; list.hidden = true;
@@ -4189,6 +4198,10 @@
       if (Date.now() - cardChangedAt < 800) { /* (Watch 69, a phone: "a 'do it' tapped just after the card changed did nothing, silently".) */ const d = $("first-do"); if (!d.dataset.held) { d.dataset.held = "1"; d.textContent = "it changed: tap again"; setTimeout(() => { delete d.dataset.held; if (d.textContent === "it changed: tap again") d.textContent = $("first-now").dataset.whole === "1" ? "do it" : "start it"; }, 1100); } return; }
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
       // (Watch 95, a phone: "do it" tapped three times as the card changed walked six rooms. A walk taken from the card holds the button until it has had time to land.)
+      // (Watches 95 and 114, phones: "four blind do-it taps… ended walking me six rooms, no confirm". A row asks before a walk of more than three steps (D137 a); so does the card. The second tap, on the same line, goes.)
+      if (/^(travel|go)\b/.test(line) && document.body.classList.contains("thumb")) { const m = /^(\d+) steps?\b/.exec($("first-why").textContent || ""); const d = $("first-do");
+        if (m && Number(m[1]) > 3 && !(doNow.farLine === line && Date.now() < (doNow.farUntil || 0))) { doNow.farLine = line; doNow.farUntil = Date.now() + 8000; d.textContent = "walk " + m[1] + " steps? tap to go"; d.classList.add("asks"); setTimeout(() => { if (d.classList.contains("asks")) { d.classList.remove("asks"); if (/^walk \d+ steps\?/.test(d.textContent)) d.textContent = "do it"; } }, 8000); return; }
+        d.classList.remove("asks"); doNow.farLine = ""; }
       if (/^(travel|go)\b/.test(line)) { const d = $("first-do"); if (Date.now() < (doNow.walkUntil || 0)) { d.textContent = "walking\u2026"; setTimeout(() => { if (d.textContent === "walking\u2026") d.textContent = "do it"; }, 1200); return; } doNow.walkUntil = Date.now() + 2500; }
       // (Watch 48: a thing just done was offered again, and the card was made to turn once it was taken. Watch 61: so `attack`, taken, turned the card to `retreat` "at 22/31 against a wisp with 1 left", and it cost a blow for nothing. The world drops what is done from what it offers; the card is asked again after every reply and shows what is first.)
       if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }
@@ -4227,7 +4240,9 @@
       else if (["attack", "retreat", "rest", "story", "remember", "craft", "dig", "hold"].includes(command)) nowStrip("");
       // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
       if (command !== "next") { ideaOverRoad = ""; lastOwnAt = Date.now(); }
-      if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
+      // (David, 12-14, the phone: the card "pointed at things already done" for the seconds between a reply and the next line coming back, Watches 107 to 114. The world sends the card's next line with the reply itself; the page asks only where a reply came without one.)
+      if (command !== "next" && command !== "tutorial" && body && body.card && body.card.line) { clearTimeout(ideaTimer); ideaLastAsk = Date.now(); idea = body.card; try { render(); } catch (e) {} }
+      else if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
       if (!body || !body.ok) return;
       // (Watch 94, a keyboard: the card says "`next another` turns to the next", and typed four times it changed nothing on the card: only the card's own arrow moved it. A typed `next` that answers with an idea is the card's idea too.)
       if (command === "next" && body.result && body.result.idea && body.result.idea.line) { try { idea = body.result.idea; const t1 = tut(); if (t1 && t1.view && t1.view.line) ideaOverRoad = t1.view.line; render(); } catch (e) {} }

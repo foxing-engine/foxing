@@ -2185,6 +2185,24 @@ pub fn describe_as(
     if desc_says_nothing_hunts {
         now.push("Nothing hunts here.".to_string());
     }
+    // (Watches 113 and 114, a phone: a room of hollows stood empty and "nothing says
+    // when a room fills"; the time was in `attack`'s refusal alone, a line a thumb
+    // has no button for with nothing to strike.) An empty room that refills says
+    // when, where what the room means for you now is said.
+    if creatures.is_empty() {
+        if let Some(ms) = world
+            .jobs
+            .pending()
+            .filter(|j| j.kind == super::combat::JOB_RESPAWN && j.payload["room"] == room.0)
+            .map(|j| j.due.0 - world.now().0)
+            .min()
+        {
+            now.push(format!(
+                "Nothing to fight here just now: something drifts in within about {}.",
+                super::combat::human(ms.max(5_000))
+            ));
+        }
+    }
     let mut text = if brief {
         // R173: short, a room says what has gone and what has come since.
         match super::find_citizen(world, actor)

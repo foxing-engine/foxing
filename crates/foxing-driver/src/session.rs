@@ -518,6 +518,27 @@ async fn run(socket: WebSocket, s: Shared) {
                                 let mut v = crate::net::passage_json(&p);
                                 v["type"] = json!("result");
                                 v["id"] = id;
+                                // (David, 12-14: "let's work on improving the phone
+                                // experience". Watches 107 to 114: the card "pointed at
+                                // things already done", five times in one visit, for the
+                                // seconds between a reply and the page's own `next card`
+                                // coming back, and a thumb's "do it" in those seconds ran
+                                // a line that was over.) The reply to a thing a name sent
+                                // itself carries what the card says after it: the same
+                                // `next card` the page would ask, asked here, in the same
+                                // breath, and unsent as the page's is.
+                                if !auto && !matches!(command.as_str(), "next" | "tutorial" | "quit" | "login") {
+                                    w.begin_unit();
+                                    crate::disremembered::tutorial::UNSENT.with(|u| u.set(true));
+                                    let card_args = json!(["card"]);
+                                    let c = crate::net::compiled_passage(&mut w, &s, &mut budget, &name, kind, crate::gate::Via::Session, "next", &card_args);
+                                    crate::disremembered::tutorial::UNSENT.with(|u| u.set(false));
+                                    w.end_unit();
+                                    let cj = crate::net::passage_json(&c);
+                                    if cj["result"]["idea"]["line"].is_string() {
+                                        v["card"] = cj["result"]["idea"].clone();
+                                    }
+                                }
                                 v
                             };
                             // S2: what the world spent it on.
