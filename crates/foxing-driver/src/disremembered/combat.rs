@@ -4963,7 +4963,8 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             let my_hp = hp_said(w, f.citizen);
             let (trick, _) = super::stacks::trick(w, &curves, creature, f.citizen, &ctx.actor).map_err(internal)?;
-            if let Some(t) = trick {
+let tricked = trick.is_some();
+                        if let Some(t) = trick {
                 lines.push(t);
             }
             // R204: said before the blow that would be the last, not after it (a
@@ -4990,7 +4991,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     }
                 }
             }
-            Ok(Outcome::new(lines.join(" "), json!({"creature": cname, "creature_id": creature.0, "killed": false, "died": false, "creature_hp": chp, "hp": my_hp, "landed": landed, "damage": dmg})))
+            Ok(Outcome::new(lines.join(" "), json!({"creature": cname, "creature_id": creature.0, "killed": false, "died": false, "creature_hp": chp, "hp": my_hp, "landed": landed, "damage": dmg, "tricked": tricked})))
         }),
     );
 

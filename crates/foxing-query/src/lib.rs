@@ -157,6 +157,11 @@ pub struct RelationQuery {
     /// At most this many; more is an error, never a truncation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<usize>,
+    /// D155 a: `true` keeps only what the world says is here now, `false` only what
+    /// it says is not (a trace a room still remembers). What "here" means is the
+    /// world's to say; a thing it says nothing of is here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub present: Option<bool>,
 }
 
 /// An observation query.
@@ -311,6 +316,12 @@ pub trait RootResolver {
         _viewer: &Viewer,
     ) -> Option<Vec<EntityId>> {
         None
+    }
+
+    /// D155 a: whether an entity is here now, for a relation's `present` filter.
+    /// It reads only what any viewer may see, so a shared run (S14) holds.
+    fn present(&self, _id: EntityId) -> bool {
+        true
     }
 }
 
@@ -757,6 +768,9 @@ impl Walk<'_> {
                 continue;
             };
             if !rq.kinds.is_empty() && !rq.kinds.contains(&e.kind) {
+                continue;
+            }
+            if rq.present.is_some_and(|p| self.roots.present(id) != p) {
                 continue;
             }
             // Filters see the visible view only.

@@ -1922,6 +1922,8 @@ export default function install(m) {
     earn: () => { tone(660, 90, "triangle", 0.05); tone(880, 140, "triangle", 0.05, 0.09); },
     door: () => { tone(70, 120, "sine", 0.06); },
     take: () => { tone(520, 60, "triangle", 0.04); },
+    // D155 a: a creature's trick landing (a shove, a venom, a numbing) has a sound of its own.
+    trick: () => { tone(330, 70, "sawtooth", 0.04, 0.12); tone(247, 70, "sawtooth", 0.04, 0.2); tone(185, 160, "sawtooth", 0.04, 0.28); },
   };
 
   // ---- events ----
@@ -1973,6 +1975,7 @@ export default function install(m) {
       }
       if (r.killed) { floatOver(target, "+" + Math.round(r.xp || 0) + " ✦", MOSS, true); sfx.earn(); }
       if (r.hp != null && lastHp != null && r.hp < lastHp) { hurt = performance.now() + 500; floatOver(scene && scene.things.find(t => t.kind === "you"), "−" + Math.round(lastHp - r.hp), EMBER); sfx.hurt(); }
+      if (r.tricked) sfx.trick();
       if (r.hp != null) lastHp = r.hp;
     } else if (command === "story" && (r.xp != null || r.earned != null)) {
       floatOver(target, "+" + Math.round(r.xp || 0) + " ✦", MOSS, true); sfx.earn();

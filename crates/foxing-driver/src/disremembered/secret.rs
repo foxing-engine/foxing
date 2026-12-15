@@ -608,35 +608,6 @@ fn misses(world: &World, actor: &str, creature: EntityId) -> usize {
         .count()
 }
 
-/// The pool words `actor` has guessed at this creature since its word was last
-/// struck, in refused stories: not it, and struck from the pool the hint shows.
-fn tried(world: &World, actor: &str, creature: EntityId) -> Vec<String> {
-    let events = super::lately::all(world);
-    let last_struck = events
-        .iter()
-        .rposition(|e| e.kind == STRUCK && e.payload["creature"] == creature.0);
-    let mut out: Vec<String> = events
-        .iter()
-        .skip(last_struck.map(|i| i + 1).unwrap_or(0))
-        .filter(|e| {
-            e.kind == DECLINED && e.payload["from"] == actor && e.payload["creature"] == creature.0
-        })
-        .flat_map(|e| {
-            e.payload["carried"]
-                .as_array()
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|w| w.as_str().map(str::to_string))
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default()
-        })
-        .collect();
-    out.sort();
-    out.dedup();
-    out
-}
-
 /// The words of the lent pool that `text` carries, when the creature's word is a lent
 /// one: said back on a refusal, so a guess from the pool is not a blind one (R117).
 pub fn carried_of_pool(world: &World, creature: EntityId, text: &str) -> Vec<String> {
@@ -806,36 +777,22 @@ pub fn hint(world: &World, actor: &str, creature: EntityId) -> Option<String> {
             let word = field(world, creature)
                 .and_then(|v| v["word"].as_str().map(str::to_string))
                 .unwrap_or_default();
-            // D20 b: what this teller guessed in refused stories is not it, and is
-            // struck from what is shown.
-            let not_it: Vec<String> = tried(world, actor, creature)
-                .into_iter()
-                .filter(|w| *w != word)
-                .collect();
-            if n == 1 {
-                format!(
-                    " One try of yours since has not been it, so: it is one of these: {}.",
-                    LORE.iter()
-                        .copied()
-                        .filter(|w| !not_it.iter().any(|t| t == w))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                )
+            // D150 c (David, 12-14): no list. Two fives read a minute apart looked
+            // like a contradiction (Watch 110), and a list that always holds the
+            // word gives it to whoever asks twice. The word's length, then its
+            // first letter, then its last.
+            let len = word.chars().count();
+            let first = word.chars().next().unwrap_or('?');
+            let last = word.chars().last().unwrap_or('?');
+            let tries = if n == 1 {
+                "One try of yours since has not been it".to_string()
             } else {
-                let seed = hash(&format!("{}-{level}-five", creature.0));
-                let mut five: Vec<&str> = LORE
-                    .iter()
-                    .copied()
-                    .filter(|w| *w != word && !not_it.iter().any(|t| t == w))
-                    .collect();
-                let len = five.len();
-                five.rotate_left(seed % len);
-                five.truncate(4);
-                five.insert(seed % 5, &word);
-                format!(
-                    " {n} tries of yours since have not been it, so: it is one of these five: {}.",
-                    five.join(", ")
-                )
+                format!("{n} tries of yours since have not been it")
+            };
+            match n {
+                1 => format!(" {tries}, so: it has {len} letters. I say its first letter after one more."),
+                2 | 3 => format!(" {tries}, so: it has {len} letters and begins with '{first}'. I say its last letter after {}.", if n == 2 { "two more" } else { "one more" }),
+                _ => format!(" {tries}, so: it has {len} letters, begins with '{first}' and ends with '{last}'."),
             }
         }
         (_, None) => String::new(),

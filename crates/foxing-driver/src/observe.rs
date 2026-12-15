@@ -162,6 +162,37 @@ impl RootResolver for Roots<'_> {
         keep.extend(things.into_iter().take(room));
         Some(keep)
     }
+
+    /// D155 a: a citizen is here while its presence says so (a trace is not); the
+    /// Morphos and a traveler while their own `present` says so; all else is here.
+    fn present(&self, id: EntityId) -> bool {
+        use crate::disremembered as d;
+        let w = self.0;
+        let plain = |component: &str, field: &str| -> Option<serde_json::Value> {
+            match w
+                .store
+                .entity(id)?
+                .components
+                .get(component)?
+                .fields
+                .get(field)?
+            {
+                foxing_store::Field::Plain(v) => Some(v.clone()),
+                _ => None,
+            }
+        };
+        let Some(e) = w.store.entity(id) else {
+            return false;
+        };
+        match e.kind.as_str() {
+            "citizen" => plain(d::presence::PRESENCE, "here") != Some(serde_json::json!(false)),
+            "morphos" | "traveler" => !e
+                .components
+                .keys()
+                .any(|c| plain(c, "present") == Some(serde_json::json!(false))),
+            _ => true,
+        }
+    }
 }
 
 /// Public by nature: what crossed the Gate (the invitation promises it), who arrived,

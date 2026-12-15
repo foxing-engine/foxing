@@ -213,13 +213,14 @@ pub fn relations() -> Vec<(&'static str, &'static str, RelationKind)> {
 /// each with what its argument is, if it takes one, and where a client can list the
 /// values (`room` takes a room key; `window` and `palace` take a citizen's name).
 pub fn roots() -> Value {
+    // D155 a: `forms` are the literal values `root` takes, to copy as written.
     json!([
-        {"name": "self", "description": "You: the citizen."},
-        {"name": "here", "description": "The room you stand in."},
-        {"name": "window", "description": "Your active window of chunks, or another citizen's: you still see only what is yours to see.", "arg": "citizen", "optional": true},
-        {"name": "palace", "description": "Your Memory Palace, or another citizen's.", "arg": "citizen", "optional": true},
-        {"name": "room", "description": "A room, by key.", "arg": "room key", "values": {"kind": "room", "component": ROOM, "field": "key"}},
-        {"name": "entity", "description": "Any entity, by id.", "arg": "id"}
+        {"name": "self", "description": "You: the citizen.", "forms": ["self"]},
+        {"name": "here", "description": "The room you stand in.", "forms": ["here"]},
+        {"name": "window", "description": "Your active window of chunks, or another citizen's: you still see only what is yours to see.", "arg": "citizen", "optional": true, "forms": ["window", {"window": "dave"}]},
+        {"name": "palace", "description": "Your Memory Palace, or another citizen's.", "arg": "citizen", "optional": true, "forms": ["palace", {"palace": "dave"}]},
+        {"name": "room", "description": "A room, by key.", "arg": "room key", "values": {"kind": "room", "component": ROOM, "field": "key"}, "forms": [{"room": "threshold"}]},
+        {"name": "entity", "description": "Any entity, by id.", "arg": "id", "forms": [{"entity": 12}, 12]}
     ])
 }
 
@@ -239,7 +240,7 @@ pub fn schema_notes() -> Vec<&'static str> {
         "The world's rates are on its one disremembered.economy entity (kind economy): scales around 1.0 on what a creature is worth, what a story pays, how fast new memory fades, how long a room takes to refill, how often a creature leaves something, and what a recipe's memory costs. Once an hour the Clocktower strikes (a public disremembered.clocktower): it reads the world and moves rates toward the band it keeps on what the hour earned (the median XP earned in the last hour among the names about for it), by a step that grows with the gap, and says so in prose; each strike records the figures it went by; time gives the figures, GET /v0/economy the dashboard.",
         "The Conclave is the legislature: its statutes are on the one disremembered.conclave entity (kind conclave), numbers memory moves under: gift_allowance (XP a name may give in a day) and gift_tax (what a gift over it keeps of its half-life), hoard_share (the share of all held memory above which a name is a hoard) and hoard_tax (how much faster a hoard's new memory thins, by how far over), shelf_limit (what may sit on one shelf). The hoards are named at each strike (hoards: {name: share}). A statute changes by enactment, a public disremembered.statute said in prose; the Conclave sits once a day (disremembered.conclave_sat). statutes reads the book; GET /v0/conclave serves it.",
         "Every ten minutes the world counts itself: a public disremembered.census with every kept name's holding. The board's first column, held_24h, is a name's holding averaged over the day's census, and the board is sorted by it.",
-        "A citizen's disremembered.presence says whether they are here (acting within the last ten minutes) or a trace the room still remembers; gone_at is when they went quiet. A room's contents relation returns traced citizens too, with the room as parent, while look lists them as remembered: select disremembered.presence here to tell the two apart. Thirty days after gone_at the world forgets the citizen (a disremembered.forgotten event) and the name is free.",
+        "A citizen's disremembered.presence says whether they are here (acting within the last ten minutes) or a trace the room still remembers; gone_at is when they went quiet. A room's contents relation returns traced citizens too, with the room as parent, while look lists them as remembered: select disremembered.presence here to tell the two apart, or put \"present\": true on the relation ({\"contents\": {\"present\": true}}) to be given only what is here now (false gives only the traces). Thirty days after gone_at the world forgets the citizen (a disremembered.forgotten event) and the name is free.",
     ]
 }
 
