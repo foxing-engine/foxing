@@ -479,7 +479,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     }
     if [
         "wants", "slips", "lore", "recipes", "mine", "satchel", "letters", "chunks", "rest",
-        "session", "waiting", "deeds", "company",
+        "session", "waiting", "deeds", "company", "where",
     ]
     .contains(&verb)
     {
@@ -1557,6 +1557,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             if meter != super::exchange::Meter::Double {
                 continue;
             }
+            // (Watch 118, two seats: "right after telling a creature the card
+            // offered `story <same creature>` again". A first story is weighed
+            // free and the next is heard at double too; the card says it once.)
+            if super::exchange::told_this_hour(world, name, c.0) {
+                continue;
+            }
             let word = n.split(' ').next().unwrap_or(&n).to_string();
             out.push((
                 format!("story {word} \""),
@@ -2543,7 +2549,14 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         matches!(l, "lore" | "slips" | "recipes" | "waiting")
             || y.contains("(Offered once a room.)")
     };
+    // (Watch 118, all four seats, and the scores fell for it: "many of the lines
+    // were 4-7 step story walks"; "the card swapped from rest to a 5-step walk under
+    // my thumb"; "sent me back where I had just been". The walk is offered whole,
+    // not hurt, to a room four steps off or fewer that the name has not stood in
+    // these ten minutes, and to a creature it has not told this hour.)
+    let whole = combat::hp(world, f.citizen) >= combat::max_hp(world, f.citizen) * 0.7;
     if combat::engaged_with(world, f.citizen).is_none()
+        && whole
         && !out.iter().any(|(l, _)| l.starts_with("story "))
         && out.first().map_or(true, |(l, y)| filler(l, y))
     {
@@ -2558,9 +2571,14 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         && r["door"].is_null()
                         && r["home_name"].is_null()
                         && r["meter"]["state"] == "double"
+                        && r["told_this_hour"] != json!(true)
                         && r["way"]
                             .as_array()
-                            .is_some_and(|w| !w.is_empty() && w.len() <= 8)
+                            .is_some_and(|w| !w.is_empty() && w.len() <= 4)
+                        && r["room"].as_u64().is_some_and(|id| {
+                            super::atlas::left_at(world, f.citizen, foxing_store::EntityId(id))
+                                .map_or(true, |t| world.now().0 - t > WALKED_FROM_MS)
+                        })
                 })
                 .min_by_key(|r| r["way"].as_array().map_or(99, Vec::len))
                 .cloned()
@@ -2580,10 +2598,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 r["room_name"].as_str().unwrap_or("")
             ))
         });
+        // (Watch 118, a phone: "walked to the Digging five times for 'Hobart the wisp
+        // is there'. Hobart was never there." Two rooms are called An Unnamed
+        // Digging, and a walk by that name goes to the other.) A room whose name
+        // another room has is not one the card can send a name to by name.
+        let nearest = nearest.filter(|r| {
+            let n = r["room_name"].as_str().unwrap_or("");
+            world
+                .store
+                .of_kind("room")
+                .filter(|e| plain_str(world, e.id, ROOM, "name") == Some(n))
+                .count()
+                == 1
+        });
         // (Watch 117, two seats: 15 and 71 short of the Oubliette's door, "the card
         // never named it"; it was in `waiting`, three taps off.) With no story to
         // walk to, the door a name is within sixty of is a thing to climb for.
-        if nearest.is_none() && level >= 100.0 {
+        if nearest.is_none() && level >= 100.0 && !did_lately(world, name, "where", 5 * 60_000) {
             if let Some((n, asks)) = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
                 .iter()
                 .filter_map(|k| super::rooms::room_by_key(world, k))
@@ -2593,7 +2624,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         super::rooms::gate_of(world, r)?,
                     ))
                 })
-                .filter(|(_, asks)| *asks > level && *asks - level <= 60.0)
+                .filter(|(_, asks)| *asks > level && *asks - level <= 60.0 && *asks - level > 25.0)
                 .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
             {
                 let line = format!("where \"{n}\"");
@@ -2674,9 +2705,66 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // carried-to creature was in the room. The card offered a story, a flyting or
     // lore first"; it took three to six turns to reach the telling.) A word carried
     // to one who stands here is told first: it is why the name walked.
+    // (Watch 118, the hunter: "after every one of three falls the card read `read
+    // slip`; the debt appears only in `deeds`"; and at level 239 of the Ossuary's
+    // 250 the card said "travel The Mudroom".) Whole and out of a fight, what a
+    // fall left owed leads; and a door twenty-five short or less is named first.
+    // (A line turned from, or led with five times untaken, has gone to the back, and
+    // is not brought forward again by being one of these.)
+    let passed_by = |l: &str| {
+        st["passed"][l]
+            .as_i64()
+            .is_some_and(|t| world.now().0 - t < PASSED_MS)
+    };
+    if whole && combat::engaged_with(world, f.citizen).is_none() {
+        // (Not over what the room itself offers to do: a dig where the digging is
+        // done, a slip to answer, a story wanted here. Over a list, or a walk.)
+        if level >= 20.0
+            && !did_lately(world, name, "where", 5 * 60_000)
+            && out
+                .first()
+                .map_or(true, |(l, y)| filler(l, y) || l.starts_with("travel \""))
+        {
+            if let Some((n, asks)) = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
+                .iter()
+                .filter_map(|k| super::rooms::room_by_key(world, k))
+                .filter_map(|r| {
+                    Some((
+                        plain_str(world, r, ROOM, "name")?.to_string(),
+                        super::rooms::gate_of(world, r)?,
+                    ))
+                })
+                .filter(|(_, asks)| *asks > level && *asks - level <= 25.0)
+                .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+            {
+                let line = format!("where \"{n}\"");
+                let turned = st["passed"][&line]
+                    .as_i64()
+                    .is_some_and(|t| world.now().0 - t < PASSED_MS);
+                {
+                    let it = (line, format!(
+                        "The door of {n} is for level {asks:.0} or so, and you are {:.0} short of it: one good fight, a wanted story or a carry from here. This says the way.",
+                        (asks.round() - level.round()).max(1.0)
+                    ));
+                    // (Turned from, it is at the back with the rest that were.)
+                    if turned {
+                        out.push(it);
+                    } else {
+                        out.insert(0, it);
+                    }
+                }
+            }
+        }
+        if let Some(at) = out.iter().position(|(l, y)| {
+            y.contains("of what it took from you when you fell") && !passed_by(l)
+        }) {
+            let it = out.remove(at);
+            out.insert(0, it);
+        }
+    }
     if let Some(at) = out
         .iter()
-        .position(|(l, y)| l.starts_with("tell ") && y.starts_with("You carry a word from"))
+        .position(|(l, y)| y.starts_with("You carry a word from") && !passed_by(l))
     {
         let it = out.remove(at);
         out.insert(0, it);
@@ -2688,6 +2776,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
 /// long its having led is remembered.
 const LEAD_SAYS: &str = "here with you. A story told to a creature while another name stands by";
 const LEAD_MS: i64 = 30 * 60_000;
+/// How long a room just left is not one the card walks a name back to.
+const WALKED_FROM_MS: i64 = 600_000;
 
 /// How long a line turned away from stays at the back of the card.
 const PASSED_MS: i64 = 20 * 60_000;

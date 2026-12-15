@@ -22647,10 +22647,14 @@ fn the_card_reads_the_room_and_the_body_before_any_list() {
     assert!(!one.is_empty() && one != two, "{one} / {two}");
     ok(&mut w, "dave", "look", json!([]));
     let three = said(&ok(&mut w, "dave", "next", json!(["card"])));
-    assert_eq!(
-        two, three,
+    // (Since R506 the first line there may be the Shallows' door, and the second the
+    // fire to read, which a `look` at the fire answers: what is asked is that the
+    // line turned from has not come back.)
+    assert_ne!(
+        one, three,
         "a line turned from came back at the next thing sent"
     );
+    let _ = two;
     assert_ne!(ideas(&w).first().map(|i| i.0.clone()), Some(one.clone()));
     assert_eq!(ideas(&w).last().map(|i| i.0.clone()), Some(one));
     // A blow taken, and plain `next` asked again: it is still the blow.
