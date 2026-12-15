@@ -2565,6 +2565,52 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .min_by_key(|r| r["way"].as_array().map_or(99, Vec::len))
                 .cloned()
         });
+        // (Watch 117, three seats: "`next another` x5 gave the identical Quail Nook
+        // line each time"; and a phone walked between two rooms four times after a
+        // creature that had moved on. A line turned from is not put first again
+        // while it is still turned from: the next thing is.)
+        let turned = |l: &str| {
+            st["passed"][l]
+                .as_i64()
+                .is_some_and(|t| world.now().0 - t < PASSED_MS)
+        };
+        let nearest = nearest.filter(|r| {
+            !turned(&format!(
+                "travel \"{}\"",
+                r["room_name"].as_str().unwrap_or("")
+            ))
+        });
+        // (Watch 117, two seats: 15 and 71 short of the Oubliette's door, "the card
+        // never named it"; it was in `waiting`, three taps off.) With no story to
+        // walk to, the door a name is within sixty of is a thing to climb for.
+        if nearest.is_none() && level >= 100.0 {
+            if let Some((n, asks)) = ["shallows", "undertow", "ossuary", "gallery", "oubliette"]
+                .iter()
+                .filter_map(|k| super::rooms::room_by_key(world, k))
+                .filter_map(|r| {
+                    Some((
+                        plain_str(world, r, ROOM, "name")?.to_string(),
+                        super::rooms::gate_of(world, r)?,
+                    ))
+                })
+                .filter(|(_, asks)| *asks > level && *asks - level <= 60.0)
+                .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+            {
+                let line = format!("where \"{n}\"");
+                if !turned(&line) {
+                    out.insert(
+                        0,
+                        (
+                            line,
+                            format!(
+                                "The door of {n} is for level {asks:.0} or so, and you are {:.0} short of it: the next door down, and a thing to climb for. This says the way; what you fight, tell and carry on the way there is what gets you through it.",
+                                (asks.round() - level.round()).max(1.0)
+                            ),
+                        ),
+                    );
+                }
+            }
+        }
         if let Some(r) = nearest {
             let steps = r["way"].as_array().map_or(0, Vec::len);
             out.insert(
@@ -2614,7 +2660,26 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             && st["lead"]["at"]
                 .as_i64()
                 .is_some_and(|a| world.now().0 - a < LEAD_MS);
-        out.insert(if behind { out.len().min(1) } else { 0 }, lead);
+        // (Watch 117: and turned from, it goes to the back like any other line.)
+        let turned = st["passed"][&lead.0]
+            .as_i64()
+            .is_some_and(|t| world.now().0 - t < PASSED_MS);
+        if turned {
+            out.push(lead);
+        } else {
+            out.insert(if behind { out.len().min(1) } else { 0 }, lead);
+        }
+    }
+    // (Watch 117, three seats, the gate among them: "I held a carried word and the
+    // carried-to creature was in the room. The card offered a story, a flyting or
+    // lore first"; it took three to six turns to reach the telling.) A word carried
+    // to one who stands here is told first: it is why the name walked.
+    if let Some(at) = out
+        .iter()
+        .position(|(l, y)| l.starts_with("tell ") && y.starts_with("You carry a word from"))
+    {
+        let it = out.remove(at);
+        out.insert(0, it);
     }
     (filled(out), kept_here)
 }
