@@ -452,6 +452,15 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     // from a line when nothing was sent since, or when the line itself was (a
     // `look` taken is not said again); a blow is the exception, being the thing to
     // send again, and anything else sent between two askings leaves it standing.)
+    // D156 a (David, 12-14): what a name has sent since another name in the room
+    // first led its card, counted, so that the lead can step back.
+    if verb != "next" && verb != "tutorial" {
+        let mut st = state(world, name);
+        if st["lead"]["line"].is_string() {
+            st["lead"]["sent"] = json!(st["lead"]["sent"].as_u64().unwrap_or(0) + 1);
+            let _ = write(world, name, st);
+        }
+    }
     if verb != "next" {
         let mut st = state(world, name);
         let said_verb = st["idea_said"]
@@ -2543,10 +2552,26 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         keep
     });
     if let Some(lead) = company_lead {
-        out.insert(0, lead);
+        // D156 a (David, 12-14; Watch 114, a phone newcomer at 15 XP with two wisps
+        // to fight: "tell Gnwaxwingk …" first, through six lines of fighting, until
+        // the card folded). Another name here leads once; when the name has sent two
+        // other things since, it steps behind the room's own first thing. A
+        // challenge to answer leads for as long as it stands.
+        let behind = lead.1.contains(LEAD_SAYS)
+            && st["lead"]["line"].as_str() == Some(lead.0.as_str())
+            && st["lead"]["sent"].as_u64().unwrap_or(0) >= 2
+            && st["lead"]["at"]
+                .as_i64()
+                .is_some_and(|a| world.now().0 - a < LEAD_MS);
+        out.insert(if behind { out.len().min(1) } else { 0 }, lead);
     }
     (filled(out), kept_here)
 }
+
+/// D156 a: the words by which another name's being here leads the card, and how
+/// long its having led is remembered.
+const LEAD_SAYS: &str = "here with you. A story told to a creature while another name stands by";
+const LEAD_MS: i64 = 30 * 60_000;
 
 /// How long a line turned away from stays at the back of the card.
 const PASSED_MS: i64 = 20 * 60_000;
@@ -3019,6 +3044,17 @@ pub fn register(world: &mut World) {
                     }
                 }
                 let now = idea(w, &name, &st);
+                // D156 a: the first time another name in the room leads the card is
+                // kept, with nothing yet sent since.
+                if now["why"].as_str().is_some_and(|y| y.contains(LEAD_SAYS)) {
+                    let t = w.now().0;
+                    let same = st["lead"]["line"] == now["line"]
+                        && st["lead"]["at"].as_i64().is_some_and(|a| t - a < LEAD_MS);
+                    if !same {
+                        st["lead"] = json!({"line": now["line"], "at": t, "sent": 0});
+                        write(w, &name, st.clone())?;
+                    }
+                }
                 if now["line"].is_string() && now["line"] != st["idea_last"] {
                     st["idea_last"] = now["line"].clone();
                     write(w, &name, st.clone())?;
