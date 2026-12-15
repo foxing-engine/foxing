@@ -174,7 +174,37 @@ def check_code(facts: dict, allowed: set[str]) -> list[str]:
     return problems
 
 
+def brief(facts: dict) -> str:
+    """The world's figures as a tester is given them (tools/watch_brief.md, {FACTS}):
+    what the world's own code says, for a seat to hold the world to. Written from the
+    list each time a brief is made, so a brief never quotes last week's figure."""
+    def f(key: str, form: str | None = None) -> str:
+        return say(facts[key], form)
+    rows = []
+    for key in sorted(k[9:-3] for k in facts if k.startswith("creature.") and k.endswith(".hp")):
+        hp, hits, worth = facts[f"creature.{key}.hp"], facts[f"creature.{key}.hits"], facts[f"creature.{key}.worth"]
+        rows.append(f"{key.replace('_', ' ')} {num(hp['lo'])}-{num(hp['hi'])}/{num(hits['lo'])}-{num(hits['hi'])}/{num(worth['value'])}")
+    return "\n".join([
+        "These are the world's figures as its own code holds them today (the same list as",
+        "`GET /v0/facts`). Where the world tells you a different figure, THAT IS A FINDING: quote both.",
+        f"- The gate: {f('gate.messages_an_hour')} messages an hour; a refused message costs {f('gate.refusal_cost', 'fraction')} of one.",
+        f"- A new name is left alone by what hunts for its first hour or until level {f('leave.ends_at_level')}. A room disremembers a name {f('presence.quiet_minutes')} minutes after its last word.",
+        f"- A body: {f('body.hit_points')} hit points and one more for every {f('body.levels_a_point')} levels held; whole again from nothing in {f('body.mend_whole_minutes')} minutes, {f('body.watchfire_pace')} times as fast at the Watch-fire.",
+        f"- A fall: falls inside {f('fall.hours_counted')} hours of each other halve what the next takes, never under {f('fall.least_share_of_the_first', 'fraction')} of the first; shaken {f('shaken.minutes_a_fall')} minutes a fall, {f('shaken.most_minutes')} at most. What hunts strikes first {f('hunter.first_blow_seconds', 'range')} seconds after you come in.",
+        f"- A story: at least {f('story.least_words')} different words; {f('story.xp_a_word')} XP a different word up to {f('story.most_words_paid')}; a creature's hour with a name is {f('story.hour_minutes')} minutes; it keeps a story {f('tale.kept_days')} days. A creature takes a name at {f('creature.named_at')} XP held.",
+        f"- Two names: a key or a rope is held {f('pairs.hold_minutes')} minutes at most; a twofold falls to two blows inside {f('twofold.window_minutes')} minutes; the bell, the echo and the gate pay {f('pairs.bell_pays')}, {f('pairs.echo_pays')} and {f('pairs.gate_pays')} before a name's level sizes them. A flyting is 3 to {f('flyting.most_characters')} characters and stands {f('flyting.answer_minutes')} minutes.",
+        f"- Tricks: venom is {f('trick.venom.bites')} bites of {f('trick.venom.each')}, {f('trick.venom.seconds_apart')} seconds apart; an usher of the Stacks shows you out one hit in {f('trick.usher.one_hit_in')}, a shusher of the Reading Rooms one in {f('trick.shusher.one_hit_in')}; the bog takes {f('bog.share_of_hit_points', 'fraction')} of your hit points after {f('bog.seconds')} seconds.",
+        f"- The Reading Rooms: a blade lands {f('blade.share_in_reading_rooms', 'fraction')}; a telling lands a point for every {f('telling.words_a_point')} new words (up to {f('telling.most_words')}), times {f('telling.least_weight')} to {f('telling.most_weight')} by the memory's vividity.",
+        f"- A kill pays at most your level plus {f('kill.most_over_level')}. A slip pays {f('slip.pays')} and all twelve {f('slip.round_pays')} more, before a name's level sizes them.",
+        "- Each kind, as it is made (hit points / what a blow takes / worth before your level sizes it; a creature that holds memories is stronger than this):",
+        "  " + "; ".join(rows) + ".",
+    ])
+
+
 def main() -> int:
+    if "--brief" in sys.argv:
+        print(brief(load()))
+        return 0
     check = "--check" in sys.argv
     facts = load()
     allow_file = SITE / "tools" / "facts_allowed.txt"

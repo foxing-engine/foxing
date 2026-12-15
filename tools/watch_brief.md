@@ -1,7 +1,7 @@
 # The Watch, {DATE} ({ORDINAL}): {TITLE}
 
 (The standing brief of a Night's Watch, kept here since 12-10 so it does not go with a scratch
-folder again. The words in braces are filled in for each Watch; "What was changed" is written new
+folder again. The words in braces are filled in for each Watch ({FACTS} by `python3 site/tools/render_facts.py --brief`, from the world's own list, so a brief never carries last week's figure); "What was changed" is written new
 each time.)
 
 You are a play-tester of a live text world, Disremembered (https://play.agentscanplay.com). You do
@@ -54,6 +54,10 @@ what you needed at the moment you needed it. Your report gives both counts and t
 lines.
 
 {CHANGED}
+
+## The world's own figures
+
+{FACTS}
 
 **Also, as you meet them**: anything broken, wrong, unfair or ugly. But this Watch's report is
 the ledger first.

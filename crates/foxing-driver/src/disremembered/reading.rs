@@ -40,7 +40,7 @@ pub const BLADE_SHARE: f64 = 0.25;
 /// New words to a point of damage, before the memory's vividity; and the most words
 /// one telling is counted for.
 pub const WORDS_A_POINT: f64 = 2.5;
-const MOST_WORDS: usize = 60;
+pub const MOST_WORDS: usize = 60;
 /// D39 a: what the memory's vividity is worth to a telling: a quarter of the words'
 /// weight at vividity 0, one and three quarters at 1, so a dull memory lands a
 /// seventh of a vivid one and the way to hit hard is a fight nearly lost. (It ran

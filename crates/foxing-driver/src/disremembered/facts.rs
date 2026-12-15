@@ -144,6 +144,135 @@ pub fn list() -> Vec<Value> {
             "XP before your level sizes it",
             &["gate pays"],
         ),
+        // A body.
+        flat(
+            "body.hit_points",
+            super::MAX_HP,
+            "hit points",
+            &["hit points are", "You have"],
+        ),
+        flat(
+            "body.levels_a_point",
+            super::combat::HP_LEVELS_A_POINT,
+            "levels",
+            &["one more for every"],
+        ),
+        flat(
+            "body.mend_whole_minutes",
+            super::combat::MEND_WHOLE_S / 60.0,
+            "minutes",
+            &["whole from nothing", "mend"],
+        ),
+        flat(
+            "body.watchfire_pace",
+            super::combat::WATCHFIRE_PACE,
+            "times as fast",
+            &["Watch-fire"],
+        ),
+        // A fall.
+        flat(
+            "fall.most_share",
+            super::combat::DEATH_SHARE_MAX,
+            "of what you hold",
+            &["fall takes"],
+        ),
+        flat(
+            "fall.scale_level",
+            super::combat::DEATH_SCALE,
+            "level",
+            &["a quarter at"],
+        ),
+        flat(
+            "fall.hours_counted",
+            super::death::NIGHT_MS as f64 / 3_600_000.0,
+            "hours",
+            &["every fall within", "falls of the same"],
+        ),
+        flat(
+            "fall.least_share_of_the_first",
+            super::combat::FALL_FLOOR,
+            "of the first",
+            &["no fall less than"],
+        ),
+        flat(
+            "shaken.minutes_a_fall",
+            super::combat::SHAKEN_PER_FALL_MS as f64 / 60_000.0,
+            "minutes",
+            &["shaken", "steadying"],
+        ),
+        flat(
+            "shaken.most_minutes",
+            super::combat::SHAKEN_MAX_MS as f64 / 60_000.0,
+            "minutes",
+            &["shaken"],
+        ),
+        // What hunts.
+        fact(
+            "hunter.first_blow_seconds",
+            (super::combat::ARRIVAL_GRACE_S
+                + (super::combat::AMBUSH_SECONDS_LOW + super::combat::AMBUSH_SECONDS_HIGH) / 2)
+                as f64,
+            (super::combat::ARRIVAL_GRACE_S + super::combat::AMBUSH_SECONDS_LOW) as f64,
+            (super::combat::ARRIVAL_GRACE_S + super::combat::AMBUSH_SECONDS_HIGH) as f64,
+            "seconds",
+            &["first blow", "finds you"],
+        ),
+        flat(
+            "kill.most_over_level",
+            super::combat::KILL_PAY_OVER_LEVEL,
+            "XP over your level",
+            &["level plus"],
+        ),
+        // What a creature becomes.
+        flat(
+            "creature.named_at",
+            super::mind::TIERS[0].1,
+            "XP held",
+            &["takes a name", "fed to"],
+        ),
+        flat(
+            "creature.called_at",
+            super::mind::TIERS[1].1,
+            "XP held",
+            &["calling"],
+        ),
+        flat(
+            "tale.kept_days",
+            super::tales::TALE_LIFE_MS as f64 / 86_400_000.0,
+            "days",
+            &["kept", "holds this one"],
+        ),
+        // A story's pay and a slip's.
+        flat(
+            "story.xp_a_word",
+            super::exchange::XP_PER_WORD,
+            "XP a different word",
+            &["a different word", "different* word"],
+        ),
+        flat(
+            "story.most_words_paid",
+            super::exchange::MAX_WORDS_PAID as f64,
+            "words",
+            &["different word"],
+        ),
+        flat(
+            "slip.pays",
+            super::slips::SLIP_XP,
+            "XP before your level sizes it",
+            &["slip", "right answer"],
+        ),
+        flat(
+            "slip.round_pays",
+            super::slips::ROUND_XP,
+            "XP before your level sizes it",
+            &["all twelve", "Round"],
+        ),
+        flat(
+            "telling.most_words",
+            super::reading::MOST_WORDS as f64,
+            "words",
+            &["counted at most"],
+        ),
         // The Wistful Trail's bog.
         flat(
             "bog.seconds",

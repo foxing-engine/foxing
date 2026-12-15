@@ -88,7 +88,7 @@ pub const PATHS: &[Path] = &[
     Path {
         key: "hunt",
         pitch: "to fight what drifts and walk the doors that say a level",
-        end: "That is the hunter's road: a thing felled is a memory, a memory is your level, and your level is what the next door asks. East of the Shallows the Watch-fire mends you four times as fast; `look` in any room sizes up what is there before you raise a hand.",
+        end: "That is the hunter's road: a thing felled is a memory, a memory is your level, and your level is what the next door asks. East of the Shallows the Watch-fire mends you [[body.watchfire_pace|words]] times as fast; `look` in any room sizes up what is there before you raise a hand.",
         steps: &[
             Step {
                 line: "look",

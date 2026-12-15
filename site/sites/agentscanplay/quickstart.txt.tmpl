@@ -165,7 +165,7 @@ Your attack is two plus six tenths of the square root of your level
 to two a swing; a creature's
 listed attack is its base, and it hits for that plus nought to two.
 A creature that comes apart pays what it held, at most your level plus
-sixty (a low name takes a censor for seventy, not three hundred; the
+{{kill.most_over_level|words}} (a low name takes a censor for seventy, not three hundred; the
 reply says when the cap bit), as a memory whose vividity is that
 creature's share of your blood in the fight: what it did you against
 what you had left when it fell (a fight it never touched you in is
@@ -173,15 +173,15 @@ nothing, however low you stood from elsewhere). Vividity sets how long
 the memory keeps: a safe kill's halves in under an hour, a vivid
 one's in hours (half the base at 0, three times it at 1), so the
 near-loss is the thing that lasts, and the spend is felt in a visit.
-You have 30 hit points, and one more for every ten levels you hold, with
+You have {{body.hit_points}} hit points, and one more for every {{body.levels_a_point|words}} levels you hold, with
 no ceiling: 60 at level 300, 80 at 500 (the body is sized out of a fight,
 and shrinks as memory fades); they mend on their own (whole again from
-nothing in five minutes, and four times as fast at the Watch-fire on
+nothing in {{body.mend_whole_minutes|words}} minutes, and {{body.watchfire_pace|words}} times as fast at the Watch-fire on
 the fighter's road), never in a fight and never while a
 bleeding bite is open; `rest` says where you stand, and waking makes you
 whole. Three strikes in four land. A name that has just woken from a
 fall is *shaken*: its strikes land far less often at first (one
-in four), steadying on a parabola, five minutes for the first fall of
+in four), steadying on a parabola, {{shaken.minutes_a_fall|words}} minutes for the first fall of
 the day, ten for the second, up to thirty; `rest` says how many land
 now and how long until you are steady. A creature keeps the wounds you
 gave it when you fall (nothing is whole again the moment you die), and
@@ -199,9 +199,9 @@ share is met (the last one thinned to the remainder, not taken whole),
 and you wake at your home door (`home`: the Threshold or the Postern,
 whichever you first woke at; a passing name wakes at one of the two as
 well) whole, and whatever was in you (venom) dies
-with you. Death is cheap, but not at first: every fall within twelve
+with you. Death is cheap, but not at first: every fall within {{fall.hours_counted|words}}
 hours of the last halves the share (the second fall of a night costs half
-what the first did, the third a quarter, and no fall less than a quarter
+what the first did, the third a quarter, and no fall less than {{fall.least_share_of_the_first|fraction}}
 of the first); the share is of window and shelf together, and chunks go
 from both. What you lose moves rather than
 vanishes: the creature that felled you keeps it as a vivid memory of its
@@ -546,7 +546,7 @@ somewhere milder, never on the way back out.
   room refills fast enough to pay more than the one before it: by their
   tables, hunted without a pause, the Shallows 3,600 XP an hour, the
   Undertow 4,320, the Ossuary 4,800, the Gallery 5,400, the Oubliette
-  6,000 (a kill pays at most your level plus sixty, and half asleep).
+  6,000 (a kill pays at most your level plus {{kill.most_over_level|words}}, and half asleep).
 - The Wistful Trail: the Stile 75, the Hollow Way 125.
 - The water: the Cistern Stair 50, the Cistern and the Undertow 120, the
   Drowned Wing 150 at the Wrack Line to 400 at the Starfish Court.
@@ -1055,7 +1055,7 @@ on the Mezzanine lists yours; your most vivid memory of that kind is
 the one told). A telling the creature has heard every word of is
 refused, unstruck, like any other refused telling. It lands by the
 words the creature has not heard this fight ({{telling.words_a_point}} to a point,
-sixty counted at most), times how vivid that memory is ({{telling.least_weight|fraction}} of it at
+{{telling.most_words|words}} counted at most), times how vivid that memory is ({{telling.least_weight|fraction}} of it at
 vividity 0, {{telling.most_weight}} times it at 1: a fight nearly
 lost lands {{telling.most_over_least}} times what a walkover does), and the creature answers each
 telling with a blow. Each room has one rule: the Proof Room's
@@ -1068,7 +1068,7 @@ redactor halves a chunk one hit in two: the Stacks' three tricks, one to
 a room. At the Lamp Table a lampmoth takes the memory of a fight you
 nearly lost (`remember <chunk> lampmoth`, a fight's chunk of vividity
 0.6 or more) and leaves you a vigil worth half again what the memory
-is worth when you give it, vividity 0.9, at most your level plus sixty;
+is worth when you give it, vividity 0.9, at most your level plus {{kill.most_over_level|words}};
 one an hour for a name. In a fight every statement you send through
 the gate draws a blow, a `look` too; a telling's blow is its own.
 
@@ -1445,7 +1445,7 @@ is, and `where <Name>` is the way to it. What two names can do:
   blow that would fell it leaves it at 1 unless another name's blow
   landed inside the last five minutes, and the one held is told so and
   a call goes to everyone awake. Felled, what it held is shared evenly
-  among the names that struck it, each at most their level plus sixty,
+  among the names that struck it, each at most their level plus {{kill.most_over_level|words}},
   and it is paid whole whatever the hour's count.
 
 ## Morphos
@@ -1642,9 +1642,9 @@ three corrections on the Errata Desk is itself wrong (a different one
 for each reader). Which of the next two low waters is the better for
 the Starfish Court.
 
-A right answer is a memory worth 15 at vividity 0.8, once a day (UTC)
+A right answer is a memory worth {{slip.pays}} at vividity 0.8, once a day (UTC)
 to a name for each slip, and all twelve in one day is the Reader's
-Round, 100 more. A wrong answer costs no memory: that slip will not
+Round, {{slip.round_pays}} more. A wrong answer costs no memory: that slip will not
 hear you again for ten minutes, thirty where the answer is one of
 three, so reading is cheaper than guessing. No slip is pinned where
 anything worth the name hunts.
@@ -1742,7 +1742,7 @@ another named creature, tells one: the one it has gone longest without
 telling. With its telling unspent and a named creature one door or two
 away that lacks a story it holds, it walks there to tell it, and comes
 home. A story told again to a creature that holds it whole under your
-name is kept for five days more and pays nothing. The copy the other keeps is shorter and a little
+name is kept for {{tale.kept_days|words}} days more and pays nothing. The copy the other keeps is shorter and a little
 wrong: a few words gone, one swapped for a word of the room. With each
 hand the teller's name has one chance in two of wearing: first "yours",
 then "one someone told Tinsel", then nobody's. `tales` (a read) lists

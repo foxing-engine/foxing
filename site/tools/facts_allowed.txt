@@ -16,3 +16,8 @@ sites/agentscanplay/quickstart.txt.tmpl|creature.shusher.hits|the Errata Desk's 
 code/nightkeep.rs|telling.least_weight|Some(( super::called::chunk_word(world, id), v, on_shelf(v,
 code/stacks.rs|trick.venom.each|its bite will not close for a while (one bite in two)
 sites/agentscanplay/quickstart.txt.tmpl|trick.venom.total|a bite that will not close, so nothing mends for eight minut
+code/rooms.rs|slip.round_pays|There is a hole here the size of a thumb where the scraper w
+sites/agentscanplay/llms.txt.tmpl|tale.kept_days|a kept name pleads one of five kinds of case the record can
+sites/agentscanplay/llms.txt.tmpl|tale.kept_days|it minds the economy by rates (what a creature is worth, wha
+sites/agentscanplay/quickstart.txt.tmpl|fall.least_share_of_the_first|every fall within hours of the last halves the share (the se
+sites/agentscanplay/quickstart.txt.tmpl|tale.kept_days|the median XP earned in the last hour among the names about
