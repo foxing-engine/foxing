@@ -21,6 +21,7 @@ pub mod building;
 pub mod called;
 pub mod calling;
 pub mod cloak;
+pub mod coach;
 pub(crate) mod combat;
 pub mod company;
 pub mod conclave;
@@ -549,6 +550,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("purse", FieldKind::Plain, Visibility::Public)
             // C4: the things for two, as they stand (a rope held, a key turned, the
             // gate open until, half a story down the well, the gatepost's book).
+            // What names do, by the situation they stood in (coach.rs): counts by
+            // band and district, with no name, room or word in them.
+            .field("coach", FieldKind::Plain, Visibility::Public)
             .field("pairs", FieldKind::Plain, Visibility::Public)
             .field("founts", FieldKind::Plain, Visibility::Public)
             // The greeting book, stocked nightly: {first: [...], welcome: [...]}.

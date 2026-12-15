@@ -982,6 +982,10 @@ impl World {
                     .resolve(name)
                     .map(|s| s.verb().to_string())
                     .unwrap_or_default();
+                // (David, 12-15: what names do, counted by where they stood: coach.rs.)
+                if !crate::disremembered::tutorial::UNSENT.with(|u| u.get()) {
+                    crate::disremembered::coach::sent(self, &ctx.actor, &verb);
+                }
                 if let Some(line) =
                     crate::disremembered::tutorial::firsts(self, &ctx.actor, &verb, &o.summary)
                 {

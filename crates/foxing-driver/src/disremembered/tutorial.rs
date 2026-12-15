@@ -414,7 +414,7 @@ fn path(key: &str) -> Option<&'static Path> {
     PATHS.iter().find(|p| p.key == key)
 }
 
-fn state(world: &World, name: &str) -> Value {
+pub(crate) fn state(world: &World, name: &str) -> Value {
     find_citizen(world, name)
         .and_then(|f| world.store.entity(f.citizen))
         .and_then(|e| e.components.get(CITIZEN))
