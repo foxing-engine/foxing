@@ -716,7 +716,7 @@ pub fn register(world: &mut World, curves: Curves) {
     world.register(
         CommandSpec::new(
             "disremembered.story",
-            "Tell a named creature here a story, at least a dozen words. It keeps the story as a memory of its own, and keeps your words to tell to other named creatures, worn a little each time (`tales` says what the creatures in a room hold), and you come away with one: the way to earn without striking anything. One story an hour per creature, from the story that opened the hour; inside it, the one it wants is still heard once at plain pay (double when the hour turns), and one that carries its hidden word is heard for the word's bonus alone. A first miss of what it wants spends nothing; a second spends the hour. A creature without a name does not understand you, except in the Reading Rooms over the Archive, where a story is the blow: there it is a telling, of a fight you still remember, naming what you fought, with no hour to wait between tellings and a blow back for each (the card on the Mezzanine says how). And except the echo down the Wishing Well, which takes a story in two voices: one name begins it (`story echo`, eight words or more), another ends it within the hour, and both are paid.",
+            "Tell a named creature here a story, at least [[story.least_words|words]] different words. It keeps the story as a memory of its own, and keeps your words to tell to other named creatures, worn a little each time (`tales` says what the creatures in a room hold), and you come away with one: the way to earn without striking anything. One story an hour per creature, from the story that opened the hour; inside it, the one it wants is still heard once at plain pay (double when the hour turns), and one that carries its hidden word is heard for the word's bonus alone. A first miss of what it wants spends nothing; a second spends the hour. A creature without a name does not understand you, except in the Reading Rooms over the Archive, where a story is the blow: there it is a telling, of a fight you still remember, naming what you fought, with no hour to wait between tellings and a blow back for each (the card on the Mezzanine says how). And except the echo down the Wishing Well, which takes a story in two voices: one name begins it (`story echo`, eight words or more), another ends it within the hour, and both are paid.",
         )
         .param("creature", ParamType::Entity, true, "a named creature here, or a thing of the Reading Rooms")
         .param("text", ParamType::Text, true, "the story, quoted"),
@@ -728,7 +728,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // sent as it stood, was told to Tolland as a story.
             if args.str("text").is_some_and(|t| t.contains("<your own words")) {
                 return Err(CommandError::precondition(
-                    "That is the blank, sent as it stood. Put a story of your own between the quotes, a dozen words or more, and nothing is spent until you do.",
+                    "That is the blank, sent as it stood. Put a story of your own between the quotes, [[story.least_words|words]] words or more, and nothing is spent until you do.",
                 ));
             }
             // C1: the Reading Bench at the Postern hears one story from each name,
@@ -847,7 +847,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // person tried "move away" and "run" on a wispling and left.
                 let wants = super::errand::of(w, creature)
                     .and_then(|e| e.story)
-                    .map(|want| format!(" {} wants a story about {want}; a dozen words on that pays double.", mind::display(w, creature)))
+                    .map(|want| format!(" {} wants a story about {want}; [[story.least_words|words]] words on that pays double.", mind::display(w, creature)))
                     .unwrap_or_default();
                 return Err(CommandError::precondition(format!(
                     "A story is at least {MIN_WORDS} different words; that was {distinct}.{wants}"

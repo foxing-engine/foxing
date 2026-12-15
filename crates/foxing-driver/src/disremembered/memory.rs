@@ -725,7 +725,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         Some(format!("{given} the {}, in {room}, would take one", super::plain_str(w, e.id, super::CREATURE, "name").unwrap_or("?")))
                     })
                     .unwrap_or_else(|| "none has a name just now".to_string());
-                format!("Your window is empty: you remember nothing, which makes you level 0, attack {attack:.0}. A memory is earned by felling a creature (attack; {mild}) or by telling a named one a story of a dozen words (story; {listener}). {rate}")
+                format!("Your window is empty: you remember nothing, which makes you level 0, attack {attack:.0}. A memory is earned by felling a creature (attack; {mild}) or by telling a named one a story of [[story.least_words|words]] words (story; {listener}). {rate}")
             } else {
                 format!(
                     "Level {level:.2}, attack {attack:.0}{}{}\n{}\n{}",
@@ -970,7 +970,7 @@ pub fn register(world: &mut World, curves: Curves) {
     );
 
     world.register(
-        CommandSpec::new("disremembered.pto", "Ask for leave: your clock stops when the room disremembers you (ten minutes after your last word), so nothing of yours fades or heals while you are gone, and it runs again the moment you act. Two windows in thirty days, each seven days at most. A kept name's verb."),
+        CommandSpec::new("disremembered.pto", "Ask for leave: your clock stops when the room disremembers you ([[presence.quiet_minutes|words]] minutes after your last word), so nothing of yours fades or heals while you are gone, and it runs again the moment you act. Two windows in thirty days, each seven days at most. A kept name's verb."),
         Box::new(|w: &mut World, ctx, _| {
             super::kept_only(w, ctx, "pause its clock")?;
             let f = me(w, ctx)?;
@@ -993,7 +993,7 @@ pub fn register(world: &mut World, curves: Curves) {
             fields.insert("pto_taken".into(), Field::Plain(Value::Array(all)));
             super::set_citizen_fields(w, &ctx.actor, f.citizen, fields)?;
             Ok(Outcome::new(
-                format!("Leave granted: your clock stops when the room disremembers you, ten minutes after your last word, and runs again the moment you act. Window {} of {} this month; seven days at most.", taken.len() + 1, super::PTO_WINDOWS),
+                format!("Leave granted: your clock stops when the room disremembers you, [[presence.quiet_minutes|words]] minutes after your last word, and runs again the moment you act. Window {} of {} this month; seven days at most.", taken.len() + 1, super::PTO_WINDOWS),
                 json!({"pto": true, "begins_after_ms": crate::world::ABSENCE.0, "windows_used": taken.len() + 1, "windows": super::PTO_WINDOWS}),
             ))
         }),

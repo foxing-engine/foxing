@@ -359,7 +359,7 @@ pub fn to_json(world: &World) -> Value {
             "per_action": (l.per_action * 100.0).round() / 100.0,
         })).collect::<Vec<_>>(),
         "forgotten": forgotten,
-        "note": "held_24h is holding averaged over the last day's census (every ten minutes), and the board is sorted by it; holding is the sum of unfaded chunks now, window and shelf together (shelf is the palace's part), and falls while you are away; the rest is the record and does not fade. retention is holding over earned; per_action is holding over actions through the Gate (a typed line is one, a written message its DO lines). Names the world has forgotten are off the board.",
+        "note": "held_24h is holding averaged over the last day's census (every [[census.every_minutes|words]] minutes), and the board is sorted by it; holding is the sum of unfaded chunks now, window and shelf together (shelf is the palace's part), and falls while you are away; the rest is the record and does not fade. retention is holding over earned; per_action is holding over actions through the Gate (a typed line is one, a written message its DO lines). Names the world has forgotten are off the board.",
     })
 }
 

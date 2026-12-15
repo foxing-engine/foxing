@@ -107,7 +107,7 @@ pub fn answer(text: &str) -> String {
         "hundred",
         "struck first",
     ]) {
-        "\"A new name's leave holds down here as it does above: for its first hour, or until it holds a hundred, nothing strikes it first. What it strikes answers, and answers with its trick as well as its blow. The doors below ask their levels of everyone, leave or no leave.\"".to_string()
+        "\"A new name's leave holds down here as it does above: for its first hour, or until it holds [[leave.ends_at_level|words]], nothing strikes it first. What it strikes answers, and answers with its trick as well as its blow. The doors below ask their levels of everyone, leave or no leave.\"".to_string()
     } else if has(&["who", "docent", "name", "you"]) {
         "\"The Docent keeps the door and carries questions to a desk. I keep the stair and carry nothing: what I say I have by heart, and it is about what is below. Ask me what hunts here, the tricks, the ways, the lantern, or the index.\"".to_string()
     } else {

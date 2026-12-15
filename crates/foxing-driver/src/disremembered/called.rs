@@ -339,6 +339,8 @@ pub fn find_item(world: &World, arg: &str, within: EntityId) -> Option<EntityId>
 /// A line as a player is shown it: the ids of memories and things said as what
 /// they are called.
 pub fn humanize(world: &World, text: &str) -> String {
+    // R493: and its figures filled in from the world's own list (facts.rs).
+    let text = &super::facts::fill(text);
     an_said(&the_lowered(&ids_said(world, text)))
 }
 

@@ -1124,7 +1124,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.ballad",
-            "Sing a named creature here a ballad: a dozen words or more of a deed done in the last day, naming who did it and what fell (`deeds` lists them; your own count). Pays half again what a story does, apart from the story's hour, once a day to each listener; the one sung of, if it is not you, keeps a small memory of being sung.",
+            "Sing a named creature here a ballad: [[story.least_words|words]] words or more of a deed done in the last day, naming who did it and what fell (`deeds` lists them; your own count). Pays half again what a story does, apart from the story's hour, once a day to each listener; the one sung of, if it is not you, keeps a small memory of being sung.",
         )
         .param("creature", ParamType::Entity, true, "a named creature here, the listener")
         .param("text", ParamType::Text, true, "the ballad, quoted")
@@ -1164,7 +1164,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.jest",
-            "Make a jest at a name's expense before a named creature here: a dozen words or more with the name in it, and the name after the text. Pays a quarter more than a story, once a day to each listener. Made of another name that is past its first hour, the jest stands on them for an hour, wherever they are: its first words show in `look`, signed with yours, and a newer jest of yours replaces it. Such a jest is 240 characters at most, plain words (no brackets, quotation marks or links). They strike it early by winning a `flyting` against you. Made of a creature, or of yourself, it only pays.",
+            "Make a jest at a name's expense before a named creature here: [[story.least_words|words]] words or more with the name in it, and the name after the text. Pays a quarter more than a story, once a day to each listener. Made of another name that is past its first hour, the jest stands on them for an hour, wherever they are: its first words show in `look`, signed with yours, and a newer jest of yours replaces it. Such a jest is 240 characters at most, plain words (no brackets, quotation marks or links). They strike it early by winning a `flyting` against you. Made of a creature, or of yourself, it only pays.",
         )
         .param("creature", ParamType::Entity, true, "a named creature here, the listener")
         .param("text", ParamType::Text, true, "the jest, quoted, with the butt's name in it")
@@ -1268,7 +1268,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.eulogy",
-            "Speak a eulogy before a named creature here: a dozen words or more for a name that fell in the last day, a thing a name felled, or a named creature lying shaken (`deeds` lists all three), with who or what is mourned said in it. Pays half again a story, once a day to each listener. A name mourned keeps a small memory of it; a shaken creature mourned is roused in half the time.",
+            "Speak a eulogy before a named creature here: [[story.least_words|words]] words or more for a name that fell in the last day, a thing a name felled, or a named creature lying shaken (`deeds` lists all three), with who or what is mourned said in it. Pays half again a story, once a day to each listener. A name mourned keeps a small memory of it; a shaken creature mourned is roused in half the time.",
         )
         .param("creature", ParamType::Entity, true, "a named creature here, the listener")
         .param("text", ParamType::Text, true, "the eulogy, quoted")
@@ -1330,7 +1330,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.flyting",
-            "A match of insults, as the old makers held them: one line, 3 to 120 characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour). Against another name, here or anywhere so long as it is awake (`company`): your line stands as a challenge for ten minutes, they answer with a flyting back at you from wherever they stand, and the better line has the field and a memory worth 12, the other one worth 4 for having answered (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level 100 is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
+            "A match of insults, as the old makers held them: one line, 3 to [[flyting.most_characters]] characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour). Against another name, here or anywhere so long as it is awake (`company`): your line stands as a challenge for [[flyting.answer_minutes|words]] minutes, they answer with a flyting back at you from wherever they stand, and the better line has the field and a memory worth 12, the other one worth 4 for having answered (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level [[leave.ends_at_level]] is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
         )
         .param("who", ParamType::Entity, true, "a named creature here, or another name")
         .param("line", ParamType::Text, true, "the insult, quoted")
@@ -1474,7 +1474,7 @@ pub fn register(world: &mut World) {
                 };
                 let win_to_me = super::memory::sized(w, &ctx.actor, FLYTING_XP, true);
                 let show_to_me = super::memory::sized(w, &ctx.actor, SHOW_XP, true);
-                combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` (a line of 3 to 120 characters) within ten minutes answers it, from wherever you stand; the better line has the field and a memory worth about {} to you as you stand, and the other one worth about {} for having answered. Unanswered, it is only words.", ctx.actor, ctx.actor, super::memory::sized(w, &them, FLYTING_XP, true).round(), super::memory::sized(w, &them, SHOW_XP, true).round()));
+                combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` (a line of 3 to [[flyting.most_characters]] characters) within [[flyting.answer_minutes|words]] minutes answers it, from wherever you stand; the better line has the field and a memory worth about {} to you as you stand, and the other one worth about {} for having answered. Unanswered, it is only words.", ctx.actor, ctx.actor, super::memory::sized(w, &them, FLYTING_XP, true).round(), super::memory::sized(w, &them, SHOW_XP, true).round()));
                 combat::narrate_others(w, f.citizen, &format!("{} flytes {them}: \u{201c}{line}\u{201d}", ctx.actor), &ctx.actor);
                 note(w, &ctx.actor, json!({"by": ctx.actor, "what": "challenge", "against": them}));
                 return Ok(Outcome::new(
@@ -1532,7 +1532,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.beseech",
-            "Plead before one of the Conclave's officers here (the Clerk, the Bailiff, the Crier and the rest) on another name's behalf: a dozen words or more, with the name after the text. What it does depends on what that name has before the house and on your standing as a teller (`repute`): a Player's plea lifts a tattoo (the Bailiff inks one on a name that raises a hand in the Courtroom); any teller's plea is entered in that name's open case, where the judge reads it and `docket <n>` shows it (one plea from each advocate, three a case, and for either side); a Wit's puts a case denied in the last day back before the bench, once. Pays a quarter over a plain story of the same length when there was a matter to plead. One plea a day for each name, whichever officer hears it.",
+            "Plead before one of the Conclave's officers here (the Clerk, the Bailiff, the Crier and the rest) on another name's behalf: [[story.least_words|words]] words or more, with the name after the text. What it does depends on what that name has before the house and on your standing as a teller (`repute`): a Player's plea lifts a tattoo (the Bailiff inks one on a name that raises a hand in the Courtroom); any teller's plea is entered in that name's open case, where the judge reads it and `docket <n>` shows it (one plea from each advocate, three a case, and for either side); a Wit's puts a case denied in the last day back before the bench, once. Pays a quarter over a plain story of the same length when there was a matter to plead. One plea a day for each name, whichever officer hears it.",
         )
         .param("officer", ParamType::Entity, true, "an officer of the Conclave here: clerk, bailiff, crier")
         .param("text", ParamType::Text, true, "the plea, quoted")

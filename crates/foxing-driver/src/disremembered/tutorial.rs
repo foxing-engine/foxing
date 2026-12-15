@@ -102,7 +102,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "attack wisp",
-                why: "Send it until the wisp comes apart: each line is one exchange of blows, and what it held becomes a memory of yours. A name in its first hour and under level 100 is struck only when it strikes, but a fight you start can still finish you: `retreat` when the count turns.",
+                why: "Send it until the wisp comes apart: each line is one exchange of blows, and what it held becomes a memory of yours. A name in its first hour and under level [[leave.ends_at_level]] is struck only when it strikes, but a fight you start can still finish you: `retreat` when the count turns.",
                 done: |_, _, verb, r| verb == "attack" && r["killed"] == json!(true),
             },
             Step {
@@ -533,7 +533,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         // room where a fight is sized up.)
         && combat::sized_up(world, f.citizen, f.window, room).is_some()
     {
-        first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level 100, a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
+        first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level [[leave.ends_at_level]], a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
     } else if !has("near100") && young && (30.0..100.0).contains(&level) {
         // (Watch 65, a keeper by night: a 39 XP errand took her from 37 past 100,
         // "a line I was never told about". Said from level 30, and before the word
@@ -542,7 +542,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         // creatures that hunt will attack you first, now and for good": "nothing
         // warned me beforehand that sheet rewards would end my grace".)
         first = Some(("near100", format!(
-            "(Said once: you hold level {level:.0}. Until level 100 a new name is not struck first; at 100 that ends, for good: from then, what hunts strikes first in its own room. Any memory can carry you past it, a sheet or a slip or a story as much as a fight; each room's `look` and each door says what hunts there.)"
+            "(Said once: you hold level {level:.0}. Until level [[leave.ends_at_level]] a new name is not struck first; at 100 that ends, for good: from then, what hunts strikes first in its own room. Any memory can carry you past it, a sheet or a slip or a story as much as a fight; each room's `look` and each door says what hunts there.)"
         )));
     } else if !has("keepname") && super::is_passing(world, f.citizen) && level >= 30.0 {
         // D126 a (David, 12-08): a newcomer is asked to keep the name once it holds
@@ -1237,7 +1237,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let mut company_lead: Option<(String, String)> = None;
     if combat::engaged_with(world, f.citizen).is_none() {
         if let Some((by, line, _, left)) = super::bard::challenge_on(world, name) {
-            company_lead = Some((format!("flyting {by} \""), format!("{by} flytes you: \u{201c}{line}\u{201d} Answer inside {} with a line of your own, 3 to 120 characters, from wherever you stand: the better line has the field, and both of you a memory.", combat::human(left))));
+            company_lead = Some((format!("flyting {by} \""), format!("{by} flytes you: \u{201c}{line}\u{201d} Answer inside {} with a line of your own, 3 to [[flyting.most_characters]] characters, from wherever you stand: the better line has the field, and both of you a memory.", combat::human(left))));
         } else if !did_lately(world, name, "flyting", 3 * 60_000)
             && !did_lately(world, name, "story", 3 * 60_000)
         {
@@ -1260,7 +1260,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             if let Some(first) = here_too.first() {
                 let are = if here_too.len() == 1 { "is" } else { "are" };
                 company_lead = Some(match open {
-                    Some(n) => (format!("flyting {n} \""), format!("{} {are} here with you. A story told to a creature while another name stands by pays you both; a flyting at {n} is a match of one line each (3 to 120 characters), paid to both when answered; `company` says who else is awake.", here_too.join(" and "))),
+                    Some(n) => (format!("flyting {n} \""), format!("{} {are} here with you. A story told to a creature while another name stands by pays you both; a flyting at {n} is a match of one line each (3 to [[flyting.most_characters]] characters), paid to both when answered; `company` says who else is awake.", here_too.join(" and "))),
                     None => (format!("tell {first} \""), format!("{} {are} here with you. A story told to a creature while another name stands by pays you both, and this says a word to {first}. (No flyting just now: a name in its first hour is let alone, a name answers one challenge at a time, and one face is flyted once in half an hour.) `company` says who else is awake.", here_too.join(" and "))),
                 });
             }

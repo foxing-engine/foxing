@@ -384,7 +384,7 @@ pub const ROOMS: &[RoomDef] = &[
     RoomDef {
         key: "returns-cage",
         name: "The Returns Cage",
-        description: "A wire cage of trolleys, every book on them due back somewhere else. The shushers keep it quiet. One hit in three, a shusher takes your elbow and you are in another of the Reading Rooms, the fight over: the Stacks' ushers do the same across twenty rooms.",
+        description: "A wire cage of trolleys, every book on them due back somewhere else. The shushers keep it quiet. One hit in [[trick.shusher.one_hit_in|words]], a shusher takes your elbow and you are in another of the Reading Rooms, the fight over: the Stacks' ushers do the same across twenty rooms.",
         exits: &[("east", "mezzanine"), ("north", "errata-desk"), ("west", "blue-pencil")],
         spawn: Some(("shusher", 2, 240)),
         former: &[],
@@ -2262,7 +2262,7 @@ pub fn describe_as(
             && super::find_citizen(world, actor)
                 .is_some_and(|f| !super::exchange::bench_heard(world, f.citizen))
         {
-            text.push_str(" The Reading Bench hears one story from each name, about anything, and asks no name of its listener: `story bench \"<a dozen different words>\"` is a first memory without a fight.");
+            text.push_str(" The Reading Bench hears one story from each name, about anything, and asks no name of its listener: `story bench \"<[[story.least_words|words]] different words>\"` is a first memory without a fight.");
         }
         // C2: the card on the Mezzanine's newel post, with the fights you remember.
         if key == "mezzanine" {
@@ -2393,7 +2393,7 @@ pub fn describe_as(
             && super::find_citizen(world, actor)
                 .is_some_and(|f| !super::exchange::bench_heard(world, f.citizen))
         {
-            text.push_str(" The Reading Bench hears one story from each name, about anything: `story bench \"<a dozen different words>\"` is a first memory without a fight.");
+            text.push_str(" The Reading Bench hears one story from each name, about anything: `story bench \"<[[story.least_words|words]] different words>\"` is a first memory without a fight.");
         }
     }
     if brief {

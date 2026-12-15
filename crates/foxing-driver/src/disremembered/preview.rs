@@ -707,7 +707,7 @@ pub fn run_checked(
                                     "refused: the bench has heard your one story".to_string(),
                                 )
                             } else {
-                                (true, "tells the Reading Bench a first story, if it is a dozen different words".to_string())
+                                (true, "tells the Reading Bench a first story, if it is [[story.least_words|words]] different words".to_string())
                             }
                         }
                         // R370: the echo takes half a story, and no blow or memory.

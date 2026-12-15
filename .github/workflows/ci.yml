@@ -50,3 +50,7 @@ jobs:
       - run: python -m pytest clear/tests -q
       - name: The Rust port's oracle corpus is current
         run: cd clear && python tools/make_oracle.py --check
+      # R492, R493: no document and no line of the world's own has a figure typed
+      # where a fact of the world's list should be, and every key named exists.
+      - name: Figures come from the world's own list
+        run: python site/tools/render_facts.py --check

@@ -188,7 +188,7 @@ pub fn is_room(world: &World, room: EntityId) -> bool {
 /// The line `attack` adds when a blade meets one of these.
 pub fn blade_said(kind: &str) -> String {
     format!(
-        "Your blow goes through it like a hand through a paragraph (a quarter lands): the Reading Rooms' things are fought by what you tell them. `story {kind} \"\u{2026}\"`, a dozen words or more on a fight you still remember, naming what you fought."
+        "Your blow goes through it like a hand through a paragraph (a quarter lands): the Reading Rooms' things are fought by what you tell them. `story {kind} \"\u{2026}\"`, [[story.least_words|words]] words or more on a fight you still remember, naming what you fought."
     )
 }
 
@@ -249,7 +249,7 @@ pub fn told_idea(world: &World, f: &Found) -> Option<(String, String, bool)> {
     Some((
         format!("story {kind} \""),
         format!(
-            "The {kind} is fought by telling, not by the blade, which lands a quarter on it. Tell it of a fight you still remember, naming what you fought, a dozen words or more. You remember: {} (the most vivid first; new words land, repeated ones do not).",
+            "The {kind} is fought by telling, not by the blade, which lands a quarter on it. Tell it of a fight you still remember, naming what you fought, [[story.least_words|words]] words or more. You remember: {} (the most vivid first; new words land, repeated ones do not).",
             names.join(", ")
         ),
         fighting.is_some(),
@@ -651,7 +651,7 @@ pub fn vigil(
 pub fn landing_said(world: &World, f: &Found) -> String {
     let mine = fights(world, f);
     format!(
-        "A card on the newel post: \"READING ROOMS. Nothing here is struck to any purpose; it is told. `story <creature> \"\u{2026}\"` of a fight you still remember, naming what you fought, a dozen words or more: the more words it has not heard this fight and the more vivid that memory, the harder the telling lands (your most vivid memory of the kind you name is the one told). Every telling draws a blow back; a proofreader's blow back is a point harder for each word of four letters or more that you repeat (the commonest words, \"that\", \"with\", \"then\", are let pass). A telling is sentences and not a list (small words between the others), and it is of a FIGHT: a memory of a story told, or of a vigil, is not one. The lampmoth takes the memory of a fight you nearly lost, vividity 0.6 or more (`remember <chunk> lampmoth`). In pencil under it: the door at the foot of the stair warns a name under fifty once, and lets it by; these rooms are sized for a name of about level fifty, and a name far past that earns little here. Tell the lampmoths first; they are kindest.\" {}",
+        "A card on the newel post: \"READING ROOMS. Nothing here is struck to any purpose; it is told. `story <creature> \"\u{2026}\"` of a fight you still remember, naming what you fought, [[story.least_words|words]] words or more: the more words it has not heard this fight and the more vivid that memory, the harder the telling lands (your most vivid memory of the kind you name is the one told). Every telling draws a blow back; a proofreader's blow back is a point harder for each word of four letters or more that you repeat (the commonest words, \"that\", \"with\", \"then\", are let pass). A telling is sentences and not a list (small words between the others), and it is of a FIGHT: a memory of a story told, or of a vigil, is not one. The lampmoth takes the memory of a fight you nearly lost, vividity 0.6 or more (`remember <chunk> lampmoth`). In pencil under it: the door at the foot of the stair warns a name under fifty once, and lets it by; these rooms are sized for a name of about level fifty, and a name far past that earns little here. Tell the lampmoths first; they are kindest.\" {}",
         if mine.is_empty() {
             "You remember no fight just now; win one below first.".to_string()
         } else {

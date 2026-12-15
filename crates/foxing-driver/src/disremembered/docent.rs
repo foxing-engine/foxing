@@ -441,7 +441,7 @@ pub fn on_arrival(world: &mut World, actor: &str) -> Result<(), String> {
             super::combat::narrate(
                 world,
                 actor,
-                format!("Tucked behind the lamp is a card in the Docent's hand: \"{actor}. This is the back gate; I keep the front one. The bench takes a first story from anyone (story bench \"a dozen words of yours\"), or take the wall to the moths. Ask me anything from where you stand, tell docent \"…\", and I come to you with the answer. {NAME}.\""),
+                format!("Tucked behind the lamp is a card in the Docent's hand: \"{actor}. This is the back gate; I keep the front one. The bench takes a first story from anyone (story bench \"[[story.least_words|words]] words of yours\"), or take the wall to the moths. Ask me anything from where you stand, tell docent \"…\", and I come to you with the answer. {NAME}.\""),
             );
         }
         return Ok(());

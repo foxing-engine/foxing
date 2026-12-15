@@ -301,7 +301,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.leave",
-            "Leave the world for now. The room disremembers you at once instead of in ten minutes; your name and what you hold are yours when you return.",
+            "Leave the world for now. The room disremembers you at once instead of in [[presence.quiet_minutes|words]] minutes; your name and what you hold are yours when you return.",
         ),
         Box::new(|w: &mut World, ctx, _| {
             let f = super::me(w, ctx)?;

@@ -51,9 +51,9 @@ const DAY_MS: i64 = 86_400_000;
 /// A half of a story for the echo is at least this many words.
 const HALF_WORDS: usize = 8;
 
-const BELL_PAY: f64 = 25.0;
-const GATE_PAY: f64 = 40.0;
-const ECHO_PAY: f64 = 30.0;
+pub const BELL_PAY: f64 = 25.0;
+pub const GATE_PAY: f64 = 40.0;
+pub const ECHO_PAY: f64 = 30.0;
 const VIVID: f64 = 0.7;
 
 fn state(world: &World) -> Value {
@@ -377,7 +377,7 @@ fn rope(
                     super::combat::narrate(
                         world,
                         &n,
-                        format!("The bell in the Stopped Clocktower rings, once: {by} and {actor} rang it together. (It is hung on two ropes, for two ringers: `take rope` there, two names within ten minutes.)"),
+                        format!("The bell in the Stopped Clocktower rings, once: {by} and {actor} rang it together. (It is hung on two ropes, for two ringers: `take rope` there, two names within [[pairs.hold_minutes|words]] minutes.)"),
                     );
                 }
             }
@@ -394,7 +394,7 @@ fn rope(
                 super::combat::narrate(
                     world,
                     other,
-                    format!("{actor} has taken one of the bell's two ropes and is leaning on it; the bell swings out and hangs. `take rope` within ten minutes, while they stand here, and it rings for the two of you."),
+                    format!("{actor} has taken one of the bell's two ropes and is leaning on it; the bell swings out and hangs. `take rope` within [[pairs.hold_minutes|words]] minutes, while they stand here, and it rings for the two of you."),
                 );
             }
             // R371: and a name a door away, which the door would let in, is told
@@ -540,7 +540,7 @@ fn turn(
                 let said = if at == other_key {
                     format!("The key in the post here shivers in its lock: {actor} has its twin turned at {here_name} and a hand on it, for ten minutes. `take key` here in that time opens the gate in the Hollow Way, and both of you are paid.")
                 } else if at == key {
-                    format!("{actor} turns the key in the post and holds it there: it stays turned only under a hand, ten minutes at most. Its twin is at {other_name}: another name turning that one in the time (`take key` there; `travel \"{other_name}\"` walks there) opens the gate in the Hollow Way, and both are paid.")
+                    format!("{actor} turns the key in the post and holds it there: it stays turned only under a hand, [[pairs.hold_minutes|words]] minutes at most. Its twin is at {other_name}: another name turning that one in the time (`take key` there; `travel \"{other_name}\"` walks there) opens the gate in the Hollow Way, and both are paid.")
                 } else {
                     format!("A lock turns over somewhere along the trail, and holds: {actor} has a key turned at {here_name} and a hand on it, for ten minutes. Its twin is at {other_name}: turned in that time by another name (`take key` there; `travel \"{other_name}\"` walks there), the gate in the Hollow Way opens and both are paid.")
                 };
@@ -548,7 +548,7 @@ fn turn(
             }
             Ok(Outcome::new(
                 format!(
-                    "You turn the key in the lock on the post. It goes half over and pushes back against your hand: it stays turned only while you stand here holding it, ten minutes at most (until {}). It wants its twin turned in that time, and its twin is at {other_name}: another name has to turn that one, since this one needs your hand. When both are turned the gate in the Hollow Way opens for a quarter of an hour, and each of you is paid for it once a day. Walk away and it springs back; nothing is spent.",
+                    "You turn the key in the lock on the post. It goes half over and pushes back against your hand: it stays turned only while you stand here holding it, [[pairs.hold_minutes|words]] minutes at most (until {}). It wants its twin turned in that time, and its twin is at {other_name}: another name has to turn that one, since this one needs your hand. When both are turned the gate in the Hollow Way opens for a quarter of an hour, and each of you is paid for it once a day. Walk away and it springs back; nothing is spent.",
                     super::exchange::clock_in(world, KEY_HOLD_MS)
                 ),
                 json!({"key": "held", "for_ms": KEY_HOLD_MS, "other": other_name}),
@@ -646,7 +646,7 @@ pub fn would_take(world: &World, actor: &str, room: EntityId, arg: &str) -> Opti
             _ => (
                 true,
                 format!(
-                    "turns the key and holds it, ten minutes at most and only while you stand here; nobody has its twin turned at {other_name}, so the gate opens only if another name turns that one in the time. Nothing is spent either way{}",
+                    "turns the key and holds it, [[pairs.hold_minutes|words]] minutes at most and only while you stand here; nobody has its twin turned at {other_name}, so the gate opens only if another name turns that one in the time. Nothing is spent either way{}",
                     // (Watch 106, two seats: told the gate had paid them that day
                     // only after the key was turned; the dry run and `look` silent.)
                     if paid_today(world, actor, "gate") { format!(" (the gate has paid you today, so an opening now pays the other name and not you.{})", pays_again(world, actor, "gate")) } else { String::new() }
@@ -707,7 +707,7 @@ pub fn bars(world: &World, from: EntityId, to: EntityId) -> Option<String> {
         return None;
     }
     Some(format!(
-        "The gate in the east bank is shut, and has no keyhole on this side. Its two locks are on posts at {} and at {}, each with its key in it: a key stays turned only while a hand holds it, so it takes two names, one at each, within ten minutes of each other (`take key`). The gate then stands open a quarter of an hour. Nothing is spent.",
+        "The gate in the east bank is shut, and has no keyhole on this side. Its two locks are on posts at {} and at {}, each with its key in it: a key stays turned only while a hand holds it, so it takes two names, one at each, within [[pairs.hold_minutes|words]] minutes of each other (`take key`). The gate then stands open a quarter of an hour. Nothing is spent.",
         room_name(world, KEY_ROOMS[0]),
         room_name(world, KEY_ROOMS[1])
     ))
@@ -760,7 +760,7 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
             None => String::new(),
         };
         return Some(format!(
-            "A bell hangs in the works on two ropes, hung for two ringers (`take rope`, two names within ten minutes; `read bell`).{now}"
+            "A bell hangs in the works on two ropes, hung for two ringers (`take rope`, two names within [[pairs.hold_minutes|words]] minutes; `read bell`).{now}"
         ));
     }
     if KEY_ROOMS.contains(&key) {
@@ -839,7 +839,7 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
     let text = if key == BELL_ROOM && (a == "bell" || a.contains("rope")) {
         let rung = lately_done(world, "bell", 3);
         format!(
-            "A brass plate on the bell frame: \"HUNG FOR TWO. One ringer swings me and I keep my peace; two, each on a rope within ten minutes, and I speak once.\" `take rope` takes one. It pays each ringer once a day.{}",
+            "A brass plate on the bell frame: \"HUNG FOR TWO. One ringer swings me and I keep my peace; two, each on a rope within [[pairs.hold_minutes|words]] minutes, and I speak once.\" `take rope` takes one. It pays each ringer once a day.{}",
             if rung.is_empty() {
                 " Nobody has rung it today.".to_string()
             } else {
@@ -851,7 +851,7 @@ pub fn read(world: &World, room: EntityId, arg: &str) -> Option<Outcome> {
     {
         let opened = lately_done(world, "gate", 3);
         format!(
-            "Cut into the {}: \"TWO KEYS, TWO HANDS, ONE GATE.\" The gate is in the east bank of the Hollow Way and has no keyhole; its locks are on posts at {} and at {}. A key stays turned only while a hand holds it (`take key`), ten minutes at most, so it takes two names, one at each post; the gate then stands open a quarter of an hour, and each of the two is paid once a day. {}{}",
+            "Cut into the {}: \"TWO KEYS, TWO HANDS, ONE GATE.\" The gate is in the east bank of the Hollow Way and has no keyhole; its locks are on posts at {} and at {}. A key stays turned only while a hand holds it (`take key`), [[pairs.hold_minutes|words]] minutes at most, so it takes two names, one at each post; the gate then stands open a quarter of an hour, and each of the two is paid once a day. {}{}",
             if key == GATE_ROOM { "top rail" } else { "post" },
             room_name(world, KEY_ROOMS[0]),
             room_name(world, KEY_ROOMS[1]),
@@ -1101,7 +1101,10 @@ fn leave_caveat(world: &World, actor: &str, level: f64, face: f64) -> String {
     let on_leave =
         find_citizen(world, actor).is_some_and(|f| super::combat::sheltered(world, f.citizen));
     let pay = super::memory::sized(world, actor, face, true);
-    if on_leave && level < 100.0 && level + pay >= 100.0 {
+    if on_leave
+        && level < super::combat::LEAVE_ENDS_AT
+        && level + pay >= super::combat::LEAVE_ENDS_AT
+    {
         format!(" (Its pay, about {pay:.0} to you, would carry you past level 100, where a new name's leave ends: after it, what hunts strikes first.)")
     } else {
         String::new()

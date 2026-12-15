@@ -117,7 +117,7 @@ pub const TWO_SHORT: &str = "Together: a story told to a creature while one of t
 
 /// What two names can do, at length.
 #[allow(dead_code)]
-pub const TWO_CAN: &str = "With another name: a story told to a creature while the other stands by pays you both (the listener half of it, the teller half over, once an hour a pair); `flyting <Name> \"<a line of 3 to 120 characters>\"` challenges any name awake, there or not, and both are paid for an answered one; a line in a book another keeps pays writer and keeper once a day (`append \"<a line>\" <the book>`); a creature two names struck pays each the share its own blows took and a fifth over; a want left with a creature you keep is another name's to do (`help entrust`); the Clocktower's bell, the Hollow Way's gate and the Wishing Well's echo each take two (`help bell`); and a twofold, where one stands, falls only to two names whose blows land inside five minutes of each other (`help twofold`). `tell <Name> \"<words>\"` reaches a name wherever it stands, and `where <Name>` is the way to it. Every figure a help line gives is before your level sizes it (`help level`).";
+pub const TWO_CAN: &str = "With another name: a story told to a creature while the other stands by pays you both (the listener half of it, the teller half over, once an hour a pair); `flyting <Name> \"<a line of 3 to [[flyting.most_characters]] characters>\"` challenges any name awake, there or not, and both are paid for an answered one; a line in a book another keeps pays writer and keeper once a day (`append \"<a line>\" <the book>`); a creature two names struck pays each the share its own blows took and a fifth over; a want left with a creature you keep is another name's to do (`help entrust`); the Clocktower's bell, the Hollow Way's gate and the Wishing Well's echo each take two (`help bell`); and a twofold, where one stands, falls only to two names whose blows land inside [[twofold.window_minutes|words]] minutes of each other (`help twofold`). `tell <Name> \"<words>\"` reaches a name wherever it stands, and `where <Name>` is the way to it. Every figure a help line gives is before your level sizes it (`help level`).";
 
 /// A story `teller` was paid `face` for was told in `room`: whoever stands by has a
 /// half of it, and the teller half over, once an hour a pair (it was a quarter
@@ -431,7 +431,7 @@ pub fn arrived(
             world,
             n,
             format!(
-                "Word goes round: a twofold {kind} has come into {at}. It has two hearts, and falls only to two names whose blows land inside five minutes of each other; what it holds, {xp:.0}, is shared evenly among those who struck it ({mine}), and is paid whole whatever the hour's count. It stands until it is felled, and word goes round again when it is. `company` says who else is awake, and `where \"{at}\"` is the way."
+                "Word goes round: a twofold {kind} has come into {at}. It has two hearts, and falls only to two names whose blows land inside [[twofold.window_minutes|words]] minutes of each other; what it holds, {xp:.0}, is shared evenly among those who struck it ({mine}), and is paid whole whatever the hour's count. It stands until it is felled, and word goes round again when it is. `company` says who else is awake, and `where \"{at}\"` is the way."
             ),
         );
     }
@@ -570,7 +570,7 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
     let kind = plain_str(world, c.id, CREATURE, "name").unwrap_or("creature");
     let held = super::plain_num(world, c.id, CREATURE, "xp").unwrap_or(0.0);
     Some(format!(
-        "One {kind} here is a twofold ({}; its row in `look {kind}` is marked THE TWOFOLD), twice the size of its kind: it falls only to two names whose blows land inside five minutes of each other, and the {held:.0} it holds is shared evenly among them (`company` says who is awake).",
+        "One {kind} here is a twofold ({}; its row in `look {kind}` is marked THE TWOFOLD), twice the size of its kind: it falls only to two names whose blows land inside [[twofold.window_minutes|words]] minutes of each other, and the {held:.0} it holds is shared evenly among them (`company` says who is awake).",
         super::mind::as_listed(world, c.id)
     ))
 }

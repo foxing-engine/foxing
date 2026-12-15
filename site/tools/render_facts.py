@@ -24,7 +24,12 @@ an output is not what its template renders to, if a template names a key the lis
 does not have, or if a template has a figure TYPED where a fact should be (a
 sentence that names what a fact is about and carries that fact's value as a bare
 figure within forty characters of the name). `site/tools/facts_allowed.txt` lists
-the sentences where that is a coincidence. The deploy runs it both ways.
+the sentences where that is a coincidence.
+
+The same check reads the driver's own source (R493): a line the world says holds a
+key in square brackets, `[[creature.lampmoth.hp]]`, which the driver fills in as the
+line goes out (`facts::fill`), and `--check` fails on a key that does not exist or a
+figure typed into a line of the code. The deploy runs it both ways.
 """
 from __future__ import annotations
 
@@ -110,7 +115,7 @@ def typed(text: str, facts: dict, where: str, allowed: set[str]) -> list[str]:
     sentences = re.split(r"(?<=[.;:!?])\s+|\n\s*\n", PLACE.sub(" ", text))
     for f in facts.values():
         v = f["value"]
-        forms = {num(v), words(v), fraction(v)} - {"one", "1", "a"}
+        forms = {num(v), words(v), fraction(v)} - {"one", "1", "a", "no", "0"}
         if not f["nouns"] or not forms:
             continue
         pats = [re.compile(r"(?<![\w.])" + re.escape(x) + r"(?![\w]|\.\d)", re.I) for x in forms]
@@ -132,6 +137,43 @@ def typed(text: str, facts: dict, where: str, allowed: set[str]) -> list[str]:
     return out
 
 
+CODE = SITE.parent / "crates" / "foxing-driver" / "src"
+CODE_PLACE = re.compile(r"\[\[\s*([a-z0-9_.]+)\s*(?:\|\s*([a-z]+)\s*)?\]\]")
+LITERAL = re.compile(r'"((?:[^"\\]|\\.){25,})"')
+
+
+def code_lines(path: Path) -> str:
+    """A source file's own lines: no comments, and nothing from its tests."""
+    out = []
+    for line in path.read_text().split("#[cfg(test)]")[0].splitlines():
+        if not line.strip().startswith("//"):
+            out.append(line)
+    return "\n".join(out)
+
+
+def check_code(facts: dict, allowed: set[str]) -> list[str]:
+    """The world's own lines (R493): a sentence in the code holds a fact's key in
+    square brackets (`[[creature.lampmoth.hp]]`), which the driver fills in on the
+    way out. Every key must exist, and no line may have a fact's figure typed."""
+    problems = []
+    files = sorted((CODE / "disremembered").glob("*.rs")) + [CODE / "gate.rs", CODE / "mcp.rs"]
+    for path in files:
+        if path.name in ("tests.rs", "facts.rs"):
+            continue
+        where = f"code/{path.name}"
+        src = code_lines(path)
+        for m in CODE_PLACE.finditer(src):
+            key, form = m.group(1), m.group(2)
+            if key not in facts:
+                problems.append(f"{where}: no fact is called {key}")
+            elif form not in (None, "n", "about", "range", "words", "fraction"):
+                problems.append(f"{where}: {key}: no such form: {form}")
+        for m in LITERAL.finditer(src):
+            text = CODE_PLACE.sub(" ", m.group(1).replace('\\"', '"').replace("\\n", " "))
+            problems += typed(text, facts, where, allowed)
+    return problems
+
+
 def main() -> int:
     check = "--check" in sys.argv
     facts = load()
@@ -151,6 +193,8 @@ def main() -> int:
         else:
             out.write_text(text)
         done += 1
+    if check:
+        problems += check_code(facts, allowed)
     if problems:
         print("facts: " + str(len(problems)) + " problem(s)")
         for p in problems:

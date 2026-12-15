@@ -1012,6 +1012,22 @@ impl World {
         if out.is_ok() && ctx.kind == ActorKind::Citizen && !departed {
             self.arrive(&ctx.actor, "command", false);
         }
+        // R493: every reply's figures are filled in from the world's own list on the
+        // way out (`[[creature.lampmoth.hp]]` in a line of the code), a refusal's too.
+        match &mut out {
+            Ok(o) => {
+                if let std::borrow::Cow::Owned(s) = crate::disremembered::facts::fill(&o.summary) {
+                    o.summary = s;
+                }
+                crate::disremembered::facts::fill_json(&mut o.result);
+            }
+            Err(foxing_registry::CommandError::Precondition { message }) => {
+                if let std::borrow::Cow::Owned(s) = crate::disremembered::facts::fill(message) {
+                    *message = s;
+                }
+            }
+            Err(_) => {}
+        }
         out
     }
 
@@ -1019,9 +1035,15 @@ impl World {
     /// is the case at boot; a module registering mid-call is a bug and panics.
     pub fn register(
         &mut self,
-        spec: foxing_registry::CommandSpec,
+        mut spec: foxing_registry::CommandSpec,
         handler: foxing_registry::Handler<World>,
     ) {
+        // R493: a command's description (`help`, `/v0/commands`, the OpenAPI document)
+        // has its figures filled in from the world's own list as it is registered.
+        spec.description = crate::disremembered::facts::fill(&spec.description).into_owned();
+        for p in &mut spec.params {
+            p.description = crate::disremembered::facts::fill(&p.description).into_owned();
+        }
         Arc::get_mut(&mut self.registry)
             .expect("commands are registered at boot, not inside a call")
             .register(spec, handler);

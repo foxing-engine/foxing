@@ -94,6 +94,18 @@ pub fn list() -> Vec<Value> {
             "characters",
             &["flyting"],
         ),
+        flat(
+            "flyting.answer_minutes",
+            super::bard::CHALLENGE_MS as f64 / 60_000.0,
+            "minutes",
+            &["flyting", "challenge"],
+        ),
+        flat(
+            "trade.offer_minutes",
+            super::craft::OFFER_MS as f64 / 60_000.0,
+            "minutes",
+            &["trade", "offer"],
+        ),
         // A new name.
         flat(
             "leave.ends_at_level",
@@ -113,6 +125,24 @@ pub fn list() -> Vec<Value> {
             super::company::BLADE_MS as f64 / 60_000.0,
             "minutes",
             &["twofold"],
+        ),
+        flat(
+            "pairs.bell_pays",
+            super::pairs::BELL_PAY,
+            "XP before your level sizes it",
+            &["bell"],
+        ),
+        flat(
+            "pairs.echo_pays",
+            super::pairs::ECHO_PAY,
+            "XP before your level sizes it",
+            &["echo"],
+        ),
+        flat(
+            "pairs.gate_pays",
+            super::pairs::GATE_PAY,
+            "XP before your level sizes it",
+            &["gate pays"],
         ),
         // The Wistful Trail's bog.
         flat(
@@ -159,6 +189,12 @@ pub fn list() -> Vec<Value> {
             super::stacks::SHUSHER_ONE_IN as f64,
             "hits",
             &["shusher"],
+        ),
+        flat(
+            "trick.venom.total",
+            super::stacks::VENOM_TICKS as f64 * super::stacks::VENOM_DAMAGE,
+            "hit points",
+            &["venom"],
         ),
         // The Reading Rooms.
         flat(
@@ -232,6 +268,144 @@ pub fn file() -> String {
     format!("{{\n\"facts\": [\n{}\n]\n}}\n", rows.join(",\n"))
 }
 
+/// A whole number in words, as a sentence would say it ("sixty"); a figure otherwise.
+fn words(x: f64) -> String {
+    const SMALL: &[&str] = &[
+        "no",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+    ];
+    const TENS: &[&str] = &[
+        "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+    ];
+    if x.fract() != 0.0 || !(0.0..=100.0).contains(&x) {
+        return num(x);
+    }
+    let n = x as usize;
+    match n {
+        0..=19 => SMALL[n].to_string(),
+        100 => "a hundred".to_string(),
+        _ if n % 10 == 0 => TENS[n / 10].to_string(),
+        _ => format!("{}-{}", TENS[n / 10], SMALL[n % 10]),
+    }
+}
+
+/// A share in words ("a quarter"); a figure otherwise.
+fn fraction(x: f64) -> String {
+    for (v, said) in [
+        (0.5, "half"),
+        (0.25, "a quarter"),
+        (0.2, "a fifth"),
+        (0.1, "a tenth"),
+        (0.75, "three quarters"),
+        (1.0 / 3.0, "a third"),
+        (0.05, "a twentieth"),
+    ] {
+        if (x - v).abs() < 1e-6 {
+            return said.to_string();
+        }
+    }
+    num(x)
+}
+
+fn num(x: f64) -> String {
+    if x.fract() == 0.0 {
+        format!("{x:.0}")
+    } else {
+        format!("{x}")
+    }
+}
+
+/// One fact said in one form: the same forms `site/tools/render_facts.py` gives a
+/// document (none: "30", or "about 30 (28 to 32)" where the world varies it; `n`,
+/// `about`, `range`, `words`, `fraction`).
+pub fn say(key: &str, form: Option<&str>) -> Option<String> {
+    static LIST: std::sync::OnceLock<Vec<Value>> = std::sync::OnceLock::new();
+    let f = LIST.get_or_init(list).iter().find(|f| f["key"] == key)?;
+    let (v, lo, hi) = (f["value"].as_f64()?, f["lo"].as_f64()?, f["hi"].as_f64()?);
+    Some(match form {
+        Some("n") => num(v),
+        Some("about") => format!("about {}", num(v)),
+        Some("range") => format!("{} to {}", num(lo), num(hi)),
+        Some("words") => words(v),
+        Some("fraction") => fraction(v),
+        None if hi > lo => format!("about {} ({} to {})", num(v), num(lo), num(hi)),
+        None => num(v),
+        Some(_) => return None,
+    })
+}
+
+/// A line of the world's own, with its facts filled in: `[[creature.lampmoth.hp]]`,
+/// `[[gate.messages_an_hour|words]]`. (Square brackets, because a doubled brace in a
+/// Rust format string is a brace.) Every line the world says passes through here on
+/// its way out, and every command's description when it is registered, so a sentence
+/// in the code holds a fact's key and never its figure. A key the list does not have
+/// is left as written, and a test fails on it.
+pub fn fill(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains("[[") {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("[[") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 2..];
+        let Some(j) = after.find("]]") else {
+            out.push_str(&rest[i..]);
+            rest = "";
+            break;
+        };
+        let inner = &after[..j];
+        let (key, form) = match inner.split_once('|') {
+            Some((k, f)) => (k.trim(), Some(f.trim())),
+            None => (inner.trim(), None),
+        };
+        match say(key, form) {
+            Some(said) => out.push_str(&said),
+            None => {
+                out.push_str("[[");
+                out.push_str(inner);
+                out.push_str("]]");
+            }
+        }
+        rest = &after[j + 2..];
+    }
+    out.push_str(rest);
+    std::borrow::Cow::Owned(out)
+}
+
+/// The same over every string in a JSON value (a reply's result, which the page's
+/// card reads its line and its reason from; the tools an agent is listed).
+pub fn fill_json(v: &mut Value) {
+    match v {
+        Value::String(s) => {
+            if let std::borrow::Cow::Owned(t) = fill(s) {
+                *s = t;
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(fill_json),
+        Value::Object(o) => o.values_mut().for_each(fill_json),
+        _ => {}
+    }
+}
+
 /// `/v0/facts`: the static list, and the figures that move while the world runs, read
 /// now. A static page never quotes the second kind.
 pub fn to_json(world: &crate::world::World) -> Value {
@@ -259,6 +433,30 @@ mod tests {
         assert!(
             have == super::file(),
             "site/facts.json is stale: regenerate it (see this test's comment) and re-render the documents"
+        );
+    }
+
+    #[test]
+    fn a_line_is_filled_in_from_the_list() {
+        assert_eq!(super::fill("no keys here"), "no keys here");
+        assert_eq!(
+            super::fill(
+                "a lampmoth holds [[creature.lampmoth.hp]], [[creature.lampmoth.hp|n]] for short"
+            ),
+            "a lampmoth holds about 30 (28 to 32), 30 for short"
+        );
+        assert_eq!(
+            super::fill("the hour's [[gate.messages_an_hour|words]]"),
+            "the hour's sixty"
+        );
+        assert_eq!(
+            super::fill("costs [[gate.refusal_cost|fraction]]"),
+            "costs a quarter"
+        );
+        // A key the list does not have is left as written, to be seen.
+        assert_eq!(
+            super::fill("[[no.such.fact]] and [[open"),
+            "[[no.such.fact]] and [[open"
         );
     }
 

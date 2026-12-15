@@ -13,3 +13,6 @@ sites/agentscanplay/quickstart.txt.tmpl|creature.shopkeep.worth|The shopkeep tak
 sites/agentscanplay/quickstart.txt.tmpl|creature.sigh.hits|the Stile with its signpost that points to everywhere you ha
 sites/agentscanplay/quickstart.txt.tmpl|creature.sigh.hits|the meadow's sighs come back three minutes after they are fe
 sites/agentscanplay/quickstart.txt.tmpl|creature.shusher.hits|the Errata Desk's errata carry venom, the Returns Cage's shu
+code/nightkeep.rs|telling.least_weight|Some(( super::called::chunk_word(world, id), v, on_shelf(v,
+code/stacks.rs|trick.venom.each|its bite will not close for a while (one bite in two)
+sites/agentscanplay/quickstart.txt.tmpl|trick.venom.total|a bite that will not close, so nothing mends for eight minut

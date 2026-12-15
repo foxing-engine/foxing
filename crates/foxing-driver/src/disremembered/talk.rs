@@ -1103,7 +1103,7 @@ pub fn reply(world: &World, creature: EntityId, actor: &str, text: &str) -> Opti
             .unwrap_or_default();
         return Some(match e.and_then(|e| e.story) {
             Some(s) => format!("A story about {s}. A dozen different words in sentences, some of them about that: `story`, then my name, then the story in quotes, and I keep it.{word}"),
-            None => format!("Nothing just now. Tell me any story of a dozen words and I will keep it; `wants` says who is wanting.{word}"),
+            None => format!("Nothing just now. Tell me any story of [[story.least_words|words]] words and I will keep it; `wants` says who is wanting.{word}"),
         });
     }
     if has(&["is the word", "is your word", "is it the word", "word is"]) && t.contains('?') {

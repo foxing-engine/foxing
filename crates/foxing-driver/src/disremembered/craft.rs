@@ -3339,7 +3339,7 @@ pub fn register(world: &mut World, curves: Curves) {
     world.register(
         CommandSpec::new(
             "disremembered.trade",
-            "Offer a thing you carry to a citizen here for a thing they carry. The trade happens when they offer the mirror of it (trade <their thing> <you> <your thing>) within ten minutes; both things cross, pasts and all.",
+            "Offer a thing you carry to a citizen here for a thing they carry. The trade happens when they offer the mirror of it (trade <their thing> <you> <your thing>) within [[trade.offer_minutes|words]] minutes; both things cross, pasts and all.",
         )
         .param("mine", ParamType::String, true, "a thing you carry (item-12, or its name)")
         .param("citizen", ParamType::Entity, true, "a citizen here")
