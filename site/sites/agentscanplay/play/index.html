@@ -4112,7 +4112,7 @@
         if ($("first-why").textContent !== ideaWhy) $("first-why").classList.remove("open");
         $("first-why").textContent = ideaWhy;
         $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";
-        { const m = /^(\d+) steps?\b/.exec(ideaWhy); if (m && doNow.farLine === idea.line && Date.now() < (doNow.farUntil || 0)) $("first-do").textContent = "walk " + m[1] + " steps? tap to go"; else $("first-do").classList.remove("asks"); }
+        { const m = /^(\d+) steps?\b/.exec(ideaWhy), sp = /worth ([\d.]+) of your level ([\d.]+)/.exec(ideaWhy); if (m && doNow.farLine === idea.line && Date.now() < (doNow.farUntil || 0)) $("first-do").textContent = "walk " + m[1] + " steps? tap to go"; else if (doNow.spendLine === idea.line && Date.now() < (doNow.spendUntil || 0)) $("first-do").textContent = sp ? "spends " + Number(sp[1]).toFixed(0) + " of " + Number(sp[2]).toFixed(0) + ": tap to do it" : "it spends a memory: tap to do it"; else $("first-do").classList.remove("asks"); }
         list.classList.remove("roads");
         $("first-now").dataset.line = idea.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
         $("first-all").hidden = true; list.hidden = true;
@@ -4250,6 +4250,10 @@
         d.classList.remove("asks"); doNow.farLine = ""; }
       if (/^(travel|go)\b/.test(line)) { const d = $("first-do"); if (Date.now() < (doNow.walkUntil || 0)) { d.textContent = "walking\u2026"; setTimeout(() => { if (d.textContent === "walking\u2026") d.textContent = "do it"; }, 1200); return; } doNow.walkUntil = Date.now() + 2500; }
       // (Watch 48: a thing just done was offered again, and the card was made to turn once it was taken. Watch 61: so `attack`, taken, turned the card to `retreat` "at 22/31 against a wisp with 1 left", and it cost a blow for nothing. The world drops what is done from what it offers; the card is asked again after every reply and shows what is first.)
+      // (Watch 116, a phone tapping "do it" blind: "remember violet here … Your level fell 29.6", its best memory, the price only in the card's reason; and 66 levels in ten minutes that way. "Put the cost on the button.") A line of the card that spends a memory says what it spends on the button, and goes on a second tap.
+      { const y = $("first-why").textContent || ""; const m = /worth ([\d.]+) of your level ([\d.]+)/.exec(y); const d = $("first-do");
+        if (box.dataset.whole === "1" && /^(remember|dig|craft|give|shelve|buy)\b/.test(line) && !(doNow.spendLine === line && Date.now() < (doNow.spendUntil || 0))) { doNow.spendLine = line; doNow.spendUntil = Date.now() + 8000; d.textContent = m ? "spends " + Number(m[1]).toFixed(0) + " of " + Number(m[2]).toFixed(0) + ": tap to do it" : "it spends a memory: tap to do it"; d.classList.add("asks"); setTimeout(() => { if (d.classList.contains("asks") && /^(spends|it spends)/.test(d.textContent)) { d.classList.remove("asks"); d.textContent = "do it"; } }, 8000); return; }
+        if (doNow.spendLine === line) { d.classList.remove("asks"); doNow.spendLine = ""; } }
       if ($("first").classList.contains("idea") && box.dataset.whole !== "1") { prefill(line); return; }
       if (box.dataset.whole === "1") { if (box.dataset.step === "tutorial") handle(line); else { const [v, ...rest] = line.split(/\s+/); print(line, "you"); run(v, rest); } }
       else prefill(line.replace(/<[^>]*>/g, "").replace(/\?/g, "").replace(/\s+"$/, ' "').replace(/\s{2,}/g, " "));

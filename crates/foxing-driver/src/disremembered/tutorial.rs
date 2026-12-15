@@ -1659,7 +1659,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 let word = super::called::chunk_word(world, chunk);
                 out.push((
                     format!("dig {} {word} \"", free_door(world, name)),
-                    format!("This spends {word}, the least memory you hold (worth {worth:.1} of your level {level:.1}), and digs you a room here: you keep none, and one memory, spent whole, pays for it. The quoted part is the room's name; it stays after you go."),
+                    format!("This spends {word}, the least memory you hold (worth {worth:.1} of your level {level:.1}), and digs you a room here: you keep none, and one memory, spent whole, pays for it. The quoted part is what the room is called; it stays after you go."),
                 ));
             }
         }
@@ -2532,6 +2532,57 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         out.extend(late);
     }
     out.extend(set_down);
+    // (Watch 116, all four seats: "the card is right until level 100, then loops";
+    // "left on `lore` for ten lines"; at the gate, "rank by pay and name the nearest
+    // wanted story". Past its first things a card was `lore`, `slips` and a room's
+    // own thing to read, while a creature a few doors off wanted a story at double.)
+    // With no story to tell where it stands and nothing but lists to offer first,
+    // the card names the nearest creature that wants one and would pay it double,
+    // by a way the name remembers and no door it cannot pass.
+    let filler = |l: &str, y: &str| {
+        matches!(l, "lore" | "slips" | "recipes" | "waiting")
+            || y.contains("(Offered once a room.)")
+    };
+    if combat::engaged_with(world, f.citizen).is_none()
+        && !out.iter().any(|(l, _)| l.starts_with("story "))
+        && out.first().map_or(true, |(l, y)| filler(l, y))
+    {
+        let hl =
+            super::Curves::from_env().active_half_life.0 as f64 * super::atlas::ATLAS_HALF_LIVES;
+        let nearest = super::footprint::wants(world, name, hl).ok().and_then(|v| {
+            v["wants"]
+                .as_array()?
+                .iter()
+                .filter(|r| {
+                    r["story"].is_string()
+                        && r["door"].is_null()
+                        && r["home_name"].is_null()
+                        && r["meter"]["state"] == "double"
+                        && r["way"]
+                            .as_array()
+                            .is_some_and(|w| !w.is_empty() && w.len() <= 8)
+                })
+                .min_by_key(|r| r["way"].as_array().map_or(99, Vec::len))
+                .cloned()
+        });
+        if let Some(r) = nearest {
+            let steps = r["way"].as_array().map_or(0, Vec::len);
+            out.insert(
+                0,
+                (
+                    format!("travel \"{}\"", r["room_name"].as_str().unwrap_or("")),
+                    format!(
+                        "{steps} step{}. {} the {} is there and wants a story about {}: one it wants is paid twice ({}).",
+                        if steps == 1 { "" } else { "s" },
+                        r["name"].as_str().unwrap_or("A creature"),
+                        r["kind"].as_str().unwrap_or("creature"),
+                        r["story"].as_str().unwrap_or("something"),
+                        r["meter"]["said"].as_str().unwrap_or("double")
+                    ),
+                ),
+            );
+        }
+    }
     // One line is offered once (a creature here may be both unmet and wanting).
     let mut seen: Vec<String> = Vec::new();
     // P1 (David, 12-08): and every one of them passes one gate at the moment it is
@@ -2558,7 +2609,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // other things since, it steps behind the room's own first thing. A
         // challenge to answer leads for as long as it stands.
         let behind = lead.1.contains(LEAD_SAYS)
-            && st["lead"]["line"].as_str() == Some(lead.0.as_str())
+            && st["lead"]["line"].as_str() == lead.0.split_whitespace().nth(1)
             && st["lead"]["sent"].as_u64().unwrap_or(0) >= 2
             && st["lead"]["at"]
                 .as_i64()
@@ -3048,10 +3099,15 @@ pub fn register(world: &mut World) {
                 // kept, with nothing yet sent since.
                 if now["why"].as_str().is_some_and(|y| y.contains(LEAD_SAYS)) {
                     let t = w.now().0;
-                    let same = st["lead"]["line"] == now["line"]
+                    // (Watch 116, a phone: "a passer-by hijacks the card… it flickers
+                    // back every 3 s or so". The lead was kept by its line, and the
+                    // line is `tell` or `flyting` by turns as a flyting stands open
+                    // or not: each change was a new lead. It is kept by whose it is.)
+                    let who = now["line"].as_str().and_then(|l| l.split_whitespace().nth(1)).unwrap_or("").to_string();
+                    let same = st["lead"]["line"] == json!(who)
                         && st["lead"]["at"].as_i64().is_some_and(|a| t - a < LEAD_MS);
                     if !same {
-                        st["lead"] = json!({"line": now["line"], "at": t, "sent": 0});
+                        st["lead"] = json!({"line": who, "at": t, "sent": 0});
                         write(w, &name, st.clone())?;
                     }
                 }

@@ -545,7 +545,8 @@ somewhere milder, never on the way back out.
   or comes in, and a body mends four times as fast), the Ossuary 250, the Gallery 300,
   the Oubliette 500. The Midden, off the fog, is mild. Each deeper door's
   room refills fast enough to pay more than the one before it: by their
-  tables, hunted without a pause, the Shallows 3,600 XP an hour, the
+  tables, hunted without a pause and before your level sizes a kill down
+  (`help level`: at level 150 a memory comes at half), the Shallows 3,600 XP an hour, the
   Undertow 4,320, the Ossuary 4,800, the Gallery 5,400, the Oubliette
   6,000 (a kill pays at most your level plus sixty, and half asleep).
 - The Wistful Trail: the Stile 75, the Hollow Way 125.
