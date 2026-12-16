@@ -3195,7 +3195,7 @@ pub(crate) fn creature_strikes(
                         id: citizen,
                         component: BODY.into(),
                         field: "fight".into(),
-                        value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": if this == HEAVY { LIGHT } else { PLAIN }}),
+                        value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": if this == HEAVY { LIGHT } else { PLAIN }, "reach": super::grid::reach(plain_str(world, creature, CREATURE, "name").unwrap_or("")), "off": super::grid::off(world, citizen, creature)}),
                     },
                 )?;
                 return Ok((0.0, false));
@@ -3444,7 +3444,7 @@ pub(crate) fn creature_strikes(
             id: citizen,
             component: BODY.into(),
             field: "fight".into(),
-            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind)}),
+            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind), "off": super::grid::off(world, citizen, creature)}),
         },
     )?;
     Ok((dmg, after <= 0.0))
@@ -4629,14 +4629,25 @@ pub fn register(world: &mut World, curves: Curves) {
             // for 2 to 4 said nothing first, where `retreat` warned. Said once to a
             // fight, before the blow; `attack anyway` strikes.
             {
-                // (The grid: a strike closes with what it strikes; a telling is
-                // told from where the teller stands.)
-                if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
-                    if let Ok(Some(moved)) = super::grid::close_with(w, f.citizen, creature) {
-                        retargeted = Some(match retargeted.take() {
-                            Some(r) => format!("{r} {moved}"),
-                            None => moved,
-                        });
+                // D167 a (David, 12-15; Watches 121 and 122: "stepping away only
+                // helps if I do not strike", for `attack` closed a name straight back
+                // into the blow it had stepped from): in a fight a name strikes what
+                // is beside it, and `step toward` is how it gets there. A telling is
+                // told from where the teller stands.
+                if super::grid::on()
+                    && TELLING.with(|c| c.get()).is_none()
+                    && engaged_with(w, f.citizen) == Some(creature)
+                {
+                    let (me, it) = (super::grid::of_citizen(w, f.citizen), super::grid::of_creature(w, creature));
+                    let off = super::grid::dist(me, it);
+                    if off > 1 {
+                        let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        return Err(CommandError::precondition(format!(
+                            "The {cn} is {off} cells off (you stand at {}, it at {}), and you strike what is beside you. Nothing was struck. `step toward` closes a cell{}; it closes one itself with each blow that cannot reach you.",
+                            super::grid::name(me),
+                            super::grid::name(it),
+                            if off == 2 { ", and then you are beside it" } else { "" }
+                        )));
                     }
                 }
                 let reach = next_blow(w, f.citizen, creature).map_or(2.0, |b| b.1.max(2.5));
@@ -4665,6 +4676,18 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             let mut began = None;
             if engaged_with(w, f.citizen) != Some(creature) {
+                // (To BEGIN a fight a name walks up to what it strikes, and is told
+                // where that stood it; after the edge's guard, so that a strike
+                // refused moves no one. Watch 122: a refused `attack` took a name
+                // out of cover.)
+                if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
+                    if let Ok(Some(moved)) = super::grid::close_with(w, f.citizen, creature) {
+                        retargeted = Some(match retargeted.take() {
+                            Some(r) => format!("{r} {moved}"),
+                            None => moved,
+                        });
+                    }
+                }
                 set_engaged(w, &ctx.actor, f.citizen, Some(creature)).map_err(internal)?;
                 end_fight(w, f.citizen).map_err(internal)?;
                 schedule_strike(w, &ctx.actor, f.citizen, creature).map_err(internal)?;

@@ -24845,6 +24845,15 @@ fn a_room_is_a_grid_a_blow_wants_reach_and_retreat_wants_a_door() {
         "{}",
         out.summary
     );
+    // D167 a: in a fight a name strikes what is beside it, and nothing further off.
+    if grid::off(&w, me, foe) > 1 {
+        let far = call(&mut w, "dave", ActorKind::Citizen, "attack", json!([]));
+        assert!(
+            far.as_ref()
+                .is_err_and(|e| e.to_string().contains("cells off")),
+            "{far:?}"
+        );
+    }
     let again = call(
         &mut w,
         "dave",

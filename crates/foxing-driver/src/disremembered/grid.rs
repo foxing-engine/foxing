@@ -415,6 +415,16 @@ pub fn close_with(
     }))
 }
 
+/// How many cells a name stands from a creature.
+pub fn off(world: &World, citizen: EntityId, creature: EntityId) -> u8 {
+    dist(of_citizen(world, citizen), of_creature(world, creature))
+}
+
+/// Whether the room has a cell clear of a creature's reach from where it stands.
+fn clear_of(it: Cell, r: u8) -> bool {
+    (0..COLS).any(|x| (0..ROWS).any(|y| dist((x, y), it) > r))
+}
+
 /// D166 a (David, 12-15): what answers a blow a kind has shown, said with the
 /// showing: a step clears a short reach; a reach of two wants three cells; nothing
 /// but cover answers a blow from afar.
@@ -506,6 +516,7 @@ pub fn step_to(
         let mut v =
             fight.unwrap_or_else(|| json!({"creature": creature.0, "taken": 0.0, "rounds": 0}));
         v["stepped"] = json!(true);
+        v["off"] = json!(dist(to, of_creature(world, creature)));
         world
             .record(
                 Actor::Driver,
@@ -527,7 +538,15 @@ pub fn step_to(
             if r >= RANGED {
                 format!(" STILL IN ITS REACH: the {kind} strikes from anywhere, and only the cover at {} halves it.", name(cover(room)))
             } else if d <= r {
-                format!(" STILL IN ITS REACH: the {kind} reaches {} and you are {d} off; {} cells off is clear of it.", if r == LONG { "two cells" } else { "the cells beside it" }, r + 1)
+                format!(
+                    " STILL IN ITS REACH: the {kind} reaches {} and you are {d} off; {}",
+                    if r == LONG { "two cells" } else { "the cells beside it" },
+                    if clear_of(of_creature(world, c), r) {
+                        format!("{} cells off is clear of it.", r + 1)
+                    } else {
+                        "where it stands no cell of this room is clear of it: strike, or leave.".to_string()
+                    }
+                )
             } else {
                 " Out of its reach: its next blow finds no one, and it closes a cell.".to_string()
             }
