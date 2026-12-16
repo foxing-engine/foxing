@@ -4940,6 +4940,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 // where that stood it; after the edge's guard, so that a strike
                 // refused moves no one. Watch 122: a refused `attack` took a name
                 // out of cover.)
+                // (Watch 133: "You close with it, from E2 to C2… you stand at C2, it
+                // at F2": the last fight's ending sent the creature to its own cell
+                // after this one had stood it. The old fight is ended first.)
+                end_fight(w, f.citizen).map_err(internal)?;
                 if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
                     let _ = super::grid::begin(w, f.citizen, creature);
                     if let Ok(Some(moved)) = super::grid::close_with(w, f.citizen, creature) {
@@ -4950,7 +4954,6 @@ pub fn register(world: &mut World, curves: Curves) {
                     }
                 }
                 set_engaged(w, &ctx.actor, f.citizen, Some(creature)).map_err(internal)?;
-                end_fight(w, f.citizen).map_err(internal)?;
                 schedule_strike(w, &ctx.actor, f.citizen, creature).map_err(internal)?;
                 // The clock, said once: a visitor died between two messages and read
                 // it only on the next.
@@ -5691,7 +5694,10 @@ let tricked = trick.is_some();
                     let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("").to_string();
                     let (least, most) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
                     let have = hp(w, f.citizen);
-                    let followed = super::grid::dist(cell, super::grid::of_creature(w, creature)) <= super::grid::reach(&kind);
+                    // (Watch 133, a phone: held once in four: this measured from the door's
+                    // own cell, not from the cell the step lands on.)
+                    let lands = super::grid::toward(super::grid::of_citizen(w, f.citizen), cell);
+                    let followed = super::grid::dist(lands, super::grid::of_creature(w, creature)) <= super::grid::reach(&kind);
                     let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
                     // (Watch 132, two seats: "the guard did not stop the first retreat…
                     // told only after", at 14 of 45 and at the gate.) Any such step is
@@ -5699,7 +5705,7 @@ let tricked = trick.is_some();
                     if by_turns(w, &ctx.actor) && followed && !anyway {
                         return Err(CommandError::precondition(format!(
                             "You are not at a door, so `retreat` here is a STEP toward the {door} door (to {}), not a leaving, and the {cname} can reach that cell: its answer is a blow of {least:.0} to {most:.0}, and you have {:.0}.{} Nothing was done. `retreat anyway` steps all the same; a `step` to a cell out of its reach draws no blow; saying nothing for twenty seconds steps you out of the fight, free.",
-                            super::grid::name(cell),
+                            super::grid::name(lands),
                             have.ceil(),
                             if have <= most { " That could fell you." } else { "" }
                         )));
