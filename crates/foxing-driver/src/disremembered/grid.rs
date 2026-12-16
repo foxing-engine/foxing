@@ -238,6 +238,38 @@ pub fn of_creature(world: &World, creature: EntityId) -> Cell {
     if let Some(c) = kept(world, creature, CREATURE, room) {
         return c;
     }
+    home(creature)
+}
+
+/// (Watch 129, two seats: "I arrived at the A2 door cell with the usher already
+/// beside me": it stood where its last fight with someone else had left it.) A
+/// fight that begins stands the creature on its own ground again, two cells or more
+/// from the name where the room lets it, unless another name is fighting it now: so
+/// what hunts must close before it strikes, and a name walked up to has room.
+pub fn begin(world: &mut World, citizen: EntityId, creature: EntityId) -> Result<(), String> {
+    let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
+        return Ok(());
+    };
+    let busy = world.store.of_kind("citizen").any(|e| {
+        e.id != citizen
+            && e.parent == Some(room)
+            && super::combat::engaged_with(world, e.id) == Some(creature)
+    });
+    if busy {
+        return Ok(());
+    }
+    let me = of_citizen(world, citizen);
+    let own = home(creature);
+    let to = (1..COLS - 1)
+        .flat_map(|x| (1..ROWS - 1).map(move |y| (x, y)))
+        .filter(|c| dist(*c, me) >= 2)
+        .min_by_key(|c| dist(*c, own))
+        .unwrap_or(own);
+    put(world, creature, CREATURE, room, to)
+}
+
+/// A creature's own cell, off the walls.
+pub fn home(creature: EntityId) -> Cell {
     // (Watches 124 to 128, seven seats: "the entry cell is the wall, so no step from
     // here clears it"; a name that walks up to a creature standing on a wall stands on
     // the wall too, and has nowhere to step.) A creature's own cell is off the walls:
@@ -248,6 +280,26 @@ pub fn of_creature(world: &World, creature: EntityId) -> Cell {
     free.get((creature.0 as usize).wrapping_mul(7) % free.len().max(1))
         .copied()
         .unwrap_or((3, 1))
+}
+
+/// Where a creature stands for a fight with this name: its own cell, or, where that
+/// is the very cell the name stands on (Watch 129: "You stand at B2 … The usher is at
+/// B2, beside you"), the cell beside it that is furthest from the walls.
+pub fn apart(world: &World, citizen: EntityId, creature: EntityId) -> Cell {
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    if me != it {
+        return it;
+    }
+    neighbors(me)
+        .into_iter()
+        .max_by_key(|c| {
+            let inner = c.0 >= 1 && c.0 < COLS - 1 && c.1 >= 1 && c.1 < ROWS - 1;
+            (
+                inner as u8,
+                c.0.min(COLS - 1 - c.0) + c.1.min(ROWS - 1 - c.1),
+            )
+        })
+        .unwrap_or(it)
 }
 
 /// How far a kind's blow reaches.
@@ -302,7 +354,7 @@ pub fn before_blow(
     let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
         return Ok(Blow::Lands(1.0, None));
     };
-    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    let (me, it) = (of_citizen(world, citizen), apart(world, citizen, creature));
     put(world, citizen, BODY, room, me)?;
     put(world, creature, CREATURE, room, it)?;
     let kind = plain_str(world, creature, CREATURE, "name")
@@ -392,7 +444,7 @@ pub fn close_with(
         .iter()
         .filter_map(|c| c.as_str().map(str::to_string))
         .collect();
-    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    let (me, it) = (of_citizen(world, citizen), apart(world, citizen, creature));
     put(world, creature, CREATURE, room, it)?;
     let to = if dist(me, it) <= 1 && me != it {
         me
@@ -449,6 +501,25 @@ pub fn dodge(world: &World, citizen: EntityId, creature: EntityId) -> Option<Cel
         .into_iter()
         .filter(|c| *c != it && dist(*c, it) > r)
         .max_by_key(|c| dist(*c, it))
+}
+
+/// The cell beside a name that is out of these swept cells and is not the
+/// creature's own (Watch 129, a phone: "Step out of C1–C4", and "You cannot step to
+/// B2: the keeper stands there": a 13 taken).
+pub fn sweep_exit(
+    world: &World,
+    citizen: EntityId,
+    creature: EntityId,
+    cells: &[String],
+) -> Option<Cell> {
+    if cells.is_empty() {
+        return None;
+    }
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    neighbors(me)
+        .into_iter()
+        .filter(|c| *c != it && !cells.contains(&name(*c)))
+        .min_by_key(|c| dist(*c, it))
 }
 
 /// Where a sweep is aimed at the cell a name stands on: the cells it takes, and a
@@ -691,6 +762,16 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
             },
             reach_said(&kind)
         )
+    });
+    // (Watch 129: "`step` alone named no usher before the fight, so I could not tell
+    // where it stood".) Out of a fight, what is here and where.
+    let foe = foe.or_else(|| {
+        let here: Vec<String> = super::combat::creatures_in(world, room)
+            .iter()
+            .take(4)
+            .map(|c| format!("{} at {}", c.1, name(of_creature(world, c.0))))
+            .collect();
+        (!here.is_empty()).then(|| format!(" Here: {}.", here.join(", ")))
     });
     let ds = doors(world, room)
         .iter()

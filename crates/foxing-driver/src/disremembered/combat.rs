@@ -3580,7 +3580,7 @@ pub(crate) fn creature_strikes(
             id: citizen,
             component: BODY.into(),
             field: "fight".into(),
-            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind), "off": super::grid::off(world, citizen, creature), "away": super::grid::dodge(world, citizen, creature).map(super::grid::name)}),
+            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind), "off": super::grid::off(world, citizen, creature), "away": super::grid::dodge(world, citizen, creature).map(super::grid::name), "out": super::grid::sweep_exit(world, citizen, creature, &cells).map(super::grid::name)}),
         },
     )?;
     Ok((dmg, after <= 0.0))
@@ -4304,6 +4304,11 @@ pub fn register(world: &mut World, curves: Curves) {
                 return Ok(());
             }
             set_engaged(w, &actor, citizen, Some(creature)).map_err(|e| e.to_string())?;
+            // (The grid: what hunts stands on its own ground when it turns on a name, two
+            // cells off or more, and must close before it strikes.)
+            if super::grid::on() {
+                super::grid::begin(w, citizen, creature)?;
+            }
             let (taken, dead) =
                 creature_strikes(w, creature, citizen).map_err(|e| e.to_string())?;
             if dead {
@@ -4825,6 +4830,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // refused moves no one. Watch 122: a refused `attack` took a name
                 // out of cover.)
                 if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
+                    let _ = super::grid::begin(w, f.citizen, creature);
                     if let Ok(Some(moved)) = super::grid::close_with(w, f.citizen, creature) {
                         retargeted = Some(match retargeted.take() {
                             Some(r) => format!("{r} {moved}"),
