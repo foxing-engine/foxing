@@ -484,11 +484,11 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
             })
             .unwrap_or_default();
         format!(
-            " The {kind} is at {}, {} off: it {}{aimed}.",
+            " The {kind} is at {}, {}: it {}{aimed}.",
             name(it),
             match dist(me, it) {
                 0 | 1 => "beside you".to_string(),
-                n => format!("{n} cells"),
+                n => format!("{n} cells off"),
             },
             reach_said(&kind)
         )
