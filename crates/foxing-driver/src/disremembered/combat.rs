@@ -1344,7 +1344,22 @@ fn idle_steps_back(
             } else {
                 "Nothing here comes after you: strike again or walk on when you like."
             }
-        ),
+        ) + &{
+            // (Watches 129 and 130, a newcomer at an engrosser: "(48/83" then
+            // "(71/83" three minutes on: "it mends while I rest; nowhere told".)
+            let (h, m) = (
+                plain_num(world, creature, CREATURE, "hp").unwrap_or(0.0),
+                plain_num(world, creature, CREATURE, "max_hp").unwrap_or(0.0),
+            );
+            if h > 0.0 && h < m - 0.5 {
+                format!(
+                    " It has {h:.0} of {m:.0} and mends while no one fights it, about {:.0} a minute (a body of yours mends faster: whole in about three).",
+                    (m / (STACKS_MEND_MS as f64 / 60_000.0)).max(1.0)
+                )
+            } else {
+                String::new()
+            }
+        },
     );
     let _ = world.note(
         Actor::Driver,

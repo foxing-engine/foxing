@@ -879,7 +879,7 @@ pub fn register(world: &mut World) {
             let word = word.trim_start_matches("to ").trim_start_matches("the ").to_string();
             if word.is_empty() {
                 let cell = name(of_citizen(w, f.citizen));
-                return Ok(Outcome::new(stands(w, f.citizen), json!({"cell": cell})));
+                return Ok(Outcome::new(stands(w, f.citizen), json!({"cell": cell, "read": true})));
             }
             let me = of_citizen(w, f.citizen);
             let foe = super::combat::engaged_with(w, f.citizen).map(|c| of_creature(w, c));

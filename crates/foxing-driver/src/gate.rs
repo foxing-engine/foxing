@@ -1212,7 +1212,12 @@ fn pass_whole(
         // with a `read` beside it cost a message: the open Watch of 11-17.)
         && outcomes
             .iter()
-            .filter(|o| !READ_VERBS.contains(&o.verb.to_lowercase().as_str()))
+            // (Watch 130, the gate: a refused `step away` beside `step` alone and
+            // `next` "cost one" where a refusal beside reads costs a quarter.)
+            .filter(|o| {
+                !READ_VERBS.contains(&o.verb.to_lowercase().as_str())
+                    && !(o.verb.eq_ignore_ascii_case("step") && o.result["read"] == true)
+            })
             .all(|o| !o.ok)
     {
         budget.charge_cost(actor, now, budget.fail_cost - 1.0);

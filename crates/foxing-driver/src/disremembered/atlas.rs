@@ -1878,6 +1878,22 @@ pub fn register(world: &mut World, curves: Curves) {
             // a line a reply names in backticks is a button on a phone's dock.) A way of
             // two steps or more says the one line that walks it.
             let said = match path.as_ref().or(signed.as_ref()) {
+                // (Watch 130, the gate: "`travel \"An Unnamed Digging\"` walks it" walked
+                // to another room of that name, of three.) A name more than one room
+                // answers to is walked by its doors.
+                Some(p)
+                    if p.len() > 1
+                        && w.store
+                            .of_kind("room")
+                            .filter(|e| plain_str(w, e.id, ROOM, "name") == Some(name.as_str()))
+                            .count()
+                            > 1 =>
+                {
+                    format!(
+                        "{said} More than one room is called {name}, so its name does not walk it: go by the doors, `travel {}` first.",
+                        p[0]
+                    )
+                }
                 Some(p) if p.len() > 1 => format!("{said} `travel \"{name}\"` walks it."),
                 _ => said,
             };
