@@ -238,10 +238,12 @@ pub fn of_creature(world: &World, creature: EntityId) -> Cell {
     if let Some(c) = kept(world, creature, CREATURE, room) {
         return c;
     }
-    let ds = doors(world, room);
-    let free: Vec<Cell> = (0..COLS)
-        .flat_map(|x| (0..ROWS).map(move |y| (x, y)))
-        .filter(|c| !ds.iter().any(|(_, d)| d == c))
+    // (Watches 124 to 128, seven seats: "the entry cell is the wall, so no step from
+    // here clears it"; a name that walks up to a creature standing on a wall stands on
+    // the wall too, and has nowhere to step.) A creature's own cell is off the walls:
+    // a name that closes with it from a door has a row of cells at its back.
+    let free: Vec<Cell> = (1..COLS - 1)
+        .flat_map(|x| (1..ROWS - 1).map(move |y| (x, y)))
         .collect();
     free.get((creature.0 as usize).wrapping_mul(7) % free.len().max(1))
         .copied()

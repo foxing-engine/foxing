@@ -2876,7 +2876,10 @@ const TIER_OWED: u8 = 20;
 const TIER_ELSE: u8 = 70;
 /// What was turned from.
 const TIER_TURNED: u8 = 90;
-const OWED_TURNED_MS: i64 = 60_000;
+// (Watches 125 to 128, four seats: a word a name never asked for led the card for
+// twenty minutes, through six rooms and three fights, back within a minute of every
+// turn.) Five minutes.
+const OWED_TURNED_MS: i64 = 300_000;
 
 /// D159 a (David, 12-15): the card's order, whole. A line is of the first row that
 /// knows it, top to bottom; the card is the lowest tier's first line, and "something

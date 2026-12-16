@@ -996,9 +996,19 @@ fn pass_whole(
             .collect();
         !dos.is_empty()
             && dos.iter().all(|s| {
-                s.verb
-                    .as_deref()
-                    .is_some_and(|v| READ_VERBS.contains(&v.to_lowercase().as_str()))
+                s.verb.as_deref().is_some_and(|v| {
+                    let v = v.to_lowercase();
+                    // (Watches 125 and 128: `step` alone, which only says where
+                    // everything stands, cost a message where "a read is free".)
+                    READ_VERBS.contains(&v.as_str())
+                        || (v == "step"
+                            && s.body
+                                .trim()
+                                .trim_end_matches('.')
+                                .trim()
+                                .to_lowercase()
+                                .ends_with(" step"))
+                })
             })
     };
     let cost = match (compiled, via) {
