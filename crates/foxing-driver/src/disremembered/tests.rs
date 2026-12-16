@@ -24727,3 +24727,64 @@ fn the_houses_own_errand_name_is_not_listed_as_awake_or_here() {
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(!look.summary.contains("Quireworker"), "{}", look.summary);
 }
+
+/// L1b b (David, 12-15), D164 a step 1: a creature shows its next blow with this one,
+/// and strikes as it showed: a heavy blow, then a light one.
+#[test]
+fn a_creature_shows_its_next_blow_and_strikes_as_it_showed() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    ok(&mut w, "dave", "look", json!([]));
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    combat::fill(&mut w, fog).unwrap();
+    let wisp = combat::creatures_in(&w, fog)[0].0;
+    let a = super::plain_num(&w, wisp, super::CREATURE, "attack").unwrap();
+    // In its first hour a name is shown no heavy blow, and struck by none.
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    for _ in 0..40 {
+        let whole = combat::max_hp(&w, me);
+        combat::commit_hp(&mut w, me, whole).unwrap();
+        combat::creature_strikes(&mut w, wisp, me).unwrap();
+        assert_eq!(combat::strike_notes(), "");
+        assert_eq!(combat::intent(&w, me, wisp).as_deref(), Some(combat::PLAIN));
+    }
+    // Out of it, one blow in five or so is drawn back for, and said a blow ahead.
+    combat::end_leave(&mut w, "dave", me);
+    let mut heavy = 0;
+    for _ in 0..200 {
+        let whole = combat::max_hp(&w, me);
+        combat::commit_hp(&mut w, me, whole).unwrap();
+        let before = combat::intent(&w, me, wisp);
+        let (dmg, _) = combat::creature_strikes(&mut w, wisp, me).unwrap();
+        let said = combat::strike_notes();
+        let after = combat::intent(&w, me, wisp);
+        match before.as_deref() {
+            Some(combat::HEAVY) => {
+                heavy += 1;
+                assert!(
+                    ((a * combat::HEAVY_TIMES).round()..=((a + 2.0) * combat::HEAVY_TIMES).round())
+                        .contains(&dmg),
+                    "{dmg}"
+                );
+                assert_eq!(after.as_deref(), Some(combat::LIGHT));
+                assert!(said.contains("overreached"), "{said}");
+            }
+            Some(combat::LIGHT) => {
+                assert!(
+                    dmg <= ((a + 2.0) * combat::LIGHT_TIMES).round().max(1.0),
+                    "{dmg}"
+                );
+                assert_ne!(after.as_deref(), Some(combat::LIGHT));
+            }
+            _ => assert!((a..=a + 2.0).contains(&dmg), "{dmg}"),
+        }
+        if after.as_deref() == Some(combat::HEAVY) {
+            assert!(said.contains("its next blow is a heavy one"), "{said}");
+        }
+    }
+    assert!(heavy >= 10, "heavy blows in two hundred: {heavy}");
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}

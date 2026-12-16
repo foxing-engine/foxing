@@ -1374,6 +1374,34 @@ fn schedule_strike(
     let due = world
         .now()
         .plus(foxing_time::Duration::seconds(secs.max(1)));
+    // L1b b: when that blow is due, for the picture's bar that fills toward it. (Not
+    // through the gate, where a creature strikes by the statement and no clock.)
+    if !through_the_gate(world, actor) {
+        let fight = world
+            .store
+            .entity(citizen)
+            .and_then(|e| e.components.get(BODY))
+            .and_then(|c| c.fields.get("fight"))
+            .and_then(|f| match f {
+                Field::Plain(v) if v["creature"] == creature.0 => Some(v.clone()),
+                _ => None,
+            });
+        if let Some(mut v) = fight {
+            v["next_from"] = json!(world.now().0);
+            v["next_at"] = json!(due.0);
+            world
+                .record(
+                    Actor::Driver,
+                    StoreEvent::FieldSet {
+                        id: citizen,
+                        component: BODY.into(),
+                        field: "fight".into(),
+                        value: v,
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+        }
+    }
     world
         .schedule_once(
             JOB_STRIKE,
@@ -3073,13 +3101,23 @@ pub(crate) fn creature_strikes(
                 id: citizen,
                 component: BODY.into(),
                 field: "fight".into(),
-                value: json!({"creature": creature.0, "taken": taken, "rounds": rounds}),
+                value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": intent(world, citizen, creature)}),
             },
         )?;
         return Ok((0.0, false));
     }
     let attack = plain_num(world, creature, CREATURE, "attack").unwrap_or(1.0);
     let mut dmg = attack + world.roll(3) as f64 + TELL_BACK.with(|c| c.replace(0.0));
+    // L1b b (David, 12-15: "l1:b", a creature shows what it is about to do; D164 a,
+    // step 1): this blow is the one its last said was coming. A fight's first blow
+    // was said by nothing, and is an ordinary one.
+    let this = intent(world, citizen, creature).unwrap_or_else(|| PLAIN.to_string());
+    THIS_BLOW.with(|c| *c.borrow_mut() = Some((creature.0, citizen.0, this.clone())));
+    if this == HEAVY {
+        dmg = (dmg * HEAVY_TIMES).round();
+    } else if this == LIGHT {
+        dmg = (dmg * LIGHT_TIMES).round().max(1.0);
+    }
     // D35 (David, 11-16: "level 2 crafts should be useful in a fight"): what a name
     // carries of the second tier acts as the blow lands, and the line says so.
     let mut notes: Vec<String> = Vec::new();
@@ -3234,6 +3272,51 @@ pub(crate) fn creature_strikes(
         }
     }
     commit_hp(world, citizen, after)?;
+    // And what its next will be, chosen now and said with this one: "say every cost
+    // before the act". The odds of a kind's trick are what they were (one blow in
+    // two, or three), only rolled a blow early; a heavy blow is one in five, and the
+    // blow after it a light one, so a creature's blows come to what they did and
+    // every figure sized from them stands.
+    let next = if after <= 0.0 {
+        None
+    } else {
+        let next = if this == HEAVY {
+            LIGHT
+        } else if super::stacks::rolled(world, creature)
+            .is_some_and(|one_in| world.roll(one_in) == 0)
+        {
+            TRICK
+        } else if !spared(world, citizen) && heavy_rolls() && world.roll(HEAVY_ONE_IN) == 0 {
+            HEAVY
+        } else {
+            PLAIN
+        };
+        match next {
+            HEAVY => {
+                let most = ((attack + 2.0) * HEAVY_TIMES).round();
+                notes.push(format!(
+                    "it draws back: its next blow is a heavy one (up to {most:.0}{}), and the one after it light",
+                    if most >= after.ceil() {
+                        format!(", and you have {:.0}: it could be the last of you", after.ceil())
+                    } else {
+                        String::new()
+                    }
+                ));
+            }
+            LIGHT => notes.push(
+                "it has overreached: its next blow is a light one, under half this".to_string(),
+            ),
+            TRICK => {
+                if let Some(said) =
+                    super::stacks::trick_of(world, creature).and_then(super::stacks::next_said)
+                {
+                    notes.push(said.to_string());
+                }
+            }
+            _ => {}
+        }
+        Some(next)
+    };
     LAST_HIT.with(|c| c.set((before.ceil(), shown_after.max(0.0).ceil(), whole)));
     HIT_NOTES.with(|c| *c.borrow_mut() = notes);
     // What this creature has done you, this fight: the vividity of the memory of
@@ -3247,10 +3330,78 @@ pub(crate) fn creature_strikes(
             id: citizen,
             component: BODY.into(),
             field: "fight".into(),
-            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds}),
+            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next}),
         },
     )?;
     Ok((dmg, after <= 0.0))
+}
+
+/// L1b b: what a creature's next blow at this name will be, as its last one said:
+/// `plain`, `heavy`, `light`, or `trick` (what its kind does, landing).
+pub const PLAIN: &str = "plain";
+pub const HEAVY: &str = "heavy";
+pub const LIGHT: &str = "light";
+pub const TRICK: &str = "trick";
+/// A heavy blow against an ordinary one, and the light one that follows it: the two
+/// together are two ordinary blows.
+pub const HEAVY_TIMES: f64 = 1.6;
+pub const LIGHT_TIMES: f64 = 0.4;
+/// One blow in this many is drawn back for, out of a name's first hour.
+pub const HEAVY_ONE_IN: u32 = 5;
+
+thread_local! {
+    /// The blow just struck (creature, citizen, what it was), for the trick that
+    /// follows it to read once.
+    static THIS_BLOW: std::cell::RefCell<Option<(u64, u64, String)>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+thread_local! {
+    /// A test that is about a heavy blow turns them on: every other test's figures
+    /// are of ordinary blows, and its world rolls from the clock.
+    pub static HEAVY_IN_TESTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn heavy_rolls() -> bool {
+    #[cfg(test)]
+    {
+        HEAVY_IN_TESTS.with(|c| c.get())
+    }
+    #[cfg(not(test))]
+    {
+        true
+    }
+}
+
+/// What `creature` showed it will do to `citizen` next, if it has shown anything.
+pub fn intent(world: &World, citizen: EntityId, creature: EntityId) -> Option<String> {
+    world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(BODY))
+        .and_then(|c| c.fields.get("fight"))
+        .and_then(|f| match f {
+            Field::Plain(v) if v["creature"] == creature.0 => {
+                v["next"].as_str().map(str::to_string)
+            }
+            _ => None,
+        })
+}
+
+/// Whether a kind's trick lands with the blow just struck. Where that blow was one
+/// a creature had shown beforehand, it lands if it was shown as the trick and not
+/// otherwise; where no blow was struck (a creature's throes), it is rolled here as
+/// it always was.
+pub(crate) fn trick_lands(
+    world: &mut World,
+    creature: EntityId,
+    citizen: EntityId,
+    one_in: u32,
+) -> bool {
+    match THIS_BLOW.with(|c| c.borrow_mut().take()) {
+        Some((c, z, what)) if c == creature.0 && z == citizen.0 => what == TRICK,
+        _ => world.roll(one_in) == 0,
+    }
 }
 
 /// How many blows `creature` has struck `citizen` this fight: the fight's length,

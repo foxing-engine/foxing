@@ -255,6 +255,41 @@ pub fn trick_of(world: &World, creature: EntityId) -> Option<Trick> {
     TRICKS.iter().find(|(k, _)| *k == kind).map(|(_, t)| *t)
 }
 
+/// L1b b: the odds of a kind's trick landing with a blow, where it is a thing of
+/// odds: one blow in this many. (A venomous bite is every bite, and is not shown
+/// beforehand: `look` says it.)
+pub fn rolled(world: &World, creature: EntityId) -> Option<u32> {
+    let reading = world
+        .store
+        .entity(creature)
+        .and_then(|e| e.parent)
+        .is_some_and(|r| super::reading::is_room(world, r));
+    match trick_of(world, creature)? {
+        Trick::Venom | Trick::Pinch => None,
+        Trick::Usher if reading => Some(SHUSHER_ONE_IN),
+        _ => Some(ONE_IN),
+    }
+}
+
+/// L1b b: what a creature shows a blow ahead, when its next is its trick.
+pub fn next_said(t: Trick) -> Option<&'static str> {
+    Some(match t {
+        Trick::Venom | Trick::Pinch => return None,
+        Trick::Usher => "it squares up to you: its next blow means to show you out of the room",
+        Trick::Forget => "its eye settles on you: its next blow goes for a memory, and would halve one of your three largest",
+        Trick::Enter => "it wets its pen: its next blow would enter a memory of yours into the minutes, off your level and onto your shelf",
+        Trick::Below => "it looks to the floor: its next blow means to show you below the bar",
+        Trick::Clip => "its hand drifts to your pockets: its next blow would shave a tenth off one memory of yours",
+        Trick::Sweat => "it gathers itself: its next blow would shake a twentieth off every memory you hold",
+        Trick::Chatter => "it clears its throat: next it means to say your name back wrong",
+        Trick::Shove => "it sets its feet: its next blow is a shove, which may put you through a door and end the fight",
+        Trick::Numb => "it bares its teeth at your arm: its next bite means to put it to sleep",
+        Trick::Leech => "it fastens on: its next bite would mend it by what it takes",
+        Trick::Maw => "its jaw comes unhinged: next it bites twice in a breath",
+        Trick::Bleed => "it worries at you: its next bite is one that will not close for a while",
+    })
+}
+
 /// After a creature's strike that left the citizen standing: the trick, if its kind
 /// has one and it lands. Returns what to say and whether the fight is over.
 pub fn trick(
@@ -369,7 +404,7 @@ fn play(
             } else {
                 ONE_IN
             };
-            if world.roll(one_in) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, one_in) {
                 return Ok((None, false));
             }
             // C2: a shusher shows you to another of the Reading Rooms, never down
@@ -461,7 +496,7 @@ fn play(
             ))
         }
         Trick::Forget => {
-            if !throes && world.roll(ONE_IN) != 0 {
+            if !throes && !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let Some(f) = super::find_citizen(world, actor) else {
@@ -573,7 +608,7 @@ fn play(
             Ok((line, false))
         }
         Trick::Clip | Trick::Sweat => {
-            if !throes && world.roll(ONE_IN) != 0 {
+            if !throes && !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let Some(f) = super::find_citizen(world, actor) else {
@@ -676,7 +711,7 @@ fn play(
             ))
         }
         Trick::Enter => {
-            if !throes && world.roll(ONE_IN) != 0 {
+            if !throes && !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let Some(f) = super::find_citizen(world, actor) else {
@@ -744,7 +779,7 @@ fn play(
             ))
         }
         Trick::Below => {
-            if world.roll(ONE_IN) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let Some(to) = super::rooms::room_by_key(world, "petition-gallery") else {
@@ -787,7 +822,7 @@ fn play(
             ))
         }
         Trick::Chatter => {
-            if world.roll(ONE_IN) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let wrong: String = actor.chars().rev().collect();
@@ -804,7 +839,7 @@ fn play(
             ))
         }
         Trick::Shove => {
-            if world.roll(ONE_IN) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let Some(here) = world.store.entity(citizen).and_then(|e| e.parent) else {
@@ -952,7 +987,7 @@ fn play(
             ))
         }
         Trick::Numb => {
-            if world.roll(ONE_IN) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let until = world.now().0 + NUMB_MS;
@@ -975,7 +1010,7 @@ fn play(
             Ok((Some(format!("The {kind}'s bite leaves your arm asleep: your strikes do half for a little while.")), false))
         }
         Trick::Leech => {
-            if world.roll(ONE_IN) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             let bite = plain_num(world, creature, CREATURE, "attack").unwrap_or(1.0);
@@ -999,7 +1034,7 @@ fn play(
             Ok((Some(format!("The {kind} is the better for the bite: it mends by what it took, and stands at {mended:.0} of {max:.0} now.")), false))
         }
         Trick::Bleed => {
-            if world.roll(ONE_IN) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             // A bandage carried takes the bite: spent, and the bleeding never starts.
@@ -1058,7 +1093,7 @@ fn play(
             ))
         }
         Trick::Maw => {
-            if world.roll(ONE_IN) != 0 {
+            if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
             }
             // A second bite in the same breath; it stops short of the kill, so you remember.

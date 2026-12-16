@@ -1531,7 +1531,23 @@ export default function install(m) {
         // What hunts wears a small red mark at the head of its bar; one that is down
         // (shaken) hunts nothing.
         if (t.hunts && !t.shaken) { px(x * T - 3, y * T - 7 - LIFT + bob, 4, 7, NIGHT); px(x * T - 2, y * T - 6 - LIFT + bob, 2, 3, BLOOD); px(x * T - 2, y * T - 2 - LIFT + bob, 2, 1, BLOOD); }
-        const state = (t.hunts && !t.shaken ? ", attacks on sight" : "") + (t.old ? ", old" : "") + (t.speaks ? ", speaks (a resident of the Kept House: said something, it answers twice, the second time in its own voice a few minutes on)" : "") + (t.young ? ", heir of " + t.heirOf : "") + (t.tales > 0 ? ", has " + (t.tales === 1 ? "a story" : t.tales + " stories") + " to tell" : "") /* (Watch 68: "holds 5" stories beside the room's "holding 45", which is memory: two counts under one word.) */;
+        // L1b b (David, 12-15): what the creature you fight has shown it will do next, a
+        // blow ahead: a mark over its shoulder (red, a heavy blow; gold, its trick; green,
+        // a light one) and a bar under the mark that fills toward the blow.
+        const nx = (() => { const me2 = m.observations && m.observations.me && m.observations.me.root; const b = me2 && me2.components && me2.components["disremembered.body"]; const f = b && b.fight; return f && b.engaged != null && String(b.engaged) === String(t.id) && String(f.creature) === String(t.id) && !t.shaken ? f : null; })();
+        const nxt = nx && /^(heavy|light|trick)$/.test(nx.next || "") ? nx.next : "";
+        if (nxt) {
+          const col = nxt === "heavy" ? BLOOD : nxt === "trick" ? DUST : MOSS, ax = x * T + 15, ay = y * T - 13 - LIFT + bob;
+          px(ax, ay, 5, 9, NIGHT);
+          if (nxt === "light") { px(ax + 1, ay + 4, 3, 1, col); px(ax + 2, ay + 5, 1, 2, col); }
+          else { px(ax + 1, ay + 1, 3, 4, col); px(ax + 2, ay + 5, 1, 1, col); px(ax + 1, ay + 7, 3, 1, col); }
+          if (nx.next_at && nx.next_from && nx.next_at > nx.next_from) {
+            if (!window.__blowAt || window.__blowAt.k !== nx.next_from) window.__blowAt = { k: nx.next_from, t0: performance.now() };
+            const fr = Math.max(0, Math.min(1, (performance.now() - window.__blowAt.t0) / (nx.next_at - nx.next_from)));
+            px(x * T + 2, y * T - 6 - LIFT + bob, 12, 1, NIGHT); px(x * T + 2, y * T - 6 - LIFT + bob, Math.round(12 * fr), 1, col);
+          }
+        }
+        const state = (nxt === "heavy" ? ", drawing back: its next blow is a heavy one" : nxt === "trick" ? ", about to do what its kind does: its next blow is its trick (the line above says which)" : nxt === "light" ? ", overreached: its next blow is a light one" : "") + (t.hunts && !t.shaken ? ", attacks on sight" : "") + (t.old ? ", old" : "") + (t.speaks ? ", speaks (a resident of the Kept House: said something, it answers twice, the second time in its own voice a few minutes on)" : "") + (t.young ? ", heir of " + t.heirOf : "") + (t.tales > 0 ? ", has " + (t.tales === 1 ? "a story" : t.tales + " stories") + " to tell" : "") /* (Watch 68: "holds 5" stories beside the room's "holding 45", which is memory: two counts under one word.) */;
         const who = (t.given ? t.given + " the " + t.name : "the " + t.name) + state;
         // Beside another of its kind, this one is wisp-4958: a tap on the left wisp
         // once struck the right one, and the world says it that way too.
