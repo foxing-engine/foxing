@@ -3512,10 +3512,11 @@ pub(crate) fn creature_strikes(
             let row = world.roll(2) == 0;
             cells = super::grid::swept(super::grid::of_citizen(world, citizen), row);
             notes.push(format!(
-                "it winds up to sweep the {} you stand in, {} to {}: `step` out of it before its next blow and it takes nothing",
+                "it winds up to sweep the {} you stand in, {} to {} (up to {:.0} to whoever stands in it): `step` out of it before its next blow and it takes nothing",
                 if row { "row" } else { "column" },
                 cells[0],
-                cells[cells.len() - 1]
+                cells[cells.len() - 1],
+                ((attack + 2.0) * super::grid::SWEEP_TIMES).round()
             ));
             SWEEP
         } else if super::stacks::rolled(world, creature)

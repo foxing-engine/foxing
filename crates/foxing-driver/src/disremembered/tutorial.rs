@@ -1233,7 +1233,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // (And three testers in two Watches lost a third of a fight to
                 // their own asking.)
                 if combat::through_the_gate(world, name) {
-                    " (Through the gate every statement sent in a fight is a round, this `next` among them.)"
+                    " (In a fight every move is answered by one of its own; a read, this `next` among them, is free.)"
                 } else {
                     ""
                 }
@@ -2813,7 +2813,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             .to_string();
         let off = super::grid::off(world, f.citizen, creature);
         let next = combat::intent(world, f.citizen, creature);
-        let lead = if off > 1 && super::grid::reach(&kind) < super::grid::RANGED {
+        // (Watch 127, the duelist, three times: a sweep shown, and the card's first
+        // word `attack` or `step closer`.)
+        let lead = if let Some((cells, to)) = super::grid::out_of_sweep(world, f.citizen, creature)
+        {
+            Some((
+                format!("step {}", super::grid::name(to)),
+                format!(
+                    "The {kind} has shown a sweep of {} to {}, and you stand in it: this steps out of it, and that blow takes nothing.",
+                    cells[0],
+                    cells[cells.len() - 1]
+                ),
+            ))
+        } else if off > 1 {
             Some((
                 "step closer".to_string(),
                 format!("The {kind} is {off} cells off, and you strike what is beside you: this closes a cell, and it answers by closing one too or by a blow, as its reach allows."),

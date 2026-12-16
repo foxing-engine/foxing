@@ -449,6 +449,30 @@ pub fn dodge(world: &World, citizen: EntityId, creature: EntityId) -> Option<Cel
         .max_by_key(|c| dist(*c, it))
 }
 
+/// Where a sweep is aimed at the cell a name stands on: the cells it takes, and a
+/// cell beside the name that is out of them (the nearest to what it fights).
+pub fn out_of_sweep(
+    world: &World,
+    citizen: EntityId,
+    creature: EntityId,
+) -> Option<(Vec<String>, Cell)> {
+    let cells: Vec<String> = fight_of(world, citizen)
+        .filter(|v| v["creature"] == creature.0 && v["next"] == "sweep")
+        .and_then(|v| v["cells"].as_array().cloned())?
+        .iter()
+        .filter_map(|c| c.as_str().map(str::to_string))
+        .collect();
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    if !cells.contains(&name(me)) {
+        return None;
+    }
+    let to = neighbors(me)
+        .into_iter()
+        .filter(|c| *c != it && !cells.contains(&name(*c)))
+        .min_by_key(|c| dist(*c, it))?;
+    Some((cells, to))
+}
+
 /// D166 a (David, 12-15): what answers a blow a kind has shown, said with the
 /// showing, as the name stands. (Watches 122 to 124, eight seats: "`step away` and
 /// it finds no one", with a wall behind; "three cells off does", where one step
