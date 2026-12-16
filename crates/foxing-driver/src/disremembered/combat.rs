@@ -4632,7 +4632,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // D167 a (David, 12-15; Watches 121 and 122: "stepping away only
                 // helps if I do not strike", for `attack` closed a name straight back
                 // into the blow it had stepped from): in a fight a name strikes what
-                // is beside it, and `step toward` is how it gets there. A telling is
+                // is beside it, and `step closer` is how it gets there. A telling is
                 // told from where the teller stands.
                 if super::grid::on()
                     && TELLING.with(|c| c.get()).is_none()
@@ -4643,7 +4643,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     if off > 1 {
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "The {cn} is {off} cells off (you stand at {}, it at {}), and you strike what is beside you. Nothing was struck. `step toward` closes a cell{}; it closes one itself with each blow that cannot reach you.",
+                            "The {cn} is {off} cells off (you stand at {}, it at {}), and you strike what is beside you. Nothing was struck. `step closer` closes a cell{}; it closes one itself with each blow that cannot reach you.",
                             super::grid::name(me),
                             super::grid::name(it),
                             if off == 2 { ", and then you are beside it" } else { "" }

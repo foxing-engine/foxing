@@ -42,6 +42,8 @@ pub const SWEEP_TIMES: f64 = 1.3;
 pub const SWEEP_ONE_IN: u32 = 4;
 /// What cover leaves of a blow from afar.
 pub const COVER_TIMES: f64 = 0.5;
+/// A step not answered by a blow in this long is no longer counted.
+pub const STEP_LAPSE_MS: i64 = 15_000;
 
 const LONG_KINDS: &[&str] = &[
     "anemone", "lamprey", "drowned", "hourhand", "gardener", "starfish", "revenant",
@@ -504,18 +506,28 @@ pub fn step_to(
         // step is not counted.)
         let edge = super::combat::next_blow(world, citizen, creature)
             .is_some_and(|b| super::combat::hp(world, citizen) <= b.1);
+        // (And it lapses: a creature that is holding its blows, or strikes only in
+        // answer, never frees the step, and a name two cells off that may neither
+        // step nor strike is stuck. Seen live on R514's first check.)
+        let lately = fight.as_ref().is_some_and(|v| {
+            v["stepped_at"]
+                .as_i64()
+                .is_some_and(|t| world.now().0 - t < STEP_LAPSE_MS)
+        });
         if fight.as_ref().is_some_and(|v| v["stepped"] == json!(true))
+            && lately
             && !edge
             && !super::combat::unhurried(world, actor)
         {
             return Err(format!(
-                "You have stepped since its last blow, and a step is one to each of its blows: you stand at {}. Its next blow frees the next step.",
+                "You have stepped since its last blow, and a step is one to each of its blows: you stand at {}. Its next blow frees the next step, or a quarter of a minute without one.",
                 name(me)
             ));
         }
         let mut v =
             fight.unwrap_or_else(|| json!({"creature": creature.0, "taken": 0.0, "rounds": 0}));
         v["stepped"] = json!(true);
+        v["stepped_at"] = json!(world.now().0);
         v["off"] = json!(dist(to, of_creature(world, creature)));
         world
             .record(
@@ -610,9 +622,9 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.step",
-            "Step one cell within the room (a room is five cells by three, A1 to E3): to a cell, by a direction, `toward` what you fight, `away` from it, or to the `door`. Free; in a fight, one step to each of the creature's blows. Alone, it says where everything stands.",
+            "Step one cell within the room (a room is five cells by three, A1 to E3): to a cell, by a direction, `closer` to what you fight, `away` from it, or to the `door`. Free; in a fight, one step to each of the creature's blows. Alone, it says where everything stands.",
         )
-        .param("cell", ParamType::String, false, "a cell (B2), a direction (north, southeast), `toward`, `away`, or `door`; nothing to be told where everything stands"),
+        .param("cell", ParamType::String, false, "a cell (B2), a direction (north, southeast), `closer`, `away`, or `door`; nothing to be told where everything stands"),
         Box::new(move |w: &mut World, ctx, args: &Args| {
             let f = find_citizen(w, &ctx.actor).ok_or_else(|| CommandError::precondition("You have no body here yet."))?;
             let word = args.str("cell").unwrap_or("").trim().trim_matches('"').to_lowercase();
@@ -653,7 +665,7 @@ pub fn register(world: &mut World) {
                         .max_by_key(|c| dist(*c, it))
                         .ok_or_else(|| CommandError::precondition(format!("There is nowhere further from it than {}: a wall is at your back.", name(me))))?
                 }
-                x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to E3 (A the west wall, 1 the north). `step B2`, `step north`, `step toward`, `step away`, `step door`; `step` alone says where everything stands.")))?,
+                x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to E3 (A the west wall, 1 the north). `step B2`, `step north`, `step closer`, `step away`, `step door`; `step` alone says where everything stands.")))?,
             };
             step_to(w, &ctx.actor, f.citizen, to).map(|said| { let at = name(of_citizen(w, f.citizen)); Outcome::new(said, json!({"cell": at})) }).map_err(|e| if e.starts_with("You ") { CommandError::precondition(e) } else { super::internal(e) })
         }),
