@@ -1496,11 +1496,11 @@ pub fn round(
     let (trick, over) = super::stacks::trick(world, curves, creature, citizen, actor)?;
     // R204: the same warning an attack's round gives, on the blow a `rest`, a `mine`
     // or any other statement draws (a faller went from 30 to 0 on those, unwarned).
-    let warn = match plain_num(world, creature, CREATURE, "attack").filter(|a| *a > 0.0) {
-        Some(a) if !over && hp(world, citizen) <= a + 2.0 => format!(
+    let warn = match next_blow(world, citizen, creature) {
+        Some((least, most)) if !over && hp(world, citizen) <= most => format!(
             " Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): every statement you write here draws one, a read (`look`, `chunks`) as much as `rest` or `retreat`: write nothing after a blow that you would not write at one hit point.{}",
-            a,
-            a + 2.0,
+            least,
+            most,
             edge_clock(world, citizen, creature)
         ),
         _ => String::new(),
@@ -3388,6 +3388,23 @@ pub fn intent(world: &World, citizen: EntityId, creature: EntityId) -> Option<St
         })
 }
 
+/// (Watch 121, the gate: "its next blow is a light one, under half this. Its next
+/// blow could be your last (it hits 5 to 7)", and a `retreat` refused at 4 for a
+/// blow that then took 3.) The least and the most of the blow a creature will strike
+/// this name next, as it showed it: every warning of a last blow is sized from this.
+pub fn next_blow(world: &World, citizen: EntityId, creature: EntityId) -> Option<(f64, f64)> {
+    let a = plain_num(world, creature, CREATURE, "attack").filter(|a| *a > 0.0)?;
+    let times = match intent(world, citizen, creature).as_deref() {
+        Some(HEAVY) => HEAVY_TIMES,
+        Some(LIGHT) => LIGHT_TIMES,
+        _ => 1.0,
+    };
+    Some((
+        (a * times).round().max(1.0),
+        ((a + 2.0) * times).round().max(1.0),
+    ))
+}
+
 /// Whether a kind's trick lands with the blow just struck. Where that blow was one
 /// a creature had shown beforehand, it lands if it was shown as the trick and not
 /// otherwise; where no blow was struck (a creature's throes), it is rolled here as
@@ -3905,9 +3922,9 @@ pub fn register(world: &mut World, curves: Curves) {
             // warning came in the same reply as the blow that killed me; I had no turn
             // to act"). A clock's blow that could be the last is held one beat, once
             // to a fight, and says so: the name gets its turn.
-            if let Some(a) = plain_num(w, creature, CREATURE, "attack").filter(|a| *a > 0.0) {
+            if let Some((least, most)) = next_blow(w, citizen, creature) {
                 let mine = hp(w, citizen);
-                if mine <= a + 2.0 && engaged_with(w, citizen) == Some(creature) {
+                if mine <= most && engaged_with(w, citizen) == Some(creature) {
                     let held_for = w
                         .store
                         .entity(citizen)
@@ -3932,8 +3949,8 @@ pub fn register(world: &mut World, curves: Curves) {
                             w,
                             &actor,
                             format!(
-                                "The {dname} draws back for a blow that could be your last (it hits {a:.0}\u{2013}{:.0}, and you have {:.0}). Its clock holds for you this once, half a minute, and will not hold again this fight: `retreat` now, or `attack anyway` if a strike will fell it (a strike can miss, and what it leaves standing answers).",
-                                a + 2.0,
+                                "The {dname} draws back for a blow that could be your last (it hits {least:.0}\u{2013}{:.0}, and you have {:.0}). Its clock holds for you this once, half a minute, and will not hold again this fight: `retreat` now, or `attack anyway` if a strike will fell it (a strike can miss, and what it leaves standing answers).",
+                                most,
                                 hp_said(w, citizen)
                             ),
                         );
@@ -4473,7 +4490,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // for 2 to 4 said nothing first, where `retreat` warned. Said once to a
             // fight, before the blow; `attack anyway` strikes.
             {
-                let reach = plain_num(w, creature, CREATURE, "attack").unwrap_or(0.0) + 2.0;
+                let reach = next_blow(w, f.citizen, creature).map_or(2.0, |b| b.1.max(2.5));
                 let have = hp(w, f.citizen);
                 // D104 b (David, 12-07): and it is asked for, not only said. The
                 // refusal was said once and the next plain `attack` went in, so a
@@ -5143,23 +5160,23 @@ let tricked = trick.is_some();
             }
             // R204: said before the blow that would be the last, not after it (a
             // `rest` at 7 of 30 and a `retreat` at 2 drew the killing blow unwarned).
-            if let Some(a) = plain_num(w, creature, CREATURE, "attack").filter(|a| *a > 0.0) {
-                if engaged_with(w, f.citizen) == Some(creature) && hp(w, f.citizen) <= a + 2.0 {
+            if let Some((least, most)) = next_blow(w, f.citizen, creature) {
+                if engaged_with(w, f.citizen) == Some(creature) && hp(w, f.citizen) <= most {
                     // (Watch 87, a hunter in his first hour: the line said `rest` and
                     // `look` drew a blow, and neither did; the room said it struck
                     // only in answer. In a first hour the line says what is so.)
                     if unhurried(w, &ctx.actor) && !through_the_gate(w, &ctx.actor) {
                         lines.push(format!(
                             "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): while your first hour lasts it strikes only in answer, so a strike that does not fell it draws one, and so does a `retreat` or a door walked through; `look` and `rest` draw none, and a rest mends nothing while the fight is on. A jar of fog covers a retreat (`recipes` says what one is made of).{}",
-                            a,
-                            a + 2.0,
+                            least,
+                            most,
                             edge_clock(w, f.citizen, creature)
                         ));
                     } else {
                         lines.push(format!(
                             "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here but a killing strike draws one, `rest` and `retreat` among them; a jar of fog covers a retreat (`recipes` says what one is made of).{}",
-                            a,
-                            a + 2.0,
+                            least,
+                            most,
                             edge_clock(w, f.citizen, creature)
                         ));
                     }
@@ -5227,13 +5244,13 @@ let tricked = trick.is_some();
             }
             // R272: a retreat at low health killed with no warning of the parting
             // blow's size. Said once, before the back is turned; `retreat anyway` turns.
-            let reach = plain_num(w, creature, CREATURE, "attack").unwrap_or(1.0) + 2.0;
+            let (least, reach) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
             let have = hp(w, f.citizen);
             let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
             if have <= reach && !anyway {
                 return Err(CommandError::precondition(format!(
                     "Turning your back costs one whole blow, and the {cname}'s is {:.0} to {:.0}; you have {:.0}. That could fell you. `retreat anyway` turns all the same; a swing might end it first (`attack`); a jar of fog covers a retreat.",
-                    reach - 2.0, reach, have.ceil()
+                    least, reach, have.ceil()
                 )));
             }
             let (taken, dead) = creature_strikes(w, creature, f.citizen).map_err(internal)?;
