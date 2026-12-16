@@ -363,22 +363,71 @@ pub fn before_blow(
     Ok(Blow::Lands(1.0, None))
 }
 
-/// `attack` closes with what it strikes: the name is stood beside it.
-pub fn close_with(world: &mut World, citizen: EntityId, creature: EntityId) -> Result<(), String> {
+/// `attack` closes with what it strikes: the name is stood beside it, out of a row
+/// or column its sweep is aimed at where a cell beside it is. What to say of the
+/// move, where there was one.
+pub fn close_with(
+    world: &mut World,
+    citizen: EntityId,
+    creature: EntityId,
+) -> Result<Option<String>, String> {
     let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
-        return Ok(());
+        return Ok(None);
     };
+    let aimed: Vec<String> = fight_of(world, citizen)
+        .filter(|v| v["creature"] == creature.0 && v["next"] == "sweep")
+        .and_then(|v| v["cells"].as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|c| c.as_str().map(str::to_string))
+        .collect();
     let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
     put(world, creature, CREATURE, room, it)?;
     let to = if dist(me, it) <= 1 && me != it {
         me
     } else {
-        neighbors(it)
-            .into_iter()
-            .min_by_key(|c| dist(*c, me))
+        let beside = neighbors(it);
+        beside
+            .iter()
+            .filter(|c| !aimed.contains(&name(**c)))
+            .min_by_key(|c| dist(**c, me))
+            .or_else(|| beside.iter().min_by_key(|c| dist(**c, me)))
+            .copied()
             .unwrap_or(me)
     };
-    put(world, citizen, BODY, room, to)
+    put(world, citizen, BODY, room, to)?;
+    Ok((to != me).then(|| {
+        format!(
+            "You close with it, from {} to {}{}{}.",
+            name(me),
+            name(to),
+            if me == cover(room) {
+                ", out of the cover"
+            } else {
+                ""
+            },
+            if aimed.contains(&name(to)) {
+                ", into the cells its sweep is aimed at"
+            } else {
+                ""
+            }
+        )
+    }))
+}
+
+/// D166 a (David, 12-15): what answers a blow a kind has shown, said with the
+/// showing: a step clears a short reach; a reach of two wants three cells; nothing
+/// but cover answers a blow from afar.
+pub fn answer_said(world: &World, citizen: EntityId, kind: &str) -> String {
+    let room = world.store.entity(citizen).and_then(|e| e.parent);
+    match reach(kind) {
+        RANGED => format!(
+            ". It strikes from anywhere: no step clears it, and only the cover{} halves it",
+            room.map(|r| format!(" at {}", name(cover(r)))).unwrap_or_default()
+        ),
+        LONG => ". It reaches two cells: one step from beside it does not clear it, and three cells off does".to_string(),
+        _ => ". It reaches only the cells beside it: `step away` and it finds no one".to_string(),
+    }
 }
 
 /// Whether a name stands on a door's cell, and the nearest door's word and cell.
@@ -426,9 +475,27 @@ pub fn step_to(
         return Err(format!("You stand at {} already.", name(me)));
     }
     let engaged = super::combat::engaged_with(world, citizen);
+    // (Watch 121, twice: "You stand at E2 … The hourhand is at E2, beside you".)
+    if let Some(c) = engaged.filter(|c| of_creature(world, *c) == to) {
+        let kind = plain_str(world, c, CREATURE, "name")
+            .unwrap_or("creature")
+            .to_string();
+        return Err(format!(
+            "You cannot step to {}: the {kind} stands there. You stand at {}.",
+            name(to),
+            name(me)
+        ));
+    }
     if let Some(creature) = engaged {
         let fight = fight_of(world, citizen).filter(|v| v["creature"] == creature.0);
+        // (Watch 121, the slow reader at 7: "its clock holds for you this once …
+        // `retreat` now", and the retreat's step refused for want of the blow the
+        // hold was holding. At the edge, where its next blow could be the last, a
+        // step is not counted.)
+        let edge = super::combat::next_blow(world, citizen, creature)
+            .is_some_and(|b| super::combat::hp(world, citizen) <= b.1);
         if fight.as_ref().is_some_and(|v| v["stepped"] == json!(true))
+            && !edge
             && !super::combat::unhurried(world, actor)
         {
             return Err(format!(
@@ -452,8 +519,22 @@ pub fn step_to(
             .map_err(|e| e.to_string())?;
     }
     put(world, citizen, BODY, room, to)?;
+    // D166 a: a step that leaves a name in reach says so first.
+    let still = engaged
+        .map(|c| {
+            let kind = plain_str(world, c, CREATURE, "name").unwrap_or("creature").to_string();
+            let (r, d) = (reach(&kind), dist(to, of_creature(world, c)));
+            if r >= RANGED {
+                format!(" STILL IN ITS REACH: the {kind} strikes from anywhere, and only the cover at {} halves it.", name(cover(room)))
+            } else if d <= r {
+                format!(" STILL IN ITS REACH: the {kind} reaches {} and you are {d} off; {} cells off is clear of it.", if r == LONG { "two cells" } else { "the cells beside it" }, r + 1)
+            } else {
+                " Out of its reach: its next blow finds no one, and it closes a cell.".to_string()
+            }
+        })
+        .unwrap_or_default();
     Ok(format!(
-        "You step from {} to {}. {}",
+        "You step from {} to {}.{still} {}",
         name(me),
         name(to),
         stands(world, citizen)

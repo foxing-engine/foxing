@@ -1544,6 +1544,33 @@ pub fn gate_round(
 
 /// The fight is over for this citizen: no more strikes come.
 pub(crate) fn end_fight(world: &mut World, citizen: EntityId) -> Result<(), String> {
+    // (Watch 121, the gate: a fight's first blow was a sweep "never shown", and a
+    // heavy one after "its next is still a light one": what a creature showed in a
+    // fight that ended stood in the next. A fight that ends takes it along.)
+    let stale = world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(BODY))
+        .and_then(|c| c.fields.get("fight"))
+        .and_then(|f| match f {
+            Field::Plain(v) if v["next"].is_string() || v["stepped"] == json!(true) => {
+                Some(v.clone())
+            }
+            _ => None,
+        });
+    if let Some(v) = stale {
+        world
+            .record(
+                Actor::Driver,
+                StoreEvent::FieldSet {
+                    id: citizen,
+                    component: BODY.into(),
+                    field: "fight".into(),
+                    value: json!({"creature": v["creature"], "taken": v["taken"], "rounds": v["rounds"]}),
+                },
+            )
+            .map_err(|e| e.to_string())?;
+    }
     world.cancel(JOB_STRIKE, |p| p["citizen"] == citizen.0)?;
     world.cancel(JOB_AMBUSH, |p| p["citizen"] == citizen.0)?;
     world.cancel(JOB_IDLE, |p| p["citizen"] == citizen.0)?;
@@ -3377,9 +3404,14 @@ pub(crate) fn creature_strikes(
             HEAVY => {
                 let most = ((attack + 2.0) * HEAVY_TIMES).round();
                 notes.push(format!(
-                    "it draws back: its next blow is a heavy one (up to {most:.0}{}), and the one after it light",
+                    "it draws back: its next blow is a heavy one (up to {most:.0}{}), and the one after it light{}",
                     if most >= after.ceil() {
                         format!(", and you have {:.0}: it could be the last of you", after.ceil())
+                    } else {
+                        String::new()
+                    },
+                    if super::grid::on() {
+                        super::grid::answer_said(world, citizen, &ckind)
                     } else {
                         String::new()
                     }
@@ -3412,7 +3444,7 @@ pub(crate) fn creature_strikes(
             id: citizen,
             component: BODY.into(),
             field: "fight".into(),
-            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells}),
+            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind)}),
         },
     )?;
     Ok((dmg, after <= 0.0))
@@ -4600,7 +4632,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 // (The grid: a strike closes with what it strikes; a telling is
                 // told from where the teller stands.)
                 if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
-                    let _ = super::grid::close_with(w, f.citizen, creature);
+                    if let Ok(Some(moved)) = super::grid::close_with(w, f.citizen, creature) {
+                        retargeted = Some(match retargeted.take() {
+                            Some(r) => format!("{r} {moved}"),
+                            None => moved,
+                        });
+                    }
                 }
                 let reach = next_blow(w, f.citizen, creature).map_or(2.0, |b| b.1.max(2.5));
                 let have = hp(w, f.citizen);

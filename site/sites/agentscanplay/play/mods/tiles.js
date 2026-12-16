@@ -826,7 +826,7 @@ export default function install(m) {
       const inCell = {};
       for (const t of all_) {
         const n = ((root.relations && root.relations.contents) || []).find(o => o.id === t.id);
-        const g = t.kind === "you" ? cellAt(meB, root.id) : t.kind === "creature" ? cellAt(n && n.components["disremembered.creature"], root.id) : t.kind === "citizen" ? cellAt(n && n.components["disremembered.body"], root.id) : null;
+        const g = t.kind === "you" ? (cellAt(n && n.components["disremembered.body"], root.id) || cellAt(meB, root.id)) : t.kind === "creature" ? cellAt(n && n.components["disremembered.creature"], root.id) : t.kind === "citizen" ? cellAt(n && n.components["disremembered.body"], root.id) : null;
         const ct = cellTile(g);
         if (ct) { const k = inCell[g] = (inCell[g] || 0) + 1; t.cell = g; t.tile = [ct[0] + (k === 1 ? 0 : k === 2 ? 1 : -1), ct[1] + (t.kind === "you" ? 0 : 0)]; }
       } }
@@ -1457,6 +1457,9 @@ export default function install(m) {
     { const meR = m.observations && m.observations.me && m.observations.me.root; const b = meR && meR.components && meR.components["disremembered.body"];
       if (b && b.engaged != null) {
         for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const cx = CELLX[i] * T, cy = CELLY[j] * T; px(cx - 8, cy + 20, 2, 1, SLATE); px(cx + 22, cy + 20, 2, 1, SLATE); }
+        // (Watch 121, a phone: "the picture never showed my cell, so every floor tap was a guess".) Your own cell, squared off in the light ink.
+        { const mine = b.cell && scene && String(b.cell.room) === String(scene.id) ? cellTile(b.cell.at) : null;
+          if (mine) { const cx = mine[0] * T - 8, cy = mine[1] * T - 2; px(cx, cy, 6, 1, INK); px(cx, cy, 1, 5, INK); px(cx + 26, cy, 6, 1, INK); px(cx + 31, cy, 1, 5, INK); px(cx, cy + 22, 6, 1, INK); px(cx, cy + 18, 1, 5, INK); px(cx + 26, cy + 22, 6, 1, INK); px(cx + 31, cy + 18, 1, 5, INK); } }
         const f = b.fight;
         if (f && f.next === "sweep" && Array.isArray(f.cells)) for (const c of f.cells) { const ct = cellTile(c); if (ct) { ctx.globalAlpha = 0.28 + 0.12 * Math.sin(performance.now() / 180); px(ct[0] * T - 8, ct[1] * T - 2, 32, 22, BLOOD); ctx.globalAlpha = 1; } }
         const cv = b.cell && scene && String(b.cell.room) === String(scene.id) ? cellTile(b.cell.cover) : null;
@@ -1975,7 +1978,7 @@ export default function install(m) {
     root: "here",
     select: { "disremembered.room": ["name", "key", "memory", "description", "bound", "tend"], "disremembered.sprite": "*" },
     relations: {
-      contents: { kinds: ["citizen", "creature", "docent", "morphos", "traveler", "item"], select: { "disremembered.docent": ["name"], "disremembered.morphos": ["name", "present"], "disremembered.traveler": ["name", "kind", "present"], "disremembered.citizen": ["name"], "disremembered.creature": ["name", "hp", "max_hp", "xp", "aggressive"], "disremembered.item": ["name", "given_name", "fixed", "tier"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace"], "disremembered.mind": ["name", "tier", "shaken_until", "old_since", "heir_of", "named_since", "tales", "resident"] } },
+      contents: { kinds: ["citizen", "creature", "docent", "morphos", "traveler", "item"], select: { "disremembered.docent": ["name"], "disremembered.morphos": ["name", "present"], "disremembered.traveler": ["name", "kind", "present"], "disremembered.citizen": ["name"], "disremembered.body": ["cell"], "disremembered.creature": ["name", "hp", "max_hp", "xp", "aggressive", "cell"], "disremembered.item": ["name", "given_name", "fixed", "tier"], "disremembered.sprite": "*", "disremembered.presence": ["here", "trace"], "disremembered.mind": ["name", "tier", "shaken_until", "old_since", "heir_of", "named_since", "tales", "resident"] } },
       exits: { select: { "disremembered.room": ["name"], "disremembered.sprite": "*" } },
     },
     timed: "curve", commands: false,
