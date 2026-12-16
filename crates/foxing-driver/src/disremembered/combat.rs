@@ -1338,7 +1338,8 @@ fn idle_steps_back(
         // blows that landed inside the half minute went unsaid.)
         format!(
             "No word from you for {}, so you stepped back from {from}, free of charge: no parting blow (what it landed while you were silent stands). {}",
-            if slow { "three minutes" } else { "twenty seconds" },
+            // (Watch 133: "for three minutes" after thirty seconds.)
+            if slow && after >= 120_000 { "three minutes" } else { "twenty seconds" },
             if super::rooms::room_of(world, citizen).and_then(|r| hunter_in(world, r)).is_some() {
                 "What hunts here lets you be until you move or strike, twenty minutes at most."
             } else {
@@ -4953,6 +4954,15 @@ pub fn register(world: &mut World, curves: Curves) {
                         });
                     }
                 }
+                // (Watch 133, a phone: "It is a twofold, and has two hearts… Nothing
+                // before the fight said so", and a fall.) Said as the fight begins.
+                if super::company::is_twofold(w, creature) {
+                    let t = "This one is THE TWOFOLD: it falls only to two names striking it; alone you can wound it and no more (`retreat` leaves).".to_string();
+                    retargeted = Some(match retargeted.take() {
+                        Some(r) => format!("{r} {t}"),
+                        None => t,
+                    });
+                }
                 set_engaged(w, &ctx.actor, f.citizen, Some(creature)).map_err(internal)?;
                 schedule_strike(w, &ctx.actor, f.citizen, creature).map_err(internal)?;
                 // The clock, said once: a visitor died between two messages and read
@@ -5704,10 +5714,13 @@ let tricked = trick.is_some();
                     // said before it is taken, not only one that could fell.
                     if by_turns(w, &ctx.actor) && followed && !anyway {
                         return Err(CommandError::precondition(format!(
-                            "You are not at a door, so `retreat` here is a STEP toward the {door} door (to {}), not a leaving, and the {cname} can reach that cell: its answer is a blow of {least:.0} to {most:.0}, and you have {:.0}.{} Nothing was done. `retreat anyway` steps all the same; a `step` to a cell out of its reach draws no blow; saying nothing for twenty seconds steps you out of the fight, free.",
+                            "You are not at a door, so `retreat` here is a STEP toward the {door} door (to {}), not a leaving, and the {cname} can reach that cell: its answer is a blow of {least:.0} to {most:.0}, and you have {:.0}.{} Nothing was done. `retreat anyway` steps all the same; a `step` to a cell out of its reach draws no blow{}",
                             super::grid::name(lands),
                             have.ceil(),
-                            if have <= most { " That could fell you." } else { "" }
+                            if have <= most { " That could fell you." } else { "" },
+                            // (Watch 133, the gate: "I waited 25s at the gate and
+                            // `step` still showed it beside you": no clock runs there.)
+                            if through_the_gate(w, &ctx.actor) { "." } else { "; saying nothing for twenty seconds steps you out of the fight, free." }
                         )));
                     }
                     let said = super::grid::step_to(w, &ctx.actor, f.citizen, cell)

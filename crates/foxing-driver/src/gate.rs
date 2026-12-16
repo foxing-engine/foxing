@@ -695,6 +695,10 @@ fn shoved_since_last_message(world: &World, actor: &str) -> Option<String> {
 /// The verbs a message may still run after a death the sender has not read yet: the
 /// ones that only read.
 /// Verbs that change nothing: a message of these alone costs no budget.
+/// D170 a: the moves of a fight; a message of these alone, in a fight already
+/// begun, costs a quarter.
+const FIGHT_MOVES: &[&str] = &["attack", "step", "retreat"];
+
 const READ_VERBS: &[&str] = &[
     "next",
     "lore",
@@ -1061,6 +1065,10 @@ fn pass_whole(
             .iter()
             .any(|s| s.r#type.as_deref() == Some("ASK") && s.pattern.is_some());
     let passed = result.verdict == "PASS" || asks_fault_only;
+    // D170 a (David, 12-16): whether a fight was already on as this message came.
+    let fight_on = crate::disremembered::find_citizen(world, actor)
+        .is_some_and(|f| crate::disremembered::combat::engaged_with(world, f.citizen).is_some())
+        && crate::disremembered::combat::by_turns(world, actor);
     let before_charge = budget.remaining(actor, now);
     if !compiled && !(reads_only && passed) {
         budget.charge(actor, now, passed);
@@ -1227,6 +1235,25 @@ fn pass_whole(
             } else {
                 "Nothing in this message ran, so it cost what a refused one costs, not a whole message"
             },
+            "budget",
+        );
+    } else if !compiled
+        && !reads_only
+        && passed
+        && intent == "REQUEST"
+        && fight_on
+        && !outcomes.is_empty()
+        && outcomes
+            .iter()
+            .filter(|o| !READ_VERBS.contains(&o.verb.to_lowercase().as_str()))
+            .all(|o| FIGHT_MOVES.contains(&o.verb.to_lowercase().as_str()))
+    {
+        // D170 a: Watches 124 to 132, an hour's sixty messages gone in nineteen
+        // minutes, in twenty-six, forty-eight in thirty-six: answering what a
+        // creature shows is a move a message.
+        budget.charge_cost(actor, now, budget.fail_cost - 1.0);
+        report.fact(
+            "Every statement in this message was a move in a fight already begun, so this message cost a quarter, not a whole message",
             "budget",
         );
     }

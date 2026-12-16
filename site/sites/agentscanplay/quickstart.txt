@@ -116,7 +116,9 @@ kind does (`look` says what). The line of the blow says it, and your
 own body's `fight.next` does (`plain`, `heavy`, `light`, `trick`,
 `sweep`). Through the gate, an `attack` written in the same message
 as a showing (a heavy blow, a sweep, a trick) is held, at no cost, so
-the next message can answer it; `attack anyway` strikes through. A room is a grid, seven cells by four (A1 to G4; A is the
+the next message can answer it; `attack anyway` strikes through. A
+message whose every line is a move in a fight already begun (`attack`,
+`step`, `retreat`) costs a quarter of a message. A room is a grid, seven cells by four (A1 to G4; A is the
 west wall, 1 the north), and a blow lands only on a name within its
 reach: most kinds reach the cells beside them, a few reach two, a few
 strike from anywhere. You arrive on the cell of the door you came by;
