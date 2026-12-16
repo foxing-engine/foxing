@@ -1,7 +1,7 @@
 //! L1b (David, 12-15: "l1:b with a plan for positioning on the map during a fight";
 //! then "d160:b d161:a d162:a d163:a, with other behaviors in the future d164:a",
-//! and "d165:a"): a room is a small grid, five cells by three, named as a
-//! chessboard's (A1 to E3; A is the west wall, 1 the north).
+//! and "d165:a"): a room is a small grid, seven cells by four, named as a
+//! chessboard's (A1 to G4; A is the west wall, 1 the north).
 //!
 //! - **Where a name stands.** It arrives on the cell of the door it came by. A
 //!   `step` moves it one cell, free, once to each blow of the creature it fights
@@ -26,8 +26,11 @@ use foxing_registry::{Args, CommandError, CommandSpec, Outcome, ParamType};
 use foxing_store::{EntityId, Field, StoreEvent};
 use serde_json::{json, Value};
 
-pub const COLS: u8 = 5;
-pub const ROWS: u8 = 3;
+/// D168 a (David, 12-15: "maybe we should make the grid bigger, that's the intent
+/// eventually anyway"; then "a"): seven by four, from D165's five by three, where a
+/// reach of two from the middle of a room took in every cell of it.
+pub const COLS: u8 = 7;
+pub const ROWS: u8 = 4;
 /// A column (0 is A, the west wall) and a row (0 is 1, the north wall).
 pub type Cell = (u8, u8);
 
@@ -133,12 +136,12 @@ fn neighbors(c: Cell) -> Vec<Cell> {
 /// The cell of each door of `room`, by the exit's own word.
 pub fn doors(world: &World, room: EntityId) -> Vec<(String, Cell)> {
     let fixed = |d: &str| match d {
-        "north" => Some((2, 0)),
-        "south" => Some((2, 2)),
+        "north" => Some((3, 0)),
+        "south" => Some((3, 3)),
         "west" => Some((0, 1)),
-        "east" => Some((4, 1)),
+        "east" => Some((6, 2)),
         "up" => Some((1, 0)),
-        "down" => Some((3, 2)),
+        "down" => Some((5, 3)),
         _ => None,
     };
     let exits: Vec<(String, EntityId)> = super::rooms::exits_of(world, room).into_iter().collect();
@@ -149,13 +152,13 @@ pub fn doors(world: &World, room: EntityId) -> Vec<(String, Cell)> {
     // A door by any other word takes a corner, then what is left of the walls.
     let spare: [Cell; 8] = [
         (0, 0),
-        (4, 0),
-        (0, 2),
-        (4, 2),
-        (1, 2),
-        (3, 0),
-        (1, 0),
-        (3, 2),
+        (6, 0),
+        (0, 3),
+        (6, 3),
+        (1, 3),
+        (5, 0),
+        (2, 0),
+        (4, 3),
     ];
     for (d, _) in exits.iter().filter(|(d, _)| fixed(d).is_none()) {
         if let Some(c) = spare.iter().find(|c| !out.iter().any(|(_, o)| o == *c)) {
@@ -167,7 +170,7 @@ pub fn doors(world: &World, room: EntityId) -> Vec<(String, Cell)> {
 
 /// The one cell of `room` that is cover.
 pub fn cover(room: EntityId) -> Cell {
-    [(1, 1), (2, 1), (3, 1)][(room.0 % 3) as usize]
+    [(2, 1), (3, 2), (4, 1)][(room.0 % 3) as usize]
 }
 
 fn kept(world: &World, id: EntityId, component: &str, room: EntityId) -> Option<Cell> {
@@ -210,7 +213,7 @@ fn put(
 /// the door it came by (the room it left last), else the south wall's middle.
 pub fn of_citizen(world: &World, citizen: EntityId) -> Cell {
     let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
-        return (2, 2);
+        return (3, 3);
     };
     if let Some(c) = kept(world, citizen, BODY, room) {
         return c;
@@ -224,13 +227,13 @@ pub fn of_citizen(world: &World, citizen: EntityId) -> Cell {
     let ds = doors(world, room);
     came.and_then(|d| ds.iter().find(|(n, _)| *n == d).map(|(_, c)| *c))
         .or_else(|| ds.first().map(|(_, c)| *c))
-        .unwrap_or((2, 2))
+        .unwrap_or((3, 3))
 }
 
 /// Where a creature stands: where it was put, else a cell of its own that is no door.
 pub fn of_creature(world: &World, creature: EntityId) -> Cell {
     let Some(room) = world.store.entity(creature).and_then(|e| e.parent) else {
-        return (2, 1);
+        return (3, 1);
     };
     if let Some(c) = kept(world, creature, CREATURE, room) {
         return c;
@@ -242,7 +245,7 @@ pub fn of_creature(world: &World, creature: EntityId) -> Cell {
         .collect();
     free.get((creature.0 as usize).wrapping_mul(7) % free.len().max(1))
         .copied()
-        .unwrap_or((2, 1))
+        .unwrap_or((3, 1))
 }
 
 /// How far a kind's blow reaches.
@@ -611,7 +614,7 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "You stand at {} (the room is A to E from the west wall, 1 to 3 from the north).{} Doors: {ds}; `retreat` leaves from a door's cell. Cover at {}: a blow from afar is halved there.",
+        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves from a door's cell. Cover at {}: a blow from afar is halved there.",
         name(me),
         foe.unwrap_or_default(),
         name(cover(room))
@@ -622,7 +625,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.step",
-            "Step one cell within the room (a room is five cells by three, A1 to E3): to a cell, by a direction, `closer` to what you fight, `away` from it, or to the `door`. Free; in a fight, one step to each of the creature's blows. Alone, it says where everything stands.",
+            "Step one cell within the room (a room is seven cells by four, A1 to G4): to a cell, by a direction, `closer` to what you fight, `away` from it, or to the `door`. Free; in a fight, one step to each of the creature's blows. Alone, it says where everything stands.",
         )
         .param("cell", ParamType::String, false, "a cell (B2), a direction (north, southeast), `closer`, `away`, or `door`; nothing to be told where everything stands"),
         Box::new(move |w: &mut World, ctx, args: &Args| {
@@ -639,7 +642,7 @@ pub fn register(world: &mut World) {
                 let (x, y) = (me.0 as i8 + dx, me.1 as i8 + dy);
                 (x >= 0 && y >= 0 && (x as u8) < COLS && (y as u8) < ROWS).then_some((x as u8, y as u8))
             };
-            let wall = || CommandError::precondition(format!("A wall: you stand at {}, and the room is A to E by 1 to 3.", name(me)));
+            let wall = || CommandError::precondition(format!("A wall: you stand at {}, and the room is A to G by 1 to 4.", name(me)));
             let to = match word.as_str() {
                 "north" | "n" => by(0, -1).ok_or_else(wall)?,
                 "south" | "s" => by(0, 1).ok_or_else(wall)?,
@@ -665,7 +668,7 @@ pub fn register(world: &mut World) {
                         .max_by_key(|c| dist(*c, it))
                         .ok_or_else(|| CommandError::precondition(format!("There is nowhere further from it than {}: a wall is at your back.", name(me))))?
                 }
-                x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to E3 (A the west wall, 1 the north). `step B2`, `step north`, `step closer`, `step away`, `step door`; `step` alone says where everything stands.")))?,
+                x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to G4 (A the west wall, 1 the north). `step B2`, `step north`, `step closer`, `step away`, `step door`; `step` alone says where everything stands.")))?,
             };
             step_to(w, &ctx.actor, f.citizen, to).map(|said| { let at = name(of_citizen(w, f.citizen)); Outcome::new(said, json!({"cell": at})) }).map_err(|e| if e.starts_with("You ") { CommandError::precondition(e) } else { super::internal(e) })
         }),

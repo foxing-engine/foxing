@@ -4922,7 +4922,7 @@
   let ghostFight = false;
   const NEXT_SAID = (st) => st.next === "heavy" ? "next: a heavy blow" : st.next === "light" ? "next: a light blow" : st.next === "trick" ? "next: its trick" : st.next === "sweep" ? "next: a sweep" : "";
   // A cell beside the swept row or column: the row above or below, or the column beside.
-  const STEP_OUT = (cells) => { const row = cells.length > 3; const c0 = cells[0] || "C2"; if (row) return c0[1] === "1" ? "south" : "north"; return c0[0] === "A" ? "east" : "west"; };
+  const STEP_OUT = (cells) => { const row = cells.length > 4; const c0 = cells[0] || "C2"; if (row) return c0[1] === "1" ? "south" : "north"; return c0[0] === "A" ? "east" : "west"; };
   const FIGHT_GHOST = () => window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "retreat ends the fight" : "in a fight: attack, or retreat to end it";
   setInterval(() => { if (asking || !actor) return; let f = false; try { f = keys.fighting(); } catch (e) {} if (f !== ghostFight) { ghostFight = f; input.placeholder = f ? FIGHT_GHOST() : NUDGES[nudge % NUDGES.length]; } }, 1200);
   function askName() { document.body.classList.add("typing"); asking = "name"; input.type = "text"; prompt.textContent = "name:"; input.placeholder = window.matchMedia && window.matchMedia("(max-width: 680px)").matches ? "your name" : "what shall the world call you?"; sendBtn.textContent = "Begin"; input.focus(); }

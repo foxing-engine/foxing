@@ -36,12 +36,12 @@ const ARCHES = [[8, ROWS - 1], [12, ROWS - 1], [6, ROWS - 1], [14, ROWS - 1], [4
 const ARCHES_SHOWN = 6;
 const SIGNPOST = [2, 4];
 function isStairs(via) { return via === "up" || via === "down" || /stair|ladder|climb|dive|surface|chute|well/.test(via); }
-// L1b (David, 12-15; D160 b, D165 a): a room is five cells by three, A1 to E3, and a
+// L1b (David, 12-15; D160 b, D165 a): a room is seven cells by four, A1 to G4 (D168 a; five by three before), and a
 // figure a fight has stood on a cell is drawn in it and not where a hash of its id falls.
-const CELLX = [3, 6, 10, 13, 16], CELLY = [4, 6, 8];
-const cellTile = (c) => { const g = /^([A-E])([1-3])$/.exec(c || ""); return g ? [CELLX[g[1].charCodeAt(0) - 65], CELLY[+g[2] - 1]] : null; };
+const CELLX = [2, 5, 7, 10, 12, 15, 17], CELLY = [4, 5, 7, 8];
+const cellTile = (c) => { const g = /^([A-G])([1-4])$/.exec(c || ""); return g ? [CELLX[g[1].charCodeAt(0) - 65], CELLY[+g[2] - 1]] : null; };
 const cellAt = (comp, rid) => comp && comp.cell && String(comp.cell.room) === String(rid) ? comp.cell.at : null;
-const cellNear = (x, y) => { let best = "", bd = 99; for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const d = Math.hypot(CELLX[i] - x, CELLY[j] - y); if (d < bd) { bd = d; best = String.fromCharCode(65 + i) + (j + 1); } } return best; };
+const cellNear = (x, y) => { let best = "", bd = 99; for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) { const d = Math.hypot(CELLX[i] - x, CELLY[j] - y); if (d < bd) { bd = d; best = String.fromCharCode(65 + i) + (j + 1); } } return best; };
 const ITEM_SLOTS = [[8, 7], [11, 6], [6, 6], [13, 7], [9, 8], [10, 5], [5, 7], [14, 5], [7, 9], [12, 9]];
 // The Docent's round: it walks the room's edge, pausing at each corner of its way, on
 // the clock (every window sees it in the same place at the same moment).
@@ -1456,12 +1456,12 @@ export default function install(m) {
     // retreat by are where the doors are; the cells a sweeping blow is aimed at, lit; cover, marked.
     { const meR = m.observations && m.observations.me && m.observations.me.root; const b = meR && meR.components && meR.components["disremembered.body"];
       if (b && b.engaged != null) {
-        for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const cx = CELLX[i] * T, cy = CELLY[j] * T; px(cx - 8, cy + 20, 2, 1, SLATE); px(cx + 22, cy + 20, 2, 1, SLATE); }
+        for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) { const cx = CELLX[i] * T, cy = CELLY[j] * T; px(cx - 9, cy + 16, 2, 1, SLATE); px(cx + 23, cy + 16, 2, 1, SLATE); }
         // (Watch 121, a phone: "the picture never showed my cell, so every floor tap was a guess".) Your own cell, squared off in the light ink.
         { const mine = b.cell && scene && String(b.cell.room) === String(scene.id) ? cellTile(b.cell.at) : null;
           if (mine) { const cx = mine[0] * T - 8, cy = mine[1] * T - 2; px(cx, cy, 6, 1, INK); px(cx, cy, 1, 5, INK); px(cx + 26, cy, 6, 1, INK); px(cx + 31, cy, 1, 5, INK); px(cx, cy + 22, 6, 1, INK); px(cx, cy + 18, 1, 5, INK); px(cx + 26, cy + 22, 6, 1, INK); px(cx + 31, cy + 18, 1, 5, INK); } }
         const f = b.fight;
-        if (f && f.next === "sweep" && Array.isArray(f.cells)) for (const c of f.cells) { const ct = cellTile(c); if (ct) { ctx.globalAlpha = 0.28 + 0.12 * Math.sin(performance.now() / 180); px(ct[0] * T - 8, ct[1] * T - 2, 32, 22, BLOOD); ctx.globalAlpha = 1; } }
+        if (f && f.next === "sweep" && Array.isArray(f.cells)) for (const c of f.cells) { const ct = cellTile(c); if (ct) { ctx.globalAlpha = 0.28 + 0.12 * Math.sin(performance.now() / 180); px(ct[0] * T - 10, ct[1] * T + 2, 36, 14, BLOOD); ctx.globalAlpha = 1; } }
         const cv = b.cell && scene && String(b.cell.room) === String(scene.id) ? cellTile(b.cell.cover) : null;
         if (cv) { px(cv[0] * T - 7, cv[1] * T + 12, 6, 7, NIGHT); px(cv[0] * T - 6, cv[1] * T + 13, 4, 5, SLATE); px(cv[0] * T - 6, cv[1] * T + 13, 4, 1, INK); }
       } }
