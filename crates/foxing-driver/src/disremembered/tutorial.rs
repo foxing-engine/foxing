@@ -2640,7 +2640,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // that is still its own. Of the rooms it has seen within a few steps, by a
         // way no door stops, the card names that one: whole, past its first hour, and
         // never a room where what hunts together is more than it can stand.
-        if whole && calm && level >= PAYS_FROM && !combat::sheltered(world, f.citizen) {
+        // (Two seats, 12-16: named for neither in twenty rooms past level 100. It had
+        // asked that nothing in the room could ever hunt, which by day is still true
+        // of a hollow; that no two hunt together where it sent a name, which is every
+        // room of the Wilds; and a fight a third of the way to even or closer.)
+        if whole
+            && level >= PAYS_FROM
+            && !combat::sheltered(world, f.citizen)
+            && !room.is_some_and(|r| combat::hunter_in(world, r).is_some())
+        {
             if let Some((to, steps, kind, rounds, stand)) =
                 room.and_then(|r| best_fight_near(world, &f, r))
             {
@@ -2869,7 +2877,7 @@ const NEAR_STEPS: usize = 3;
 /// The level from which the card names a fight elsewhere, and a door further off.
 const PAYS_FROM: f64 = 100.0;
 /// A fight this far toward even is worth the walk; an easier one pays next to nothing.
-const PAYS_CLOSE: f64 = 0.35;
+const PAYS_CLOSE: f64 = 0.25;
 /// From what level a door is named at all, how far short is "nearly", how far is
 /// named at all, and how long after `where` was last asked it is let lie.
 const DOOR_FROM: f64 = 20.0;
@@ -2915,7 +2923,7 @@ fn best_fight_near(
         // Not a room where what hunts together is more than the name can stand.
         .filter(|(to, _)| {
             combat::sized_up_hunt(world, f.citizen, f.window, *to)
-                .map_or(true, |(n, _, not_yours)| n < 2 && !not_yours)
+                .map_or(true, |(_, _, not_yours)| !not_yours)
         })
         .filter_map(|(to, path)| {
             combat::creatures_in(world, to)

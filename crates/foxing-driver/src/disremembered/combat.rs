@@ -3118,6 +3118,70 @@ pub(crate) fn creature_strikes(
     } else if this == LIGHT {
         dmg = (dmg * LIGHT_TIMES).round().max(1.0);
     }
+    // D164 a, steps 2 to 4: the room is a grid, and a blow lands on a name within
+    // its reach. One that finds no one is spent, and the creature closes instead.
+    let mut grid_note: Option<String> = None;
+    if super::grid::on() {
+        let cells: Option<Vec<String>> = (this == SWEEP).then(|| {
+            world
+                .store
+                .entity(citizen)
+                .and_then(|e| e.components.get(BODY))
+                .and_then(|c| c.fields.get("fight"))
+                .and_then(|f| match f {
+                    Field::Plain(v) => v["cells"].as_array().cloned(),
+                    _ => None,
+                })
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|c| c.as_str().map(str::to_string))
+                .collect()
+        });
+        match super::grid::before_blow(
+            world,
+            creature,
+            citizen,
+            cells.as_deref().filter(|c| !c.is_empty()),
+        ) {
+            Ok(super::grid::Blow::Air(said)) => {
+                let (now_hp, whole) = (hp(world, citizen), max_hp(world, citizen));
+                LAST_HIT.with(|c| c.set((now_hp.ceil(), now_hp.ceil(), whole)));
+                HIT_NOTES.with(|c| c.borrow_mut().clear());
+                AIR.with(|c| {
+                    *c.borrow_mut() = Some(format!(
+                        "{said}{}: you have {:.0} of {whole:.0}",
+                        if this == HEAVY {
+                            ", its heavy blow spent on air (its next is still a light one)"
+                        } else {
+                            ""
+                        },
+                        now_hp.ceil()
+                    ))
+                });
+                THIS_BLOW
+                    .with(|c| *c.borrow_mut() = Some((creature.0, citizen.0, "air".to_string())));
+                let taken = fight_taken(world, citizen, creature);
+                let rounds = fight_rounds(world, citizen, creature);
+                world.record(
+                    Actor::Driver,
+                    StoreEvent::FieldSet {
+                        id: citizen,
+                        component: BODY.into(),
+                        field: "fight".into(),
+                        value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": if this == HEAVY { LIGHT } else { PLAIN }}),
+                    },
+                )?;
+                return Ok((0.0, false));
+            }
+            Ok(super::grid::Blow::Lands(times, note)) => {
+                if (times - 1.0).abs() > 1e-9 {
+                    dmg = (dmg * times).round().max(1.0);
+                }
+                grid_note = note;
+            }
+            Err(_) => {}
+        }
+    }
     // D35 (David, 11-16: "level 2 crafts should be useful in a fight"): what a name
     // carries of the second tier acts as the blow lands, and the line says so.
     let mut notes: Vec<String> = Vec::new();
@@ -3134,6 +3198,9 @@ pub(crate) fn creature_strikes(
             .trim_start_matches("an ")
             .to_string()
     };
+    if let Some(n) = grid_note {
+        notes.push(n);
+    }
     // A stinging dart's sting, still in it: this blow lands at half.
     let numbed = plain_num(world, creature, CREATURE, "numbed").unwrap_or(0.0);
     if numbed >= 1.0 {
@@ -3277,11 +3344,26 @@ pub(crate) fn creature_strikes(
     // two, or three), only rolled a blow early; a heavy blow is one in five, and the
     // blow after it a light one, so a creature's blows come to what they did and
     // every figure sized from them stands.
+    let mut cells: Vec<String> = Vec::new();
     let next = if after <= 0.0 {
         None
     } else {
         let next = if this == HEAVY {
             LIGHT
+        } else if super::grid::on()
+            && !spared(world, citizen)
+            && super::grid::sweeps(&ckind)
+            && world.roll(super::grid::SWEEP_ONE_IN) == 0
+        {
+            let row = world.roll(2) == 0;
+            cells = super::grid::swept(super::grid::of_citizen(world, citizen), row);
+            notes.push(format!(
+                "it winds up to sweep the {} you stand in, {} to {}: `step` out of it before its next blow and it takes nothing",
+                if row { "row" } else { "column" },
+                cells[0],
+                cells[cells.len() - 1]
+            ));
+            SWEEP
         } else if super::stacks::rolled(world, creature)
             .is_some_and(|one_in| world.roll(one_in) == 0)
         {
@@ -3330,7 +3412,7 @@ pub(crate) fn creature_strikes(
             id: citizen,
             component: BODY.into(),
             field: "fight".into(),
-            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next}),
+            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells}),
         },
     )?;
     Ok((dmg, after <= 0.0))
@@ -3342,6 +3424,8 @@ pub const PLAIN: &str = "plain";
 pub const HEAVY: &str = "heavy";
 pub const LIGHT: &str = "light";
 pub const TRICK: &str = "trick";
+/// A blow that takes a row or a column of the room, whoever stands in it.
+pub const SWEEP: &str = "sweep";
 /// A heavy blow against an ordinary one, and the light one that follows it: the two
 /// together are two ordinary blows.
 pub const HEAVY_TIMES: f64 = 1.6;
@@ -3371,6 +3455,23 @@ fn heavy_rolls() -> bool {
     {
         true
     }
+}
+
+thread_local! {
+    /// A blow that found no one in reach: what to say of it, for the line of the blow.
+    static AIR: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Whether the blow just struck at this name found no one in reach: a kind's trick
+/// does not land with a blow that did not.
+pub(crate) fn blow_was_air(creature: EntityId, citizen: EntityId) -> bool {
+    THIS_BLOW.with(|c| {
+        let air = matches!(&*c.borrow(), Some((cr, z, what)) if *cr == creature.0 && *z == citizen.0 && what == "air");
+        if air {
+            *c.borrow_mut() = None;
+        }
+        air
+    })
 }
 
 /// What `creature` showed it will do to `citizen` next, if it has shown anything.
@@ -3491,6 +3592,12 @@ pub(crate) fn hit_said(taken: f64) -> String {
     } else {
         taken.round()
     };
+    // A blow that found no one in reach (the grid).
+    if let Some(air) = AIR.with(|c| c.borrow_mut().take()) {
+        if taken <= 0.0 {
+            return air;
+        }
+    }
     // A blow that went wide (a starfish's, one in five).
     if taken <= 0.0 && before == after {
         return format!(
@@ -4490,6 +4597,11 @@ pub fn register(world: &mut World, curves: Curves) {
             // for 2 to 4 said nothing first, where `retreat` warned. Said once to a
             // fight, before the blow; `attack anyway` strikes.
             {
+                // (The grid: a strike closes with what it strikes; a telling is
+                // told from where the teller stands.)
+                if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
+                    let _ = super::grid::close_with(w, f.citizen, creature);
+                }
                 let reach = next_blow(w, f.citizen, creature).map_or(2.0, |b| b.1.max(2.5));
                 let have = hp(w, f.citizen);
                 // D104 b (David, 12-07): and it is asked for, not only said. The
@@ -5244,6 +5356,18 @@ let tricked = trick.is_some();
             }
             // R272: a retreat at low health killed with no warning of the parting
             // blow's size. Said once, before the back is turned; `retreat anyway` turns.
+            // D162 a (David, 12-15): `retreat` leaves by a door's cell. From deeper
+            // in the room it is a step toward the nearest door, by the rule of steps.
+            if super::grid::on() {
+                let (at_door, nearest) = super::grid::door_here(w, f.citizen);
+                if let (false, Some((door, cell))) = (at_door, nearest) {
+                    let said = super::grid::step_to(w, &ctx.actor, f.citizen, cell)
+                        .map_err(CommandError::precondition)?;
+                    return Ok(noted(Outcome::new(format!(
+                        "You are not at a door, and `retreat` leaves by one: you fall back toward the {door} door. {said} `retreat` again, from the door's cell, leaves."
+                    ), json!({"stepped": true}))));
+                }
+            }
             let (least, reach) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
             let have = hp(w, f.citizen);
             let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
@@ -5395,7 +5519,12 @@ let tricked = trick.is_some();
             } else {
                 String::new()
             };
-            Ok(noted(Outcome::new(format!("You back away from the {cname}; it catches you once for {taken:.0}{}. You have {:.0}/{:.0}.{still}{mended}{venom}{second}", strike_notes(), hp_said(w, f.citizen), max_hp(w, f.citizen)), json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left}))))
+            let caught = if taken <= 0.0 && AIR.with(|c| c.borrow_mut().take()).is_some() {
+                "it is not in reach of the door as you go, and its parting blow finds no one".to_string()
+            } else {
+                format!("it catches you once for {taken:.0}{}", strike_notes())
+            };
+            Ok(noted(Outcome::new(format!("You back away from the {cname}; {caught}. You have {:.0}/{:.0}.{still}{mended}{venom}{second}", hp_said(w, f.citizen), max_hp(w, f.citizen)), json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left}))))
         }),
     );
 

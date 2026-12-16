@@ -36,6 +36,12 @@ const ARCHES = [[8, ROWS - 1], [12, ROWS - 1], [6, ROWS - 1], [14, ROWS - 1], [4
 const ARCHES_SHOWN = 6;
 const SIGNPOST = [2, 4];
 function isStairs(via) { return via === "up" || via === "down" || /stair|ladder|climb|dive|surface|chute|well/.test(via); }
+// L1b (David, 12-15; D160 b, D165 a): a room is five cells by three, A1 to E3, and a
+// figure a fight has stood on a cell is drawn in it and not where a hash of its id falls.
+const CELLX = [3, 6, 10, 13, 16], CELLY = [4, 6, 8];
+const cellTile = (c) => { const g = /^([A-E])([1-3])$/.exec(c || ""); return g ? [CELLX[g[1].charCodeAt(0) - 65], CELLY[+g[2] - 1]] : null; };
+const cellAt = (comp, rid) => comp && comp.cell && String(comp.cell.room) === String(rid) ? comp.cell.at : null;
+const cellNear = (x, y) => { let best = "", bd = 99; for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const d = Math.hypot(CELLX[i] - x, CELLY[j] - y); if (d < bd) { bd = d; best = String.fromCharCode(65 + i) + (j + 1); } } return best; };
 const ITEM_SLOTS = [[8, 7], [11, 6], [6, 6], [13, 7], [9, 8], [10, 5], [5, 7], [14, 5], [7, 9], [12, 9]];
 // The Docent's round: it walks the room's edge, pausing at each corner of its way, on
 // the clock (every window sees it in the same place at the same moment).
@@ -815,6 +821,15 @@ export default function install(m) {
       while (taken.has(t.tile.join(",")) && i < pool.length) t.tile = pool[(hash(t.id) + ++i) % pool.length];
       taken.add(t.tile.join(",")); seats.set(t.id, t.tile);
     }
+    // The grid: whoever has a cell in this room stands in it (two in a cell, side by side).
+    { const meB = m.observations && m.observations.me && m.observations.me.root && m.observations.me.root.components && m.observations.me.root.components["disremembered.body"];
+      const inCell = {};
+      for (const t of all_) {
+        const n = ((root.relations && root.relations.contents) || []).find(o => o.id === t.id);
+        const g = t.kind === "you" ? cellAt(meB, root.id) : t.kind === "creature" ? cellAt(n && n.components["disremembered.creature"], root.id) : t.kind === "citizen" ? cellAt(n && n.components["disremembered.body"], root.id) : null;
+        const ct = cellTile(g);
+        if (ct) { const k = inCell[g] = (inCell[g] || 0) + 1; t.cell = g; t.tile = [ct[0] + (k === 1 ? 0 : k === 2 ? 1 : -1), ct[1] + (t.kind === "you" ? 0 : 0)]; }
+      } }
     return {
       id: root.id, key: room.key, name: room.name || "?", memory: room.memory, description: room.description,
       bound: !!(room.bound && typeof room.bound === "object"), owner: root.owner || null,
@@ -1437,6 +1452,16 @@ export default function install(m) {
       px(wx - 1, wy + 15, 26, 1, "#5a4a30");
       lights.push({ x: wx + 12, y: wy + 12, r: byDay ? 44 : 30, k: byDay ? 0.7 : 0.5 });
     }
+    // The grid, while a fight lasts: the corners of its cells, the doors' cells you can
+    // retreat by are where the doors are; the cells a sweeping blow is aimed at, lit; cover, marked.
+    { const meR = m.observations && m.observations.me && m.observations.me.root; const b = meR && meR.components && meR.components["disremembered.body"];
+      if (b && b.engaged != null) {
+        for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const cx = CELLX[i] * T, cy = CELLY[j] * T; px(cx - 8, cy + 20, 2, 1, SLATE); px(cx + 22, cy + 20, 2, 1, SLATE); }
+        const f = b.fight;
+        if (f && f.next === "sweep" && Array.isArray(f.cells)) for (const c of f.cells) { const ct = cellTile(c); if (ct) { ctx.globalAlpha = 0.28 + 0.12 * Math.sin(performance.now() / 180); px(ct[0] * T - 8, ct[1] * T - 2, 32, 22, BLOOD); ctx.globalAlpha = 1; } }
+        const cv = b.cell && scene && String(b.cell.room) === String(scene.id) ? cellTile(b.cell.cover) : null;
+        if (cv) { px(cv[0] * T - 7, cv[1] * T + 12, 6, 7, NIGHT); px(cv[0] * T - 6, cv[1] * T + 13, 4, 5, SLATE); px(cv[0] * T - 6, cv[1] * T + 13, 4, 1, INK); }
+      } }
     for (const t of things) {
       let [x, y] = t.tile;
       if (t.kind === "docent") [x, y] = walk;
@@ -1535,9 +1560,9 @@ export default function install(m) {
         // blow ahead: a mark over its shoulder (red, a heavy blow; gold, its trick; green,
         // a light one) and a bar under the mark that fills toward the blow.
         const nx = (() => { const me2 = m.observations && m.observations.me && m.observations.me.root; const b = me2 && me2.components && me2.components["disremembered.body"]; const f = b && b.fight; return f && b.engaged != null && String(b.engaged) === String(t.id) && String(f.creature) === String(t.id) && !t.shaken ? f : null; })();
-        const nxt = nx && /^(heavy|light|trick)$/.test(nx.next || "") ? nx.next : "";
+        const nxt = nx && /^(heavy|light|trick|sweep)$/.test(nx.next || "") ? nx.next : "";
         if (nxt) {
-          const col = nxt === "heavy" ? BLOOD : nxt === "trick" ? DUST : MOSS, ax = x * T + 15, ay = y * T - 13 - LIFT + bob;
+          const col = nxt === "heavy" || nxt === "sweep" ? BLOOD : nxt === "trick" ? DUST : MOSS, ax = x * T + 15, ay = y * T - 13 - LIFT + bob;
           px(ax, ay, 5, 9, NIGHT);
           if (nxt === "light") { px(ax + 1, ay + 4, 3, 1, col); px(ax + 2, ay + 5, 1, 2, col); }
           else { px(ax + 1, ay + 1, 3, 4, col); px(ax + 2, ay + 5, 1, 1, col); px(ax + 1, ay + 7, 3, 1, col); }
@@ -1547,7 +1572,7 @@ export default function install(m) {
             px(x * T + 2, y * T - 6 - LIFT + bob, 12, 1, NIGHT); px(x * T + 2, y * T - 6 - LIFT + bob, Math.round(12 * fr), 1, col);
           }
         }
-        const state = (nxt === "heavy" ? ", drawing back: its next blow is a heavy one" : nxt === "trick" ? ", about to do what its kind does: its next blow is its trick (the line above says which)" : nxt === "light" ? ", overreached: its next blow is a light one" : "") + (t.hunts && !t.shaken ? ", attacks on sight" : "") + (t.old ? ", old" : "") + (t.speaks ? ", speaks (a resident of the Kept House: said something, it answers twice, the second time in its own voice a few minutes on)" : "") + (t.young ? ", heir of " + t.heirOf : "") + (t.tales > 0 ? ", has " + (t.tales === 1 ? "a story" : t.tales + " stories") + " to tell" : "") /* (Watch 68: "holds 5" stories beside the room's "holding 45", which is memory: two counts under one word.) */;
+        const state = (t.cell ? ", at " + t.cell : "") + (nxt === "sweep" ? ", winding up to sweep the lit cells: tap a cell outside them to step out" : "") + (nxt === "heavy" ? ", drawing back: its next blow is a heavy one" : nxt === "trick" ? ", about to do what its kind does: its next blow is its trick (the line above says which)" : nxt === "light" ? ", overreached: its next blow is a light one" : "") + (t.hunts && !t.shaken ? ", attacks on sight" : "") + (t.old ? ", old" : "") + (t.speaks ? ", speaks (a resident of the Kept House: said something, it answers twice, the second time in its own voice a few minutes on)" : "") + (t.young ? ", heir of " + t.heirOf : "") + (t.tales > 0 ? ", has " + (t.tales === 1 ? "a story" : t.tales + " stories") + " to tell" : "") /* (Watch 68: "holds 5" stories beside the room's "holding 45", which is memory: two counts under one word.) */;
         const who = (t.given ? t.given + " the " + t.name : "the " + t.name) + state;
         // Beside another of its kind, this one is wisp-4958: a tap on the left wisp
         // once struck the right one, and the world says it that way too.
@@ -1877,6 +1902,9 @@ export default function install(m) {
     const { h, x, y, px: cx, py: cy } = tileAt(ev);
     closeMenu();
     if (dragged) { dragged = false; return; }
+    // L1b: in a fight a tap on the floor is a step to that cell (one to each of its blows).
+    { const meR = m.observations && m.observations.me && m.observations.me.root; const b = meR && meR.components && meR.components["disremembered.body"];
+      if (!h && b && b.engaged != null && scene && y >= WALL_TOP) { hideTip(); m.command("step", [cellNear(x, y)]); return; } }
     if (!h) {
       // A click on the floor near a door walks through it.
       const ex = scene && y >= WALL_TOP ? doorNear(x, y) : null;

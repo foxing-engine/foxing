@@ -24788,3 +24788,105 @@ fn a_creature_shows_its_next_blow_and_strikes_as_it_showed() {
     assert!(heavy >= 10, "heavy blows in two hundred: {heavy}");
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
+
+/// L1b (David, 12-15), D160 b to D165 a: a room is a grid of five cells by three; a
+/// blow wants reach, a step is one to each of a creature's blows, and `retreat`
+/// leaves by a door's cell.
+#[test]
+fn a_room_is_a_grid_a_blow_wants_reach_and_retreat_wants_a_door() {
+    use super::grid;
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    ok(&mut w, "dave", "look", json!([]));
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    combat::end_leave(&mut w, "dave", me);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    combat::fill(&mut w, fog).unwrap();
+    // It came in by the west door, and stands on that door's cell.
+    let at = grid::of_citizen(&w, me);
+    assert_eq!(grid::name(at), "A2");
+    assert!(grid::door_here(&w, me).0);
+    // A wisp two cells off or more cannot reach: its blow is spent, and it closes.
+    let far = combat::creatures_in(&w, fog)
+        .into_iter()
+        .map(|c| c.0)
+        .find(|c| grid::dist(grid::of_creature(&w, *c), at) >= 2)
+        .expect("a wisp out of reach of the door");
+    let d0 = grid::dist(grid::of_creature(&w, far), at);
+    let before = combat::hp(&w, me);
+    let (dmg, dead) = combat::creature_strikes(&mut w, far, me).unwrap();
+    assert_eq!((dmg, dead), (0.0, false));
+    let said = combat::hit_said(dmg);
+    assert!(
+        said.contains("cannot reach you") && said.contains("closes to"),
+        "{said}"
+    );
+    assert_eq!(combat::hp(&w, me), before);
+    assert_eq!(grid::dist(grid::of_creature(&w, far), at), d0 - 1);
+    // A strike closes with what it strikes.
+    ok(&mut w, "dave", "attack", json!([]));
+    let foe = combat::engaged_with(&w, me).expect("a fight");
+    assert!(grid::dist(grid::of_citizen(&w, me), grid::of_creature(&w, foe)) <= 1);
+    // One step to each of its blows.
+    let whole = combat::max_hp(&w, me);
+    combat::commit_hp(&mut w, me, whole).unwrap();
+    let here = grid::of_citizen(&w, me);
+    let to = if here.0 + 1 < grid::COLS {
+        (here.0 + 1, here.1)
+    } else {
+        (here.0 - 1, here.1)
+    };
+    let out = ok(&mut w, "dave", "step", json!([grid::name(to)]));
+    assert!(
+        out.summary.contains(&format!("to {}", grid::name(to))),
+        "{}",
+        out.summary
+    );
+    let again = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "step",
+        json!([grid::name(here)]),
+    );
+    assert!(
+        again
+            .as_ref()
+            .is_err_and(|e| e.to_string().contains("stepped since its last blow")),
+        "{again:?}"
+    );
+    combat::creature_strikes(&mut w, foe, me).unwrap();
+    let _ = combat::hit_said(0.0);
+    ok(&mut w, "dave", "step", json!([grid::name(here)]));
+    // `retreat` from off a door is a step toward one; from the door's cell it leaves.
+    let mut left = false;
+    for _ in 0..8 {
+        combat::commit_hp(&mut w, me, whole).unwrap();
+        if combat::engaged_with(&w, me).is_none() {
+            left = true;
+            break;
+        }
+        let at_door = grid::door_here(&w, me).0;
+        match call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([])) {
+            Ok(out) if !at_door => {
+                assert!(
+                    out.summary.contains("you fall back toward the"),
+                    "{}",
+                    out.summary
+                );
+                assert!(combat::engaged_with(&w, me).is_some());
+            }
+            Ok(_) => {}
+            Err(e) => assert!(e.to_string().contains("stepped since its last blow"), "{e}"),
+        }
+        if let Some(c) = combat::engaged_with(&w, me) {
+            combat::creature_strikes(&mut w, c, me).unwrap();
+            let _ = combat::hit_said(0.0);
+        }
+    }
+    assert!(left, "a retreat by the door ends the fight");
+    grid::ON_IN_TESTS.with(|c| c.set(false));
+}

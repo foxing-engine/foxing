@@ -113,7 +113,21 @@ long fight). `retreat` ends that either way. A creature shows its next
 blow with this one where the next is not an ordinary one: a heavy blow
 (over half as much again, and the one after it light), or what its
 kind does (`look` says what). The line of the blow says it, and your
-own body's `fight.next` does (`plain`, `heavy`, `light`, `trick`).
+own body's `fight.next` does (`plain`, `heavy`, `light`, `trick`,
+`sweep`). A room is a grid, five cells by three (A1 to E3; A is the
+west wall, 1 the north), and a blow lands only on a name within its
+reach: most kinds reach the cells beside them, a few reach two, a few
+strike from anywhere. You arrive on the cell of the door you came by;
+`attack` closes with what it strikes; `step B2` (or `step north`,
+`step away`, `step toward`, `step door`) moves you one cell, free,
+once to each of the creature's blows, and `step` alone says where
+everything stands. A blow that finds no one in reach is spent, and
+the creature closes a cell instead: stepping away from a heavy blow
+it has shown is how to not take it. A sweeping blow takes a whole row
+or column, shown a blow ahead (`fight.cells`): step out of it. One
+cell of each room is cover, and halves a blow from afar. `retreat`
+leaves by a door's cell only; from deeper in, it is a step toward
+the nearest door.
 
 ## Memory
 
@@ -159,6 +173,7 @@ most); `resume` takes the asking back.
     attack pale wisp                  [DO] Quillwake MUST attack pale wisp.
     attack Lute                       [DO] Quillwake MUST attack Lute.
     retreat                           [DO] Quillwake MUST retreat.
+    step B2                           [DO] Quillwake MUST step B2.
 
 With no target, `attack` strikes the creature you are fighting, else
 the first unnamed one here; a named creature is never struck unless

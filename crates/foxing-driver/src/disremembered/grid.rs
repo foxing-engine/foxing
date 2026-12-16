@@ -1,0 +1,561 @@
+//! L1b (David, 12-15: "l1:b with a plan for positioning on the map during a fight";
+//! then "d160:b d161:a d162:a d163:a, with other behaviors in the future d164:a",
+//! and "d165:a"): a room is a small grid, five cells by three, named as a
+//! chessboard's (A1 to E3; A is the west wall, 1 the north).
+//!
+//! - **Where a name stands.** It arrives on the cell of the door it came by. A
+//!   `step` moves it one cell, free, once to each blow of the creature it fights
+//!   (D161 a); `attack` closes with what it strikes.
+//! - **Reach** (D164 a, step 3). A creature's blow lands on a name within its reach,
+//!   counted in cells, diagonals too: close 1, long 2, ranged anywhere. A blow with
+//!   no one in reach is spent, and the creature closes a cell instead (D163 a: what
+//!   hunts closes in; a ranged kind backs off to two cells or more).
+//! - **A sweeping blow** takes a row or a column, shown a blow ahead with its cells:
+//!   the answer is to step out of them.
+//! - **Cover** (step 4): one cell of a room halves a blow from afar on whoever
+//!   stands in it. And `retreat` leaves by a door's cell only (D162 a): from deeper
+//!   in, it is a step toward the nearest door.
+//!
+//! A cell is kept on the body and on the creature, `{room, at}`, and is only good
+//! for the room it names: nothing is written until a fight gives a reason to.
+
+use super::{find_citizen, plain_str, BODY, CREATURE};
+use crate::world::World;
+use foxing_log::Actor;
+use foxing_registry::{Args, CommandError, CommandSpec, Outcome, ParamType};
+use foxing_store::{EntityId, Field, StoreEvent};
+use serde_json::{json, Value};
+
+pub const COLS: u8 = 5;
+pub const ROWS: u8 = 3;
+/// A column (0 is A, the west wall) and a row (0 is 1, the north wall).
+pub type Cell = (u8, u8);
+
+/// How far a blow reaches, in cells.
+pub const CLOSE: u8 = 1;
+pub const LONG: u8 = 2;
+pub const RANGED: u8 = 99;
+/// A ranged kind keeps this many cells off, where the room lets it.
+pub const KEEPS_OFF: u8 = 2;
+/// A sweeping blow against an ordinary one, and how often a kind that sweeps does.
+pub const SWEEP_TIMES: f64 = 1.3;
+pub const SWEEP_ONE_IN: u32 = 4;
+/// What cover leaves of a blow from afar.
+pub const COVER_TIMES: f64 = 0.5;
+
+const LONG_KINDS: &[&str] = &[
+    "anemone", "lamprey", "drowned", "hourhand", "gardener", "starfish", "revenant",
+];
+const RANGED_KINDS: &[&str] = &[
+    "censor",
+    "redactor",
+    "longsight",
+    "engrosser",
+    "cataloguer",
+    "assayer",
+    "warden",
+];
+const SWEEPERS: &[&str] = &[
+    "revenant",
+    "keeper",
+    "starfish",
+    "bailiff",
+    "custodian",
+    "sweater",
+    "tipstaff",
+    "hourhand",
+];
+
+#[cfg(test)]
+thread_local! {
+    /// The suite's fights were written before a room had cells, and stand a name
+    /// and a creature wherever they fell: a test that is about the grid turns it on.
+    pub static ON_IN_TESTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the grid's rules hold.
+pub fn on() -> bool {
+    #[cfg(test)]
+    {
+        ON_IN_TESTS.with(|c| c.get())
+    }
+    #[cfg(not(test))]
+    {
+        true
+    }
+}
+
+pub fn name(c: Cell) -> String {
+    format!("{}{}", (b'A' + c.0) as char, c.1 + 1)
+}
+
+pub fn parse(s: &str) -> Option<Cell> {
+    let s = s.trim().to_uppercase();
+    let mut ch = s.chars();
+    let (col, row) = (ch.next()?, ch.next()?);
+    if ch.next().is_some() || !col.is_ascii_uppercase() || !row.is_ascii_digit() {
+        return None;
+    }
+    let c = (col as u8 - b'A', (row as u8 - b'0').checked_sub(1)?);
+    (c.0 < COLS && c.1 < ROWS).then_some(c)
+}
+
+/// Cells apart, a diagonal counted as one.
+pub fn dist(a: Cell, b: Cell) -> u8 {
+    a.0.abs_diff(b.0).max(a.1.abs_diff(b.1))
+}
+
+/// One cell from `from` toward `to`.
+pub fn toward(from: Cell, to: Cell) -> Cell {
+    let one = |a: u8, b: u8| match a.cmp(&b) {
+        std::cmp::Ordering::Less => a + 1,
+        std::cmp::Ordering::Greater => a - 1,
+        std::cmp::Ordering::Equal => a,
+    };
+    (one(from.0, to.0), one(from.1, to.1))
+}
+
+fn neighbors(c: Cell) -> Vec<Cell> {
+    let mut out = Vec::new();
+    for dx in -1i8..=1 {
+        for dy in -1i8..=1 {
+            let (x, y) = (c.0 as i8 + dx, c.1 as i8 + dy);
+            if (dx, dy) != (0, 0) && x >= 0 && y >= 0 && (x as u8) < COLS && (y as u8) < ROWS {
+                out.push((x as u8, y as u8));
+            }
+        }
+    }
+    out
+}
+
+/// The cell of each door of `room`, by the exit's own word.
+pub fn doors(world: &World, room: EntityId) -> Vec<(String, Cell)> {
+    let fixed = |d: &str| match d {
+        "north" => Some((2, 0)),
+        "south" => Some((2, 2)),
+        "west" => Some((0, 1)),
+        "east" => Some((4, 1)),
+        "up" => Some((1, 0)),
+        "down" => Some((3, 2)),
+        _ => None,
+    };
+    let exits: Vec<(String, EntityId)> = super::rooms::exits_of(world, room).into_iter().collect();
+    let mut out: Vec<(String, Cell)> = exits
+        .iter()
+        .filter_map(|(d, _)| fixed(d).map(|c| (d.clone(), c)))
+        .collect();
+    // A door by any other word takes a corner, then what is left of the walls.
+    let spare: [Cell; 8] = [
+        (0, 0),
+        (4, 0),
+        (0, 2),
+        (4, 2),
+        (1, 2),
+        (3, 0),
+        (1, 0),
+        (3, 2),
+    ];
+    for (d, _) in exits.iter().filter(|(d, _)| fixed(d).is_none()) {
+        if let Some(c) = spare.iter().find(|c| !out.iter().any(|(_, o)| o == *c)) {
+            out.push((d.clone(), *c));
+        }
+    }
+    out
+}
+
+/// The one cell of `room` that is cover.
+pub fn cover(room: EntityId) -> Cell {
+    [(1, 1), (2, 1), (3, 1)][(room.0 % 3) as usize]
+}
+
+fn kept(world: &World, id: EntityId, component: &str, room: EntityId) -> Option<Cell> {
+    world
+        .store
+        .entity(id)
+        .and_then(|e| e.components.get(component))
+        .and_then(|c| c.fields.get("cell"))
+        .and_then(|f| match f {
+            Field::Plain(v) if v["room"] == room.0 => v["at"].as_str().and_then(parse),
+            _ => None,
+        })
+}
+
+fn put(
+    world: &mut World,
+    id: EntityId,
+    component: &str,
+    room: EntityId,
+    c: Cell,
+) -> Result<(), String> {
+    if kept(world, id, component, room) == Some(c) {
+        return Ok(());
+    }
+    world
+        .record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id,
+                component: component.into(),
+                field: "cell".into(),
+                value: json!({"room": room.0, "at": name(c), "cover": name(cover(room))}),
+            },
+        )
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Where a name stands in the room it is in: where it was put, else the cell of
+/// the door it came by (the room it left last), else the south wall's middle.
+pub fn of_citizen(world: &World, citizen: EntityId) -> Cell {
+    let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
+        return (2, 2);
+    };
+    if let Some(c) = kept(world, citizen, BODY, room) {
+        return c;
+    }
+    let exits: Vec<(String, EntityId)> = super::rooms::exits_of(world, room).into_iter().collect();
+    let came = exits
+        .iter()
+        .filter_map(|(d, to)| super::atlas::left_at(world, citizen, *to).map(|t| (t, d.clone())))
+        .max_by_key(|(t, _)| *t)
+        .map(|(_, d)| d);
+    let ds = doors(world, room);
+    came.and_then(|d| ds.iter().find(|(n, _)| *n == d).map(|(_, c)| *c))
+        .or_else(|| ds.first().map(|(_, c)| *c))
+        .unwrap_or((2, 2))
+}
+
+/// Where a creature stands: where it was put, else a cell of its own that is no door.
+pub fn of_creature(world: &World, creature: EntityId) -> Cell {
+    let Some(room) = world.store.entity(creature).and_then(|e| e.parent) else {
+        return (2, 1);
+    };
+    if let Some(c) = kept(world, creature, CREATURE, room) {
+        return c;
+    }
+    let ds = doors(world, room);
+    let free: Vec<Cell> = (0..COLS)
+        .flat_map(|x| (0..ROWS).map(move |y| (x, y)))
+        .filter(|c| !ds.iter().any(|(_, d)| d == c))
+        .collect();
+    free.get((creature.0 as usize).wrapping_mul(7) % free.len().max(1))
+        .copied()
+        .unwrap_or((2, 1))
+}
+
+/// How far a kind's blow reaches.
+pub fn reach(kind: &str) -> u8 {
+    if RANGED_KINDS.contains(&kind) {
+        RANGED
+    } else if LONG_KINDS.contains(&kind) {
+        LONG
+    } else {
+        CLOSE
+    }
+}
+
+pub fn reach_said(kind: &str) -> &'static str {
+    match reach(kind) {
+        RANGED => "strikes from anywhere in the room",
+        LONG => "reaches two cells",
+        _ => "reaches the cells beside it",
+    }
+}
+
+pub fn sweeps(kind: &str) -> bool {
+    SWEEPERS.contains(&kind)
+}
+
+/// The cells a sweeping blow aimed at `at` takes: its row, or its column.
+pub fn swept(at: Cell, row: bool) -> Vec<String> {
+    if row {
+        (0..COLS).map(|x| name((x, at.1))).collect()
+    } else {
+        (0..ROWS).map(|y| name((at.0, y))).collect()
+    }
+}
+
+/// What a creature's blow at a name comes to on the grid.
+pub enum Blow {
+    /// No one in reach: what to say of it. The creature has moved.
+    Air(String),
+    /// It lands, at this share of itself (cover), with this to add to its line.
+    Lands(f64, Option<String>),
+}
+
+/// A creature's blow at a name, before it is struck: both are stood on the grid
+/// for the page to draw, the creature moves as its kind does, and the blow lands
+/// or does not. `swept` is the cells of a sweeping blow, where this is one.
+pub fn before_blow(
+    world: &mut World,
+    creature: EntityId,
+    citizen: EntityId,
+    swept: Option<&[String]>,
+) -> Result<Blow, String> {
+    let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
+        return Ok(Blow::Lands(1.0, None));
+    };
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    put(world, citizen, BODY, room, me)?;
+    put(world, creature, CREATURE, room, it)?;
+    let kind = plain_str(world, creature, CREATURE, "name")
+        .unwrap_or("creature")
+        .to_string();
+    if let Some(cells) = swept {
+        return Ok(if cells.iter().any(|c| *c == name(me)) {
+            Blow::Lands(
+                SWEEP_TIMES,
+                Some(format!(
+                    "it swept {} to {}, and you stood in it at {}",
+                    cells[0],
+                    cells[cells.len() - 1],
+                    name(me)
+                )),
+            )
+        } else {
+            Blow::Air(format!(
+                "sweeps {} to {}, and you are not there (you stand at {})",
+                cells[0],
+                cells[cells.len() - 1],
+                name(me)
+            ))
+        });
+    }
+    let r = reach(&kind);
+    if r >= RANGED {
+        // D163 a: a ranged kind hangs back, and strikes all the same.
+        let mut moved = None;
+        if dist(me, it) < KEEPS_OFF {
+            if let Some(to) = neighbors(it)
+                .into_iter()
+                .filter(|c| dist(*c, me) > dist(it, me))
+                .max_by_key(|c| dist(*c, me))
+            {
+                put(world, creature, CREATURE, room, to)?;
+                moved = Some(format!("it backs off to {}", name(to)));
+            }
+        }
+        return Ok(if me == cover(room) {
+            Blow::Lands(
+                COVER_TIMES,
+                Some(match moved {
+                    Some(m) => format!("the cover at {} took half of that; {m}", name(me)),
+                    None => format!("the cover at {} took half of that", name(me)),
+                }),
+            )
+        } else {
+            Blow::Lands(1.0, moved)
+        });
+    }
+    if dist(me, it) > r {
+        // D163 a: what cannot reach closes in, a cell to a blow.
+        let to = toward(it, me);
+        let to = if to == me { it } else { to };
+        put(world, creature, CREATURE, room, to)?;
+        return Ok(Blow::Air(format!(
+            "cannot reach you ({}; you stand at {}, it at {}) and closes to {}",
+            reach_said(&kind),
+            name(me),
+            name(it),
+            name(to)
+        )));
+    }
+    Ok(Blow::Lands(1.0, None))
+}
+
+/// `attack` closes with what it strikes: the name is stood beside it.
+pub fn close_with(world: &mut World, citizen: EntityId, creature: EntityId) -> Result<(), String> {
+    let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
+        return Ok(());
+    };
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    put(world, creature, CREATURE, room, it)?;
+    let to = if dist(me, it) <= 1 && me != it {
+        me
+    } else {
+        neighbors(it)
+            .into_iter()
+            .min_by_key(|c| dist(*c, me))
+            .unwrap_or(me)
+    };
+    put(world, citizen, BODY, room, to)
+}
+
+/// Whether a name stands on a door's cell, and the nearest door's word and cell.
+pub fn door_here(world: &World, citizen: EntityId) -> (bool, Option<(String, Cell)>) {
+    let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
+        return (true, None);
+    };
+    let me = of_citizen(world, citizen);
+    let ds = doors(world, room);
+    if ds.is_empty() {
+        return (true, None);
+    }
+    let nearest = ds.iter().min_by_key(|(_, c)| dist(*c, me)).cloned();
+    (ds.iter().any(|(_, c)| *c == me), nearest)
+}
+
+fn fight_of(world: &World, citizen: EntityId) -> Option<Value> {
+    world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(BODY))
+        .and_then(|c| c.fields.get("fight"))
+        .and_then(|f| match f {
+            Field::Plain(v) => Some(v.clone()),
+            _ => None,
+        })
+}
+
+/// One step for `citizen` to `to` (a cell beside it), by the rule of D161 a: free,
+/// and one to each blow of the creature it fights. What to say of it.
+pub fn step_to(
+    world: &mut World,
+    actor: &str,
+    citizen: EntityId,
+    to: Cell,
+) -> Result<String, String> {
+    let room = world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.parent)
+        .ok_or("no room")?;
+    let me = of_citizen(world, citizen);
+    let to = if dist(me, to) > 1 { toward(me, to) } else { to };
+    if to == me {
+        return Err(format!("You stand at {} already.", name(me)));
+    }
+    let engaged = super::combat::engaged_with(world, citizen);
+    if let Some(creature) = engaged {
+        let fight = fight_of(world, citizen).filter(|v| v["creature"] == creature.0);
+        if fight.as_ref().is_some_and(|v| v["stepped"] == json!(true))
+            && !super::combat::unhurried(world, actor)
+        {
+            return Err(format!(
+                "You have stepped since its last blow, and a step is one to each of its blows: you stand at {}. Its next blow frees the next step.",
+                name(me)
+            ));
+        }
+        let mut v =
+            fight.unwrap_or_else(|| json!({"creature": creature.0, "taken": 0.0, "rounds": 0}));
+        v["stepped"] = json!(true);
+        world
+            .record(
+                Actor::Driver,
+                StoreEvent::FieldSet {
+                    id: citizen,
+                    component: BODY.into(),
+                    field: "fight".into(),
+                    value: v,
+                },
+            )
+            .map_err(|e| e.to_string())?;
+    }
+    put(world, citizen, BODY, room, to)?;
+    Ok(format!(
+        "You step from {} to {}. {}",
+        name(me),
+        name(to),
+        stands(world, citizen)
+    ))
+}
+
+/// Where everything stands, in a line: the name, what it fights, the doors, the cover.
+pub fn stands(world: &World, citizen: EntityId) -> String {
+    let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
+        return String::new();
+    };
+    let me = of_citizen(world, citizen);
+    let foe = super::combat::engaged_with(world, citizen).map(|c| {
+        let kind = plain_str(world, c, CREATURE, "name")
+            .unwrap_or("creature")
+            .to_string();
+        let it = of_creature(world, c);
+        let aimed = fight_of(world, citizen)
+            .filter(|v| v["creature"] == c.0)
+            .and_then(|v| v["cells"].as_array().cloned())
+            .filter(|a| !a.is_empty())
+            .map(|a| {
+                format!(
+                    ", and its sweep is aimed at {} to {}",
+                    a[0].as_str().unwrap_or(""),
+                    a[a.len() - 1].as_str().unwrap_or("")
+                )
+            })
+            .unwrap_or_default();
+        format!(
+            " The {kind} is at {}, {} off: it {}{aimed}.",
+            name(it),
+            match dist(me, it) {
+                0 | 1 => "beside you".to_string(),
+                n => format!("{n} cells"),
+            },
+            reach_said(&kind)
+        )
+    });
+    let ds = doors(world, room)
+        .iter()
+        .map(|(d, c)| format!("{d} {}", name(*c)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "You stand at {} (the room is A to E from the west wall, 1 to 3 from the north).{} Doors: {ds}; `retreat` leaves from a door's cell. Cover at {}: a blow from afar is halved there.",
+        name(me),
+        foe.unwrap_or_default(),
+        name(cover(room))
+    )
+}
+
+pub fn register(world: &mut World) {
+    world.register(
+        CommandSpec::new(
+            "disremembered.step",
+            "Step one cell within the room (a room is five cells by three, A1 to E3): to a cell, by a direction, `toward` what you fight, `away` from it, or to the `door`. Free; in a fight, one step to each of the creature's blows. Alone, it says where everything stands.",
+        )
+        .param("cell", ParamType::String, false, "a cell (B2), a direction (north, southeast), `toward`, `away`, or `door`; nothing to be told where everything stands"),
+        Box::new(move |w: &mut World, ctx, args: &Args| {
+            let f = find_citizen(w, &ctx.actor).ok_or_else(|| CommandError::precondition("You have no body here yet."))?;
+            let word = args.str("cell").unwrap_or("").trim().trim_matches('"').to_lowercase();
+            let word = word.trim_start_matches("to ").trim_start_matches("the ").to_string();
+            if word.is_empty() {
+                let cell = name(of_citizen(w, f.citizen));
+                return Ok(Outcome::new(stands(w, f.citizen), json!({"cell": cell})));
+            }
+            let me = of_citizen(w, f.citizen);
+            let foe = super::combat::engaged_with(w, f.citizen).map(|c| of_creature(w, c));
+            let by = |dx: i8, dy: i8| {
+                let (x, y) = (me.0 as i8 + dx, me.1 as i8 + dy);
+                (x >= 0 && y >= 0 && (x as u8) < COLS && (y as u8) < ROWS).then_some((x as u8, y as u8))
+            };
+            let wall = || CommandError::precondition(format!("A wall: you stand at {}, and the room is A to E by 1 to 3.", name(me)));
+            let to = match word.as_str() {
+                "north" | "n" => by(0, -1).ok_or_else(wall)?,
+                "south" | "s" => by(0, 1).ok_or_else(wall)?,
+                "west" | "w" => by(-1, 0).ok_or_else(wall)?,
+                "east" | "e" => by(1, 0).ok_or_else(wall)?,
+                "northeast" | "ne" => by(1, -1).ok_or_else(wall)?,
+                "northwest" | "nw" => by(-1, -1).ok_or_else(wall)?,
+                "southeast" | "se" => by(1, 1).ok_or_else(wall)?,
+                "southwest" | "sw" => by(-1, 1).ok_or_else(wall)?,
+                "door" | "out" => door_here(w, f.citizen).1.map(|d| d.1).ok_or_else(|| CommandError::precondition("This room has no door to step to."))?,
+                x if x.starts_with("toward") || x == "in" || x == "closer" => {
+                    let it = foe.ok_or_else(|| CommandError::precondition("You are fighting nothing to step toward: `step B2` names a cell."))?;
+                    if dist(me, it) <= 1 {
+                        return Err(CommandError::precondition(format!("You are beside it already (you at {}, it at {}).", name(me), name(it))));
+                    }
+                    toward(me, it)
+                }
+                "away" | "back" => {
+                    let it = foe.ok_or_else(|| CommandError::precondition("You are fighting nothing to step away from: `step B2` names a cell."))?;
+                    neighbors(me)
+                        .into_iter()
+                        .filter(|c| dist(*c, it) > dist(me, it))
+                        .max_by_key(|c| dist(*c, it))
+                        .ok_or_else(|| CommandError::precondition(format!("There is nowhere further from it than {}: a wall is at your back.", name(me))))?
+                }
+                x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to E3 (A the west wall, 1 the north). `step B2`, `step north`, `step toward`, `step away`, `step door`; `step` alone says where everything stands.")))?,
+            };
+            step_to(w, &ctx.actor, f.citizen, to).map(|said| { let at = name(of_citizen(w, f.citizen)); Outcome::new(said, json!({"cell": at})) }).map_err(|e| if e.starts_with("You ") { CommandError::precondition(e) } else { super::internal(e) })
+        }),
+    );
+}

@@ -341,3 +341,5 @@ disremembered.creature.twofold
 disremembered.citizen.story_rules_said
 disremembered.presence.seen_at
 disremembered.docent.coach
+disremembered.body.cell
+disremembered.creature.cell

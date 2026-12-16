@@ -40,6 +40,7 @@ pub mod facts;
 pub mod figure;
 pub mod footprint;
 pub mod grammar;
+pub mod grid;
 mod identity;
 pub mod kept;
 pub mod kindle;
@@ -758,6 +759,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // What the creature you are fighting has done you in this fight:
             // `{creature, taken}`; the memory's vividity is its share of your blood.
             .field("fight", FieldKind::Plain, Visibility::Owner)
+            // L1b: where the name stands in its room's grid, `{room, at, cover}`.
+            .field("cell", FieldKind::Plain, Visibility::Public)
             // C2: the words told to a thing of the Reading Rooms this fight.
             .field("told", FieldKind::Plain, Visibility::Owner)
             // Woke at the Threshold at this time, shaken for this long: strikes land
@@ -809,6 +812,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("twofold", FieldKind::Plain, Visibility::Public)
             // D35: blows of its own still to land at half, from a stinging dart.
             .field("numbed", FieldKind::Plain, Visibility::Public)
+            // L1b: where it stands in its room's grid, once a fight has stood it.
+            .field("cell", FieldKind::Plain, Visibility::Public)
             // A hybrid's temperament and ambush line, and what it was born of; a seed
             // kind carries none of these and is read from its definition.
             .field("aggressive", FieldKind::Plain, Visibility::Public)
@@ -2016,6 +2021,7 @@ fn plain_num(world: &World, id: EntityId, component: &str, field: &str) -> Optio
 pub fn register(world: &mut World, curves: Curves) {
     rooms::register(world);
     atlas::register(world, curves.clone());
+    grid::register(world);
     board::register(world);
     craft::register(world, curves.clone());
     economy::register(world);

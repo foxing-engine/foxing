@@ -356,6 +356,10 @@ fn play(
     let Some(t) = trick_of(world, creature) else {
         return Ok((None, false));
     };
+    // (The grid: a blow that found no one in reach carries no trick with it.)
+    if !throes && super::combat::blow_was_air(creature, citizen) {
+        return Ok((None, false));
+    }
     let kind = plain_str(world, creature, CREATURE, "name")
         .unwrap_or("creature")
         .to_string();
