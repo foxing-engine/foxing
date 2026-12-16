@@ -3974,7 +3974,8 @@
         const c = n.components["disremembered.creature"], mind = n.components["disremembered.mind"], named = mind && mind.name;
         if (named) {
           add("story " + mind.name, 'story ' + mind.name + ' "');
-          add("tell " + mind.name, 'tell ' + mind.name + ' "');
+          /* Watches 30 to 130, six of them: a wanted story given with "tell" is heard as talk and paid nothing. The chip says what it is: a word said, not a story. */
+          add("say to " + mind.name, 'tell ' + mind.name + ' "');
           /* Watch 104, a phone: "flyting a creature has no button", typed. */
           if (!flytedLately(mind.name)) add("flyting " + mind.name, 'flyting ' + mind.name + ' "');
         } else if (c.name === "echo") {
@@ -4288,7 +4289,7 @@
       const b = document.createElement("b"); b.textContent = (label || "For you, now") + ": ";
       // (Watch 85: the strip showed raw backticks, and kept a fight's lines for ten minutes after a fall had moved the name to the Threshold. It is plain words, and it does not outlive what it was said of.)
       el.replaceChildren(b, document.createTextNode(String(text).replace(/`/g, ""))); el.hidden = false; el.classList.remove("open");
-      clearTimeout(nowStrip.t); nowStrip.t = setTimeout(() => nowStrip(""), 180000);
+      /* Watch 130, a phone: "Nothing to fight here just now" stood for three minutes over an hourhand four cells off. A line about an empty room is put away soon. */ clearTimeout(nowStrip.t); nowStrip.t = setTimeout(() => nowStrip(""), /Nothing to fight here just now/.test(String(text)) ? 25000 : 180000);
       requestAnimationFrame(() => { try { el.classList.toggle("cut", el.scrollHeight > el.clientHeight + 2); } catch (e) {} });
     }
     $("now-strip").addEventListener("click", () => $("now-strip").classList.toggle("open"));

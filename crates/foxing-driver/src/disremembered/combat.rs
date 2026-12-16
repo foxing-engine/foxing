@@ -3596,8 +3596,42 @@ pub(crate) fn creature_strikes(
                     super::stacks::trick_of(world, creature).and_then(super::stacks::next_said)
                 {
                     // (Watches 122 and 123: "tricks come with no answer".)
+                    // (Watch 131, a phone: "its next blow would enter a memory of
+                    // yours… It never says which", and 36 levels went.) Which one is
+                    // not known until it lands; what is at stake is.
+                    let stake = if matches!(
+                        super::stacks::trick_of(world, creature),
+                        Some(super::stacks::Trick::Enter)
+                    ) {
+                        let now = world.now();
+                        let vals: Vec<f64> = world
+                            .store
+                            .children(citizen)
+                            .filter(|e| e.kind == "window")
+                            .flat_map(|w| world.store.children(w.id))
+                            .filter(|e| e.kind == "chunk")
+                            .filter_map(|e| {
+                                world
+                                    .store
+                                    .read_field(e.id, super::CHUNK, "value", now)
+                                    .ok()
+                            })
+                            .filter_map(|v| v.as_f64())
+                            .collect();
+                        let most = vals.iter().cloned().fold(0.0, f64::max);
+                        if vals.is_empty() {
+                            String::new()
+                        } else {
+                            format!(
+                                " (any one of the {} you hold, by chance: the largest is worth {most:.0}, and that is the most this blow can take off your level; shelved, it is kept and `reminisce` brings it back)",
+                                vals.len()
+                            )
+                        }
+                    } else {
+                        String::new()
+                    };
                     notes.push(format!(
-                        "{said}{}",
+                        "{said}{stake}{}",
                         if super::grid::on() {
                             super::grid::answer_said(world, citizen, creature)
                         } else {
@@ -3623,7 +3657,7 @@ pub(crate) fn creature_strikes(
             id: citizen,
             component: BODY.into(),
             field: "fight".into(),
-            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind), "off": super::grid::off(world, citizen, creature), "away": super::grid::dodge(world, citizen, creature).map(super::grid::name), "out": super::grid::sweep_exit(world, citizen, creature, &cells).map(super::grid::name)}),
+            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "shown_at": matches!(next, Some(HEAVY) | Some(SWEEP) | Some(TRICK)).then(|| world.now().0), "cells": cells, "reach": super::grid::reach(&ckind), "off": super::grid::off(world, citizen, creature), "away": super::grid::dodge(world, citizen, creature).map(super::grid::name), "out": super::grid::sweep_exit(world, citizen, creature, &cells).map(super::grid::name)}),
         },
     )?;
     Ok((dmg, after <= 0.0))
@@ -3643,6 +3677,8 @@ pub const HEAVY_TIMES: f64 = 1.6;
 pub const LIGHT_TIMES: f64 = 0.4;
 /// One blow in this many is drawn back for, out of a name's first hour.
 pub const HEAVY_ONE_IN: u32 = 5;
+/// Through the gate, how long after a showing a line of the same message is held.
+pub const SHOWN_HOLDS_MS: i64 = 1_200;
 
 thread_local! {
     /// The blow just struck (creature, citizen, what it was), for the trick that
@@ -4842,6 +4878,37 @@ pub fn register(world: &mut World, curves: Curves) {
                         )));
                     }
                 }
+                // (Watch 131, the gate: "a showing that lands inside a message already
+                // sent": a sweep shown on line 1 landed on line 2, and a heavy blow the
+                // same.) Through the gate, a blow written before a showing was seen is
+                // held: the line after a heavy blow, a sweep or a trick is shown does
+                // not strike in the same message, and `anyway` strikes all the same.
+                if TELLING.with(|c| c.get()).is_none()
+                    && !sure
+                    && by_turns(w, &ctx.actor)
+                    && engaged_with(w, f.citizen) == Some(creature)
+                    && super::presence::door_field(w, f.citizen).as_deref() == Some("gate")
+                {
+                    let shown = w
+                        .store
+                        .entity(f.citizen)
+                        .and_then(|e| e.components.get(BODY))
+                        .and_then(|c| c.fields.get("fight"))
+                        .and_then(|x| match x {
+                            Field::Plain(v) if v["creature"] == creature.0 => v["shown_at"].as_i64(),
+                            _ => None,
+                        });
+                    let what = intent(w, f.citizen, creature);
+                    if shown.is_some_and(|t| w.now().0 - t < SHOWN_HOLDS_MS)
+                        && matches!(what.as_deref(), Some(HEAVY) | Some(SWEEP) | Some(TRICK))
+                    {
+                        let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        return Err(CommandError::precondition(format!(
+                            "Held: the {cn} showed its next blow ({}) in this same message, after this line was written. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen.",
+                            match what.as_deref() { Some(HEAVY) => "a heavy one", Some(SWEEP) => "a sweep", _ => "its trick" }
+                        )));
+                    }
+                }
                 let reach = next_blow(w, f.citizen, creature).map_or(2.0, |b| b.1.max(2.5));
                 let have = hp(w, f.citizen);
                 // D104 b (David, 12-07): and it is asked for, not only said. The
@@ -5616,6 +5683,23 @@ let tricked = trick.is_some();
             if super::grid::on() {
                 let (at_door, nearest) = super::grid::door_here(w, f.citizen);
                 if let (false, Some((door, cell))) = (at_door, nearest) {
+                    // (Watch 131, a duelist at 2: "`retreat` from F1… You step from F1
+                    // to G1. STILL IN ITS REACH… hits you for 8", a fall: "say before
+                    // `retreat` whether it leaves or steps".) A step toward the door
+                    // that a blow could follow and end is asked for, as the turn at the
+                    // door is.
+                    let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("").to_string();
+                    let (least, most) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
+                    let have = hp(w, f.citizen);
+                    let followed = super::grid::dist(cell, super::grid::of_creature(w, creature)) <= super::grid::reach(&kind);
+                    let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
+                    if by_turns(w, &ctx.actor) && followed && have <= most && !anyway {
+                        return Err(CommandError::precondition(format!(
+                            "You are not at a door, so `retreat` here is a STEP toward the {door} door (to {}), not a leaving, and the {cname} can reach that cell: its answer is a blow of {least:.0} to {most:.0}, and you have {:.0}. That could fell you. Nothing was done. `retreat anyway` steps all the same; a `step` to a cell out of its reach draws no blow; saying nothing for twenty seconds steps you out of the fight, free.",
+                            super::grid::name(cell),
+                            have.ceil()
+                        )));
+                    }
                     let said = super::grid::step_to(w, &ctx.actor, f.citizen, cell)
                         .map_err(CommandError::precondition)?;
                     // D169 b: that step is a move, and is answered as any step is.

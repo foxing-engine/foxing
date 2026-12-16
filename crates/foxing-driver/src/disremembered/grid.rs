@@ -516,7 +516,8 @@ pub fn close_with(
         beside
             .iter()
             .filter(|c| !aimed.contains(&name(**c)))
-            .min_by_key(|c| dist(**c, me))
+            // (Watch 131: `attack` from the A2 door "walked me to B1", a wall.)
+            .min_by_key(|c| (dist(**c, me), !is_inner(**c) as u8))
             .or_else(|| beside.iter().min_by_key(|c| dist(**c, me)))
             .copied()
             .unwrap_or(me)
@@ -563,7 +564,13 @@ pub fn dodge(world: &World, citizen: EntityId, creature: EntityId) -> Option<Cel
     neighbors(me)
         .into_iter()
         .filter(|c| *c != it && dist(*c, it) > r)
-        .max_by_key(|c| dist(*c, it))
+        // (Watch 131: "the card sent me `step away` to E1, a wall cell", and the next
+        // showing had no answer.) Off the walls where a cell is.
+        .max_by_key(|c| (dist(*c, it), is_inner(*c) as u8))
+}
+
+fn is_inner(c: Cell) -> bool {
+    c.0 >= 1 && c.0 < COLS - 1 && c.1 >= 1 && c.1 < ROWS - 1
 }
 
 /// The cell beside a name that is out of these swept cells and is not the
@@ -639,8 +646,21 @@ pub fn door_here(world: &World, citizen: EntityId) -> (bool, Option<(String, Cel
     if ds.is_empty() {
         return (true, None);
     }
-    let nearest = ds.iter().min_by_key(|(_, c)| dist(*c, me)).cloned();
-    (ds.iter().any(|(_, c)| *c == me), nearest)
+    // (Watch 131, a phone: Retreat four times, "You cannot step to G3: the
+    // engrosser stands there", and no other way offered.) A door whose cell the
+    // creature stands on is left from the cell beside it; another door is walked to
+    // where one is nearer.
+    let it = super::combat::engaged_with(world, citizen).map(|c| of_creature(world, c));
+    let open: Vec<&(String, Cell)> = ds.iter().filter(|(_, c)| Some(*c) != it).collect();
+    let blocked_beside = ds.iter().any(|(_, c)| Some(*c) == it && dist(*c, me) <= 1);
+    let nearest = open
+        .iter()
+        .min_by_key(|(_, c)| dist(*c, me))
+        .map(|d| (*d).clone());
+    (
+        ds.iter().any(|(_, c)| *c == me) || blocked_beside || nearest.is_none(),
+        nearest,
+    )
 }
 
 fn fight_of(world: &World, citizen: EntityId) -> Option<Value> {
