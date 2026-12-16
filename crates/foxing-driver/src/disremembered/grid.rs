@@ -250,22 +250,70 @@ pub fn begin(world: &mut World, citizen: EntityId, creature: EntityId) -> Result
     let Some(room) = world.store.entity(citizen).and_then(|e| e.parent) else {
         return Ok(());
     };
-    let busy = world.store.of_kind("citizen").any(|e| {
-        e.id != citizen
-            && e.parent == Some(room)
-            && super::combat::engaged_with(world, e.id) == Some(creature)
-    });
-    if busy {
+    if fought_by_another(world, citizen, creature) {
         return Ok(());
     }
+    let to = opening(world, citizen, creature);
+    put(world, creature, CREATURE, room, to)
+}
+
+/// Whether a name other than this one is fighting the creature now.
+fn fought_by_another(world: &World, citizen: EntityId, creature: EntityId) -> bool {
+    let room = world.store.entity(creature).and_then(|e| e.parent);
+    world.store.of_kind("citizen").any(|e| {
+        e.id != citizen
+            && e.parent == room
+            && super::combat::engaged_with(world, e.id) == Some(creature)
+    })
+}
+
+/// Where a creature stands as a fight with this name begins: the cell off the walls
+/// nearest its own that is out of its reach of the name, and two cells off or more.
+/// (Watch 130: a drowned, which reaches two cells, was stood two cells off and
+/// "its first move was a blow, not a step".)
+pub fn opening(world: &World, citizen: EntityId, creature: EntityId) -> Cell {
     let me = of_citizen(world, citizen);
     let own = home(creature);
-    let to = (1..COLS - 1)
-        .flat_map(|x| (1..ROWS - 1).map(move |y| (x, y)))
-        .filter(|c| dist(*c, me) >= 2)
+    let r = reach(plain_str(world, creature, CREATURE, "name").unwrap_or(""));
+    let want = if r >= RANGED { 2 } else { (r + 1).max(2) };
+    let free = || (1..COLS - 1).flat_map(|x| (1..ROWS - 1).map(move |y| (x, y)));
+    free()
+        .filter(|c| dist(*c, me) >= want)
         .min_by_key(|c| dist(*c, own))
-        .unwrap_or(own);
-    put(world, creature, CREATURE, room, to)
+        .or_else(|| {
+            free()
+                .filter(|c| dist(*c, me) >= 2)
+                .min_by_key(|c| dist(*c, own))
+        })
+        .unwrap_or(own)
+}
+
+/// (Watch 130, a third Watch of it: "walked in by the door alone: arrived A2 with
+/// the usher ALREADY at B2 beside me": it stood where its last fight had left it
+/// until the next one began.) A fight that ends with the creature standing sends it
+/// back to its own cell, unless another name is still fighting it.
+pub fn rest(world: &mut World, citizen: EntityId, creature: EntityId) {
+    let Some(room) = world.store.entity(creature).and_then(|e| e.parent) else {
+        return;
+    };
+    if kept(world, creature, CREATURE, room).is_none()
+        || fought_by_another(world, citizen, creature)
+    {
+        return;
+    }
+    let _ = put(world, creature, CREATURE, room, home(creature));
+}
+
+/// Where a creature is said to stand to a name: where it is, in a fight; out of one,
+/// where it would stand as a fight with this name began.
+pub fn seen_at(world: &World, citizen: EntityId, creature: EntityId) -> Cell {
+    if super::combat::engaged_with(world, citizen) == Some(creature)
+        || fought_by_another(world, citizen, creature)
+    {
+        apart(world, citizen, creature)
+    } else {
+        opening(world, citizen, creature)
+    }
 }
 
 /// A creature's own cell, off the walls.
@@ -446,7 +494,22 @@ pub fn close_with(
         .collect();
     let (me, it) = (of_citizen(world, citizen), apart(world, citizen, creature));
     put(world, creature, CREATURE, room, it)?;
-    let to = if dist(me, it) <= 1 && me != it {
+    let inner = |c: &Cell| c.0 >= 1 && c.0 < COLS - 1 && c.1 >= 1 && c.1 < ROWS - 1;
+    // (Watch 130, two seats that joined another name's fight from a door: "a wall is
+    // at your back and no step from here clears it", none of it their doing.) A name
+    // that begins a fight from a wall's cell beside the creature is stood off the
+    // wall, on the cell beside both that is nearest.
+    let off_wall = (!inner(&me) && dist(me, it) <= 1 && me != it)
+        .then(|| {
+            neighbors(it)
+                .into_iter()
+                .filter(|c| inner(c) && dist(*c, me) <= 1 && !aimed.contains(&name(*c)))
+                .min_by_key(|c| (c.0 as i8 - me.0 as i8).abs() + (c.1 as i8 - me.1 as i8).abs())
+        })
+        .flatten();
+    let to = if let Some(c) = off_wall {
+        c
+    } else if dist(me, it) <= 1 && me != it {
         me
     } else {
         let beside = neighbors(it);
@@ -758,6 +821,8 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
             name(it),
             match dist(me, it) {
                 0 | 1 => "beside you".to_string(),
+                n if n <= reach(&kind) && reach(&kind) < RANGED =>
+                    format!("{n} cells off and in its reach"),
                 n => format!("{n} cells off"),
             },
             reach_said(&kind)
@@ -769,7 +834,22 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
         let here: Vec<String> = super::combat::creatures_in(world, room)
             .iter()
             .take(4)
-            .map(|c| format!("{} at {}", c.1, name(of_creature(world, c.0))))
+            .map(|c| {
+                // (Watch 130, the gate: "`step` said D3, 2 cells off: it reaches two
+                // cells, so 2 off was already in reach, and the line did not say so".)
+                let at = seen_at(world, citizen, c.0);
+                let r = reach(plain_str(world, c.0, CREATURE, "name").unwrap_or(""));
+                format!(
+                    "{} at {}{}",
+                    c.1,
+                    name(at),
+                    if r < RANGED && dist(me, at) <= r {
+                        " (you are in its reach)"
+                    } else {
+                        ""
+                    }
+                )
+            })
             .collect();
         (!here.is_empty()).then(|| format!(" Here: {}.", here.join(", ")))
     });

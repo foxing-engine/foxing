@@ -1698,6 +1698,20 @@ pub(crate) fn end_fight(world: &mut World, citizen: EntityId) -> Result<(), Stri
             )
             .map_err(|e| e.to_string())?;
     }
+    if super::grid::on() {
+        let was = world
+            .store
+            .entity(citizen)
+            .and_then(|e| e.components.get(BODY))
+            .and_then(|c| c.fields.get("fight"))
+            .and_then(|f| match f {
+                Field::Plain(v) => v["creature"].as_u64(),
+                _ => None,
+            });
+        if let Some(c) = was {
+            super::grid::rest(world, citizen, EntityId(c));
+        }
+    }
     world.cancel(JOB_STRIKE, |p| p["citizen"] == citizen.0)?;
     world.cancel(JOB_AMBUSH, |p| p["citizen"] == citizen.0)?;
     world.cancel(JOB_IDLE, |p| p["citizen"] == citizen.0)?;
@@ -3502,8 +3516,22 @@ pub(crate) fn creature_strikes(
     let next = if after <= 0.0 {
         None
     } else {
+        // (Watch 130, a duelist twice: "one reply gave a blow, a NEW showing, and
+        // the shove": the blow it had shown was this one, and what it would do next
+        // was said between the blow and the door.) A blow that was shown as a trick
+        // says so, and one that may end the fight shows nothing after it.
+        let ending = this == TRICK
+            && matches!(
+                super::stacks::trick_of(world, creature),
+                Some(super::stacks::Trick::Shove | super::stacks::Trick::Usher)
+            );
+        if this == TRICK {
+            notes.push("this is the blow it showed you".to_string());
+        }
         let next = if this == HEAVY {
             LIGHT
+        } else if ending {
+            PLAIN
         } else if super::grid::on()
             && !spared(world, citizen)
             && super::grid::sweeps(&ckind)
@@ -4817,8 +4845,9 @@ pub fn register(world: &mut World, curves: Curves) {
                         let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0}));
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and it waits while you decide. `retreat` costs one such blow where it can reach you (step out of its reach first and it costs none), and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing.",
-                            have.ceil(), reach - 2.0, reach
+                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack{} anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and it waits while you decide. `retreat` costs one such blow where it can reach you (step out of its reach first and it costs none), and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing.",
+                            have.ceil(), reach - 2.0, reach,
+                            if engaged_with(w, f.citizen).is_some() { String::new() } else { format!(" {cn}") }
                         )));
                     }
                 }
