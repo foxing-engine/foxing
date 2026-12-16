@@ -1216,13 +1216,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if let Some((line, why, true)) = told.clone() {
         out.push((
             line,
-            format!("You are in a fight. {why} `retreat` breaks it off, for one parting blow."),
+            format!("You are in a fight. {why} `retreat` leaves by a door's cell (from deeper in the room it is a step toward the door, and says so first), for one parting blow where it can reach you."),
         ));
     } else if let Some(s) = combat::sized_up_fight(world, f.citizen, f.window) {
         out.push((
             "attack".into(),
             format!(
-                "You are in a fight. {s}. `retreat` breaks it off, for one parting blow.{}{}",
+                "You are in a fight. {s}. `retreat` leaves by a door's cell (from deeper in the room it is a step toward the door, and says so first), for one parting blow where it can reach you.{}{}",
                 // (Watch 62: `attack`, "a coin would call it", at 6 of 41.)
                 match combat::engaged_with(world, f.citizen)
                     .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))

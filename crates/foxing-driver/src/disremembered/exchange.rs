@@ -767,7 +767,9 @@ pub fn register(world: &mut World, curves: Curves) {
                     ));
                 }
                 return Err(CommandError::precondition(match away {
-                    Some(place) => format!("There is no {who} here: {who} is in {place} (`travel \"{place}\"`), and a story is told face to face."),
+                    // (Watches 130 and 132: "(travel \"An Unnamed Digging\")" walked to
+                    // another room of that name.) `where` gives the way by its doors.
+                    Some(place) => format!("There is no {who} here: {who} is in {place} (`where {who}` gives the way by its doors), and a story is told face to face."),
                     // (Watch 89, the gate: `story echo` a room away from the Well.)
                     None if who.eq_ignore_ascii_case("echo") => "There is no echo here: a story in two voices is begun and ended at the Wishing Well, where the echo is (`where echo` gives the way).".to_string(),
                     None => match mind::near_named(w, &who) {

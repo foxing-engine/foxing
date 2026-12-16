@@ -4887,7 +4887,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     && !sure
                     && by_turns(w, &ctx.actor)
                     && engaged_with(w, f.citizen) == Some(creature)
-                    && super::presence::door_field(w, f.citizen).as_deref() == Some("gate")
+                    && through_the_gate(w, &ctx.actor)
                 {
                     let shown = w
                         .store
@@ -5693,11 +5693,15 @@ let tricked = trick.is_some();
                     let have = hp(w, f.citizen);
                     let followed = super::grid::dist(cell, super::grid::of_creature(w, creature)) <= super::grid::reach(&kind);
                     let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
-                    if by_turns(w, &ctx.actor) && followed && have <= most && !anyway {
+                    // (Watch 132, two seats: "the guard did not stop the first retreat…
+                    // told only after", at 14 of 45 and at the gate.) Any such step is
+                    // said before it is taken, not only one that could fell.
+                    if by_turns(w, &ctx.actor) && followed && !anyway {
                         return Err(CommandError::precondition(format!(
-                            "You are not at a door, so `retreat` here is a STEP toward the {door} door (to {}), not a leaving, and the {cname} can reach that cell: its answer is a blow of {least:.0} to {most:.0}, and you have {:.0}. That could fell you. Nothing was done. `retreat anyway` steps all the same; a `step` to a cell out of its reach draws no blow; saying nothing for twenty seconds steps you out of the fight, free.",
+                            "You are not at a door, so `retreat` here is a STEP toward the {door} door (to {}), not a leaving, and the {cname} can reach that cell: its answer is a blow of {least:.0} to {most:.0}, and you have {:.0}.{} Nothing was done. `retreat anyway` steps all the same; a `step` to a cell out of its reach draws no blow; saying nothing for twenty seconds steps you out of the fight, free.",
                             super::grid::name(cell),
-                            have.ceil()
+                            have.ceil(),
+                            if have <= most { " That could fell you." } else { "" }
                         )));
                     }
                     let said = super::grid::step_to(w, &ctx.actor, f.citizen, cell)
@@ -5715,7 +5719,7 @@ let tricked = trick.is_some();
                     let on_door = super::grid::door_here(w, f.citizen).0;
                     return Ok(noted(Outcome::new(format!(
                         "You are not at a door, and `retreat` leaves by one: you fall back toward the {door} door. {said}{answer}{}",
-                        if on_door { " You are on the door's cell now: `retreat` again leaves." } else { " `retreat` again steps on toward it." }
+                        if on_door { " You are on the door's cell now: `retreat` again leaves, for one parting blow if you are still in its reach (twenty seconds of silence leaves for none)." } else { " `retreat` again steps on toward it." }
                     ), json!({"stepped": true}))));
                 }
             }
