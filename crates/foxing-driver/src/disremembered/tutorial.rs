@@ -2389,17 +2389,34 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         }
         // (Watch 61: "retreat is offered as the way out, and may kill": the blow it
         // costs is said at its size, against what the name has.)
-        let blow = combat::engaged_with(world, f.citizen)
-            .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
-            .map(|a| {
-                if hp <= a + 2.0 {
-                    format!(" (its blow is {a:.0} to {:.0} and you have {:.0}: that one could fell you, and a swing may end it first)", a + 2.0, hp.ceil())
+        // (Watch 124, two seats: the card's "5 to 7" against the refusal's "2 to 3",
+        // and "one parting blow (7 to 9)" where the retreat took the heavy 14 it
+        // had shown; and a retreat from deep in a room that was three blows, "told
+        // only after": the blow is the one it has shown, and the steps to a door
+        // are counted.)
+        let foe = combat::engaged_with(world, f.citizen);
+        let blow = foe
+            .and_then(|c| combat::next_blow(world, f.citizen, c))
+            .map(|(least, most)| {
+                if hp <= most {
+                    format!(" (its next blow is {least:.0} to {most:.0} and you have {:.0}: that one could fell you, and a swing may end it first)", hp.ceil())
                 } else {
-                    format!(" (its blow is {a:.0} to {:.0}, and you have {:.0})", a + 2.0, hp.ceil())
+                    format!(" (its next blow is {least:.0} to {most:.0}, and you have {:.0})", hp.ceil())
                 }
             })
             .unwrap_or_default();
-        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow{blow}.{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { " A name that says nothing for twenty seconds steps back for nothing." } else { "" }));
+        let to_door = if super::grid::on() {
+            match super::grid::door_here(world, f.citizen) {
+                (false, Some((door, cell))) => {
+                    let n = super::grid::dist(super::grid::of_citizen(world, f.citizen), cell);
+                    format!(" You are {n} step{} from the {door} door's cell, and it leaves by a door: each `retreat` on the way is a step, answered like any step, and the one at the door leaves.", if n == 1 { "" } else { "s" })
+                }
+                _ => String::new(),
+            }
+        } else {
+            String::new()
+        };
+        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { " A name that says nothing for twenty seconds steps back for nothing." } else { "" }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
         // (Watch 62, the Shallows: the door said "not yours as you stand", of three

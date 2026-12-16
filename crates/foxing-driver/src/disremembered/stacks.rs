@@ -1131,6 +1131,20 @@ pub fn register(world: &mut World) {
             let Some(f) = super::find_citizen(w, &actor) else {
                 return Ok(());
             };
+            // D169 b (Watch 124, two seats: "The venom works: 2" at a bare `step`
+            // and at a wait, four times, in a fight where nothing lands between a
+            // name's lines): while a fight is on the venom waits with everything
+            // else, and works when the fight is over.
+            if super::combat::by_turns(w, &actor) && super::combat::engaged_with(w, citizen).is_some() {
+                let due = w.now().plus(foxing_time::Duration::seconds(VENOM_EVERY_S));
+                w.schedule_once(
+                    JOB_VENOM,
+                    due,
+                    json!({"citizen": citizen.0, "actor": actor, "left": left, "creature": job.payload["creature"]}),
+                    |p| p["citizen"] == citizen.0,
+                )?;
+                return Ok(());
+            }
             let after = super::combat::hp(w, citizen) - VENOM_DAMAGE;
             super::combat::commit_hp(w, citizen, after).map_err(|e| e.to_string())?;
             if after <= 0.0 {

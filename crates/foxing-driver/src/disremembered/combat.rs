@@ -1363,19 +1363,7 @@ fn schedule_strike(
     // seconds, which is anywhere from twenty to thirty-five, and two hunters timed
     // twenty-five and found themselves still in the fight. It has a clock of its own:
     // twenty seconds from the last word, to the second.
-    if !through_the_gate(world, actor) {
-        if let Some(t) = world.last_active(actor) {
-            let due = foxing_time::Timestamp(t.0 + idle_after(world, actor) + 250);
-            if due.0 > world.now().0 {
-                world.schedule_once(
-                    JOB_IDLE,
-                    due,
-                    json!({"creature": creature.0, "citizen": citizen.0, "actor": actor, "at": t.0}),
-                    |p| p["citizen"] == citizen.0 && p["at"] == t.0,
-                )?;
-            }
-        }
-    }
+    arm_idle(world, actor, citizen, creature)?;
     let secs = creature_def(world, creature)
         .map(|d| d.strike_seconds)
         .unwrap_or(10);
@@ -1631,6 +1619,32 @@ pub fn gate_round(
         return Ok(None);
     }
     round(world, curves, creature, f.citizen, actor).map(|r| r.map(|(_, said)| said))
+}
+
+/// The step back after silence, set from a name's last word: twenty seconds, to the
+/// second. (Watch 124, a keyboard at 3 of 41: "I waited 25 s and was still in it".
+/// It was set again by the clock's own strike, and under D169 b no clock strikes:
+/// it is set by every line a name in a fight sends.)
+pub fn arm_idle(
+    world: &mut World,
+    actor: &str,
+    citizen: EntityId,
+    creature: EntityId,
+) -> Result<(), String> {
+    if !through_the_gate(world, actor) {
+        if let Some(t) = world.last_active(actor) {
+            let due = foxing_time::Timestamp(t.0 + idle_after(world, actor) + 250);
+            if due.0 > world.now().0 {
+                world.schedule_once(
+                    JOB_IDLE,
+                    due,
+                    json!({"creature": creature.0, "citizen": citizen.0, "actor": actor, "at": t.0}),
+                    |p| p["citizen"] == citizen.0 && p["at"] == t.0,
+                )?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The fight is over for this citizen: no more strikes come.
@@ -3502,7 +3516,7 @@ pub(crate) fn creature_strikes(
                         String::new()
                     },
                     if super::grid::on() {
-                        super::grid::answer_said(world, citizen, &ckind)
+                        super::grid::answer_said(world, citizen, creature)
                     } else {
                         String::new()
                     }
@@ -3519,7 +3533,7 @@ pub(crate) fn creature_strikes(
                     notes.push(format!(
                         "{said}{}",
                         if super::grid::on() {
-                            super::grid::answer_said(world, citizen, &ckind)
+                            super::grid::answer_said(world, citizen, creature)
                         } else {
                             String::new()
                         }
@@ -3543,7 +3557,7 @@ pub(crate) fn creature_strikes(
             id: citizen,
             component: BODY.into(),
             field: "fight".into(),
-            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind), "off": super::grid::off(world, citizen, creature)}),
+            value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": next, "cells": cells, "reach": super::grid::reach(&ckind), "off": super::grid::off(world, citizen, creature), "away": super::grid::dodge(world, citizen, creature).map(super::grid::name)}),
         },
     )?;
     Ok((dmg, after <= 0.0))
@@ -4768,7 +4782,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0}));
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and the thing does not wait while you decide. `retreat` costs one such blow, and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing and draws a blow.",
+                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and it waits while you decide. `retreat` costs one such blow where it can reach you (step out of its reach first and it costs none), and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing.",
                             have.ceil(), reach - 2.0, reach
                         )));
                     }

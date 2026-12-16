@@ -22690,7 +22690,7 @@ fn the_card_reads_the_room_and_the_body_before_any_list() {
     // The way out says what it costs.
     let fight = ideas(&w);
     let out = fight.iter().find(|(l, _)| l == "retreat").unwrap();
-    assert!(out.1.contains("its blow is"), "{}", out.1);
+    assert!(out.1.contains("its next blow is"), "{}", out.1);
     assert!(
         fight.iter().all(|(l, _)| l == "attack" || l == "retreat"),
         "{fight:?}"

@@ -430,18 +430,38 @@ fn clear_of(it: Cell, r: u8) -> bool {
     (0..COLS).any(|x| (0..ROWS).any(|y| dist((x, y), it) > r))
 }
 
+/// The cell beside a name that is out of a creature's reach, where there is one:
+/// what one step can do about its next blow.
+pub fn dodge(world: &World, citizen: EntityId, creature: EntityId) -> Option<Cell> {
+    let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("");
+    let r = reach(kind);
+    if r >= RANGED {
+        return None;
+    }
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    neighbors(me)
+        .into_iter()
+        .filter(|c| *c != it && dist(*c, it) > r)
+        .max_by_key(|c| dist(*c, it))
+}
+
 /// D166 a (David, 12-15): what answers a blow a kind has shown, said with the
-/// showing: a step clears a short reach; a reach of two wants three cells; nothing
-/// but cover answers a blow from afar.
-pub fn answer_said(world: &World, citizen: EntityId, kind: &str) -> String {
+/// showing, as the name stands. (Watches 122 to 124, eight seats: "`step away` and
+/// it finds no one", with a wall behind; "three cells off does", where one step
+/// could not get there: "say whether a one-move answer exists, and if none does,
+/// say so".)
+pub fn answer_said(world: &World, citizen: EntityId, creature: EntityId) -> String {
+    let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("");
     let room = world.store.entity(citizen).and_then(|e| e.parent);
-    match reach(kind) {
-        RANGED => format!(
+    match (reach(kind), dodge(world, citizen, creature)) {
+        (RANGED, _) => format!(
             ". It strikes from anywhere: no step clears it, and only the cover{} halves it",
             room.map(|r| format!(" at {}", name(cover(r)))).unwrap_or_default()
         ),
-        LONG => ". It reaches two cells: one step from beside it does not clear it, and three cells off does".to_string(),
-        _ => ". It reaches only the cells beside it: `step away` and it finds no one".to_string(),
+        (LONG, Some(c)) => format!(". It reaches two cells, and {} is clear of it: `step away` and it finds no one", name(c)),
+        (LONG, None) => ". It reaches two cells, and no one step from where you stand clears it: strike, or leave".to_string(),
+        (_, Some(c)) => format!(". It reaches only the cells beside it: `step away` (to {}) and it finds no one", name(c)),
+        (_, None) => ". A wall is at your back and no step from here clears it: strike, or leave".to_string(),
     }
 }
 
@@ -666,12 +686,11 @@ pub fn register(world: &mut World) {
                     toward(me, it)
                 }
                 "away" | "back" => {
-                    let it = foe.ok_or_else(|| CommandError::precondition("You are fighting nothing to step away from: `step B2` names a cell."))?;
-                    neighbors(me)
-                        .into_iter()
-                        .filter(|c| dist(*c, it) > dist(me, it))
-                        .max_by_key(|c| dist(*c, it))
-                        .ok_or_else(|| CommandError::precondition(format!("There is nowhere further from it than {}: a wall is at your back.", name(me))))?
+                    let c = super::combat::engaged_with(w, f.citizen).ok_or_else(|| CommandError::precondition("You are fighting nothing to step away from: `step B2` names a cell."))?;
+                    let it = of_creature(w, c);
+                    dodge(w, f.citizen, c)
+                        .or_else(|| neighbors(me).into_iter().filter(|n| *n != it && dist(*n, it) > dist(me, it)).max_by_key(|n| dist(*n, it)))
+                        .ok_or_else(|| CommandError::precondition(format!("There is nowhere further from it than {}: a wall is at your back, and no step from here takes you out of its reach. Strike, or `retreat`.", name(me))))?
                 }
                 x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to G4 (A the west wall, 1 the north). `step B2`, `step north`, `step closer`, `step away`, `step door`; `step` alone says where everything stands.")))?,
             };

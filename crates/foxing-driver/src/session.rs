@@ -552,6 +552,15 @@ async fn run(socket: WebSocket, s: Shared) {
                                         let before = v["summary"].as_str().unwrap_or("").to_string();
                                         v["summary"] = json!(format!("{before} {said}").trim().to_string());
                                     }
+                                    // And the step back after twenty seconds' silence
+                                    // counts from this line.
+                                    if let Some(f) = crate::disremembered::find_citizen(&w, &name) {
+                                        if let Some(c) = crate::disremembered::combat::engaged_with(&w, f.citizen) {
+                                            w.begin_unit();
+                                            let _ = crate::disremembered::combat::arm_idle(&mut w, &name, f.citizen, c);
+                                            w.end_unit();
+                                        }
+                                    }
                                 }
                                 if !auto && !matches!(command.as_str(), "next" | "tutorial" | "quit" | "login") {
                                     w.begin_unit();
