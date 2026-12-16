@@ -4765,7 +4765,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     },
                     human(ms)
                 ,
-                    if was_on { " It strikes no one either: the fight is over, and you are free to walk." } else { "" }
+                    if was_on { " (If you were fighting it, another hand felled it first and it has stood up again.) It strikes no one either: the fight is over, and you are free to walk." } else { "" }
                 )));
             }
             // D62 b (David, 12-05): `attack` at 3 hit points against a thing that hits

@@ -328,8 +328,11 @@ pub fn before_blow(
     }
     let r = reach(&kind);
     if r >= RANGED {
-        // D163 a: a ranged kind hangs back, and strikes all the same.
-        let mut moved = None;
+        // D163 a: a ranged kind hangs back. (Watch 126, a censor: it backed off
+        // after every blow and struck all the same, and under D167 a a name strikes
+        // only what is beside it: "six attacks struck nothing… a fight I could not
+        // strike".) Backing off IS its move: it gives ground and does not strike,
+        // and with a wall at its back it turns and strikes like anything else.
         if dist(me, it) < KEEPS_OFF {
             if let Some(to) = neighbors(it)
                 .into_iter()
@@ -337,19 +340,20 @@ pub fn before_blow(
                 .max_by_key(|c| dist(*c, me))
             {
                 put(world, creature, CREATURE, room, to)?;
-                moved = Some(format!("it backs off to {}", name(to)));
+                return Ok(Blow::Air(format!(
+                    "gives ground to {} and does not strike (it strikes from afar, and wants you at {KEEPS_OFF} cells or more; you stand at {}): `step closer` follows it, and with a wall at its back it must stand",
+                    name(to),
+                    name(me)
+                )));
             }
         }
         return Ok(if me == cover(room) {
             Blow::Lands(
                 COVER_TIMES,
-                Some(match moved {
-                    Some(m) => format!("the cover at {} took half of that; {m}", name(me)),
-                    None => format!("the cover at {} took half of that", name(me)),
-                }),
+                Some(format!("the cover at {} took half of that", name(me))),
             )
         } else {
-            Blow::Lands(1.0, moved)
+            Blow::Lands(1.0, None)
         });
     }
     if dist(me, it) > r {

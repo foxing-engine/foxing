@@ -2800,6 +2800,42 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (A stable sort: within a tier the lines keep the order they were made in,
         // which is where what names do most, once counted, will re-order them.)
         out.sort_by_key(|(l, y)| tier(l, y));
+    } else if let Some(creature) =
+        combat::engaged_with(world, f.citizen).filter(|_| super::grid::on())
+    {
+        // (Watch 126, three seats: the card said `attack` at two cells off, "Nothing
+        // was struck"; and `attack` while the creature had shown a heavy blow that
+        // one step answered: "only the dock's buttons said so".) In a fight with
+        // cells the card's first word is what the moment asks: the step in, the
+        // step out of what was shown, and only then the blow.
+        let kind = super::plain_str(world, creature, super::CREATURE, "name")
+            .unwrap_or("creature")
+            .to_string();
+        let off = super::grid::off(world, f.citizen, creature);
+        let next = combat::intent(world, f.citizen, creature);
+        let lead = if off > 1 && super::grid::reach(&kind) < super::grid::RANGED {
+            Some((
+                "step closer".to_string(),
+                format!("The {kind} is {off} cells off, and you strike what is beside you: this closes a cell, and it answers by closing one too or by a blow, as its reach allows."),
+            ))
+        } else if matches!(next.as_deref(), Some(combat::HEAVY) | Some(combat::TRICK)) {
+            super::grid::dodge(world, f.citizen, creature).map(|c| {
+                (
+                    "step away".to_string(),
+                    format!(
+                        "The {kind} has shown its next blow ({}), and one step answers it: to {}, where it finds no one. Then it closes, and you strike while its next is an ordinary one.",
+                        if next.as_deref() == Some(combat::HEAVY) { "a heavy one" } else { "its trick" },
+                        super::grid::name(c)
+                    ),
+                )
+            })
+        } else {
+            None
+        };
+        if let Some(lead) = lead {
+            out.retain(|(l, _)| *l != lead.0);
+            out.insert(0, lead);
+        }
     }
     (filled(out), kept_here)
 }
