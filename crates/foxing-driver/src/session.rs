@@ -533,6 +533,26 @@ async fn run(socket: WebSocket, s: Shared) {
                                 // itself carries what the card says after it: the same
                                 // `next card` the page would ask, asked here, in the same
                                 // breath, and unsent as the page's is.
+                                // D169 b (David, 12-15): a fight is by turns at a
+                                // keyboard and on a phone as through the gate: what a
+                                // name fights answers a move with one of its own, and
+                                // the answer is in the reply to the move.
+                                if !auto {
+                                    w.begin_unit();
+                                    crate::disremembered::combat::QUIET_ROUND.with(|c| c.set(true));
+                                    let round = crate::disremembered::gate_round(
+                                        &mut w,
+                                        &crate::disremembered::Curves::from_env(),
+                                        &name,
+                                        command.as_str(),
+                                    );
+                                    crate::disremembered::combat::QUIET_ROUND.with(|c| c.set(false));
+                                    w.end_unit();
+                                    if let Ok(Some(said)) = round {
+                                        let before = v["summary"].as_str().unwrap_or("").to_string();
+                                        v["summary"] = json!(format!("{before} {said}").trim().to_string());
+                                    }
+                                }
                                 if !auto && !matches!(command.as_str(), "next" | "tutorial" | "quit" | "login") {
                                     w.begin_unit();
                                     crate::disremembered::tutorial::UNSENT.with(|u| u.set(true));

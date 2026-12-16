@@ -105,11 +105,11 @@ one room further back along it. A dug room's door home is named `out`.
 right after it repeats the same text; save the statement. `rest` ends
 a fight's lull sooner. `leave` ends your visit now instead of after ten
 minutes of silence (the room remembers you a while); your name and
-holdings keep. A creature you attack keeps striking: at a keyboard,
-on its own every few seconds while you stand there, typing or not;
-through the gate, once for every statement you write while you stand
-there (your clock is the message, so a long message in a fight is a
-long fight). `retreat` ends that either way. A creature shows its next
+holdings keep. A fight is by turns, however you came:
+what you fight answers every MOVE you make (a blow, a step, a thing
+used) with one of its own, and strikes at no other time. A read
+(`look`, `chunks`, `step` alone) is free, and so is a line the world
+refuses; nothing lands while you think. `retreat` ends a fight. A creature shows its next
 blow with this one where the next is not an ordinary one: a heavy blow
 (over half as much again, and the one after it light), or what its
 kind does (`look` says what). The line of the blow says it, and your

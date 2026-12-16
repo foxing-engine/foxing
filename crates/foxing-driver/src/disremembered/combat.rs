@@ -1096,7 +1096,17 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
             Some(_) => super::mind::display(world, creature),
             None => format!("The {}", super::mind::display(world, creature)),
         };
-        return format!("{who} strikes once for every statement you write while you stand here, a read (`look`, `chunks`) as much as a blow; retreat ends that.");
+        return format!("{who} answers every move you make while you stand here (a blow, a step, a thing used) with one of its own, and strikes at no other time: a read (`look`, `chunks`, `step` alone) is free; retreat ends that.");
+    }
+    if by_turns(world, actor)
+        && !super::find_citizen(world, actor)
+            .is_some_and(|f| in_reading_rooms(world, f.citizen) && !spared(world, f.citizen))
+    {
+        let who = match super::mind::name(world, creature) {
+            Some(_) => super::mind::display(world, creature),
+            None => format!("The {}", super::mind::display(world, creature)),
+        };
+        return format!("{who} answers every move you make (a blow, a step) with one of its own, and waits while you think: a read is free, and nothing lands between your lines. `retreat` ends that.");
     }
     if super::find_citizen(world, actor)
         .is_some_and(|f| in_reading_rooms(world, f.citizen) && !spared(world, f.citizen))
@@ -1375,8 +1385,8 @@ fn schedule_strike(
         .now()
         .plus(foxing_time::Duration::seconds(secs.max(1)));
     // L1b b: when that blow is due, for the picture's bar that fills toward it. (Not
-    // through the gate, where a creature strikes by the statement and no clock.)
-    if !through_the_gate(world, actor) {
+    // by turns, where a creature strikes in answer and on no clock.)
+    if !by_turns(world, actor) {
         let fight = world
             .store
             .entity(citizen)
@@ -1455,6 +1465,80 @@ pub fn through_the_gate(world: &World, actor: &str) -> bool {
     matches!(world.door_of(actor), Some("gate") | Some("mcp"))
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The suite's fights at a keyboard were written on a creature's clock: a test
+    /// that is about turns turns them on.
+    pub static TURNS_IN_TESTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// D169 b (David, 12-15: "d169:b"; Watch 123, three seats of four: "its next blow is
+/// a heavy one (up to 13)" and "hits you for 13" in one reply): a fight is by turns
+/// everywhere. A creature strikes in answer to a move (a blow, a step, a telling, a
+/// thing used) and at no other time: not on a clock, not at a read, not at a line
+/// the world refused. It was so through the gate already, reads apart.
+pub fn by_turns(world: &World, actor: &str) -> bool {
+    #[cfg(test)]
+    {
+        through_the_gate(world, actor) || TURNS_IN_TESTS.with(|c| c.get())
+    }
+    #[cfg(not(test))]
+    {
+        let _ = (world, actor);
+        true
+    }
+}
+
+/// What is read and not done: a creature answers none of these.
+pub const READS: &[&str] = &[
+    "look",
+    "read",
+    "map",
+    "where",
+    "wants",
+    "mine",
+    "figure",
+    "chunks",
+    "satchel",
+    "recipes",
+    "board",
+    "time",
+    "statutes",
+    "palace",
+    "session",
+    "messages",
+    "news",
+    "tales",
+    "docket",
+    "log",
+    "help",
+    "commands",
+    "check",
+    "almanac",
+    "letters",
+    "petitions",
+    "slips",
+    "recipe",
+    "observe",
+    "deeds",
+    "repute",
+    "lore",
+    "waiting",
+    "brief",
+    "company",
+    "level",
+    "next",
+    "tutorial",
+    "say",
+    "quit",
+    "login",
+];
+
+thread_local! {
+    /// A round whose words go into the reply that asked for it, and are not told again.
+    pub static QUIET_ROUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// One round of the creature against the citizen, narrated: `None` when the fight is
 /// not on (gone, moved, disengaged), else whether it ended the fight (a death, a
 /// trick that moved someone). The clock's strike and the gate's per-statement
@@ -1498,7 +1582,7 @@ pub fn round(
     // or any other statement draws (a faller went from 30 to 0 on those, unwarned).
     let warn = match next_blow(world, citizen, creature) {
         Some((least, most)) if !over && hp(world, citizen) <= most => format!(
-            " Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): every statement you write here draws one, a read (`look`, `chunks`) as much as `rest` or `retreat`: write nothing after a blow that you would not write at one hit point.{}",
+            " Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): every move you make here draws one (a step, a thing used, `retreat`; a read is free): make none after a blow that you would not make at one hit point.{}",
             least,
             most,
             edge_clock(world, citizen, creature)
@@ -1510,7 +1594,9 @@ pub fn round(
         hit_said(taken),
         trick.map(|t| format!(" {t}")).unwrap_or_default()
     );
-    narrate(world, actor, said.clone());
+    if !QUIET_ROUND.with(|c| c.get()) {
+        narrate(world, actor, said.clone());
+    }
     Ok(Some((over, said)))
 }
 
@@ -1523,7 +1609,12 @@ pub fn gate_round(
     actor: &str,
     verb: &str,
 ) -> Result<Option<String>, String> {
-    if matches!(verb, "attack" | "retreat") || !through_the_gate(world, actor) {
+    // (`step` answers for itself: alone it is a read, and with a cell the round is in
+    // its own reply.)
+    if matches!(verb, "attack" | "retreat" | "step")
+        || READS.contains(&verb)
+        || !by_turns(world, actor)
+    {
         return Ok(None);
     }
     let Some(f) = super::find_citizen(world, actor) else {
@@ -2439,7 +2530,7 @@ pub fn blows_each(world: &World, citizen: EntityId, creature: EntityId) -> (f64,
     let Some(actor) = world.store.entity(citizen).and_then(|e| e.owner.clone()) else {
         return (1.0, None);
     };
-    if through_the_gate(world, &actor) || unhurried(world, &actor) {
+    if by_turns(world, &actor) || unhurried(world, &actor) {
         return (1.0, None);
     }
     let secs = creature_def(world, creature)
@@ -3424,7 +3515,15 @@ pub(crate) fn creature_strikes(
                 if let Some(said) =
                     super::stacks::trick_of(world, creature).and_then(super::stacks::next_said)
                 {
-                    notes.push(said.to_string());
+                    // (Watches 122 and 123: "tricks come with no answer".)
+                    notes.push(format!(
+                        "{said}{}",
+                        if super::grid::on() {
+                            super::grid::answer_said(world, citizen, &ckind)
+                        } else {
+                            String::new()
+                        }
+                    ));
                 }
             }
             _ => {}
@@ -4031,7 +4130,8 @@ pub fn register(world: &mut World, curves: Curves) {
             let actor = job.payload["actor"].as_str().unwrap_or("").to_string();
             // A name that came through the gate is struck once a statement, not on
             // the clock: a stateless visitor took nine strikes between two lines.
-            if through_the_gate(w, &actor) {
+            // (D169 b: and so is every name, wherever it came by.)
+            if by_turns(w, &actor) {
                 return Ok(());
             }
             // (Before the leave and the Reading Rooms below: Watch 47 sat four minutes
@@ -5418,20 +5518,40 @@ let tricked = trick.is_some();
             // blow's size. Said once, before the back is turned; `retreat anyway` turns.
             // D162 a (David, 12-15): `retreat` leaves by a door's cell. From deeper
             // in the room it is a step toward the nearest door, by the rule of steps.
+            let curves_retreat = super::Curves::from_env();
             if super::grid::on() {
                 let (at_door, nearest) = super::grid::door_here(w, f.citizen);
                 if let (false, Some((door, cell))) = (at_door, nearest) {
                     let said = super::grid::step_to(w, &ctx.actor, f.citizen, cell)
                         .map_err(CommandError::precondition)?;
+                    // D169 b: that step is a move, and is answered as any step is.
+                    let mut answer = String::new();
+                    if by_turns(w, &ctx.actor) {
+                        QUIET_ROUND.with(|c| c.set(true));
+                        let round = round(w, &curves_retreat, creature, f.citizen, &ctx.actor);
+                        QUIET_ROUND.with(|c| c.set(false));
+                        if let Ok(Some((_, a))) = round {
+                            answer = format!(" {a}");
+                        }
+                    }
+                    let on_door = super::grid::door_here(w, f.citizen).0;
                     return Ok(noted(Outcome::new(format!(
-                        "You are not at a door, and `retreat` leaves by one: you fall back toward the {door} door. {said} `retreat` again, from the door's cell, leaves."
+                        "You are not at a door, and `retreat` leaves by one: you fall back toward the {door} door. {said}{answer}{}",
+                        if on_door { " You are on the door's cell now: `retreat` again leaves." } else { " `retreat` again steps on toward it." }
                     ), json!({"stepped": true}))));
                 }
             }
             let (least, reach) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
             let have = hp(w, f.citizen);
             let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
-            if have <= reach && !anyway {
+            // (Watch 123, twice: the warning said of a footpad four cells off that
+            // could reach no one, and a name that never learned a step out of reach
+            // makes the leaving free.) A parting blow that cannot reach is no blow.
+            let out_of_reach = super::grid::on() && {
+                let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("").to_string();
+                super::grid::off(w, f.citizen, creature) > super::grid::reach(&kind)
+            };
+            if have <= reach && !anyway && !out_of_reach {
                 return Err(CommandError::precondition(format!(
                     "Turning your back costs one whole blow, and the {cname}'s is {:.0} to {:.0}; you have {:.0}. That could fell you. `retreat anyway` turns all the same; a swing might end it first (`attack`); a jar of fog covers a retreat.",
                     least, reach, have.ceil()

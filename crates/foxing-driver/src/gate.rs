@@ -2042,7 +2042,7 @@ fn run_request(
                 } else {
                     round_said = true;
                     report.quote(
-                        format!("{said} (That blow was for `{verb}`: while something fights you, every statement you send that the world runs is a round, a read too; one it refuses draws nothing. `retreat` first, or `attack`.)"),
+                        format!("{said} (That blow was for `{verb}`: while something fights you, every move you make that the world runs is answered by one of its own; a read, or a line it refuses, draws nothing. `retreat` first, or `attack`.)"),
                         "narrator",
                     );
                 }
@@ -2367,23 +2367,31 @@ mod tests {
             quiet >= after_ambush - 0.01,
             "struck on the clock: {after_ambush} -> {quiet}"
         );
-        // Each statement is a round: three looks, three strikes, in the reply.
+        // D169 b: a read is answered by nothing: three looks, and only the ambush's
+        // own line is in the reply.
         let text = msg(
             "lantern-7",
             "REQUEST",
             "[DO] lantern-7 MUST look.\n[DO] lantern-7 MUST look.\n[DO] lantern-7 MUST look.",
         );
         let p = send(&mut w, &checker, &mut budget, "lantern-7", &text);
-        // The ambush's line and three rounds, each after its statement.
+        assert_eq!(p.reply.matches("hits you for").count(), 1, "{}", p.reply);
+        assert!(disremembered::combat::hp(&w, f.citizen) >= quiet - 0.01);
+        // Each move is a round: a step, and a strike after it, in the reply.
+        let text = msg(
+            "lantern-7",
+            "REQUEST",
+            "[DO] lantern-7 MUST step B2.\n[DO] lantern-7 MUST step C2.\n[DO] lantern-7 MUST step B2.",
+        );
+        let p = send(&mut w, &checker, &mut budget, "lantern-7", &text);
         let hits = p.reply.matches("hits you for").count();
-        assert_eq!(hits, 4, "{}", p.reply);
-        let first_look = p.reply.find("Statement 1 ran look").unwrap();
-        let second_look = p.reply.find("Statement 2 ran look").unwrap();
-        let round_one = p.reply[first_look..]
-            .find("The hollow hits you for")
-            .unwrap()
-            + first_look;
-        assert!(round_one < second_look, "{}", p.reply);
+        // (Two at the least: a step onto the cell it stands on is refused, and a
+        // line refused is answered by nothing.)
+        assert!(hits >= 2, "{}", p.reply);
+        let first = p.reply.find("Statement 1 ran step").unwrap();
+        let second = p.reply.find("Statement 2 ran step").unwrap();
+        let round_one = p.reply[first..].find("The hollow hits you for").unwrap() + first;
+        assert!(round_one < second, "{}", p.reply);
         assert!(disremembered::combat::hp(&w, f.citizen) < quiet);
     }
 

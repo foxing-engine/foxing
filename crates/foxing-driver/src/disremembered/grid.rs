@@ -567,12 +567,17 @@ pub fn step_to(
             }
         })
         .unwrap_or_default();
-    Ok(format!(
-        "You step from {} to {}.{still} {}",
-        name(me),
-        name(to),
-        stands(world, citizen)
-    ))
+    // (In a fight the step's own line is the whole of it: `step` alone says the rest.)
+    Ok(if engaged.is_some() {
+        format!("You step from {} to {}.{still}", name(me), name(to))
+    } else {
+        format!(
+            "You step from {} to {}. {}",
+            name(me),
+            name(to),
+            stands(world, citizen)
+        )
+    })
 }
 
 /// Where everything stands, in a line: the name, what it fights, the doors, the cover.
@@ -670,7 +675,19 @@ pub fn register(world: &mut World) {
                 }
                 x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to G4 (A the west wall, 1 the north). `step B2`, `step north`, `step closer`, `step away`, `step door`; `step` alone says where everything stands.")))?,
             };
-            step_to(w, &ctx.actor, f.citizen, to).map(|said| { let at = name(of_citizen(w, f.citizen)); Outcome::new(said, json!({"cell": at})) }).map_err(|e| if e.starts_with("You ") { CommandError::precondition(e) } else { super::internal(e) })
+            let mut said = step_to(w, &ctx.actor, f.citizen, to).map_err(|e| if e.starts_with("You ") { CommandError::precondition(e) } else { super::internal(e) })?;
+            // D169 b: a step is a move, and what a name fights answers it: with a
+            // blow if the name is still in its reach, and by closing a cell if not.
+            if let Some(creature) = super::combat::engaged_with(w, f.citizen).filter(|_| super::combat::by_turns(w, &ctx.actor)) {
+                super::combat::QUIET_ROUND.with(|c| c.set(true));
+                let round = super::combat::round(w, &super::Curves::from_env(), creature, f.citizen, &ctx.actor);
+                super::combat::QUIET_ROUND.with(|c| c.set(false));
+                if let Ok(Some((_, answer))) = round {
+                    said = format!("{said} {answer}");
+                }
+            }
+            let at = name(of_citizen(w, f.citizen));
+            Ok(Outcome::new(said, json!({"cell": at})))
         }),
     );
 }
