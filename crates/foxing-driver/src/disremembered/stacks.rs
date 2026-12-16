@@ -286,7 +286,7 @@ pub fn next_said(t: Trick) -> Option<&'static str> {
         Trick::Numb => "it bares its teeth at your arm: its next bite means to put it to sleep",
         Trick::Leech => "it fastens on: its next bite would mend it by what it takes",
         Trick::Maw => "its jaw comes unhinged: next it bites twice in a breath",
-        Trick::Bleed => "it worries at you: its next bite is one that will not close for a while",
+        Trick::Bleed => "it worries at you: its next bite is one that will not close, and nothing of yours mends for eight minutes after it",
     })
 }
 

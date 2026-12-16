@@ -1249,7 +1249,7 @@ fn arrival(
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
             let said = format!(
-                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or `travel` on before it lands (after it, `retreat` is the way out, and every line you send while it fights you is a round of the fight, a `look` or a `help` too).",
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or `travel` on before it lands (after it, `retreat` is the way out; it answers every move you make with one of its own, and a read is free).",
                 if many { "have" } else { "has" },
                 ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
             )
@@ -1297,7 +1297,9 @@ pub const JOB_IDLE: &str = "disremembered.idle";
 /// How long a silence in a fight is before it is taken for an absence: longer where
 /// nothing strikes on its own (a name in its leave, the Reading Rooms).
 fn idle_after(world: &World, actor: &str) -> i64 {
-    if unhurried(world, actor) {
+    // (Watch 125, a phone under level 100: two minutes' silence and still in the
+    // fight. By turns a first hour's fight costs what any does, and steps back as any.)
+    if unhurried(world, actor) && !by_turns(world, actor) {
         IDLE_UNHURRIED_MS
     } else {
         IDLE_STEPS_BACK_MS
@@ -1546,6 +1548,22 @@ pub fn round(
     {
         return Ok(None);
     }
+    // (Watches 122 to 125, five seats: "is not itself yet and cannot be struck for
+    // 3m 44s", and it went on striking: "it cannot be struck but still strikes. I
+    // found no way out of that"; two falls.) What cannot be struck does not strike:
+    // the fight is over, and nothing is owed for leaving it.
+    if by_turns(world, actor) && super::mind::shaken_for(world, creature).is_some() {
+        let who = match super::mind::name(world, creature) {
+            Some(_) => super::mind::display(world, creature),
+            None => format!("The {}", super::mind::display(world, creature)),
+        };
+        leave_fight(world, actor, citizen)?;
+        let said = format!("{who} is not itself yet: it cannot be struck, and it strikes no one. The fight is over, and you are free to walk.");
+        if !QUIET_ROUND.with(|c| c.get()) {
+            narrate(world, actor, said.clone());
+        }
+        return Ok(Some((true, said)));
+    }
     // (Watch 66, a keyboard: "Coldharbour the revenant hits you for 9" in the
     // answer to a blow, and "The revenant hits you for 8" on the clock: read as a
     // second revenant joining every round. The one that strikes is called what
@@ -1599,8 +1617,12 @@ pub fn gate_round(
 ) -> Result<Option<String>, String> {
     // (`step` answers for itself: alone it is a read, and with a cell the round is in
     // its own reply.)
-    if matches!(verb, "attack" | "retreat" | "step")
-        || READS.contains(&verb)
+    // (Watch 125, a keyboard: `rest` in a fight, "Nothing mends in a fight", and
+    // two blows for the one line; `out`, refused, and a 13 that felled.)
+    if matches!(
+        verb,
+        "attack" | "retreat" | "step" | "rest" | "travel" | "home" | "leave" | "dig"
+    ) || READS.contains(&verb)
         || !by_turns(world, actor)
     {
         return Ok(None);
@@ -2707,7 +2729,7 @@ pub fn sized_up_hunt(
     Some((
         hunters.len(),
         format!(
-            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}{why}{}).{tricks} Once one has seen you, every line you send in the room is a round of the fight, a `look` or a `help` too",
+            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}{why}{}).{tricks} Once one has seen you, every move you make in the room is answered by one of theirs (a read is free)",
             hunters.len(),
             said.join(", "),
             fall_said(world, citizen, window, verdict)
@@ -4728,8 +4750,13 @@ pub fn register(world: &mut World, curves: Curves) {
                 }
             }
             if let Some(ms) = super::mind::shaken_for(w, creature) {
+                // (And a fight with it is over: what cannot be struck strikes no one.)
+                let was_on = by_turns(w, &ctx.actor) && engaged_with(w, f.citizen) == Some(creature);
+                if was_on {
+                    leave_fight(w, &ctx.actor, f.citizen).map_err(internal)?;
+                }
                 return Err(CommandError::precondition(format!(
-                    "{} is not itself yet and cannot be struck for {}; it stands up with nothing to take.",
+                    "{} is not itself yet and cannot be struck for {}; it stands up with nothing to take.{}",
                     // By the id typed, where it has no name: "wisp" of two wisps
                     // did not say which.
                     match super::mind::name(w, creature) {
@@ -4737,6 +4764,8 @@ pub fn register(world: &mut World, curves: Curves) {
                         None => format!("The {}", super::mind::tagged(w, creature)),
                     },
                     human(ms)
+                ,
+                    if was_on { " It strikes no one either: the fight is over, and you are free to walk." } else { "" }
                 )));
             }
             // D62 b (David, 12-05): `attack` at 3 hit points against a thing that hits

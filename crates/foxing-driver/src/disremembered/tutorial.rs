@@ -1992,7 +1992,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                             // (Watch 65, at a keyboard: "South is the Fogbank, where nothing
                             // hunts just now. Something hunts here": "two sentences that
                             // disagree". The room first, then the door.)
-                            "Something hunts here, and it comes for whoever stays, whether a line is sent or not: {} is {to}, where nothing hunts just now{}{}.{sized}",
+                            "Something hunts here, and it comes for whoever stays: {} is {to}, where nothing hunts just now{}{}.{sized}",
                             {
                                 let mut c = dir.chars();
                                 c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
@@ -2416,7 +2416,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         } else {
             String::new()
         };
-        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { " A name that says nothing for twenty seconds steps back for nothing." } else { "" }));
+        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { " Say nothing for twenty seconds and you step back out of it for nothing." }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
         // (Watch 62, the Shallows: the door said "not yours as you stand", of three

@@ -565,8 +565,36 @@ pub fn step_to(
             .map_err(|e| e.to_string())?;
     }
     put(world, citizen, BODY, room, to)?;
+    // (Watches 124 and 125, three seats: a sweep stepped out of, and the reply began
+    // "STILL IN ITS REACH".) Where its next blow is a sweep, the step is said by the
+    // sweep: out of its cells, or still in them.
+    let swept: Option<Vec<String>> = engaged.and_then(|c| {
+        fight_of(world, citizen)
+            .filter(|v| v["creature"] == c.0 && v["next"] == "sweep")
+            .and_then(|v| v["cells"].as_array().cloned())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect()
+            })
+    });
     // D166 a: a step that leaves a name in reach says so first.
-    let still = engaged
+    let still = if let Some(cells) = swept.filter(|c| !c.is_empty()) {
+        if cells.contains(&name(to)) {
+            format!(
+                " STILL IN ITS SWEEP ({} to {}): step out of that line of cells.",
+                cells[0],
+                cells[cells.len() - 1]
+            )
+        } else {
+            format!(
+                " Out of its sweep ({} to {}): that blow takes nothing.",
+                cells[0],
+                cells[cells.len() - 1]
+            )
+        }
+    } else {
+        engaged
         .map(|c| {
             let kind = plain_str(world, c, CREATURE, "name").unwrap_or("creature").to_string();
             let (r, d) = (reach(&kind), dist(to, of_creature(world, c)));
@@ -586,7 +614,8 @@ pub fn step_to(
                 " Out of its reach: its next blow finds no one, and it closes a cell.".to_string()
             }
         })
-        .unwrap_or_default();
+        .unwrap_or_default()
+    };
     // (In a fight the step's own line is the whole of it: `step` alone says the rest.)
     Ok(if engaged.is_some() {
         format!("You step from {} to {}.{still}", name(me), name(to))
