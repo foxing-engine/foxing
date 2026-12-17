@@ -276,6 +276,11 @@ pub fn register(world: &mut World) {
                 // named an assayer to a name of level 0, its room having no door.)
                 let door = e.parent.and_then(|r| super::rooms::gate_of(w, r)).unwrap_or(0.0);
                 let bite = super::plain_num(w, e.id, CREATURE, "attack").unwrap_or(1.0);
+                // (Its first live run named a shopkeep, which holds nothing and
+                // strikes for nothing: what pays no memory is no kind for a book.)
+                if bite <= 0.0 || super::plain_num(w, e.id, CREATURE, "xp").unwrap_or(0.0) <= 0.0 {
+                    continue;
+                }
                 lacks.push((bite * 1000.0 + door, k.to_string()));
             }
             lacks.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(std::cmp::Ordering::Equal).then(x.1.cmp(&y.1)));
