@@ -2926,7 +2926,10 @@ pub fn describe_as(
                             } else {
                                 to_me
                             };
-                            format!(", worth {xp:.0}{to_me}{}{holds}", cuts_said(world, actor, c))
+                            // (Watch 142, the gate: "all of it, once" and in the
+                            // same breath "it pays you half that figure now". The
+                            // first of a kind is not halved.)
+                            format!(", worth {xp:.0}{to_me}{}{holds}", if first { String::new() } else { cuts_said(world, actor, c) })
                         }
                     }
                     // (Watch 63, at a keyboard: "damp hollow (23/23, hits 4-6,

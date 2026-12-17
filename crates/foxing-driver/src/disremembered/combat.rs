@@ -3791,7 +3791,7 @@ thread_local! {
     pub static HEAVY_IN_TESTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-fn heavy_rolls() -> bool {
+pub(crate) fn heavy_rolls() -> bool {
     #[cfg(test)]
     {
         HEAVY_IN_TESTS.with(|c| c.get())
@@ -5683,7 +5683,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 } else {
                     String::new()
                 };
-                let capped_line = if over_kill_cap {
+                // (Watch 141, the gate: "the 'pays half' line on a first-of-kind
+                // redactor paid 33.0 in full".) The first of a kind is not halved,
+                // and is not said to be.
+                let capped_line = if over_kill_cap && first_kind {
+                    format!("{capped_line} (past the hour's {kill_cap} kills paid in full, a kill pays half; not this one, the first of its kind)")
+                } else if over_kill_cap {
                     format!("{capped_line} (by the Conclave's statute on kills (`statutes`), a name is paid in full for {kill_cap} kills an hour{cap_whence}; this was your {}, and pays half)", super::namery::ordinal(kills_this_hour + 1))
                 } else {
                     capped_line

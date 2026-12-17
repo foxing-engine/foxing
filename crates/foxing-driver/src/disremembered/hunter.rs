@@ -259,7 +259,7 @@ pub fn register(world: &mut World) {
             // (Watch 140, a phone: "no way by thumb to name a kind not yet in the
             // book", and three seats moved most by a first of a kind.) The book
             // names up to three kinds it lacks that stand in the world now, the
-            // mildest doors first.
+            // mildest first.
             let mut lacks: Vec<(f64, String)> = Vec::new();
             for e in w.store.of_kind("creature") {
                 let Some(k) = plain_str(w, e.id, CREATURE, "name") else { continue };
@@ -272,15 +272,21 @@ pub fn register(world: &mut World) {
                 {
                     continue;
                 }
+                // (Mildest by its blow, then by its door: the first run of this
+                // named an assayer to a name of level 0, its room having no door.)
                 let door = e.parent.and_then(|r| super::rooms::gate_of(w, r)).unwrap_or(0.0);
-                lacks.push((door, k.to_string()));
+                let bite = super::plain_num(w, e.id, CREATURE, "attack").unwrap_or(1.0);
+                lacks.push((bite * 1000.0 + door, k.to_string()));
             }
             lacks.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(std::cmp::Ordering::Equal).then(x.1.cmp(&y.1)));
             let lacks: Vec<String> = lacks.into_iter().take(3).map(|l| l.1).collect();
             let lacking = match lacks.first() {
-                Some(first) => format!(
-                    "Not yet in it, and standing in the world now: {}. `where {first}` gives the way to one (the first of a kind is paid in full).",
-                    lacks.join(", ")
+                // (Watch 142, a thumb: "only assayer got a button… bookworm and
+                // bailiff could not be reached without typing".) Each is its own
+                // `where`, so each is a thing to tap.
+                Some(_) => format!(
+                    "Not yet in it, and standing in the world now, mildest first: {}. Each gives the way to one (the first of a kind is paid in full).",
+                    lacks.iter().map(|k| format!("`where {k}`")).collect::<Vec<_>>().join(", ")
                 ),
                 None => "Every kind that stands in the world now is in it.".to_string(),
             };

@@ -98,12 +98,15 @@ pub const PATHS: &[Path] = &[
             Step {
                 line: "travel \"The Fogbank\"",
                 why: "A room's whole name, in quotes, walks the way there from anywhere. The Fogbank is where the wisps drift, and a wisp is the easiest thing in the world to fell.",
-                done: |w, n, _, _| room_key(w, n) == "fogbank",
+                // (Watch 142, a newcomer: "Step 3 of 5 on the hunter's road: travel
+                // The Fogbank… attack wisp" long after wisps, hollows and an hourhand
+                // had fallen.) A name with a kind in its book has walked these two.
+                done: |w, n, _, _| room_key(w, n) == "fogbank" || super::hunter::worthy(w, n) > 0,
             },
             Step {
                 line: "attack wisp",
                 why: "Send it until the wisp comes apart: each line is one exchange of blows, and what it held becomes a memory of yours. A name in its first hour and under level [[leave.ends_at_level]] is struck only when it strikes, but a fight you start can still finish you: `retreat` when the count turns.",
-                done: |_, _, verb, r| verb == "attack" && r["killed"] == json!(true),
+                done: |w, n, verb, r| (verb == "attack" && r["killed"] == json!(true)) || super::hunter::worthy(w, n) > 0,
             },
             Step {
                 line: "chunks",
@@ -1772,7 +1775,24 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         }
                     ),
                 ));
-                if skip_easy {
+                // (Watches 140 and 141, four seats: "the card's silence about" a
+                // first of a kind, the thing that moved their ratings most; and a
+                // thumb with creatures in the room offered "travel Kept House",
+                // "read slip", "flyting".) A kind here that the book lacks is
+                // offered, easy or not, and the card says why.
+                let new_kind = kinds
+                    .iter()
+                    .find(|k| {
+                        combat::heavy_rolls() && super::hunter::felled(world, f.citizen, k) == 0
+                    })
+                    .map(|k| k.to_string());
+                if let (Some(k), Some(last)) = (&new_kind, out.last_mut()) {
+                    last.0 = format!("attack {k}");
+                    last.1 = format!(
+                        "A {k} is not in your hunter's book: the first of each kind is paid in full, once. {}",
+                        last.1.replace(" At your level this is hardly a fight: a win that costs you nothing is a faint memory, and it will not keep.", "")
+                    );
+                } else if skip_easy {
                     out.pop();
                     fight_at = None;
                 }
