@@ -11,7 +11,9 @@ on:
       - "Deploy site (agentscanplay.com, foxing.dev)"
     types: [completed]
 
-permissions: {}
+# actions: read, to count how many runs in a row have failed.
+permissions:
+  actions: read
 
 jobs:
   notify:
@@ -24,6 +26,7 @@ jobs:
           WORKFLOW: ${{ github.event.workflow_run.name }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
+          GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           TRIGGER: ${{ github.event.workflow_run.event }}
           ACTOR: ${{ github.event.workflow_run.triggering_actor.login }}
@@ -51,10 +54,32 @@ jobs:
           subject=$(printf '%s' "$COMMIT_MSG" | head -n 1)
           short=${SHA::7}
 
+          # A deploy that fails is one line among the green ones, and one that goes
+          # on failing was thirteen such lines over a day (12-16: the site's check,
+          # red from 02:00 UTC, and nobody read them as one thing). Say how long it
+          # has been red, call out once at the third, and say when it is green again.
+          content=""
+          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$WORKFLOW" --branch main \
+                   --status completed --limit 60 --json conclusion,createdAt 2>/dev/null || echo '[]')
+          if [ "$CONCLUSION" = failure ]; then
+            n=$(printf '%s' "$runs" | jq '. as $r | ([$r | to_entries[] | select(.value.conclusion != "failure")][0].key) // ($r | length)')
+            if [ "${n:-0}" -ge 2 ]; then
+              since=$(printf '%s' "$runs" | jq -r --argjson n "$n" '.[$n - 1].createdAt[5:16] | sub("T"; " ")')
+              word="$word, failure $n in a row, red since $since UTC"
+              if [ "$n" -eq 3 ]; then
+                content="@here $target has failed to deploy three times running, since $since UTC: nothing it carries has shipped since."
+              fi
+            fi
+          elif [ "$CONCLUSION" = success ]; then
+            m=$(printf '%s' "$runs" | jq '.[1:] as $r | ([$r | to_entries[] | select(.value.conclusion != "failure")][0].key) // ($r | length)')
+            if [ "${m:-0}" -ge 1 ]; then
+              word="$word, green again after $m failed"
+            fi
+          fi
+
           # A failed driver deploy is one of two things: the old world still up, or
           # no world at all. On 11-15 it was the second for 21 minutes and this said
           # only "deploy failed". Ask the world itself, and say which in the title.
-          content=""
           if [ "$CONCLUSION" != success ] && case "$WORKFLOW" in "Deploy driver"*) true;; *) false;; esac; then
             up=no
             for _ in 1 2 3 4 5 6; do

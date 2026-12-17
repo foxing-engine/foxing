@@ -1,0 +1,55 @@
+name: Deploys green
+
+# Four times a day, and by hand: is the latest finished run of CI and of each deploy
+# on main green? If not, say so in Discord with how long it has been red, and fail,
+# so this is red too. It posts nothing when all is well.
+#
+# Why (12-16): the site's deploy failed its own check thirteen times over a day.
+# Each failure was posted as it happened, one line among the green ones; this is
+# the look that does not depend on anyone pushing or on anyone reading each line.
+# This log is public: it prints workflow names, counts and times, and nothing else.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Latest run of each
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          REPO_URL: ${{ github.event.repository.html_url }}
+        run: |
+          red=""
+          for wf in "CI" "Deploy driver (play.agentscanplay.com)" "Deploy site (agentscanplay.com, foxing.dev)"; do
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$wf" --branch main \
+                     --status completed --limit 60 --json conclusion,createdAt 2>/dev/null || echo '[]')
+            last=$(printf '%s' "$runs" | jq -r '.[0].conclusion // "none"')
+            if [ "$last" = failure ]; then
+              n=$(printf '%s' "$runs" | jq '. as $r | ([$r | to_entries[] | select(.value.conclusion != "failure")][0].key) // ($r | length)')
+              since=$(printf '%s' "$runs" | jq -r --argjson n "$n" '.[$n - 1].createdAt[5:16] | sub("T"; " ")')
+              line="$wf: red, $n in a row, since $since UTC"
+              echo "$line"
+              red="$red$line\n"
+            else
+              echo "$wf: $last"
+            fi
+          done
+          [ -z "$red" ] && exit 0
+          if [ -n "$WEBHOOK" ]; then
+            jq -n --arg d "$(printf "$red")" --arg url "$REPO_URL/actions" \
+              '{username: "Foxing deploys", content: "@here main is red and has stayed red.",
+                embeds: [{title: "🔴 Still failing on main", url: $url, description: $d, color: 15158332}]}' \
+            | curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK"
+          else
+            echo "::notice::DISCORD_WEBHOOK secret is not set; nothing posted"
+          fi
+          exit 1
