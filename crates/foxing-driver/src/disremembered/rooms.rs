@@ -3468,7 +3468,7 @@ pub fn describe_as(
                 } else if super::combat::unhurried(world, actor) {
                     "back only when you strike, while your first hour lasts"
                 } else {
-                    "on its own every few seconds while you stand here"
+                    "once for every move you make, and never while you read or think"
                 }
             ));
         }
@@ -4287,6 +4287,15 @@ pub fn register(world: &mut World) {
                     return Err(foxing_registry::CommandError::precondition(format!(
                         "You are in {} already.",
                         plain_str(w, room, ROOM, "name").unwrap_or("that room")
+                    )));
+                }
+                // (Watches 130 to 136, four of them: `travel "An Unnamed Digging"`
+                // walked to another room of that name, "the warning came only
+                // afterwards".) A name several rooms answer to walks to none.
+                let same = super::atlas::rooms_called(w, &exit);
+                if same > 1 {
+                    return Err(foxing_registry::CommandError::precondition(format!(
+                        "{same} rooms are called that, so the name walks to none of them. Go by the doors: `where <who or what is there>` gives the way to the one you mean, door by door. Nothing was walked."
                     )));
                 }
                 if let Some(target) = super::atlas::room_named(w, &exit).filter(|&t| t != room) {

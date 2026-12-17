@@ -3226,7 +3226,7 @@ pub fn leave_by_level(world: &mut World, actor: &str, citizen: EntityId) {
     narrate(
         world,
         actor,
-        "You are in another room, and the grace a new name is given is over, now and for good (it ends in the first room come into after level 100, walked into or shoved into): creatures that hunt will attack you first. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it strikes every few seconds while you stay: `retreat`, then `travel` out. Nothing else has changed.".to_string(),
+        "You are in another room, and the grace a new name is given is over, now and for good (it ends in the first room come into after level 100, walked into or shoved into): creatures that hunt will attack you first. It does not come back if your level fades under 100 again. Most creatures do not hunt, and still leave you alone until you strike them. Before you stop in a room, `look`: it says if something hunts there (the Shallows' hollows, the drowned, an anemone), and `where` and the signposts say which ways pass through such a room. If a hunter reaches you, it answers every move you make and waits while you read or think: `retreat` by a door, then `travel` out. Nothing else has changed.".to_string(),
     );
 }
 
@@ -3741,6 +3741,10 @@ pub fn struck_this_turn(world: &World, citizen: EntityId, creature: EntityId) ->
         .with(|c| c.get())
         .is_some_and(|(c, r)| c == creature.0 && fight_rounds(world, citizen, creature) == r + 1)
 }
+
+/// A fight that takes this many times the blows a name can stand is said to be no
+/// fight before the first swing.
+pub const NO_FIGHT_TIMES: f64 = 4.0;
 
 /// L1c: what a strike at an open creature lands, of itself.
 pub const OPEN_TIMES: f64 = 1.5;
@@ -5018,6 +5022,21 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             let mut began = None;
             if engaged_with(w, f.citizen) != Some(creature) {
+                // (Watch 136, a collector: a wispgazer of some 490 hit points behind
+                // "nothing here is a fight for you", sized only after the first blow
+                // had drawn three of its own: 34 to 5.) A fight that is no fight is
+                // said before the first swing, once; `anyway` swings.
+                // (In the suite the guard is off but where a test turns it on, as
+                // heavy blows are: a hundred tests strike what they please.)
+                if TELLING.with(|c| c.get()).is_none() && !sure && heavy_rolls() {
+                    let (rounds, stand) = size_up(w, f.citizen, f.window, creature);
+                    if rounds >= NO_FIGHT_TIMES * stand && rounds >= 8.0 {
+                        let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        return Err(CommandError::precondition(format!(
+                            "This is no fight for you as you stand: the {kind} falls in about {rounds:.0} of your blows, misses counted, and you fall in about {stand:.0} of its. Nothing was struck and nothing answers. `attack {kind} anyway` swings all the same."
+                        )));
+                    }
+                }
                 // (To BEGIN a fight a name walks up to what it strikes, and is told
                 // where that stood it; after the edge's guard, so that a strike
                 // refused moves no one. Watch 122: a refused `attack` took a name

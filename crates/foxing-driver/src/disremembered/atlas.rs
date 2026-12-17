@@ -1300,6 +1300,20 @@ fn way_over(
     None
 }
 
+/// How many rooms on the signs answer to this name.
+pub fn rooms_called(world: &World, text: &str) -> usize {
+    let want = loose(text);
+    if want.is_empty() {
+        return 0;
+    }
+    world
+        .store
+        .of_kind("room")
+        .filter(|e| !super::plain_bool(world, e.id, ROOM, "hidden"))
+        .filter(|e| loose(plain_str(world, e.id, ROOM, "name").unwrap_or_default()) == want)
+        .count()
+}
+
 /// A room by its name, the article aside, or its key; case does not matter.
 pub fn room_named(world: &World, text: &str) -> Option<EntityId> {
     // Punctuation and the small words go on both sides: "Moonpool, Described" was
