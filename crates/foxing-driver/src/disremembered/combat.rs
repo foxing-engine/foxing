@@ -3742,10 +3742,6 @@ pub fn struck_this_turn(world: &World, citizen: EntityId, creature: EntityId) ->
         .is_some_and(|(c, r)| c == creature.0 && fight_rounds(world, citizen, creature) == r + 1)
 }
 
-/// A fight that takes this many times the blows a name can stand is said to be no
-/// fight before the first swing.
-pub const NO_FIGHT_TIMES: f64 = 4.0;
-
 /// L1c: what a strike at an open creature lands, of itself.
 pub const OPEN_TIMES: f64 = 1.5;
 
@@ -4954,7 +4950,18 @@ pub fn register(world: &mut World, curves: Curves) {
                 {
                     let (me, it) = (super::grid::of_citizen(w, f.citizen), super::grid::of_creature(w, creature));
                     let off = super::grid::dist(me, it);
-                    if off > 1 {
+                    // (Watch 138, a duelist at an hourhand: "IT IS OPEN" at two cells
+                    // off, "Nothing was struck", and `step closer` spent the opening
+                    // and drew a blow: "unusable against a 2-reach kind".) A strike at
+                    // an open creature carries the name in.
+                    if off > 1 && opened(w, f.citizen, creature) {
+                        if let Ok(Some(moved)) = super::grid::close_with(w, f.citizen, creature) {
+                            retargeted = Some(match retargeted.take() {
+                                Some(r) => format!("{r} {moved}"),
+                                None => moved,
+                            });
+                        }
+                    } else if off > 1 {
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
                             "The {cn} is {off} cells off (you stand at {}, it at {}), and you strike what is beside you. Nothing was struck. `step closer` closes a cell{}; it closes one itself with each blow that cannot reach you.",
@@ -5030,10 +5037,13 @@ pub fn register(world: &mut World, curves: Curves) {
                 // heavy blows are: a hundred tests strike what they please.)
                 if TELLING.with(|c| c.get()).is_none() && !sure && heavy_rolls() {
                     let (rounds, stand) = size_up(w, f.citizen, f.window, creature);
-                    if rounds >= NO_FIGHT_TIMES * stand && rounds >= 8.0 {
+                    // (Watch 138, the wanderer: an assayer sized "not yours as you
+                    // stand" and a plain `attack` swung: the guard asked only at four
+                    // times over.) It asks wherever the sizing says "not yours".
+                    if rounds > stand + 1.0 {
                         let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "This is no fight for you as you stand: the {kind} falls in about {rounds:.0} of your blows, misses counted, and you fall in about {stand:.0} of its. Nothing was struck and nothing answers. `attack {kind} anyway` swings all the same."
+                            "Not yours as you stand: the {kind} falls in about {rounds:.0} of your blows, misses counted, and you fall in about {stand:.0} of its. Nothing was struck and nothing answers. `attack {kind} anyway` swings all the same (an opening, a step out of what it shows and its own misses can turn a fight the count calls lost)."
                         )));
                     }
                 }
@@ -5059,6 +5069,19 @@ pub fn register(world: &mut World, curves: Curves) {
                 {
                     let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("").to_string();
                     let n = super::hunter::felled(w, f.citizen, &kind);
+                    // (Watches 135 to 138, five seats: a silverfish's shears and a
+                    // sweater's last shake, "62.6 XP in all… nothing before the swing
+                    // said so"; "the book explained it only afterward".) Until a kind
+                    // is known, what it does is said as a fight with it begins.
+                    if n < super::hunter::KNOWN_AT {
+                        if let Some(t) = super::stacks::trick_of(w, creature) {
+                            let t = format!("Of the {kind}, before you go on: {}.", super::stacks::trick_said_of(w, creature, t));
+                            retargeted = Some(match retargeted.take() {
+                                Some(r) => format!("{r} {t}"),
+                                None => t,
+                            });
+                        }
+                    }
                     if let Some(m) = super::hunter::mastery(n) {
                         let t = format!(
                             "The {kind} is {m} to you ({n} in your book): your strikes land surer{}{}.",
