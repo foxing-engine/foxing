@@ -67,6 +67,8 @@ pub struct World {
     /// When each actor was last active, in this process. A gap longer than
     /// [`ABSENCE`] makes the next activity an arrival.
     presence: std::collections::HashMap<String, Timestamp>,
+    /// When each name last sent a line of its own (not one its page sent for it).
+    spoke: std::collections::HashMap<String, Timestamp>,
     /// The door each actor last arrived by (terminal, http, session, gate, mcp).
     doors: std::collections::HashMap<String, String>,
     /// When each greeter last greeted each visitor.
@@ -263,6 +265,7 @@ impl World {
             jobs: crate::jobs::Jobs::default(),
             job_handlers: Arc::new(std::collections::HashMap::new()),
             presence: std::collections::HashMap::new(),
+            spoke: std::collections::HashMap::new(),
             doors: std::collections::HashMap::new(),
             greetings: std::collections::HashMap::new(),
             notices: Vec::new(),
@@ -350,6 +353,8 @@ impl World {
         // A command is not a door; the channel that logged the actor in is.
         if origin != "command" {
             self.doors.insert(actor.to_string(), origin.to_string());
+            // A name coming in by a door has spoken, as far as a silence goes.
+            self.spoke.insert(actor.to_string(), now);
         }
         let last = self.presence.insert(actor.to_string(), now);
         let away = last.map(|t| now.since(t));
@@ -425,6 +430,15 @@ impl World {
     /// When this actor was last active in this process, if they have been.
     pub fn last_active(&self, actor: &str) -> Option<Timestamp> {
         self.presence.get(actor).copied()
+    }
+
+    /// When this name last sent a line of its own; its last presence where the
+    /// world has not seen one since it started.
+    pub fn last_spoke(&self, actor: &str) -> Option<Timestamp> {
+        self.spoke
+            .get(actor)
+            .copied()
+            .or_else(|| self.last_active(actor))
     }
 
     /// Whether `greeter` should greet `visitor` now: true once an hour per pair.
@@ -1013,8 +1027,20 @@ impl World {
         // command that was a departure (presence known before, gone after) is not an
         // arrival.
         let departed = before.is_some() && self.last_active(&ctx.actor).is_none();
+        // (Watch 137, a phone in the Sump: "saying nothing for twenty seconds steps
+        // you out of the fight, free", and 22 and 25 seconds of silence did not,
+        // while the water took 2 a tick: a fall, 149 XP. A page asks the world for
+        // its card again whenever something is said to it, and each such asking
+        // counted as a word from the name.) What a page sends by itself keeps the
+        // name present and is not a word from it: the clock of a silence is kept
+        // by `spoke`, which only a line the name sent sets.
+        let by_itself = crate::disremembered::tutorial::UNSENT.with(|u| u.get());
         if out.is_ok() && ctx.kind == ActorKind::Citizen && !departed {
             self.arrive(&ctx.actor, "command", false);
+            if !by_itself {
+                let now = self.now();
+                self.spoke.insert(ctx.actor.clone(), now);
+            }
         }
         // R493: every reply's figures are filled in from the world's own list on the
         // way out (`[[creature.lampmoth.hp]]` in a line of the code), a refusal's too.

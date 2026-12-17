@@ -1317,7 +1317,7 @@ fn idle_steps_back(
     let after = idle_after(world, actor);
     if engaged_with(world, citizen) != Some(creature)
         || !world
-            .last_active(actor)
+            .last_spoke(actor)
             .is_some_and(|t| world.now().0 - t.0 >= after)
     {
         return Ok(false);
@@ -1671,7 +1671,7 @@ pub fn arm_idle(
     creature: EntityId,
 ) -> Result<(), String> {
     if !through_the_gate(world, actor) {
-        if let Some(t) = world.last_active(actor) {
+        if let Some(t) = world.last_spoke(actor) {
             let due = foxing_time::Timestamp(t.0 + idle_after(world, actor) + 250);
             if due.0 > world.now().0 {
                 world.schedule_once(
@@ -4306,7 +4306,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // Only if nothing has been said since this clock was set; a word since
             // sets it again from that word, so it is twenty seconds whichever of the
             // two spoke last.
-            let last = w.last_active(&actor).map(|t| t.0);
+            let last = w.last_spoke(&actor).map(|t| t.0);
             if last == job.payload["at"].as_i64() {
                 idle_steps_back(w, &actor, citizen, creature)?;
             } else if let Some(t) = last {
@@ -4990,7 +4990,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     {
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "Held: the {cn} showed its next blow ({}) in this same message, after this line was written. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen.",
+                            "Held: the {cn} has just shown its next blow ({}), and this line was written before you could have read that. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen.",
                             match what.as_deref() { Some(HEAVY) => "a heavy one", Some(SWEEP) => "a sweep", _ => "its trick" }
                         )));
                     }
@@ -5523,6 +5523,16 @@ pub fn register(world: &mut World, curves: Curves) {
                 // L1d: and a hunter's rung adds to the kills it pays in full.
                 let kill_cap = super::conclave::statute(w, "kill_cap") as usize
                     + super::hunter::RUNG_KILLS * super::hunter::rung(w, &ctx.actor);
+                // (Watch 137: "paid in full for 25", `statutes`' 20 and the book's "5
+                // more": three figures and no line joining them.)
+                let cap_whence = match super::hunter::rung(w, &ctx.actor) {
+                    0 => String::new(),
+                    r => format!(
+                        ": the statute's {}, and {} more for your standing as a hunter",
+                        super::conclave::statute(w, "kill_cap") as usize,
+                        super::hunter::RUNG_KILLS * r
+                    ),
+                };
                 let now_ms = w.now().0;
                 let kills_this_hour = super::lately::events(w, FELLED)
                     .iter()
@@ -5554,7 +5564,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 // minutes in, and nowhere before. Said with the hour's first kill,
                 // and with the last one paid in full.)
                 let cap_ahead = if kills_this_hour == 0 {
-                    format!(" (by the Conclave's statute on kills (`statutes`) a name is paid in full for {kill_cap} kills an hour, and half for any past that; a fight that cost you something, one whose memory comes at vividity 0.5 or more, is paid whole whatever the count)")
+                    format!(" (by the Conclave's statute on kills (`statutes`) a name is paid in full for {kill_cap} kills an hour{cap_whence}, and half for any past that; a fight that cost you something, one whose memory comes at vividity 0.5 or more, is paid whole whatever the count)")
                 } else if kills_this_hour + 1 < kill_cap && kills_this_hour + 1 >= kill_cap.saturating_sub(5) {
                     // (Watch 102: "the kill line could show N of 20".)
                     format!(" (kill {} of the {kill_cap} an hour that pay in full)", kills_this_hour + 1)
@@ -5621,7 +5631,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     String::new()
                 };
                 let capped_line = if over_kill_cap {
-                    format!("{capped_line} (by the Conclave's statute on kills (`statutes`), a name is paid in full for {kill_cap} kills an hour; this was your {}, and pays half)", super::namery::ordinal(kills_this_hour + 1))
+                    format!("{capped_line} (by the Conclave's statute on kills (`statutes`), a name is paid in full for {kill_cap} kills an hour{cap_whence}; this was your {}, and pays half)", super::namery::ordinal(kills_this_hour + 1))
                 } else {
                     capped_line
                 };

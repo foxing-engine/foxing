@@ -257,7 +257,9 @@ pub fn register(world: &mut World) {
                 (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. The statute pays you {} more kills an hour in full.", TITLES[r - 1].1, RUNG_KILLS * r),
             };
             Ok(Outcome::new(
-                format!("Your hunter's book, {} kind{}:\n{}\n{standing}", rows.len(), if rows.len() == 1 { "" } else { "s" }, lines.join("\n")),
+                // (Watch 137, two seats: `where <kind>` was "the best tool" for the
+                // book, found "after guessing for it".)
+                format!("Your hunter's book, {} kind{}:\n{}\n{standing}\nA kind not yet in it: `where <kind>` gives the way to one by name (`where drowned`), and `look` in a room names what stands there.", rows.len(), if rows.len() == 1 { "" } else { "s" }, lines.join("\n")),
                 json!({"kinds": rows.len(), "worthy": worthy, "rung": r, "book": Value::Object(b.clone())}),
             ))
         }),
