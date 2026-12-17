@@ -132,7 +132,7 @@ pub fn trick_said(t: Trick) -> &'static str {
         Trick::Numb => "its bite puts your arm to sleep one time in two: your strikes do half for most of a minute, so count twice the blows",
         Trick::Leech => "it mends by what it bites, but not on a turn you struck it",
         Trick::Maw => "it bites twice in a breath",
-        Trick::Bleed => "its bite will not close for a while (one bite in two), until you have stood out of its reach for two of its turns",
+        Trick::Bleed => "its bite will not close for a while (one bite in two), until it has found no one in its reach twice running",
     }
 }
 
