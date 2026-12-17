@@ -946,6 +946,19 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
                 )
             })
             .collect();
+        // (Watches 132 to 138: "hollow at E2, hollow at E2".) Two of a kind that
+        // would begin on one cell are said once, with their number.
+        let mut said: Vec<(String, usize)> = Vec::new();
+        for h in here {
+            match said.iter_mut().find(|(s, _)| *s == h) {
+                Some(e) => e.1 += 1,
+                None => said.push((h, 1)),
+            }
+        }
+        let here: Vec<String> = said
+            .into_iter()
+            .map(|(s, n)| if n > 1 { format!("{n} × {s}") } else { s })
+            .collect();
         (!here.is_empty()).then(|| format!(" Here: {}.", here.join(", ")))
     });
     let ds = doors(world, room)
