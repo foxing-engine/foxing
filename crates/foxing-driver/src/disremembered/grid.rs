@@ -704,6 +704,24 @@ fn fight_of(world: &World, citizen: EntityId) -> Option<Value> {
         })
 }
 
+/// The cell a name steps to on its way to a cell further off: straight toward it,
+/// or round the creature it fights where that stands in the way. (Watch 135, a
+/// phone, and 131: Retreat, "You cannot step to B3: the revenant stands there",
+/// and no way out but to strike.)
+pub fn next_toward(world: &World, citizen: EntityId, target: Cell) -> Cell {
+    let me = of_citizen(world, citizen);
+    let straight = toward(me, target);
+    let it = super::combat::engaged_with(world, citizen).map(|c| of_creature(world, c));
+    if Some(straight) != it {
+        return straight;
+    }
+    neighbors(me)
+        .into_iter()
+        .filter(|c| Some(*c) != it && dist(*c, target) <= dist(me, target))
+        .min_by_key(|c| dist(*c, target))
+        .unwrap_or(straight)
+}
+
 /// One step for `citizen` to `to` (a cell beside it), by the rule of D161 a: free,
 /// and one to each blow of the creature it fights. What to say of it.
 pub fn step_to(
@@ -718,7 +736,11 @@ pub fn step_to(
         .and_then(|e| e.parent)
         .ok_or("no room")?;
     let me = of_citizen(world, citizen);
-    let to = if dist(me, to) > 1 { toward(me, to) } else { to };
+    let to = if dist(me, to) > 1 {
+        next_toward(world, citizen, to)
+    } else {
+        to
+    };
     if to == me {
         return Err(format!("You stand at {} already.", name(me)));
     }

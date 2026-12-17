@@ -5844,7 +5844,7 @@ let tricked = trick.is_some();
                     let have = hp(w, f.citizen);
                     // (Watch 133, a phone: held once in four: this measured from the door's
                     // own cell, not from the cell the step lands on.)
-                    let lands = super::grid::toward(super::grid::of_citizen(w, f.citizen), cell);
+                    let lands = super::grid::next_toward(w, f.citizen, cell);
                     let followed = super::grid::dist(lands, super::grid::of_creature(w, creature)) <= super::grid::reach(&kind);
                     let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
                     // (Watch 132, two seats: "the guard did not stop the first retreat…

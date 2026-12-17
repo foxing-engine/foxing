@@ -31,6 +31,8 @@ const KEPT: &[&str] = &[
     "fell you",
     "your last",
     "Said once",
+    // (Watch 135, a phone: three first kills of a kind and no line of it.)
+    "first of each kind",
     "from you:",
     "From you:",
     "tap",

@@ -335,7 +335,13 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 speak_to(w, creature, &ctx.actor, &answer, false)?;
                 // Watch 30: two testers gave a wanted story with `tell` and were answered
                 // as for small talk. A dozen words said is likely a story meant.
-                let nudge = if text.split_whitespace().count() >= 12 {
+                let nudge = if text.split_whitespace().count() >= 12
+                    && super::exchange::told_this_hour(w, &ctx.actor, creature)
+                {
+                    // (Watch 135, the gate: seventeen words to Ysolde inside its
+                    // hour, and only "said to it, not told".)
+                    format!(" (Said to it, and not taken as a story: {name} has had its story of this hour from you. `wants` says when its hour turns; `story {name} \"...\"` then, or a `tell` of a dozen words, is a story told.)")
+                } else if text.split_whitespace().count() >= 12 {
                     format!(" (That was said to it, not told: a story is given, and paid for, with `story {name} \"...\"`.)")
                 } else {
                     String::new()
