@@ -1782,6 +1782,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // offered, easy or not, and the card says why.
                 let new_kind = kinds
                     .iter()
+                    // (Watch 143, a phone: "attack tinker… is about its round and
+                    // is not fought", and the card kept offering it; a lamplighter
+                    // too.) Only what is fought and pays.
+                    .filter(|k| {
+                        !super::antics::is_walker(k)
+                            && !super::tending::is_resident_kind(k)
+                            && **k != super::pairs::ECHO
+                            && **k != super::shop::KEEPER
+                            && !told_at.contains(k)
+                    })
                     .find(|k| {
                         combat::heavy_rolls() && super::hunter::felled(world, f.citizen, k) == 0
                     })

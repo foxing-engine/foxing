@@ -260,6 +260,7 @@ pub fn register(world: &mut World) {
             // book", and three seats moved most by a first of a kind.) The book
             // names up to three kinds it lacks that stand in the world now, the
             // mildest first.
+            let my_level = super::memory::level(w, f.window);
             let mut lacks: Vec<(f64, String)> = Vec::new();
             for e in w.store.of_kind("creature") {
                 let Some(k) = plain_str(w, e.id, CREATURE, "name") else { continue };
@@ -277,11 +278,22 @@ pub fn register(world: &mut World) {
                 let door = e.parent.and_then(|r| super::rooms::gate_of(w, r)).unwrap_or(0.0);
                 let bite = super::plain_num(w, e.id, CREATURE, "attack").unwrap_or(1.0);
                 // (Its first live run named a shopkeep, which holds nothing and
-                // strikes for nothing: what pays no memory is no kind for a book.)
-                if bite <= 0.0 || super::plain_num(w, e.id, CREATURE, "xp").unwrap_or(0.0) <= 0.0 {
+                // strikes for nothing; Watch 143, two seats: "mothcopyist… 523 hit
+                // points… nothing here is a fight for you".) What pays no memory,
+                // and what would take more than twenty of the name's blows, is not
+                // named.
+                let whole = super::plain_num(w, e.id, CREATURE, "max_hp").unwrap_or(0.0);
+                if bite <= 0.0
+                    || super::plain_num(w, e.id, CREATURE, "xp").unwrap_or(0.0) <= 0.0
+                    || whole > 20.0 * super::combat::attack_for_level(my_level).max(1.0)
+                {
                     continue;
                 }
-                lacks.push((bite * 1000.0 + door, k.to_string()));
+                // (Watch 143: "newtling" named mildest to a name of 78, behind a
+                // door for level 120.) What stands behind a door past the name's
+                // level comes after everything that does not.
+                let past = if door > my_level { 1_000_000.0 } else { 0.0 };
+                lacks.push((past + bite * 1000.0 + door, k.to_string()));
             }
             lacks.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(std::cmp::Ordering::Equal).then(x.1.cmp(&y.1)));
             let lacks: Vec<String> = lacks.into_iter().take(3).map(|l| l.1).collect();
