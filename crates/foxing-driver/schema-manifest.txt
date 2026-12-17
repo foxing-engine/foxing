@@ -16,6 +16,7 @@ disremembered.atlas.codes
 disremembered.atlas.left
 disremembered.atlas.seen
 disremembered.body.bleed_until
+disremembered.body.book
 disremembered.body.engaged
 disremembered.body.fight
 disremembered.body.hp

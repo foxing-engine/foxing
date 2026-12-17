@@ -701,6 +701,7 @@ const FIGHT_MOVES: &[&str] = &["attack", "step", "retreat"];
 
 const READ_VERBS: &[&str] = &[
     "next",
+    "bestiary",
     "lore",
     "deeds",
     // (Watch 64, the gate: "`waiting` alone cost a whole message", where `deeds` was free.)
@@ -2217,6 +2218,7 @@ pub(crate) const MEANT: &[(&str, &str)] = &[
     ("learn", "lore"),
     ("unlock", "lore"),
     ("knowledge", "lore"),
+    ("kills", "bestiary"),
     ("answer", "study"),
     ("open", "study"),
     ("examine", "read"),

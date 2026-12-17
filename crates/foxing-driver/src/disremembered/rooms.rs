@@ -3528,6 +3528,10 @@ pub fn describe_as(
                 if let Some(t) = super::bard::title(world, bare) {
                     ranks.push(t.to_string());
                 }
+                // L1d: and a hunter's.
+                if let Some(t) = super::hunter::title(world, bare) {
+                    ranks.push(t.to_string());
+                }
                 let ranked = if ranks.is_empty() {
                     said
                 } else {

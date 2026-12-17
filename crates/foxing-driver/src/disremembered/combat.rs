@@ -1528,6 +1528,7 @@ pub const READS: &[&str] = &[
     "observe",
     "deeds",
     "repute",
+    "bestiary",
     "lore",
     "waiting",
     "brief",
@@ -5034,6 +5035,23 @@ pub fn register(world: &mut World, curves: Curves) {
                         });
                     }
                 }
+                // L1d: what a name's book gives it against this kind, said as the
+                // fight begins.
+                {
+                    let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("").to_string();
+                    let n = super::hunter::felled(w, f.citizen, &kind);
+                    if let Some(m) = super::hunter::mastery(n) {
+                        let t = format!(
+                            "The {kind} is {m} to you ({n} in your book): your strikes land surer{}{}.",
+                            if n >= super::hunter::PRACTICED_AT { ", and one harder" } else { "" },
+                            if n >= super::hunter::MASTERED_AT { ", and an opening lands double" } else { "" }
+                        );
+                        retargeted = Some(match retargeted.take() {
+                            Some(r) => format!("{r} {t}"),
+                            None => t,
+                        });
+                    }
+                }
                 // (Watch 133, a phone: "It is a twofold, and has two hearts… Nothing
                 // before the fight said so", and a fall.) Said as the fight begins.
                 if super::company::is_twofold(w, creature) {
@@ -5099,7 +5117,8 @@ pub fn register(world: &mut World, curves: Curves) {
 
             // You strike: three in four land, fewer while you are shaken from a fall.
             let level = super::memory::level(w, f.window);
-            let hit_chance = to_hit(w, f.citizen);
+            // L1d: a kind known from a name's book is struck surer.
+            let hit_chance = (to_hit(w, f.citizen) + super::hunter::hit(w, f.citizen, creature)).min(1.0);
             // D125 c: out of doors by night, by a light, the first blow of a fight
             // does not miss. (The die is cast all the same, so nothing after it in
             // the world's dice moves.)
@@ -5140,12 +5159,18 @@ pub fn register(world: &mut World, curves: Curves) {
             STRUCK.with(|c| {
                 c.set(landed.then(|| (creature.0, fight_rounds(w, f.citizen, creature))))
             });
+            // L1d: and one practiced at, a blow harder.
+            if landed && TELLING.with(|c| c.get()).is_none() {
+                dmg += super::hunter::blow(w, f.citizen, creature);
+            }
             if open {
-                dmg = (dmg * OPEN_TIMES).round();
+                let times = super::hunter::open_times(w, f.citizen, creature);
+                dmg = (dmg * times).round();
                 began = Some(format!(
-                    "{}{}It had overreached and stood open: this blow could not miss, and lands half again.",
+                    "{}{}It had overreached and stood open: this blow could not miss, and lands {}.",
                     began.clone().unwrap_or_default(),
-                    if began.is_some() { " " } else { "" }
+                    if began.is_some() { " " } else { "" },
+                    if times > OPEN_TIMES + 0.01 { "double (the kind is mastered in your book)" } else { "half again" }
                 ));
             }
             // An arm asleep from a numbing bite strikes for half, for a while.
@@ -5476,7 +5501,9 @@ pub fn register(world: &mut World, curves: Curves) {
                 let xp = share.min(cap).max(0.0);
                 // D81 c: the statute `kill_cap`: past so many kills in an hour, a
                 // kill pays a memory half the size until the hour has turned.
-                let kill_cap = super::conclave::statute(w, "kill_cap") as usize;
+                // L1d: and a hunter's rung adds to the kills it pays in full.
+                let kill_cap = super::conclave::statute(w, "kill_cap") as usize
+                    + super::hunter::RUNG_KILLS * super::hunter::rung(w, &ctx.actor);
                 let now_ms = w.now().0;
                 let kills_this_hour = super::lately::events(w, FELLED)
                     .iter()
@@ -5536,6 +5563,11 @@ pub fn register(world: &mut World, curves: Curves) {
                     super::memory::climb_note(w, &ctx.actor)
                 };
                 let xp = if first_kind { xp } else { would };
+                // L1d: every kill is written in the hunter's book.
+                let level_now = super::memory::level(w, f.window);
+                let book_line = super::hunter::record(w, &ctx.actor, f.citizen, &cname, held, level_now)
+                    .map_err(internal)?;
+                charm_line.push_str(&book_line);
                 if first_kind {
                     let mut all = kinds_felled.clone();
                     all.push(cname.clone());

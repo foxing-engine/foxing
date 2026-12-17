@@ -132,7 +132,11 @@ it has shown is how to not take it. A sweeping blow takes a whole row
 or column, shown a blow ahead (`fight.cells`): step out of it. A heavy
 blow or a sweep spent on air leaves the creature open (`fight.open`):
 your next move, if it is a strike, cannot miss and lands half again.
-A kind that strikes from afar cannot strike into the cover. One
+A kind that strikes from afar cannot strike into the cover.
+`bestiary` is your hunter's book: each kind you have felled and how
+many. The first of a kind is paid in full; three of a kind and your
+strikes at it land surer, eight and each lands one harder, twenty and
+an opening on it lands double. One
 cell of each room is cover, and halves a blow from afar. `retreat`
 leaves by a door's cell only; from deeper in, it is a step toward
 the nearest door.

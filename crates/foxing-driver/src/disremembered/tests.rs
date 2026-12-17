@@ -24899,3 +24899,67 @@ fn a_room_is_a_grid_a_blow_wants_reach_and_retreat_wants_a_door() {
     assert!(left, "a retreat by the door ends the fight");
     grid::ON_IN_TESTS.with(|c| c.set(false));
 }
+
+/// L1d (David, 12-17): every kill goes in a hunter's book; three of a kind and the
+/// kind is known, said on the kill and in `bestiary`, and the first of a kind is
+/// the one D171 b pays in full.
+#[test]
+fn a_hunters_book_counts_a_kind_and_says_what_the_count_is_worth() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let empty = ok(&mut w, "dave", "bestiary", json!([]));
+    assert!(empty.summary.contains("is empty"), "{}", empty.summary);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let f = super::find_citizen(&w, "dave").unwrap();
+    let here = rooms::room_of(&w, f.citizen).unwrap();
+    let wisp = w
+        .store
+        .children(here)
+        .find(|e| {
+            super::plain_str(&w, e.id, super::CREATURE, "name") == Some("wisp")
+                && mind::name(&w, e.id).is_none()
+        })
+        .expect("a wisp to fell")
+        .id;
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: wisp,
+            component: super::CREATURE.into(),
+            field: "hp".into(),
+            value: json!(1.0),
+        },
+    )
+    .unwrap();
+    let tag = mind::tagged(&w, wisp);
+    let mut line = String::new();
+    for _ in 0..40 {
+        let o = ok(&mut w, "dave", "attack", json!([tag]));
+        if o.result["killed"] == json!(true) {
+            line = o.summary;
+            break;
+        }
+    }
+    assert!(line.contains("the first wisp you have felled"), "{line}");
+    // Two more, written as a kill writes them: the third makes the kind known.
+    let second = super::hunter::record(&mut w, "dave", f.citizen, "wisp", 20.0, 5.0).unwrap();
+    assert!(second.is_empty(), "{second}");
+    let third = super::hunter::record(&mut w, "dave", f.citizen, "wisp", 20.0, 5.0).unwrap();
+    assert!(third.contains("KNOWN to you"), "{third}");
+    assert_eq!(super::hunter::worthy(&w, "dave"), 1);
+    assert_eq!(super::hunter::felled(&w, f.citizen, "wisp"), 3);
+    let wisp = w
+        .store
+        .children(here)
+        .find(|e| super::plain_str(&w, e.id, super::CREATURE, "name") == Some("wisp"))
+        .map(|e| e.id);
+    if let Some(wisp) = wisp {
+        assert!((super::hunter::hit(&w, f.citizen, wisp) - super::hunter::KNOWN_HIT).abs() < 1e-9);
+    }
+    let book = ok(&mut w, "dave", "bestiary", json!([]));
+    assert!(
+        book.summary.contains("wisp ×3") && book.summary.contains("known: strikes land surer"),
+        "{}",
+        book.summary
+    );
+}
