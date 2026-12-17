@@ -3335,7 +3335,9 @@ pub(crate) fn creature_strikes(
                     *c.borrow_mut() = Some(format!(
                         "{said}{}: you have {:.0} of {whole:.0}",
                         if this == HEAVY {
-                            ", its heavy blow spent on air (its next is still a light one)"
+                            ", its heavy blow spent on air (its next is still a light one). IT IS OPEN: your next strike cannot miss and lands half again, if it is your next move"
+                        } else if this == SWEEP {
+                            ". IT IS OPEN: your next strike cannot miss and lands half again, if it is your next move"
                         } else {
                             ""
                         },
@@ -3346,13 +3348,61 @@ pub(crate) fn creature_strikes(
                     .with(|c| *c.borrow_mut() = Some((creature.0, citizen.0, "air".to_string())));
                 let taken = fight_taken(world, citizen, creature);
                 let rounds = fight_rounds(world, citizen, creature);
+                // D172 a: a bite that will not close does close when its biter has
+                // found no one for two of its turns running. (A gardener: "cannot be
+                // left safely"; eight minutes of nothing mending, said after.)
+                let clear = world
+                    .store
+                    .entity(citizen)
+                    .and_then(|e| e.components.get(BODY))
+                    .and_then(|c| c.fields.get("fight"))
+                    .and_then(|f| match f {
+                        Field::Plain(v) if v["creature"] == creature.0 => v["clear"].as_u64(),
+                        _ => None,
+                    })
+                    .unwrap_or(0)
+                    + 1;
+                let bleeding = plain_num(world, citizen, BODY, "bleed_until")
+                    .is_some_and(|u| u > world.now().0 as f64);
+                if bleeding
+                    && matches!(
+                        super::stacks::trick_of(world, creature),
+                        Some(super::stacks::Trick::Bleed)
+                    )
+                {
+                    if clear >= 2 {
+                        world.record(
+                            Actor::Driver,
+                            StoreEvent::FieldSet {
+                                id: citizen,
+                                component: BODY.into(),
+                                field: "bleed_until".into(),
+                                value: json!(0),
+                            },
+                        )?;
+                        let cid = citizen.0;
+                        let _ = world.cancel(JOB_STAUNCH, |p| p["citizen"] == cid);
+                        recurve_mending(world, citizen)?;
+                        AIR.with(|c| {
+                            if let Some(a) = c.borrow_mut().as_mut() {
+                                a.push_str(". Two of its turns out of its reach, and the bite closes: you mend again");
+                            }
+                        });
+                    } else {
+                        AIR.with(|c| {
+                            if let Some(a) = c.borrow_mut().as_mut() {
+                                a.push_str(". Its bite is still open: stay out of its reach for one more of its turns and it closes");
+                            }
+                        });
+                    }
+                }
                 world.record(
                     Actor::Driver,
                     StoreEvent::FieldSet {
                         id: citizen,
                         component: BODY.into(),
                         field: "fight".into(),
-                        value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "next": if this == HEAVY { LIGHT } else { PLAIN }, "reach": super::grid::reach(plain_str(world, creature, CREATURE, "name").unwrap_or("")), "off": super::grid::off(world, citizen, creature)}),
+                        value: json!({"creature": creature.0, "taken": taken, "rounds": rounds, "clear": clear, "next": if this == HEAVY { LIGHT } else { PLAIN }, "open": this == HEAVY || this == SWEEP, "reach": super::grid::reach(plain_str(world, creature, CREATURE, "name").unwrap_or("")), "off": super::grid::off(world, citizen, creature)}),
                     },
                 )?;
                 return Ok((0.0, false));
@@ -3678,6 +3728,36 @@ pub const HEAVY_TIMES: f64 = 1.6;
 pub const LIGHT_TIMES: f64 = 0.4;
 /// One blow in this many is drawn back for, out of a name's first hour.
 pub const HEAVY_ONE_IN: u32 = 5;
+thread_local! {
+    /// D172 a: the creature a name's blow last landed on, and the fight's count of
+    /// rounds as it landed.
+    pub static STRUCK: std::cell::Cell<Option<(u64, u64)>> = const { std::cell::Cell::new(None) };
+}
+
+/// D172 a: whether `creature` was struck by this name on the move it now answers.
+pub fn struck_this_turn(world: &World, citizen: EntityId, creature: EntityId) -> bool {
+    STRUCK
+        .with(|c| c.get())
+        .is_some_and(|(c, r)| c == creature.0 && fight_rounds(world, citizen, creature) == r + 1)
+}
+
+/// L1c: what a strike at an open creature lands, of itself.
+pub const OPEN_TIMES: f64 = 1.5;
+
+/// L1c: whether the creature this name fights stands open (its last blow, a heavy
+/// one or a sweep, was spent on air, and nothing of its has been struck since).
+pub fn opened(world: &World, citizen: EntityId, creature: EntityId) -> bool {
+    world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(BODY))
+        .and_then(|c| c.fields.get("fight"))
+        .is_some_and(|f| match f {
+            Field::Plain(v) => v["creature"] == creature.0 && v["open"] == true,
+            _ => false,
+        })
+}
+
 /// Through the gate, how long after a showing a line of the same message is held.
 pub const SHOWN_HOLDS_MS: i64 = 1_200;
 
@@ -5029,7 +5109,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 && TELLING.with(|c| c.get()).is_none()
                 && super::daynight::by_a_light(w, f.citizen);
             let rolled = (w.roll(100) as f64) < hit_chance * 100.0;
-            let landed = rolled || by_light;
+            // L1c (David, 12-16: "L1c:yes"): a heavy blow or a sweep spent on air
+            // leaves the creature open for the name's next move: a strike then cannot
+            // miss and lands half again. (Watches 124 to 134: a dodge saved hit
+            // points and won nothing, and most fights were two to four blows traded.)
+            let open = TELLING.with(|c| c.get()).is_none() && opened(w, f.citizen, creature);
+            let landed = rolled || by_light || open;
             if opening {
                 w.record(
                     Actor::Citizen(ctx.actor.clone()),
@@ -5050,6 +5135,19 @@ pub fn register(world: &mut World, curves: Curves) {
                 ));
             }
             let mut dmg = if landed { attack_for_level(level) + w.roll(3) as f64 } else { 0.0 };
+            // D172 a: a thing that mends by its bite does not mend on a turn it was
+            // struck.
+            STRUCK.with(|c| {
+                c.set(landed.then(|| (creature.0, fight_rounds(w, f.citizen, creature))))
+            });
+            if open {
+                dmg = (dmg * OPEN_TIMES).round();
+                began = Some(format!(
+                    "{}{}It had overreached and stood open: this blow could not miss, and lands half again.",
+                    began.clone().unwrap_or_default(),
+                    if began.is_some() { " " } else { "" }
+                ));
+            }
             // An arm asleep from a numbing bite strikes for half, for a while.
             let mut numb = plain_num(w, f.citizen, BODY, "numb_until").is_some_and(|u| u > w.now().0 as f64);
             if numb && landed {
@@ -5388,7 +5486,24 @@ pub fn register(world: &mut World, curves: Curves) {
                 // harder fights begin"; and D143 was to slow a grind, not a fight). A
                 // fight that cost its feller something is paid whole whatever the count.
                 let costly = base_vividity >= 0.5 || twofold;
-                let over_kill_cap = kills_this_hour >= kill_cap && !costly;
+                // D171 b (David, 12-16): the first of each kind a name fells pays in
+                // full, once: not sized by the name's level and not halved by the
+                // statute. (Watches 131 to 134: "kills pay 4 to 11 at level 200".)
+                let kinds_felled: Vec<String> = w
+                    .store
+                    .entity(f.citizen)
+                    .and_then(|e| e.components.get(BODY))
+                    .and_then(|c| c.fields.get("kinds_felled"))
+                    .and_then(|x| match x {
+                        Field::Plain(v) => v.as_array().cloned(),
+                        _ => None,
+                    })
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect();
+                let first_kind = !kinds_felled.contains(&cname);
+                let over_kill_cap = kills_this_hour >= kill_cap && !costly && !first_kind;
                 // (Watch 96: the statute was met at the twenty-first kill, eleven
                 // minutes in, and nowhere before. Said with the hour's first kill,
                 // and with the last one paid in full.)
@@ -5410,8 +5525,31 @@ pub fn register(world: &mut World, curves: Curves) {
                 let xp = if asleep { xp * super::daynight::ASLEEP_SHARE } else { xp };
                 let asleep_share = if asleep { super::daynight::ASLEEP_SHARE } else { 1.0 };
                 // D143 a: and sized by the level its feller stands at, as all pay is.
-                let climb_line = super::memory::climb_note(w, &ctx.actor);
-                let xp = super::memory::sized(w, &ctx.actor, xp, false);
+                let would = super::memory::sized(w, &ctx.actor, xp, false);
+                let climb_line = if first_kind {
+                    if would + 0.05 < xp {
+                        format!(" (the first {cname} you have felled: the first of each kind is paid in full, once, and not the {would:.1} your level would size it to; it is your {} kind)", super::namery::ordinal(kinds_felled.len() + 1))
+                    } else {
+                        format!(" (the first {cname} you have felled, your {} kind: past level 20 or so the first of each kind is paid in full where the rest are sized by your level)", super::namery::ordinal(kinds_felled.len() + 1))
+                    }
+                } else {
+                    super::memory::climb_note(w, &ctx.actor)
+                };
+                let xp = if first_kind { xp } else { would };
+                if first_kind {
+                    let mut all = kinds_felled.clone();
+                    all.push(cname.clone());
+                    w.record(
+                        Actor::Driver,
+                        StoreEvent::FieldSet {
+                            id: f.citizen,
+                            component: BODY.into(),
+                            field: "kinds_felled".into(),
+                            value: json!(all),
+                        },
+                    )
+                    .map_err(internal)?;
+                }
                 let shared_line = if sharers.len() > 1 {
                     format!("an even share of {held:.0} among the {} who landed a blow on it since it was last whole, {}", sharers.len(), sharers_said(&sharers, &ctx.actor))
                 } else {

@@ -19,6 +19,7 @@ disremembered.body.bleed_until
 disremembered.body.engaged
 disremembered.body.fight
 disremembered.body.hp
+disremembered.body.kinds_felled
 disremembered.body.lit_until
 disremembered.body.max_hp
 disremembered.body.numb_until

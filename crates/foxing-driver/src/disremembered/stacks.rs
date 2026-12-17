@@ -130,9 +130,9 @@ pub fn trick_said(t: Trick) -> &'static str {
         Trick::Chatter => "it says your name back wrong",
         Trick::Shove => "it shoves: a blow of its may put you through a door you could have walked (one blow in two does), the fight over",
         Trick::Numb => "its bite puts your arm to sleep one time in two: your strikes do half for most of a minute, so count twice the blows",
-        Trick::Leech => "it mends by what it bites",
+        Trick::Leech => "it mends by what it bites, but not on a turn you struck it",
         Trick::Maw => "it bites twice in a breath",
-        Trick::Bleed => "its bite will not close for a while (one bite in two)",
+        Trick::Bleed => "its bite will not close for a while (one bite in two), until you have stood out of its reach for two of its turns",
     }
 }
 
@@ -1024,6 +1024,14 @@ fn play(
             if hp <= 0.0 {
                 return Ok((None, false));
             }
+            // D172 a (David, 12-16): it does not mend on a turn it was struck. (A
+            // longsight: "mends by what it took… no way to win".)
+            if super::combat::struck_this_turn(world, citizen, creature) {
+                return Ok((
+                    Some(format!("The {kind} would mend by that bite, and your blow this turn stops it: struck, it does not mend.")),
+                    false,
+                ));
+            }
             let mended = (hp + bite).min(max);
             // (And one already whole was said to mend "9 to 9 of 9".)
             if mended - hp < 0.5 {
@@ -1090,7 +1098,7 @@ fn play(
             );
             Ok((
                 Some(format!(
-                    "The {kind}'s bite will not close: nothing mends for {}.",
+                    "The {kind}'s bite will not close: nothing mends for {}, or until you have stood out of its reach for two of its turns running (a `step away`, twice).",
                     super::combat::human(super::combat::BLEED_MS)
                 )),
                 false,

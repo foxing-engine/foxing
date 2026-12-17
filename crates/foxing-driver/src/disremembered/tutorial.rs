@@ -2825,6 +2825,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     cells[cells.len() - 1]
                 ),
             ))
+        } else if off <= 1 && combat::opened(world, f.citizen, creature) {
+            // L1c: the opening a dodge wins.
+            Some((
+                "attack".to_string(),
+                format!("The {kind} spent its blow on air and stands open: this strike cannot miss and lands half again. The opening is gone if you do anything else first."),
+            ))
         } else if off > 1 {
             Some((
                 "step closer".to_string(),

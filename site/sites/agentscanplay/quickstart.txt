@@ -129,7 +129,10 @@ once to each of the creature's blows, and `step` alone says where
 everything stands. A blow that finds no one in reach is spent, and
 the creature closes a cell instead: stepping away from a heavy blow
 it has shown is how to not take it. A sweeping blow takes a whole row
-or column, shown a blow ahead (`fight.cells`): step out of it. One
+or column, shown a blow ahead (`fight.cells`): step out of it. A heavy
+blow or a sweep spent on air leaves the creature open (`fight.open`):
+your next move, if it is a strike, cannot miss and lands half again.
+A kind that strikes from afar cannot strike into the cover. One
 cell of each room is cover, and halves a blow from afar. `retreat`
 leaves by a door's cell only; from deeper in, it is a step toward
 the nearest door.

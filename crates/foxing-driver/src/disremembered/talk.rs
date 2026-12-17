@@ -250,6 +250,23 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 if let Some(no) = super::calling::busy(w, creature, &ctx.actor) {
                     return Err(CommandError::precondition(no));
                 }
+                // D173 a (David, 12-16): where a named creature has a story wanted and
+                // its hour with this name is open, a dozen words said to it are taken
+                // as the story, and the reply says so. (Eight Watches, 30 to 134: a
+                // wanted story given with `tell` was heard as talk, paid nothing, and
+                // was typed again.)
+                if text.split_whitespace().count() >= 12
+                    && mind::name(w, creature).is_some()
+                    && super::errand::of(w, creature).is_some_and(|e| e.story.is_some())
+                    && !super::exchange::told_this_hour(w, &ctx.actor, creature)
+                {
+                    let mut out = w.call(ctx, "story", &json!([who, text]))?;
+                    out.summary = format!(
+                        "(Taken as a story: {name} has one wanted and its hour with you is open, and a dozen words or more said to it then are a story told. `story {name} \"…\"` is the same thing; a shorter `tell` is only talk.) {}",
+                        out.summary
+                    );
+                    return Ok(out);
+                }
                 w.note(
                     Actor::Citizen(ctx.actor.clone()),
                     SAY,

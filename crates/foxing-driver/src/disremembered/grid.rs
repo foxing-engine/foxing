@@ -435,6 +435,35 @@ pub fn before_blow(
         // only what is beside it: "six attacks struck nothing… a fight I could not
         // strike".) Backing off IS its move: it gives ground and does not strike,
         // and with a wall at its back it turns and strikes like anything else.
+        // D172 a (David, 12-16): a kind that strikes from afar cannot strike a name
+        // in cover, and comes nearer to try; beside the cover it strikes, and the
+        // cover still takes half. (An engrosser, five Watches: "cannot be beaten at
+        // 42 to 45 HP… attack always walks you out of cover".)
+        if me == cover(room) {
+            if dist(me, it) > 1 {
+                let mut to = it;
+                for _ in 0..2 {
+                    if dist(to, me) > 1 {
+                        to = toward(to, me);
+                    }
+                }
+                put(world, creature, CREATURE, room, to)?;
+                return Ok(Blow::Air(format!(
+                    "cannot strike into the cover at {} from afar, and comes to {}{}",
+                    name(me),
+                    name(to),
+                    if dist(to, me) <= 1 {
+                        ": it is beside you now, where it can strike (the cover still takes half) and where you can strike it"
+                    } else {
+                        ""
+                    }
+                )));
+            }
+            return Ok(Blow::Lands(
+                COVER_TIMES,
+                Some(format!("the cover at {} took half of that", name(me))),
+            ));
+        }
         if dist(me, it) < KEEPS_OFF {
             if let Some(to) = neighbors(it)
                 .into_iter()
@@ -626,7 +655,7 @@ pub fn answer_said(world: &World, citizen: EntityId, creature: EntityId) -> Stri
     let room = world.store.entity(citizen).and_then(|e| e.parent);
     match (reach(kind), dodge(world, citizen, creature)) {
         (RANGED, _) => format!(
-            ". It strikes from anywhere: no step clears it, and only the cover{} halves it",
+            ". It strikes from anywhere and no step clears it, but for the cover{}: it cannot strike into the cover from afar and must come beside you, where the cover takes half and you can strike it",
             room.map(|r| format!(" at {}", name(cover(r)))).unwrap_or_default()
         ),
         (LONG, Some(c)) => format!(". It reaches two cells, and {} is clear of it: `step away` and it finds no one", name(c)),
@@ -783,7 +812,11 @@ pub fn step_to(
             let kind = plain_str(world, c, CREATURE, "name").unwrap_or("creature").to_string();
             let (r, d) = (reach(&kind), dist(to, of_creature(world, c)));
             if r >= RANGED {
-                format!(" STILL IN ITS REACH: the {kind} strikes from anywhere, and only the cover at {} halves it.", name(cover(room)))
+                if to == cover(room) {
+                    format!(" In the cover: the {kind} cannot strike you here from afar, and must come beside you.")
+                } else {
+                    format!(" STILL IN ITS REACH: the {kind} strikes from anywhere, and only the cover at {} stops it: it cannot strike into the cover from afar.", name(cover(room)))
+                }
             } else if d <= r {
                 format!(
                     " STILL IN ITS REACH: the {kind} reaches {} and you are {d} off; {}",
