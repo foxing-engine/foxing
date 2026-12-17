@@ -2914,7 +2914,19 @@ pub fn describe_as(
                                     .replace(" to you as you stand)", " to you as you stand, asleep as it is)"),
                             ) + &cuts_said(world, actor, c)
                         } else {
-                            format!(", worth {xp:.0}{}{}{holds}", worth_to(world, actor, xp), cuts_said(world, actor, c))
+                            // (Watch 141, the gate: "worth 96 (32 to you as you
+                            // stand)" paid 96.0: "a first-of-kind pays the full
+                            // figure, but `look` never says so".)
+                            let first = c["name"].as_str().is_some_and(|k| {
+                                super::find_citizen(world, actor).is_some_and(|f| super::hunter::felled(world, f.citizen, k) == 0)
+                            });
+                            let to_me = worth_to(world, actor, xp);
+                            let to_me = if first && !to_me.is_empty() {
+                                " (to you, all of it, once: the first of its kind in your book)".to_string()
+                            } else {
+                                to_me
+                            };
+                            format!(", worth {xp:.0}{to_me}{}{holds}", cuts_said(world, actor, c))
                         }
                     }
                     // (Watch 63, at a keyboard: "damp hollow (23/23, hits 4-6,

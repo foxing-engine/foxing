@@ -4915,7 +4915,10 @@ pub fn register(world: &mut World, curves: Curves) {
                     // three at an inkling in one message; "the one you left is still
                     // on you" was read after fifteen hit points had gone, and the
                     // name fell.) Turning from one that still stands asks first.
-                    if heavy_rolls() && !sure {
+                    // (Watch 141: `story erratum` in a Reading Room was told
+                    // "`attack erratum anyway`", the wrong verb: a telling is
+                    // not asked.)
+                    if heavy_rolls() && !sure && TELLING.with(|c| c.get()).is_none() {
                         let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         let left = plain_str(w, was, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(

@@ -159,6 +159,32 @@ impl RootResolver for Roots<'_> {
             .map(|n| n.3)
             .collect();
         let room = limit - keep.len();
+        // (Watch 141: a teller with 158 memories read "level 423.1" in the page's
+        // row beside the world's "Level 643.82": the page sums the window it is
+        // sent, and past the breadth it was sent the OLDEST hundred, so the
+        // newest and largest were the ones left out.) Of a window's memories the
+        // largest now are kept, as `chunks` lists them.
+        if things.len() > room
+            && things
+                .iter()
+                .all(|&id| w.store.entity(id).is_some_and(|e| e.kind == "chunk"))
+        {
+            let now = w.now();
+            let worth = |id: EntityId| -> f64 {
+                w.store
+                    .read_field(id, crate::disremembered::CHUNK, "value", now)
+                    .ok()
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0)
+            };
+            let mut by: Vec<(f64, EntityId)> = things.iter().map(|&id| (worth(id), id)).collect();
+            by.sort_by(|a, b| {
+                b.0.partial_cmp(&a.0)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then(a.1.cmp(&b.1))
+            });
+            things = by.into_iter().map(|x| x.1).collect();
+        }
         keep.extend(things.into_iter().take(room));
         Some(keep)
     }

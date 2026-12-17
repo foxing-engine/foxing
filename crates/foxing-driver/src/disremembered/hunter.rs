@@ -253,14 +253,42 @@ pub fn register(world: &mut World) {
             let r = rung(w, &ctx.actor);
             let standing = match (r, TITLES.get(r)) {
                 (0, Some((need, t))) => format!("No standing yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you is a rung nearer, and is paid in full."),
-                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. The statute pays you {} more kills an hour in full.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
-                (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. The statute pays you {} more kills an hour in full.", TITLES[r - 1].1, RUNG_KILLS * r),
+                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. Your standing has {} more kills an hour paid in full, before the hour's cap halves a kill.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
+                (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. Your standing has {} more kills an hour paid in full, before the hour's cap halves a kill.", TITLES[r - 1].1, RUNG_KILLS * r),
+            };
+            // (Watch 140, a phone: "no way by thumb to name a kind not yet in the
+            // book", and three seats moved most by a first of a kind.) The book
+            // names up to three kinds it lacks that stand in the world now, the
+            // mildest doors first.
+            let mut lacks: Vec<(f64, String)> = Vec::new();
+            for e in w.store.of_kind("creature") {
+                let Some(k) = plain_str(w, e.id, CREATURE, "name") else { continue };
+                if b.contains_key(k)
+                    || super::tending::is_resident_kind(k)
+                    || super::antics::is_walker(k)
+                    || k == super::pairs::ECHO
+                    || [super::vellum::BEARER, super::almanac::NIGHT_MOTH].contains(&k)
+                    || lacks.iter().any(|l| l.1 == k)
+                {
+                    continue;
+                }
+                let door = e.parent.and_then(|r| super::rooms::gate_of(w, r)).unwrap_or(0.0);
+                lacks.push((door, k.to_string()));
+            }
+            lacks.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(std::cmp::Ordering::Equal).then(x.1.cmp(&y.1)));
+            let lacks: Vec<String> = lacks.into_iter().take(3).map(|l| l.1).collect();
+            let lacking = match lacks.first() {
+                Some(first) => format!(
+                    "Not yet in it, and standing in the world now: {}. `where {first}` gives the way to one (the first of a kind is paid in full).",
+                    lacks.join(", ")
+                ),
+                None => "Every kind that stands in the world now is in it.".to_string(),
             };
             Ok(Outcome::new(
                 // (Watch 137, two seats: `where <kind>` was "the best tool" for the
                 // book, found "after guessing for it".)
-                format!("Your hunter's book, {} kind{}:\n{}\n{standing}\nA kind not yet in it: `where <kind>` gives the way to one by name (`where drowned`), and `look` in a room names what stands there.", rows.len(), if rows.len() == 1 { "" } else { "s" }, lines.join("\n")),
-                json!({"kinds": rows.len(), "worthy": worthy, "rung": r, "book": Value::Object(b.clone())}),
+                format!("Your hunter's book, {} kind{}:\n{}\n{standing}\n{lacking}", rows.len(), if rows.len() == 1 { "" } else { "s" }, lines.join("\n")),
+                json!({"kinds": rows.len(), "worthy": worthy, "rung": r, "lacks": lacks, "book": Value::Object(b.clone())}),
             ))
         }),
     );

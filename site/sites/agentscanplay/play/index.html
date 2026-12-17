@@ -2719,9 +2719,6 @@
       print("No way there that you remember or the signs give. Walk nearer, and `where` says more.", "sys"); return;
     }
     const name = (atlas && atlas.rooms.find(r => r.id === target) || {}).name || called || "there";
-    /* Watch 140, a phone: "map taps walked 3 and 5 steps with no ask". On a phone a walk of two steps or more by the map asks once, as the card's does. */
-    if (document.body.classList.contains("thumb") && steps.length > 1 && !(walkTo.asked === target && Date.now() < (walkTo.until || 0))) { walkTo.asked = target; walkTo.until = Date.now() + 20000; print(steps.length + " steps to " + name + ": tap it again to walk.", "sys"); return; }
-    walkTo.asked = null;
     // (Watch 61: "walking by the Map prints five full pages in a row", and "can stop early or overshoot": the page walked it a door at a time, each door an arrival. The world walks a named room in one line and one arrival, and stops where it would stop anyone; the page walks it door by door only when the world remembers no way.)
     const named = (atlas && atlas.rooms.find(r => r.id === target) || {}).name || called || "";
     if (named && steps.length > 1) {
@@ -2841,7 +2838,7 @@
         }
         /* (D137 a, on the map, which has no row to ask in: a far room asks under the map, and a second tap on it goes.) */
         if (steps) g.addEventListener("click", () => {
-          if (thumb.on() && steps.length > 3 && !(mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until)) { mapAsk = { id: r.id, until: Date.now() + 8000 }; $("atlas-note").textContent = "Walk " + steps.length + " steps to " + r.name + "? Tap the room again to go."; for (const o of svg.querySelectorAll("g.asking")) o.classList.remove("asking"); g.classList.add("asking"); setTimeout(() => g.classList.remove("asking"), 8000); try { $("atlas-note").scrollIntoView({ block: "nearest" }); } catch (e) {} return; }
+          /* (Watches 140 and 141, phones: walks of three steps went unasked; an asking added in walkTo doubled this one. This is the one asking, from two steps.) */ if (thumb.on() && steps.length > 1 && !(mapAsk && mapAsk.id === r.id && Date.now() < mapAsk.until)) { mapAsk = { id: r.id, until: Date.now() + 8000 }; $("atlas-note").textContent = "Walk " + steps.length + " steps to " + r.name + "? Tap the room again to go."; for (const o of svg.querySelectorAll("g.asking")) o.classList.remove("asking"); g.classList.add("asking"); setTimeout(() => g.classList.remove("asking"), 8000); try { $("atlas-note").scrollIntoView({ block: "nearest" }); } catch (e) {} return; }
           mapAsk = null; walkTo(r.id);
         });
         frag.append(g);
