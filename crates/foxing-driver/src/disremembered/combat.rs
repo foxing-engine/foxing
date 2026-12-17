@@ -4911,6 +4911,17 @@ pub fn register(world: &mut World, curves: Curves) {
             // off): said, so two rounds of damage do not vanish without a word.
             if let Some(was) = engaged_with(w, f.citizen).filter(|&e| e != creature) {
                 if here.iter().any(|c| c.0 == was) {
+                    // (Watch 140, through the gate: three blows at a bookworm and
+                    // three at an inkling in one message; "the one you left is still
+                    // on you" was read after fifteen hit points had gone, and the
+                    // name fell.) Turning from one that still stands asks first.
+                    if heavy_rolls() && !sure {
+                        let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        let left = plain_str(w, was, CREATURE, "name").unwrap_or("creature").to_string();
+                        return Err(CommandError::precondition(format!(
+                            "You are in a fight with the {left}, and it still stands: turn on the {kind} and both are on you, a blow from each. Nothing was struck and nothing answers. `attack {kind} anyway` turns all the same; bare `attack` keeps to the {left}."
+                        )));
+                    }
                     // (The Night's Watch: `attack sly mothwing` in the middle of a fight
                     // with the sour one changed hands without a word.)
                     retargeted = Some(format!(

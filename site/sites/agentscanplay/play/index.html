@@ -2719,6 +2719,9 @@
       print("No way there that you remember or the signs give. Walk nearer, and `where` says more.", "sys"); return;
     }
     const name = (atlas && atlas.rooms.find(r => r.id === target) || {}).name || called || "there";
+    /* Watch 140, a phone: "map taps walked 3 and 5 steps with no ask". On a phone a walk of two steps or more by the map asks once, as the card's does. */
+    if (document.body.classList.contains("thumb") && steps.length > 1 && !(walkTo.asked === target && Date.now() < (walkTo.until || 0))) { walkTo.asked = target; walkTo.until = Date.now() + 20000; print(steps.length + " steps to " + name + ": tap it again to walk.", "sys"); return; }
+    walkTo.asked = null;
     // (Watch 61: "walking by the Map prints five full pages in a row", and "can stop early or overshoot": the page walked it a door at a time, each door an arrival. The world walks a named room in one line and one arrival, and stops where it would stop anyone; the page walks it door by door only when the world remembers no way.)
     const named = (atlas && atlas.rooms.find(r => r.id === target) || {}).name || called || "";
     if (named && steps.length > 1) {
@@ -4125,7 +4128,7 @@
         if ($("first-why").textContent !== ideaWhy) $("first-why").classList.remove("open");
         $("first-why").textContent = ideaWhy;
         $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";
-        { const m = /^(\d+) steps?\b/.exec(ideaWhy), sp = /worth ([\d.]+) of your level ([\d.]+)/.exec(ideaWhy); if (m && doNow.farLine === idea.line && Date.now() < (doNow.farUntil || 0)) $("first-do").textContent = "walk " + m[1] + " steps? tap to go"; else if (doNow.spendLine === idea.line && Date.now() < (doNow.spendUntil || 0)) $("first-do").textContent = sp ? "spends " + Number(sp[1]).toFixed(0) + " of " + Number(sp[2]).toFixed(0) + ": tap to do it" : "it spends a memory: tap to do it"; else $("first-do").classList.remove("asks"); }
+        { const m = /^(\d+) steps?\b/.exec(ideaWhy), sp = /worth ([\d.]+) of your level ([\d.]+)/.exec(ideaWhy); if (m && doNow.farLine === idea.line && Date.now() < (doNow.farUntil || 0)) { const tw = ((/^travel\s+"?([^"]+?)"?(?:\s+anyway)?$/i.exec(idea.line) || [])[1] || "").replace(/^The /, ""); /* Watch 140, a phone: the asking was redrawn without its place. */ $("first-do").textContent = "walk " + m[1] + " steps" + (tw ? " to " + tw.slice(0, 22) : "") + "? tap to go"; } else if (doNow.spendLine === idea.line && Date.now() < (doNow.spendUntil || 0)) $("first-do").textContent = sp ? "spends " + Number(sp[1]).toFixed(0) + " of " + Number(sp[2]).toFixed(0) + ": tap to do it" : "it spends a memory: tap to do it"; else $("first-do").classList.remove("asks"); }
         list.classList.remove("roads");
         $("first-now").dataset.line = idea.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
         $("first-all").hidden = true; list.hidden = true;
@@ -4260,7 +4263,7 @@
       // (Watches 95 and 114, phones: "four blind do-it taps… ended walking me six rooms, no confirm". A row asks before a walk of more than three steps (D137 a); so does the card. The second tap, on the same line, goes.)
       if (/^(travel|go)\b/.test(line) && document.body.classList.contains("thumb")) { const m = /^(\d+) steps?\b/.exec($("first-why").textContent || ""); const d = $("first-do");
         /* Watch 138, a phone: the card read as the Tidepool, tapped as "walk 6 steps? tap to go" to the Oubliette, and a keeper; and three steps with no asking into three anemones. On a phone any walk of two steps or more asks, and the asking names where to. */ const toWhere = ((/^travel\s+"?([^"]+?)"?(?:\s+anyway)?$/i.exec(line) || [])[1] || "").replace(/^The /, ""); const farFrom = 1;
-        if (m && Number(m[1]) > farFrom && !(doNow.farLine === line && Date.now() < (doNow.farUntil || 0))) { doNow.farLine = line; doNow.farUntil = Date.now() + 20000; d.textContent = "walk " + m[1] + " steps" + (toWhere ? " to " + toWhere.slice(0, 22) : "") + "? tap to go"; d.classList.add("asks"); setTimeout(() => { if (d.classList.contains("asks")) { d.classList.remove("asks"); if (/^walk \d+ steps\?/.test(d.textContent)) d.textContent = "do it"; } }, 20000); return; }
+        if (m && Number(m[1]) > farFrom && !(doNow.farLine === line && Date.now() < (doNow.farUntil || 0))) { doNow.farLine = line; doNow.farUntil = Date.now() + 20000; d.textContent = "walk " + m[1] + " steps" + (toWhere ? " to " + toWhere.slice(0, 22) : "") + "? tap to go"; d.classList.add("asks"); setTimeout(() => { if (d.classList.contains("asks")) { d.classList.remove("asks"); if (/^walk \d+ steps\b/.test(d.textContent)) d.textContent = "do it"; } }, 20000); return; }
         d.classList.remove("asks"); doNow.farLine = ""; }
       if (/^(travel|go)\b/.test(line)) { const d = $("first-do"); if (Date.now() < (doNow.walkUntil || 0)) { d.textContent = "walking\u2026"; setTimeout(() => { if (d.textContent === "walking\u2026") d.textContent = "do it"; }, 1200); return; } doNow.walkUntil = Date.now() + 2500; }
       // (Watch 48: a thing just done was offered again, and the card was made to turn once it was taken. Watch 61: so `attack`, taken, turned the card to `retreat` "at 22/31 against a wisp with 1 left", and it cost a blow for nothing. The world drops what is done from what it offers; the card is asked again after every reply and shows what is first.)

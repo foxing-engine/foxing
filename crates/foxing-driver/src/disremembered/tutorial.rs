@@ -1909,7 +1909,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 n + 1
             ),
         );
-        if st["skipped"] == json!(true) {
+        // (Watch 140: "tutorial tell :: You set the tell road down at step 3 of 5"
+        // led the card of a returner at level 266, again and again.) Past the
+        // first door's level a road set down goes last, as a skipped one does.
+        if st["skipped"] == json!(true) || level >= 50.0 {
             set_down = Some(idea);
         } else {
             out.push(idea);

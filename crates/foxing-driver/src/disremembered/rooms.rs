@@ -4435,6 +4435,22 @@ pub fn register(world: &mut World) {
             // door like the rest now, in GATES.)
             // L1: a door that says who it is for stops a name under that once, on the
             // way in from somewhere milder (never on the way back out).
+            // (Watch 140: "My second ask refused for a different reason (hit points)
+            // ... It took a third ask.") A door asked a second time has been heard,
+            // whichever of its warnings spoke: the second asking is `anyway`.
+            let to_key = plain_str(w, to, ROOM, "key").unwrap_or("").to_string();
+            let asked_twice = !to_key.is_empty() && plain_str(w, f.citizen, super::CITIZEN, "door_asked") == Some(to_key.as_str());
+            if asked_twice {
+                let mut heard = BTreeMap::new();
+                heard.insert("door_asked".into(), Field::Plain(json!("")));
+                super::set_citizen_fields(w, &ctx.actor, f.citizen, heard)?;
+            }
+            let said_anyway = said_anyway || asked_twice;
+            let ask_once = |w: &mut World| -> Result<(), foxing_registry::CommandError> {
+                let mut asked = BTreeMap::new();
+                asked.insert("door_asked".into(), Field::Plain(json!(to_key.clone())));
+                super::set_citizen_fields(w, &ctx.actor, f.citizen, asked)
+            };
             let anyway = said_anyway;
             if let Some(need) = gate_of(w, to) {
                 let level = super::memory::level(w, f.window);
@@ -4444,11 +4460,8 @@ pub fn register(world: &mut World) {
                     // (Watch 139, a phone: "tapping north repeats the same text
                     // forever. Only Type a command gets in".) A door asked a second
                     // time has been heard: the second asking goes in, as `anyway` does.
-                    let asked_before = plain_str(w, f.citizen, super::CITIZEN, "door_asked") == Some(tkey.as_str());
-                    if !anyway && !asked_before {
-                        let mut asked = BTreeMap::new();
-                        asked.insert("door_asked".into(), Field::Plain(json!(tkey)));
-                        super::set_citizen_fields(w, &ctx.actor, f.citizen, asked)?;
+                    if !anyway {
+                        ask_once(w)?;
                         super::tutorial::door_warned(w, &ctx.actor, &tkey);
                         return Err(foxing_registry::CommandError::precondition(format!(
                             "{} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway`, or `travel {exit}` a second time, goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
@@ -4485,6 +4498,7 @@ pub fn register(world: &mut World) {
                 let outward = w.came_from(&ctx.actor) == Some(to)
                     || gate_of(w, to).unwrap_or(0.0) < gate_of(w, room).unwrap_or(0.0);
                 if let Some(h) = hunter.filter(|_| hp < whole / 3.0 && !fleeing && !outward) {
+                    ask_once(w)?;
                     return Err(foxing_registry::CommandError::precondition(format!(
                         "You have {hp:.0} of {whole:.0}, and something hunts in {}: {} is in there now and will be on you as you come in. `rest` here first, or `travel {exit} anyway` to go in all the same.",
                         plain_str(w, to, ROOM, "name").unwrap_or("there"),
@@ -4510,8 +4524,9 @@ pub fn register(world: &mut World) {
                     let outward = (w.came_from(&ctx.actor) == Some(to) && here_gate > 0.0)
                         || gate_of(w, to).unwrap_or(0.0) < here_gate;
                     if !fleeing && !outward {
+                        ask_once(w)?;
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "{} is not a room for you as you stand. {line}.{} `travel {exit} anyway` goes in all the same; `rest` first, or come back holding more.",
+                            "{} is not a room for you as you stand. {line}.{} `travel {exit} anyway`, or `travel {exit}` a second time, goes in all the same; `rest` first, or come back holding more.",
                             plain_str(w, to, ROOM, "name").unwrap_or("That room"),
                             // (Watch 54: the door did not say by which light, or when it turns.)
                             super::daynight::room_note_at(w, to, "there").map(|n| format!(" {n}")).unwrap_or_default(),
