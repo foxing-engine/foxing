@@ -10,11 +10,12 @@
 //! an opening on it (L1c) lands double and not half again. A creature never scales
 //! with the player (X5): what grows is what the hunter knows of the kind.
 //!
-//! A hunter's standing is counted from the kinds felled when they were a fight for
-//! the name: a kind counts once it has been felled while it held as much as the
-//! name's own level or more. The rungs are seen by others, as a teller's and a
-//! keeper's are, and each rung adds to the kills an hour the Conclave's statute
-//! pays in full.
+//! A hunter's standing is the number of kinds in the book. (It was first counted
+//! from kinds felled while they held the name's level or more; Watch 136, three
+//! seats: "the more I level, the less seems to count… never said why", one kind
+//! counted of six. Every kind counts, and the rungs are further apart for it.) The
+//! rungs are seen by others, as a teller's and a keeper's are, and each rung adds
+//! to the kills an hour the Conclave's statute pays in full.
 //!
 //! The book is on the name's body (`book`: kind to `{n, worthy}`), the owner's to
 //! read. `kinds_felled` (D171 b, a day older) is the list the first-of-a-kind pay
@@ -44,10 +45,10 @@ pub const RUNG_KILLS: usize = 5;
 
 /// The rungs: kinds felled as a fight, and the title.
 pub const TITLES: &[(usize, &str)] = &[
-    (3, "Beater"),
-    (7, "Tracker"),
-    (12, "Stalker"),
-    (20, "Huntsman"),
+    (5, "Beater"),
+    (10, "Tracker"),
+    (18, "Stalker"),
+    (28, "Huntsman"),
 ];
 
 fn book(world: &World, citizen: EntityId) -> Map<String, Value> {
@@ -125,15 +126,10 @@ pub fn open_times(world: &World, citizen: EntityId, creature: EntityId) -> f64 {
     }
 }
 
-/// The kinds that count toward a hunter's standing: felled when they were a fight.
+/// The kinds in a name's book, which is its standing as a hunter.
 pub fn worthy(world: &World, name: &str) -> usize {
     find_citizen(world, name)
-        .map(|f| {
-            book(world, f.citizen)
-                .values()
-                .filter(|e| e["worthy"] == true)
-                .count()
-        })
+        .map(|f| book(world, f.citizen).len())
         .unwrap_or(0)
 }
 
@@ -200,7 +196,7 @@ pub fn record(
     if rung_now > rung_before {
         let (need, t) = TITLES[rung_now - 1];
         said.push_str(&format!(
-            " That is {need} kinds felled when they were a fight for you: you are a {t} now, the {} rung of {} on the hunter's ladder, and others see it by your name. The Conclave's statute pays you {} more kills an hour in full.",
+            " That is {need} kinds in your book: you are a {t} now, the {} rung of {} on the hunter's ladder, and others see it by your name. The Conclave's statute pays you {} more kills an hour in full.",
             super::namery::ordinal(rung_now),
             TITLES.len(),
             RUNG_KILLS * rung_now
@@ -213,7 +209,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.bestiary",
-            "Your hunter's book: every kind you have felled and how many, what the count is worth against that kind (known at three, practiced at eight, mastered at twenty), what you know of it (its reach and its trick), and your standing as a hunter (Beater, Tracker, Stalker, Huntsman), counted from the kinds you felled when they held your level or more. A read: it costs nothing and nothing answers it.",
+            "Your hunter's book: every kind you have felled and how many, what the count is worth against that kind (known at three, practiced at eight, mastered at twenty), what you know of it (its reach and its trick), and your standing as a hunter (Beater at five kinds, Tracker at ten, Stalker at eighteen, Huntsman at twenty-eight). A read: it costs nothing and nothing answers it.",
         )
         .allowed(&[ActorKind::Citizen]),
         Box::new(|w: &mut World, ctx, _args: &Args| {
@@ -232,7 +228,7 @@ pub fn register(world: &mut World) {
             rows.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
             let lines: Vec<String> = rows
                 .iter()
-                .map(|(k, n, worthy)| {
+                .map(|(k, n, _)| {
                     let next = match *n {
                         n if n >= MASTERED_AT => "mastered: an opening lands double".to_string(),
                         n if n >= PRACTICED_AT => format!("practiced: a blow lands one harder; mastered at {MASTERED_AT}"),
@@ -244,19 +240,21 @@ pub fn register(world: &mut World) {
                         .find(|(kind, _)| kind == k)
                         .map(|(_, t)| format!("; {}", super::stacks::trick_said(*t)))
                         .unwrap_or_default();
+                    // (Watch 136, a phone: "revenant ×5: it reaches two cells", the
+                    // count's worth gone: a phone is sent no long aside in brackets.)
                     format!(
-                        "{k} ×{n} ({next}{}): it {}{trick}",
-                        if *worthy { "; counts for your standing" } else { "" },
+                        "{k} ×{n}, {next}{}. It {}{trick}.",
+                        "",
                         super::grid::reach_said(k)
                     )
                 })
                 .collect();
-            let worthy = rows.iter().filter(|r| r.2).count();
+            let worthy = rows.len();
             let r = rung(w, &ctx.actor);
             let standing = match (r, TITLES.get(r)) {
-                (0, Some((need, t))) => format!("No standing yet as a hunter: {worthy} of your kinds counted (felled when they held your level or more), and a {t} has {need}."),
-                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds counted, and a {t} has {need}. The statute pays you {} more kills an hour in full.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
-                (r, None) => format!("You are a {}, the last rung: {worthy} kinds counted. The statute pays you {} more kills an hour in full.", TITLES[r - 1].1, RUNG_KILLS * r),
+                (0, Some((need, t))) => format!("No standing yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you is a rung nearer, and is paid in full."),
+                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. The statute pays you {} more kills an hour in full.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
+                (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. The statute pays you {} more kills an hour in full.", TITLES[r - 1].1, RUNG_KILLS * r),
             };
             Ok(Outcome::new(
                 format!("Your hunter's book, {} kind{}:\n{}\n{standing}", rows.len(), if rows.len() == 1 { "" } else { "s" }, lines.join("\n")),

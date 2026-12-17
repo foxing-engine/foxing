@@ -3595,7 +3595,7 @@
       ["What do they want?", "@wants", "❦"], ["News", "news", "✉"], ["Messages", "messages", "❝"],
       ["What next?", "next", "→"], ["Tutorial", "tutorial", "⚑"], ["Today's slips", "slips", "✂"], ["The hour", "time", "◷"],
       ["Recipes", "@recipes", "⚒"], ["Gather here", "gather", "✋"], ["What is mine?", "mine", "⌂"], ["What is waiting?", "waiting", "⧗"], ["This visit", "session", "⧖"], ["The board", "board", "☰"],
-      ["What I have learned", "lore", "❧"], ["Deeds and falls", "deeds", "✠"], ["My standing", "repute", "❧"], ["Who else is awake?", "company", "☺"],
+      ["What I have learned", "lore", "❧"], ["My hunter's book", "bestiary", "⚔︎"], ["Deeds and falls", "deeds", "✠"], ["My standing", "repute", "❧"], ["Who else is awake?", "company", "☺"],
     ];
     /* Watch 70, two phones: `help <word>` explains the world's words, and "there is no 'ask a word' button": it was typed, through More, each time. */
     const MORE_WORDS = [["What does a word mean?", 'help "'], ["Say to the room", 'say "'], ["Ask the Docent", 'tell docent "'], ["Answer (solve)", 'solve "'], ["Walk to a room by name", 'travel "'], ["Find the way to a room or a name", 'where "'], ["Leave a note", 'note "'], ["Tell the operator", 'feedback "']];
@@ -4254,7 +4254,7 @@
     let cardWas = "", cardChangedAt = 0;
     new MutationObserver(() => { const now = $("first-code").textContent; if (now !== cardWas) { cardWas = now; cardChangedAt = Date.now(); const f = $("first"); f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash"); } }).observe($("first-code"), { childList: true, characterData: true, subtree: true });
     function doNow() {
-      if (Date.now() - cardChangedAt < 800) { /* (Watch 69, a phone: "a 'do it' tapped just after the card changed did nothing, silently".) */ const d = $("first-do"); if (!d.dataset.held) { d.dataset.held = "1"; d.textContent = "it changed: tap again"; setTimeout(() => { delete d.dataset.held; if (d.textContent === "it changed: tap again") d.textContent = $("first-now").dataset.whole === "1" ? "do it" : "start it"; }, 1100); } return; }
+      if (Date.now() - cardChangedAt < (document.body.classList.contains("phone") || window.innerWidth < 700 ? 1600 : 800)) { /* Watch 136, a phone: three taps of "do it" on a card that turned under the thumb walked into a room that hunts. A thumb is given longer. */ /* (Watch 69, a phone: "a 'do it' tapped just after the card changed did nothing, silently".) */ const d = $("first-do"); if (!d.dataset.held) { d.dataset.held = "1"; d.textContent = "it changed: tap again"; setTimeout(() => { delete d.dataset.held; if (d.textContent === "it changed: tap again") d.textContent = $("first-now").dataset.whole === "1" ? "do it" : "start it"; }, 1100); } return; }
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
       // (Watch 95, a phone: "do it" tapped three times as the card changed walked six rooms. A walk taken from the card holds the button until it has had time to land.)
       // (Watches 95 and 114, phones: "four blind do-it taps… ended walking me six rooms, no confirm". A row asks before a walk of more than three steps (D137 a); so does the card. The second tap, on the same line, goes.)

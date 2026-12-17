@@ -952,6 +952,8 @@ pub fn register(world: &mut World) {
             let f = find_citizen(w, &ctx.actor).ok_or_else(|| CommandError::precondition("You have no body here yet."))?;
             let word = args.str("cell").unwrap_or("").trim().trim_matches('"').to_lowercase();
             let word = word.trim_start_matches("to ").trim_start_matches("the ").to_string();
+            let sure = word.ends_with(" anyway");
+            let word = word.trim_end_matches(" anyway").trim().to_string();
             if word.is_empty() {
                 let cell = name(of_citizen(w, f.citizen));
                 return Ok(Outcome::new(stands(w, f.citizen), json!({"cell": cell, "read": true})));
@@ -983,6 +985,25 @@ pub fn register(world: &mut World) {
                 "away" | "back" => {
                     let c = super::combat::engaged_with(w, f.citizen).ok_or_else(|| CommandError::precondition("You are fighting nothing to step away from: `step B2` names a cell."))?;
                     let it = of_creature(w, c);
+                    // (Watch 136, a careful fighter at 9: `step away` from a gardener,
+                    // "STILL IN ITS REACH… you are 2 off… hits you for 9: 9 → 0", a
+                    // fall: "the two-cell rule is in `help cells` and not on the
+                    // step".) Where no one step clears its reach, a step away is
+                    // answered by a blow: said first, and stepped on `anyway`.
+                    if dodge(w, f.citizen, c).is_none() && !sure && super::combat::by_turns(w, &ctx.actor) {
+                        let kind = plain_str(w, c, CREATURE, "name").unwrap_or("creature").to_string();
+                        if reach(&kind) < RANGED {
+                            let (least, most) = super::combat::next_blow(w, f.citizen, c).unwrap_or((1.0, 3.0));
+                            let have = super::combat::hp(w, f.citizen);
+                            return Err(CommandError::precondition(format!(
+                                "No one step from {} takes you out of the {kind}'s reach ({}), so a step away now is answered by a blow of {least:.0} to {most:.0}, and you have {:.0}.{} Nothing was done. `step away anyway` steps all the same (a second step after its blow may clear it); `attack` strikes; saying nothing for twenty seconds steps you out of the fight, free.",
+                                name(me),
+                                reach_said(&kind),
+                                have.ceil(),
+                                if have <= most { " That could fell you." } else { "" }
+                            )));
+                        }
+                    }
                     dodge(w, f.citizen, c)
                         .or_else(|| neighbors(me).into_iter().filter(|n| *n != it && dist(*n, it) > dist(me, it)).max_by_key(|n| dist(*n, it)))
                         .ok_or_else(|| CommandError::precondition(format!("There is nowhere further from it than {}: a wall is at your back, and no step from here takes you out of its reach. Strike, or `retreat`.", name(me))))?

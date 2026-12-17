@@ -1337,7 +1337,7 @@ fn idle_steps_back(
         // (Watch 52: "What hunts lets you be" of a moth that hunts nothing; and the
         // blows that landed inside the half minute went unsaid.)
         format!(
-            "No word from you for {}, so you stepped back from {from}, free of charge: no parting blow (what it landed while you were silent stands). {}",
+            "No word from you for {}, so you stepped back from {from}, free of charge: no parting blow. {}",
             // (Watch 133: "for three minutes" after thirty seconds.)
             if slow && after >= 120_000 { "three minutes" } else { "twenty seconds" },
             if super::rooms::room_of(world, citizen).and_then(|r| hunter_in(world, r)).is_some() {

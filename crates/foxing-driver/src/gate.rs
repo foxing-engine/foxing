@@ -1229,9 +1229,26 @@ fn pass_whole(
             })
             .all(|o| !o.ok)
     {
-        budget.charge_cost(actor, now, budget.fail_cost - 1.0);
+        // (Watches 134 and 136, the gate: "the held line 'costs nothing' but the
+        // message cost a quarter".) A message in which nothing was refused but
+        // lines held at a showing costs nothing, as the hold says.
+        let held_only = outcomes
+            .iter()
+            .filter(|o| !o.ok)
+            .all(|o| o.result.to_string().contains("Held: the "));
+        budget.charge_cost(
+            actor,
+            now,
+            if held_only {
+                -1.0
+            } else {
+                budget.fail_cost - 1.0
+            },
+        );
         report.fact(
-            if outcomes.iter().any(|o| o.ok) {
+            if held_only {
+                "Every statement of this message that did not run was held at a showing, so this message cost nothing"
+            } else if outcomes.iter().any(|o| o.ok) {
                 "A read ran and the rest was refused: reads are free and a refusal costs a quarter, so this message cost a quarter"
             } else {
                 "Nothing in this message ran, so it cost what a refused one costs, not a whole message"
