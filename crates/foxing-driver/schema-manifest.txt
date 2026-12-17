@@ -338,6 +338,8 @@ disremembered.traveler.told
 disremembered.traveler.until
 disremembered.traveler.visits
 disremembered.citizen.climb_said
+disremembered.citizen.body_said
+disremembered.citizen.door_asked
 disremembered.citizen.clock_grace
 disremembered.creature.twofold
 disremembered.citizen.story_rules_said

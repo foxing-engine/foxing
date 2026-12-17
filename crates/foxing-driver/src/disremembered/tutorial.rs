@@ -2012,6 +2012,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             == Some("fogbank");
         if hurt {
             // (Watch 60: at 6 of 30 the card said "a wisp in the Fogbank", twice.)
+        } else if in_fog
+            && !super::rooms::room_of(world, f.citizen)
+                .is_some_and(|r| combat::creatures_in(world, r).iter().any(|c| c.1 == "wisp"))
+        {
+            // (Watches 133 to 139, five of them: "attack wisp" on the card and "No
+            // such creature here": another name had felled it.)
+            out.push(("look".into(), "No wisp stands here just now (another name may have felled it): one drifts in within a minute or so, and `look` says when. A wisp is the smallest fight there is, and a win is a memory.".into()));
         } else if in_fog {
             out.push(("attack wisp".into(), "You hold no memory, so you have no level. A wisp here is the smallest fight there is, and a win is a memory.".into()));
         } else {
@@ -2825,7 +2832,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     cells[cells.len() - 1]
                 ),
             ))
-        } else if off <= 1 && combat::opened(world, f.citizen, creature) {
+        // (Watch 139, a duelist, four times: open and two cells off, the card said
+        // `step closer`, "which would spend the opening".) A strike at an open
+        // creature carries the name in (R536), so the card's word is the strike.
+        } else if combat::opened(world, f.citizen, creature) {
             // L1c: the opening a dodge wins.
             Some((
                 "attack".to_string(),

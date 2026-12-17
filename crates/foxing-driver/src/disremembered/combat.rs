@@ -2373,6 +2373,7 @@ fn settle_body(world: &mut World, citizen: EntityId) -> Result<(), StoreError> {
         ),
     );
     fields.insert("max_hp".into(), Field::Plain(json!(target)));
+    let was = max_hp(world, citizen);
     world.record(
         Actor::Driver,
         StoreEvent::ComponentSet {
@@ -2381,6 +2382,21 @@ fn settle_body(world: &mut World, citizen: EntityId) -> Result<(), StoreError> {
             fields,
         },
     )?;
+    // (Watches 136 to 139, four seats: "max hp 43, then 48, then 49, then 51… and
+    // nothing says it rises with kills"; "of 57 at level 449".) Said the first time
+    // in a visit that a body changes its size, and when it shrinks.
+    if let Some(actor) = world.store.entity(citizen).and_then(|e| e.owner.clone()) {
+        if target < was - 0.5 || first_this_session(world, &actor, citizen, "body_said") {
+            narrate(
+                world,
+                &actor,
+                format!(
+                    "(Your body is whole at {target:.0} now, where it was {was:.0}: a body is {:.0} and one more for every ten levels you hold, sized again whenever you are out of a fight.)",
+                    super::MAX_HP
+                ),
+            );
+        }
+    }
     Ok(())
 }
 

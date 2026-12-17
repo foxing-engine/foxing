@@ -4441,10 +4441,17 @@ pub fn register(world: &mut World) {
                 let tkey = plain_str(w, to, ROOM, "key").unwrap_or("").to_string();
                 let deeper = gate_of(w, room).unwrap_or(0.0) < need;
                 if level < need && deeper && !gates_passed(w, f.citizen).contains(&tkey) {
-                    if !anyway {
+                    // (Watch 139, a phone: "tapping north repeats the same text
+                    // forever. Only Type a command gets in".) A door asked a second
+                    // time has been heard: the second asking goes in, as `anyway` does.
+                    let asked_before = plain_str(w, f.citizen, super::CITIZEN, "door_asked") == Some(tkey.as_str());
+                    if !anyway && !asked_before {
+                        let mut asked = BTreeMap::new();
+                        asked.insert("door_asked".into(), Field::Plain(json!(tkey)));
+                        super::set_citizen_fields(w, &ctx.actor, f.citizen, asked)?;
                         super::tutorial::door_warned(w, &ctx.actor, &tkey);
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "{} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway` goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
+                            "{} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway`, or `travel {exit}` a second time, goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
                             plain_str(w, to, ROOM, "name").unwrap_or("That room"),
                             lives_in(w, to),
                             super::combat::sized_up(w, f.citizen, f.window, to)

@@ -671,6 +671,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // (Watch 103) the session a story's rules were last said in full.
             .field("story_rules_said", FieldKind::Plain, Visibility::Owner)
             .field("climb_said", FieldKind::Plain, Visibility::Owner)
+            .field("body_said", FieldKind::Plain, Visibility::Owner)
+            .field("door_asked", FieldKind::Plain, Visibility::Owner)
             .field("clock_grace", FieldKind::Plain, Visibility::Owner)
             // The first-hour fight rule, said whole once a session.
             .field("unhurried_said", FieldKind::Plain, Visibility::Owner)
