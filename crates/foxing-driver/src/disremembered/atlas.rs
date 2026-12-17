@@ -1740,6 +1740,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 // (Said of the bearer and of a night-moth too, which are not kindled.)
                 let what = if [super::vellum::BEARER, super::almanac::NIGHT_MOTH].contains(&k.as_str()) {
                     format!("A {k}")
+                } else if super::antics::is_walker(&k) || super::tending::is_resident_kind(&k) {
+                    // (Watch 137, the collector: `where glowworm` "sent me 4 steps
+                    // to 'The glowworm belongs to the room, and is not fought'".)
+                    format!("A {k} (it is not fought, and is no kind for a hunter's book: it keeps to its round or to the room that drew it)")
                 } else {
                     format!("A {k} (kindled: no room of its own, and none comes back when it is felled)")
                 };

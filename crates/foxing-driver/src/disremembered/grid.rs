@@ -276,7 +276,18 @@ pub fn opening(world: &World, citizen: EntityId, creature: EntityId) -> Cell {
     let own = home(creature);
     let r = reach(plain_str(world, creature, CREATURE, "name").unwrap_or(""));
     let want = if r >= RANGED { 2 } else { (r + 1).max(2) };
-    let free = || (1..COLS - 1).flat_map(|x| (1..ROWS - 1).map(move |y| (x, y)));
+    // (Watch 137, a redactor: "the cover cell C2 was where the redactor itself
+    // stood, so I couldn't use it".) A creature does not begin on the cover.
+    let cov = world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.parent)
+        .map(cover);
+    let free = || {
+        (1..COLS - 1)
+            .flat_map(|x| (1..ROWS - 1).map(move |y| (x, y)))
+            .filter(move |c| Some(*c) != cov)
+    };
     free()
         .filter(|c| dist(*c, me) >= want)
         .min_by_key(|c| dist(*c, own))
@@ -301,7 +312,16 @@ pub fn rest(world: &mut World, citizen: EntityId, creature: EntityId) {
     {
         return;
     }
-    let _ = put(world, creature, CREATURE, room, home(creature));
+    let own = home(creature);
+    let own = if own == cover(room) {
+        neighbors(own)
+            .into_iter()
+            .find(|c| is_inner(*c))
+            .unwrap_or(own)
+    } else {
+        own
+    };
+    let _ = put(world, creature, CREATURE, room, own);
 }
 
 /// Where a creature is said to stand to a name: where it is, in a fight; out of one,
