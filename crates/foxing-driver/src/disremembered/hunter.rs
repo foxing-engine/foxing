@@ -212,6 +212,7 @@ pub struct Lead {
     pub kind: String,
     pub pay: f64,
     pub first: bool,
+    pub asleep: bool,
     pub mine: f64,
     pub its: f64,
     pub way: Vec<String>,
@@ -270,6 +271,10 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 || kind == super::shop::KEEPER
                 || TOLD_AT.contains(&kind.as_str())
                 || super::mind::name(world, id).is_some()
+                // (Watch 144: a twofold footpad ranked second at 72, "and my next
+                // hit did 0"; a drowned counted where it stood under water.)
+                || super::company::is_twofold(world, id)
+                || super::tide::flooded(world, room)
                 || super::kindle::born_at(world, id).is_some()
                 || out.iter().any(|l| l.room == room && l.kind == kind)
             {
@@ -286,6 +291,15 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
             } else {
                 sized
             };
+            // (Watch 144, four seats: "hollow 34 to you… the kill paid 16.9, caught
+            // asleep": what is felled off its hours pays half, and the board said
+            // the whole.)
+            let asleep = super::daynight::asleep(world, &kind);
+            let pay = if asleep {
+                pay * super::daynight::ASLEEP_SHARE
+            } else {
+                pay
+            };
             let (mine, its) = super::combat::size_up(world, f.citizen, f.window, id);
             out.push(Lead {
                 room,
@@ -293,6 +307,7 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 kind,
                 pay,
                 first,
+                asleep,
                 mine,
                 its,
                 way: way.clone(),
@@ -343,33 +358,29 @@ pub fn nearest_said(world: &World, actor: &str) -> Option<String> {
 
 /// One lead, said.
 pub fn lead_said(l: &Lead) -> String {
+    // (Watch 144, three seats: `travel "An Unnamed Digging"`, "3 rooms are called
+    // that… about 12 minutes lost"; and a walk by name went through a door for
+    // level 120.) The walk is said door by door, the way the board measured it.
+    let walk = l
+        .way
+        .iter()
+        .map(|e| format!("`travel {e}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
     format!(
-        "a {} {}: {:.0} to you{}; about {:.0} of your blows fell it and {:.0} of its fell you{}",
+        "a {} {}: about {:.0} to you{}{}; about {:.0} of your blows fell it and {:.0} of its fell you{}",
         l.kind,
         if l.way.is_empty() {
             "here".to_string()
         } else {
-            format!(
-                "in {}, {} step{} (`travel \"{}\"`)",
-                l.room_name,
-                l.way.len(),
-                if l.way.len() == 1 { "" } else { "s" },
-                l.room_name
-            )
+            format!("in {}, {} step{} ({walk})", l.room_name, l.way.len(), if l.way.len() == 1 { "" } else { "s" })
         },
         l.pay,
-        if l.first {
-            ", twice over as the first of its kind"
-        } else {
-            ""
-        },
+        if l.first { ", twice over as the first of its kind" } else { "" },
+        if l.asleep { ", half as it sleeps now" } else { "" },
         l.mine,
         l.its,
-        if l.mine <= l.its {
-            ""
-        } else {
-            " (not yours as you stand)"
-        }
+        if l.mine <= l.its { "" } else { " (not yours as you stand)" }
     )
 }
 
@@ -392,7 +403,7 @@ pub fn register(world: &mut World) {
             let lines: Vec<String> = top.iter().enumerate().map(|(i, l)| format!("{}. {}.", i + 1, lead_said(l))).collect();
             Ok(Outcome::new(
                 format!(
-                    "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is sized to your level; \"yours\" is blows against blows as you stand, before tricks and misses of luck. `look <kind>` in its room says more.)",
+                    "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is about: it is sized to your level as you stand, and past the hour's count of kills paid in full a kill pays half unless it is a first of its kind. \"Yours\" is blows against blows, before tricks and misses of luck. `look <kind>` in its room says more.)",
                     lines.join("\n")
                 ),
                 json!({"read": true, "leads": top.iter().map(|l| json!({"kind": l.kind, "room": l.room_name, "steps": l.way.len(), "pay": (l.pay * 10.0).round() / 10.0, "first": l.first, "yours": l.mine <= l.its})).collect::<Vec<_>>()}),

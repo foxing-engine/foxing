@@ -1841,8 +1841,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .into_iter()
                 .find(|l| !l.way.is_empty() && l.mine <= l.its)
             {
+                // (Watch 144, a phone: the card's walk by a name three rooms share
+                // "walks to none of them".) The card's word is the first door.
                 out.push((
-                    format!("travel \"{}\"", l.room_name),
+                    format!("travel {}", l.way[0]),
                     format!(
                         "The hunting board (`hunt` lists three): {}.",
                         super::hunter::lead_said(&l)
@@ -2891,7 +2893,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 "attack".to_string(),
                 format!("The {kind} spent its blow on air and stands open: this strike cannot miss and lands half again. The opening is gone if you do anything else first."),
             ))
-        } else if off > 1 {
+        } else if off > super::grid::my_reach(world, f.citizen) {
+            // (Watch 144: spear in hand, the card said "step closer… you strike
+            // what is beside you".)
             Some((
                 "step closer".to_string(),
                 format!("The {kind} is {off} cells off, and you strike what is beside you: this closes a cell, and it answers by closing one too or by a blow, as its reach allows."),

@@ -5213,6 +5213,15 @@ pub fn register(world: &mut World, curves: Curves) {
                         Some(HEAVY) if super::grid::off(w, f.citizen, creature) <= super::grid::reach(&kind) => {
                             super::grid::dodge(w, f.citizen, creature)
                         }
+                        // (Watch 144: "an usher shown 'squares up… step away' while
+                        // stance step was set. Bare `attack` missed and I was shown
+                        // out".) The usher's showing is answered by the same step.
+                        Some(TRICK)
+                            if matches!(super::stacks::trick_of(w, creature), Some(super::stacks::Trick::Usher))
+                                && super::grid::off(w, f.citizen, creature) <= super::grid::reach(&kind) =>
+                        {
+                            super::grid::dodge(w, f.citizen, creature)
+                        }
                         _ => None,
                     };
                     if let Some(c) = to {
@@ -5220,7 +5229,11 @@ pub fn register(world: &mut World, curves: Curves) {
                         let mut out = w.call(ctx, "step", &json!([cell.clone()]))?;
                         out.summary = format!(
                             "(Your stance is `stance step`: the {kind} had shown {}, so this `attack` was a step to {cell} and not a strike.) {}",
-                            if what.as_deref() == Some(SWEEP) { "a sweep" } else { "a heavy blow" },
+                            match what.as_deref() {
+                                Some(SWEEP) => "a sweep",
+                                Some(TRICK) => "its trick",
+                                _ => "a heavy blow",
+                            },
                             out.summary
                         );
                         return Ok(out);
