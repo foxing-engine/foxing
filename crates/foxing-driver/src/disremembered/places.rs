@@ -133,7 +133,7 @@ pub const TARGE: (&str, &str) = (
 /// The place a thing of this family works from, if it has one.
 pub fn place_of(family: &str) -> Option<&'static str> {
     Some(match family {
-        "dart" | "sword" | "lute" | "keys" | "primer" => "hand",
+        "dart" | "spear" | "sword" | "lute" | "keys" | "primer" => "hand",
         "buckler" | "targe" => "off",
         "charm" | "lens" | "brine" | "brine-glass" => "neck",
         "bandage" | "jar" | "salve" | "splint" => "pocket",
@@ -305,6 +305,50 @@ pub fn at_work(world: &World, citizen: EntityId, item: EntityId) -> bool {
 pub fn in_place(world: &World, citizen: EntityId, place: &str) -> Option<EntityId> {
     let (id, _) = map(world, citizen).get(place)?.clone();
     carried(world, citizen).contains(&id).then_some(id)
+}
+
+/// L1i (David, 12-17): what a name has at work that the grid can feel, in one
+/// line, for `look` and for a fight's first line; nothing when it has none. What
+/// a figure begins with (the hunter's small buckler) is said only with
+/// `begun_with`: every hunter has one, and `look` would say it in every room.
+pub fn grid_said(world: &World, citizen: EntityId, begun_with: bool) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(s) = craft::carries(world, citizen, "spear") {
+        parts.push(format!(
+            "{} in your hand strikes at two cells",
+            name_of(world, s)
+        ));
+    }
+    if let Some(b) = craft::carries(world, citizen, "buckler") {
+        parts.push(format!(
+            "{} on your arm turns half of a close blow from square before you",
+            name_of(world, b)
+        ));
+    } else if let Some(b) = craft::carries(world, citizen, "targe").filter(|_| begun_with) {
+        parts.push(format!(
+            "{} on your arm turns a quarter of a close blow from square before you",
+            name_of(world, b)
+        ));
+    }
+    if let Some(l) = super::daynight::CARRIED_LIGHTS
+        .iter()
+        .find_map(|k| craft::carries(world, citizen, k))
+    {
+        if super::daynight::dark(world) {
+            parts.push(format!(
+                "{} lights the back of a dark room",
+                name_of(world, l)
+            ));
+        }
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let mut line = parts.join("; ");
+    if let Some(f) = line.get(..1) {
+        line = format!("{}{}", f.to_uppercase(), &line[1..]);
+    }
+    Some(format!("{line}."))
 }
 
 fn name_of(world: &World, item: EntityId) -> String {

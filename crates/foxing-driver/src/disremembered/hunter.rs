@@ -311,6 +311,17 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
             .then(a.way.len().cmp(&b.way.len()))
             .then(a.kind.cmp(&b.kind))
     });
+    // One line a kind: the best of it. (The first live run listed a ragpicker
+    // three times, in three rooms.)
+    let mut seen_kinds: Vec<String> = Vec::new();
+    out.retain(|l| {
+        if seen_kinds.contains(&l.kind) {
+            false
+        } else {
+            seen_kinds.push(l.kind.clone());
+            true
+        }
+    });
     out
 }
 
@@ -434,7 +445,7 @@ pub fn register(world: &mut World) {
             let worthy = rows.len();
             let r = rung(w, &ctx.actor);
             let standing = match (r, TITLES.get(r)) {
-                (0, Some((need, t))) => format!("No standing yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you is a rung nearer, and is paid in full."),
+                (0, Some((need, t))) => format!("No standing yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you is a rung nearer, and is paid twice over."),
                 (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. Your standing has {} more kills an hour paid in full, before the hour's cap halves a kill.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
                 (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. Your standing has {} more kills an hour paid in full, before the hour's cap halves a kill.", TITLES[r - 1].1, RUNG_KILLS * r),
             };

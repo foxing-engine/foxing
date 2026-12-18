@@ -2204,6 +2204,15 @@ pub fn describe_as(
             ));
         }
     }
+    // L1i: where something stands that can be fought, what the name has at work
+    // that the grid can feel, in one line.
+    if !creatures.is_empty() && super::grid::on() && super::combat::heavy_rolls() {
+        if let Some(said) = super::find_citizen(world, actor)
+            .and_then(|f| super::places::grid_said(world, f.citizen, false))
+        {
+            now.push(said);
+        }
+    }
     let mut text = if brief {
         // R173: short, a room says what has gone and what has come since.
         match super::find_citizen(world, actor)

@@ -3582,6 +3582,31 @@ pub(crate) fn creature_strikes(
             }
         }
     }
+    // L1i (David, 12-17): a buckler is held to the front. A close blow from what
+    // stands square before a name (beside it, not on a diagonal) is turned: half of
+    // it by a shell buckler, a quarter by the hunter's small one. From a diagonal,
+    // or from two cells, it turns nothing.
+    if super::grid::on()
+        && heavy_rolls()
+        && dmg > 1.0
+        && super::grid::square_on(world, citizen, creature)
+    {
+        if super::craft::carries(world, citizen, "buckler").is_some() {
+            dmg = (dmg * BUCKLER_FRONT).round().max(1.0);
+            notes.push(if fight_rounds(world, citizen, creature) == 0 {
+                "your shell buckler, square to it, turned half of that (from a diagonal it turns nothing)".to_string()
+            } else {
+                "your shell buckler turned half of that".to_string()
+            });
+        } else if super::craft::carries(world, citizen, "targe").is_some() {
+            dmg = (dmg * TARGE_FRONT).round().max(1.0);
+            notes.push(if fight_rounds(world, citizen, creature) == 0 {
+                "your small buckler, square to it, turned a quarter of that (from a diagonal it turns nothing)".to_string()
+            } else {
+                "your small buckler turned a quarter of that".to_string()
+            });
+        }
+    }
     // C21: the hunter's own small buckler, on the other arm: the first blow of a
     // fight lands a point lighter, and it does not wear out.
     if fight_rounds(world, citizen, creature) == 0
@@ -3879,6 +3904,11 @@ pub fn struck_this_turn(world: &World, citizen: EntityId, creature: EntityId) ->
         .with(|c| c.get())
         .is_some_and(|(c, r)| c == creature.0 && fight_rounds(world, citizen, creature) == r + 1)
 }
+
+/// L1i: what is left of a close blow from square before a name, by a shell
+/// buckler and by the hunter's small one.
+pub const BUCKLER_FRONT: f64 = 0.5;
+pub const TARGE_FRONT: f64 = 0.75;
 
 /// L1k: the kind that stands up for each name on that name's own clock, and the
 /// clock: a name that felled it meets it again this long after.
@@ -5137,17 +5167,20 @@ pub fn register(world: &mut World, curves: Curves) {
                     // off, "Nothing was struck", and `step closer` spent the opening
                     // and drew a blow: "unusable against a 2-reach kind".) A strike at
                     // an open creature carries the name in.
-                    if off > 1 && opened(w, f.citizen, creature) {
+                    // L1i: with a spear in the hand a name strikes at two cells.
+                    let mine = super::grid::my_reach(w, f.citizen);
+                    if off > mine && opened(w, f.citizen, creature) {
                         if let Ok(Some(moved)) = super::grid::close_with(w, f.citizen, creature) {
                             retargeted = Some(match retargeted.take() {
                                 Some(r) => format!("{r} {moved}"),
                                 None => moved,
                             });
                         }
-                    } else if off > 1 {
+                    } else if off > mine {
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        let reach_said = if mine >= super::grid::LONG { "your spear reaches two cells and no further" } else { "you strike what is beside you (a spear in the hand strikes at two cells)" };
                         return Err(CommandError::precondition(format!(
-                            "The {cn} is {off} cells off (you stand at {}, it at {}), and you strike what is beside you. Nothing was struck. `step closer` closes a cell{}; it closes one itself with each blow that cannot reach you.",
+                            "The {cn} is {off} cells off (you stand at {}, it at {}), and {reach_said}. Nothing was struck. `step closer` closes a cell{}; it closes one itself with each blow that cannot reach you.",
                             super::grid::name(me),
                             super::grid::name(it),
                             if off == 2 { ", and then you are beside it" } else { "" }
@@ -5291,6 +5324,17 @@ pub fn register(world: &mut World, curves: Curves) {
                     // sweater's last shake, "62.6 XP in all… nothing before the swing
                     // said so"; "the book explained it only afterward".) Until a kind
                     // is known, what it does is said as a fight with it begins.
+                    // L1i: what the name has at work that the grid can feel.
+                    // (Once a visit: every hunter has a buckler, and every fight
+                    // would say it.)
+                    if super::grid::on() && heavy_rolls() && first_this_session(w, &ctx.actor, f.citizen, "gear_said") {
+                        if let Some(t) = super::places::grid_said(w, f.citizen, true) {
+                            retargeted = Some(match retargeted.take() {
+                                Some(r) => format!("{r} {t}"),
+                                None => t,
+                            });
+                        }
+                    }
                     // L1e: and how it moves, where it moves in a way of its own.
                     if super::grid::on() && heavy_rolls() {
                         if let Some(m) = super::grid::moves_said(&kind) {
@@ -5389,6 +5433,15 @@ pub fn register(world: &mut World, curves: Curves) {
             let level = super::memory::level(w, f.window);
             // L1d: a kind known from a name's book is struck surer.
             // L1k: and one with a name on each side of it, by both.
+            // L1i: what light a dark room has comes in by its doors. A name with
+            // nothing to see by strikes as in the light at what stands by a door,
+            // and two in three land only on what stands in the back of the room: a
+            // lantern lights the back.
+            let unlit_now = super::daynight::unlit(w, f.citizen);
+            let door_lit = unlit_now
+                && super::grid::on()
+                && super::grid::by_a_door(w, room, super::grid::of_creature(w, creature));
+            let door_light = if door_lit && shaken(w, f.citizen).is_none() { HIT_BASE - super::daynight::HIT_UNLIT } else { 0.0 };
             let flank = if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
                 super::grid::flanked_with(w, f.citizen, creature)
             } else {
@@ -5396,7 +5449,8 @@ pub fn register(world: &mut World, curves: Curves) {
             };
             let hit_chance = (to_hit(w, f.citizen)
                 + super::hunter::hit(w, f.citizen, creature)
-                + if flank.is_some() { FLANK_HIT } else { 0.0 })
+                + if flank.is_some() { FLANK_HIT } else { 0.0 }
+                + door_light)
             .min(1.0);
             // D125 c: out of doors by night, by a light, the first blow of a fight
             // does not miss. (The die is cast all the same, so nothing after it in
@@ -5519,7 +5573,11 @@ pub fn register(world: &mut World, curves: Curves) {
             // night out of doors without learning there was one to give.)
             let unsteady = if shaken(w, f.citizen).is_some() {
                 ", your hand unsteady from the fall"
-            } else if super::daynight::unlit(w, f.citizen) {
+            } else if door_lit {
+                ""
+            } else if unlit_now && super::grid::on() {
+                " in the dark at the back of the room (two in three land there with nothing to see by; what stands by a door is lit by it, and a lantern lights it all)"
+            } else if unlit_now {
                 " in the dark (two in three land with nothing to see by)"
             } else {
                 ""

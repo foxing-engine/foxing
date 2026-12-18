@@ -25237,3 +25237,82 @@ fn two_names_flank_a_creature_and_the_keeper_stands_up_for_each() {
         .iter()
         .any(|c| c.1 == combat::KEEPER_KIND));
 }
+
+/// L1i (David, 12-17): a spear in the hand strikes at two cells and stops a name
+/// there; a buckler is held to the front; a door lights what stands by it.
+#[test]
+fn equipment_the_grid_can_feel() {
+    use super::{craft, grid};
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    combat::end_leave(&mut w, "dave", me);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    assert_eq!(grid::my_reach(&w, me), grid::CLOSE);
+    let r = craft::RECIPES
+        .iter()
+        .find(|r| r.key == "spear")
+        .expect("a spear");
+    assert_eq!((r.tier, r.effect), (1, "spear"));
+    let s = craft::satchel(&mut w, "dave", me).unwrap();
+    let curves = Curves::from_env();
+    craft::make(
+        &mut w,
+        &curves,
+        Actor::Driver,
+        Some("dave".into()),
+        s,
+        "a reed spear",
+        "made",
+        "spear",
+        None,
+        &[],
+        0,
+        false,
+    )
+    .unwrap();
+    ok(&mut w, "dave", "look", json!([]));
+    ok(&mut w, "dave", "hold", json!(["spear"]));
+    assert!(craft::carries(&w, me, "spear").is_some());
+    assert_eq!(grid::my_reach(&w, me), grid::LONG);
+    // `attack` stops two cells off, and strikes from there.
+    let c = combat::spawn_one(&mut w, fog, combat::def_by_name("hollow").unwrap()).unwrap();
+    grid::stand(&mut w, c, true, fog, (4, 1));
+    grid::stand(&mut w, me, false, fog, (0, 1));
+    let moved = grid::close_with(&mut w, me, c).unwrap();
+    assert!(moved.is_some_and(|m| m.contains("You close with it")));
+    assert_eq!(grid::off(&w, me, c), 2, "a spear stands two cells off");
+    // And from two cells its strike is not refused for the distance.
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: me,
+            component: super::BODY.into(),
+            field: "engaged".into(),
+            value: json!(c.0),
+        },
+    )
+    .unwrap();
+    let tag = mind::tagged(&w, c);
+    let struck = call(&mut w, "dave", ActorKind::Citizen, "attack", json!([tag]));
+    assert!(
+        !struck
+            .as_ref()
+            .is_err_and(|e| e.to_string().contains("cells off")),
+        "{struck:?}"
+    );
+    // A buckler turns a blow from square before a name, and not from a diagonal.
+    grid::stand(&mut w, c, true, fog, (3, 1));
+    grid::stand(&mut w, me, false, fog, (2, 1));
+    assert!(grid::square_on(&w, me, c));
+    grid::stand(&mut w, me, false, fog, (2, 2));
+    assert!(!grid::square_on(&w, me, c));
+    // The west door at A2 lights B2; some cell of the room is its back.
+    assert!(grid::by_a_door(&w, fog, (1, 1)));
+    assert!((0..grid::COLS).any(|x| (0..grid::ROWS).any(|y| !grid::by_a_door(&w, fog, (x, y)))));
+    let said = super::places::grid_said(&w, me, true).unwrap_or_default();
+    assert!(said.contains("strikes at two cells"), "{said}");
+    grid::ON_IN_TESTS.with(|c| c.set(false));
+}

@@ -589,6 +589,21 @@ pub const RECIPES: &[Recipe] = &[
         vividity_at_least: 0.6,
         effect: "dart",
     },
+    // L1i (David, 12-17: "L1e to L1k: all of them"): a spear, the fair answer to
+    // the seven kinds that reach two cells. Anyone can make it; it takes the hand.
+    Recipe {
+        key: "spear",
+        name: "a reed spear",
+        of: &["river weed", "river weed", "rag thread"],
+        chunk_at_least: 10.0,
+        does: "(river reeds bound stiff, with a point cut on them) in your hand, you strike what stands two cells off as well as what is beside you, and `attack` stops you two cells from what you fight: from there one step back clears a kind that reaches two. It takes the hand, so not with a sword or a dart",
+        uses: 0,
+        fixed: false,
+        takes_lines: false,
+        tier: 1,
+        vividity_at_least: 0.0,
+        effect: "spear",
+    },
     // R75: the sweater's bag and the clippers' filings, as things. Each does in your
     // hand what its maker did to a coin: a little off every one, and nobody the wiser.
     Recipe {
@@ -952,7 +967,7 @@ fn family(effect: &str, fixed: bool) -> usize {
         "lantern" => 0,
         "bandage" | "salve" | "splint" => 1,
         "charm" => 2,
-        "jar" | "buckler" | "dart" | "lens" | "ribbon" | "brine" | "faircopy" => 3,
+        "jar" | "buckler" | "dart" | "spear" | "lens" | "ribbon" | "brine" | "faircopy" => 3,
         "ink" | "thread" | "card" | "ember" => 5,
         _ => 6,
     }

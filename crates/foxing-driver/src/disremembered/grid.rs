@@ -640,6 +640,29 @@ pub fn before_blow(
     Ok(Blow::Lands(1.0, None))
 }
 
+/// L1i (David, 12-17: "L1e to L1k: all of them"): how far a name's own strike
+/// reaches: the cells beside it, or two with a spear in the hand.
+pub fn my_reach(world: &World, citizen: EntityId) -> u8 {
+    if super::craft::carries(world, citizen, "spear").is_some() {
+        LONG
+    } else {
+        CLOSE
+    }
+}
+
+/// L1i: whether a creature stands square before a name: beside it, and not on a
+/// diagonal. A buckler is held to the front.
+pub fn square_on(world: &World, citizen: EntityId, creature: EntityId) -> bool {
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    dist(me, it) == CLOSE && (me.0 == it.0 || me.1 == it.1)
+}
+
+/// L1i: whether a cell is by a door: a door's cell or one beside it. What light a
+/// dark room has comes in by its doors; the rest is the back of the room.
+pub fn by_a_door(world: &World, room: EntityId, c: Cell) -> bool {
+    doors(world, room).iter().any(|(_, d)| dist(*d, c) <= 1)
+}
+
 /// L1k (David, 12-17): a creature with a name on each side of it is struck surer
 /// by both. Who stands on the far side of what this name fights, beside it and
 /// fighting it too: that name, where there is one.
@@ -697,7 +720,21 @@ pub fn close_with(
                 .min_by_key(|c| (c.0 as i8 - me.0 as i8).abs() + (c.1 as i8 - me.1 as i8).abs())
         })
         .flatten();
-    let to = if let Some(c) = off_wall {
+    // L1i: a spear strikes from two cells, and a name with one stops there; a
+    // buckler on the arm wants what it fights square on, not on a diagonal.
+    let mine = my_reach(world, citizen);
+    let shield = super::craft::carries(world, citizen, "buckler").is_some()
+        || super::craft::carries(world, citizen, "targe").is_some();
+    let skew = |c: &Cell| (shield && c.0 != it.0 && c.1 != it.1) as u8;
+    let to = if mine >= LONG && dist(me, it) <= LONG && me != it {
+        me
+    } else if mine >= LONG {
+        (0..COLS)
+            .flat_map(|x| (0..ROWS).map(move |y| (x, y)))
+            .filter(|c| dist(*c, it) == LONG && !aimed.contains(&name(*c)))
+            .min_by_key(|c| (dist(*c, me), !is_inner(*c) as u8))
+            .unwrap_or(me)
+    } else if let Some(c) = off_wall {
         c
     } else if dist(me, it) <= 1 && me != it {
         me
@@ -707,7 +744,7 @@ pub fn close_with(
             .iter()
             .filter(|c| !aimed.contains(&name(**c)))
             // (Watch 131: `attack` from the A2 door "walked me to B1", a wall.)
-            .min_by_key(|c| (dist(**c, me), !is_inner(**c) as u8))
+            .min_by_key(|c| (dist(**c, me), !is_inner(**c) as u8, skew(c)))
             .or_else(|| beside.iter().min_by_key(|c| dist(**c, me)))
             .copied()
             .unwrap_or(me)
