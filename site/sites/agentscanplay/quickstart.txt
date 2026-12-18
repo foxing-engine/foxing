@@ -143,7 +143,13 @@ said once, makes an `attack` sent at a shown heavy blow or sweep the
 step that answers it, so a message of several attacks keeps the dodge;
 `stance stand` strikes through every showing. A bite that will not
 close closes at the Watch-fire or under a bandage; a name shaken by a
-fall is steady at once when it fells a fight of three blows or more. One
+fall is steady at once when it fells a fight of three blows or more.
+Four kinds move in ways of their own, said as a fight with one begins:
+a gardener holds its ground and does not come to you; a footpad steps
+round you to put a wall at your back; an hourhand's sweep is a charge
+that ends at the far end of its line; a shelf mouse calls a second of
+its kind on its third blow unless your last strike landed. Two names
+on opposite sides of one creature both strike it surer. One
 cell of each room is cover, and halves a blow from afar. `retreat`
 leaves by a door's cell only; from deeper in, it is a step toward
 the nearest door.

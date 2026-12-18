@@ -1164,6 +1164,22 @@ pub fn on_arrival(
     if let Some(said) = fire_closes(world, citizen) {
         narrate(world, actor, said);
     }
+    // L1k (David, 12-17): the keeper stands up for each name on that name's own
+    // clock, so one name cannot empty it for all. Where the room is the keeper's
+    // and none stands, it stands up now for a name that has not felled it within
+    // its clock.
+    if kinds_of(world, room).iter().any(|k| k.0 == KEEPER_KIND)
+        && !creatures_in(world, room).iter().any(|c| c.1 == KEEPER_KIND)
+        && plain_num(world, citizen, super::CITIZEN, "keeper_at")
+            .map_or(true, |t| world.now().0 as f64 - t >= KEEPER_OWN_MS as f64)
+        && fill(world, room).map_err(|e| e.to_string())? > 0
+    {
+        narrate(
+            world,
+            actor,
+            "The keeper stands up: another name felled it a little while ago, and it stands up for each name on that name's own clock.",
+        );
+    }
     arrival(world, actor, citizen, room, false)
 }
 
@@ -3663,6 +3679,44 @@ pub(crate) fn creature_strikes(
     // two, or three), only rolled a blow early; a heavy blow is one in five, and the
     // blow after it a light one, so a creature's blows come to what they did and
     // every figure sized from them stands.
+    // L1e: a caller brings a second of its kind on its third blow, unless the
+    // name's last move was a strike that landed on it. Said a blow ahead.
+    if after > 0.0
+        && super::grid::on()
+        && heavy_rolls()
+        && super::grid::calls(&ckind)
+        && super::mind::name(world, creature).is_none()
+    {
+        let r0 = fight_rounds(world, citizen, creature);
+        if r0 == 1 {
+            notes.push(format!(
+                "it lifts its head to call another {ckind}: land a strike on it before its next blow and the call dies"
+            ));
+        } else if r0 == 2 {
+            let struck = STRUCK.with(|c| c.get()) == Some((creature.0, r0));
+            let room = world.store.entity(citizen).and_then(|e| e.parent);
+            match (struck, room, def_by_name(&ckind)) {
+                (true, _, _) => {
+                    notes.push("your strike landed, and its call died in its throat".to_string())
+                }
+                (false, Some(room), Some(d)) => {
+                    if let Ok(second) = spawn_one(world, room, d) {
+                        let due = world.now().plus(foxing_time::Duration::seconds(3));
+                        let _ = world.schedule_once(
+                            JOB_AMBUSH,
+                            due,
+                            json!({"creature": second.0, "citizen": citizen.0, "actor": who, "called": true, "tries": 0}),
+                            |p| p["creature"] == second.0 && p["citizen"] == citizen.0,
+                        );
+                        notes.push(format!(
+                            "it was not struck since its last blow, and it called: a second {ckind} has come in, and is on you when this one falls"
+                        ));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
     let mut cells: Vec<String> = Vec::new();
     let next = if after <= 0.0 {
         None
@@ -3825,6 +3879,15 @@ pub fn struck_this_turn(world: &World, citizen: EntityId, creature: EntityId) ->
         .with(|c| c.get())
         .is_some_and(|(c, r)| c == creature.0 && fight_rounds(world, citizen, creature) == r + 1)
 }
+
+/// L1k: the kind that stands up for each name on that name's own clock, and the
+/// clock: a name that felled it meets it again this long after.
+pub const KEEPER_KIND: &str = "keeper";
+pub const KEEPER_OWN_MS: i64 = 240_000;
+
+/// L1k: what a name on the far side of a creature adds to a strike's chance, for
+/// each of the two.
+pub const FLANK_HIT: f64 = 0.15;
 
 /// L1c: what a strike at an open creature lands, of itself.
 pub const OPEN_TIMES: f64 = 1.5;
@@ -4512,6 +4575,25 @@ pub fn register(world: &mut World, curves: Curves) {
             let actor = job.payload["actor"].as_str().unwrap_or("").to_string();
             let same_room = w.store.entity(creature).and_then(|c| c.parent)
                 == w.store.entity(citizen).and_then(|c| c.parent);
+            // L1e: a second that a caller brought waits for the first to fall.
+            let called = job.payload["called"] == json!(true);
+            if called
+                && same_room
+                && w.store.entity(creature).is_some()
+                && engaged_with(w, citizen).is_some()
+                && super::presence::is_here(w, citizen)
+            {
+                let tries = job.payload["tries"].as_u64().unwrap_or(0);
+                if tries < 60 {
+                    let due = w.now().plus(foxing_time::Duration::seconds(3));
+                    let mut p = job.payload.clone();
+                    p["tries"] = json!(tries + 1);
+                    w.schedule_once(JOB_AMBUSH, due, p, |q| {
+                        q["creature"] == creature.0 && q["citizen"] == citizen.0
+                    })?;
+                }
+                return Ok(());
+            }
             if !same_room
                 || w.store.entity(creature).is_none()
                 || engaged_with(w, citizen).is_some()
@@ -4519,7 +4601,7 @@ pub fn register(world: &mut World, curves: Curves) {
             {
                 return Ok(());
             }
-            if !is_aggressive(w, creature) {
+            if !is_aggressive(w, creature) && !called {
                 return Ok(());
             }
             // The Vigil-Keeper's lantern: nothing hunts where it stands.
@@ -5209,6 +5291,16 @@ pub fn register(world: &mut World, curves: Curves) {
                     // sweater's last shake, "62.6 XP in all… nothing before the swing
                     // said so"; "the book explained it only afterward".) Until a kind
                     // is known, what it does is said as a fight with it begins.
+                    // L1e: and how it moves, where it moves in a way of its own.
+                    if super::grid::on() && heavy_rolls() {
+                        if let Some(m) = super::grid::moves_said(&kind) {
+                            let t = format!("How the {kind} moves: {m}.");
+                            retargeted = Some(match retargeted.take() {
+                                Some(r) => format!("{r} {t}"),
+                                None => t,
+                            });
+                        }
+                    }
                     if n < super::hunter::KNOWN_AT {
                         if let Some(t) = super::stacks::trick_of(w, creature) {
                             let t = format!("Of the {kind}, before you go on: {}.", super::stacks::trick_said_of(w, creature, t));
@@ -5296,7 +5388,16 @@ pub fn register(world: &mut World, curves: Curves) {
             // You strike: three in four land, fewer while you are shaken from a fall.
             let level = super::memory::level(w, f.window);
             // L1d: a kind known from a name's book is struck surer.
-            let hit_chance = (to_hit(w, f.citizen) + super::hunter::hit(w, f.citizen, creature)).min(1.0);
+            // L1k: and one with a name on each side of it, by both.
+            let flank = if super::grid::on() && TELLING.with(|c| c.get()).is_none() {
+                super::grid::flanked_with(w, f.citizen, creature)
+            } else {
+                None
+            };
+            let hit_chance = (to_hit(w, f.citizen)
+                + super::hunter::hit(w, f.citizen, creature)
+                + if flank.is_some() { FLANK_HIT } else { 0.0 })
+            .min(1.0);
             // D125 c: out of doors by night, by a light, the first blow of a fight
             // does not miss. (The die is cast all the same, so nothing after it in
             // the world's dice moves.)
@@ -5433,6 +5534,13 @@ pub fn register(world: &mut World, curves: Curves) {
             }];
             if twofold_held {
                 lines.push(super::company::held_line(w, creature, &ctx.actor, &cname, room));
+            }
+            // L1k: said with the strike, so both know what the standing is worth.
+            if let Some(other) = &flank {
+                lines.push(format!(
+                    "({other} stands on its far side: with a name on each side of it, your strikes and theirs land surer, {:.0} more in 20.)",
+                    FLANK_HIT * 20.0
+                ));
             }
             // (Watches 76, 103 and 104: "it has learned to shove… shoved me to the
             // Watch-fire mid-fight. It was on `look` only, with no warning in the
@@ -5761,6 +5869,12 @@ pub fn register(world: &mut World, curves: Curves) {
                 let book_line = super::hunter::record(w, &ctx.actor, f.citizen, &cname, held, level_now)
                     .map_err(internal)?;
                 charm_line.push_str(&book_line);
+                // L1k: the keeper's clock is this name's own from here.
+                if cname == KEEPER_KIND {
+                    let mut at = BTreeMap::new();
+                    at.insert("keeper_at".into(), Field::Plain(json!(w.now().0)));
+                    super::set_citizen_fields(w, &ctx.actor, f.citizen, at)?;
+                }
                 // L1g: a fight of the name's own lifts what a fall left.
                 let whole_was = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(0.0);
                 if let Some(said) = steadied(w, f.citizen, whole_was, level_now) {

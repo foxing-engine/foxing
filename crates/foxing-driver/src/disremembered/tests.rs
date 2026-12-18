@@ -25097,3 +25097,143 @@ fn the_hunting_board_names_a_fight_near_and_a_wound_is_a_choice() {
     assert!(combat::steadied(&mut w, f.citizen, 100.0, 0.0).is_some());
     assert!(combat::shaken(&w, f.citizen).is_none());
 }
+
+/// L1e (David, 12-17): a holder does not come to a name; a flanker steps round to
+/// put a wall at its back; a charger ends at the far end of the line it swept.
+#[test]
+fn a_holder_holds_a_flanker_steps_round_and_a_charger_runs_its_line() {
+    use super::grid;
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    combat::end_leave(&mut w, "dave", me);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    let whole = combat::max_hp(&w, me);
+    let fresh = |w: &mut World, kind: &str, at: grid::Cell, mine: grid::Cell| {
+        let c = combat::spawn_one(w, fog, combat::def_by_name(kind).unwrap()).unwrap();
+        grid::stand(w, me, false, fog, mine);
+        grid::stand(w, c, true, fog, at);
+        combat::commit_hp(w, me, whole).unwrap();
+        w.record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: me,
+                component: super::BODY.into(),
+                field: "fight".into(),
+                value: json!({"creature": c.0, "taken": 0, "rounds": 1, "next": "plain"}),
+            },
+        )
+        .unwrap();
+        c
+    };
+    // A gardener reaches two cells; from four off it does not come.
+    let g = fresh(&mut w, "gardener", (5, 2), (1, 2));
+    let (dmg, _) = combat::creature_strikes(&mut w, g, me).unwrap();
+    let said = combat::hit_said(dmg);
+    assert!(dmg == 0.0 && said.contains("holds its ground"), "{said}");
+    assert_eq!(grid::of_creature(&w, g), (5, 2));
+    // A footpad at B1, a name on the west wall at A2: B2 leaves it no cell clear.
+    let p = fresh(&mut w, "footpad", (1, 0), (0, 1));
+    let (dmg, _) = combat::creature_strikes(&mut w, p, me).unwrap();
+    let said = combat::hit_said(dmg);
+    assert!(
+        said.contains("stepped round you to B2") && said.contains("the wall is at your back"),
+        "{said}"
+    );
+    assert_eq!(grid::of_creature(&w, p), (1, 1));
+    assert!(grid::dodge(&w, me, p).is_none());
+    // An hourhand that sweeps row 2 from C2 ends at the far end of it.
+    let h = fresh(&mut w, "hourhand", (2, 1), (3, 2));
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: me,
+            component: super::BODY.into(),
+            field: "fight".into(),
+            value: json!({"creature": h.0, "taken": 0, "rounds": 1, "next": "sweep", "cells": grid::swept((3, 1), true)}),
+        },
+    )
+    .unwrap();
+    let (dmg, _) = combat::creature_strikes(&mut w, h, me).unwrap();
+    let said = combat::hit_said(dmg);
+    assert!(
+        dmg == 0.0 && said.contains("charged the line and stands at G2"),
+        "{said}"
+    );
+    assert_eq!(grid::of_creature(&w, h), (6, 1));
+    assert!(grid::moves_said("gardener").is_some() && grid::moves_said("wisp").is_none());
+    grid::ON_IN_TESTS.with(|c| c.set(false));
+}
+
+/// L1k (David, 12-17): a creature with a name on each side of it is struck surer by
+/// both, and the keeper stands up for each name on that name's own clock.
+#[test]
+fn two_names_flank_a_creature_and_the_keeper_stands_up_for_each() {
+    use super::grid;
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "erin", "test", PASS).unwrap();
+    let (a, b) = (
+        find_citizen(&w, "dave").unwrap().citizen,
+        find_citizen(&w, "erin").unwrap().citizen,
+    );
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    let room = rooms::room_of(&w, a).unwrap();
+    let c = combat::spawn_one(&mut w, room, combat::def_by_name("wisp").unwrap()).unwrap();
+    for z in [a, b] {
+        w.record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: z,
+                component: super::BODY.into(),
+                field: "engaged".into(),
+                value: json!(c.0),
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(combat::engaged_with(&w, a), Some(c));
+    grid::stand(&mut w, c, true, room, (3, 1));
+    grid::stand(&mut w, a, false, room, (2, 1));
+    grid::stand(&mut w, b, false, room, (4, 1));
+    assert_eq!(grid::flanked_with(&w, a, c).as_deref(), Some("erin"));
+    assert_eq!(grid::flanked_with(&w, b, c).as_deref(), Some("dave"));
+    // Side by side is not a creature between two.
+    grid::stand(&mut w, b, false, room, (2, 2));
+    assert!(grid::flanked_with(&w, a, c).is_none());
+    grid::ON_IN_TESTS.with(|c| c.set(false));
+    // The keeper's room, emptied: it stands up for a name that has not felled it.
+    let oub = w
+        .store
+        .of_kind("room")
+        .find(|e| {
+            combat::kinds_of(&w, e.id)
+                .iter()
+                .any(|k| k.0 == combat::KEEPER_KIND)
+        })
+        .map(|e| e.id)
+        .expect("the keeper's room");
+    let standing: Vec<EntityId> = combat::creatures_in(&w, oub)
+        .iter()
+        .filter(|c| c.1 == combat::KEEPER_KIND)
+        .map(|c| c.0)
+        .collect();
+    for k in standing {
+        w.record(Actor::Driver, StoreEvent::EntityRemoved { id: k })
+            .unwrap();
+    }
+    // Dave felled it just now: it does not stand up for dave, and does for erin.
+    let mut at = std::collections::BTreeMap::new();
+    at.insert("keeper_at".to_string(), Field::Plain(json!(w.now().0)));
+    super::set_citizen_fields(&mut w, "dave", a, at).unwrap();
+    combat::on_arrival(&mut w, "dave", a, oub).unwrap();
+    assert!(!combat::creatures_in(&w, oub)
+        .iter()
+        .any(|c| c.1 == combat::KEEPER_KIND));
+    combat::on_arrival(&mut w, "erin", b, oub).unwrap();
+    assert!(combat::creatures_in(&w, oub)
+        .iter()
+        .any(|c| c.1 == combat::KEEPER_KIND));
+}

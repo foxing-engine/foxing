@@ -673,6 +673,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("climb_said", FieldKind::Plain, Visibility::Owner)
             .field("body_said", FieldKind::Plain, Visibility::Owner)
             .field("door_asked", FieldKind::Plain, Visibility::Owner)
+            // L1k: when this name last felled the keeper (ms): its own clock.
+            .field("keeper_at", FieldKind::Plain, Visibility::Owner)
             .field("clock_grace", FieldKind::Plain, Visibility::Owner)
             // The first-hour fight rule, said whole once a session.
             .field("unhurried_said", FieldKind::Plain, Visibility::Owner)

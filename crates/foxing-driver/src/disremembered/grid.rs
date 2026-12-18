@@ -71,6 +71,56 @@ const SWEEPERS: &[&str] = &[
     "hourhand",
 ];
 
+/// L1e (David, 12-17: "L1e to L1k: all of them"; D163 a's "other behaviors"): four
+/// ways a creature moves, each one a thing a name can read before it costs.
+/// A holder does not come to a name: it owns the cells its reach takes in.
+const HOLDERS: &[&str] = &["gardener"];
+/// A flanker steps round a name as it strikes, to the side that leaves the fewest
+/// cells clear of it: a wall at the name's back.
+const FLANKERS: &[&str] = &["footpad"];
+/// A charger's sweep is a charge: it ends at the far end of the line it took.
+const CHARGERS: &[&str] = &["hourhand"];
+/// A caller brings a second of its kind on its third blow, unless the name's last
+/// move was a strike that landed on it.
+const CALLERS: &[&str] = &["shelf mouse"];
+
+pub fn holds(kind: &str) -> bool {
+    HOLDERS.contains(&kind)
+}
+pub fn flanks(kind: &str) -> bool {
+    FLANKERS.contains(&kind)
+}
+pub fn charges(kind: &str) -> bool {
+    CHARGERS.contains(&kind)
+}
+pub fn calls(kind: &str) -> bool {
+    CALLERS.contains(&kind)
+}
+
+/// How a kind moves, said as a fight with it begins, where it moves in a way of
+/// its own.
+pub fn moves_said(kind: &str) -> Option<&'static str> {
+    if holds(kind) {
+        Some("it holds its ground: it will not come to you, and it strikes whatever stands within its two cells. Step out of them and its blows find no one; step back in and the next is yours to take")
+    } else if flanks(kind) {
+        Some("it steps round you as it strikes, to put a wall at your back: fight it from the middle of the room, where a step away is always open")
+    } else if charges(kind) {
+        Some("its sweep is a charge: it runs the line it showed and ends at the far end of it, and stepped aside from it is spent and open")
+    } else if calls(kind) {
+        Some("on its third blow it calls a second of its kind, unless your last move was a strike that landed on it: the second is on you when the first falls")
+    } else {
+        None
+    }
+}
+
+/// How many cells beside `me` are clear of a close blow from `it`.
+fn clear_beside(me: Cell, it: Cell) -> usize {
+    neighbors(me)
+        .into_iter()
+        .filter(|c| *c != it && dist(*c, it) > CLOSE)
+        .count()
+}
+
 #[cfg(test)]
 thread_local! {
     /// The suite's fights were written before a room had cells, and stand a name
@@ -207,6 +257,12 @@ fn put(
         )
         .map(|_| ())
         .map_err(|e| e.to_string())
+}
+
+/// A test stands a name or a creature where it likes.
+#[cfg(test)]
+pub fn stand(world: &mut World, id: EntityId, creature: bool, room: EntityId, c: Cell) {
+    put(world, id, if creature { CREATURE } else { BODY }, room, c).unwrap();
 }
 
 /// Where a name stands in the room it is in: where it was put, else the cell of
@@ -429,11 +485,35 @@ pub fn before_blow(
         .unwrap_or("creature")
         .to_string();
     if let Some(cells) = swept {
+        // L1e: a charger runs the line it showed, and ends at the far end of it.
+        let charged = if charges(&kind) {
+            let far = [cells.first(), cells.last()]
+                .into_iter()
+                .flatten()
+                .filter_map(|c| parse(c))
+                .max_by_key(|c| dist(*c, it));
+            match far {
+                Some(mut to) => {
+                    if to == me {
+                        to = toward(to, it);
+                    }
+                    if to != me && to != it {
+                        put(world, creature, CREATURE, room, to)?;
+                        format!("; it has charged the line and stands at {} now", name(to))
+                    } else {
+                        String::new()
+                    }
+                }
+                None => String::new(),
+            }
+        } else {
+            String::new()
+        };
         return Ok(if cells.iter().any(|c| *c == name(me)) {
             Blow::Lands(
                 SWEEP_TIMES,
                 Some(format!(
-                    "it swept {} to {}, and you stood in it at {}",
+                    "it swept {} to {}, and you stood in it at {}{charged}",
                     cells[0],
                     cells[cells.len() - 1],
                     name(me)
@@ -441,7 +521,7 @@ pub fn before_blow(
             )
         } else {
             Blow::Air(format!(
-                "sweeps {} to {}, and you are not there (you stand at {})",
+                "sweeps {} to {}, and you are not there (you stand at {}){charged}",
                 cells[0],
                 cells[cells.len() - 1],
                 name(me)
@@ -507,6 +587,15 @@ pub fn before_blow(
             Blow::Lands(1.0, None)
         });
     }
+    if dist(me, it) > r && holds(&kind) {
+        // L1e: a holder does not come to a name.
+        return Ok(Blow::Air(format!(
+            "holds its ground at {} and does not come to you ({}; you stand at {}): out of its cells nothing of its reaches you, and nothing of yours reaches it",
+            name(it),
+            reach_said(&kind),
+            name(me)
+        )));
+    }
     if dist(me, it) > r {
         // D163 a: what cannot reach closes in, a cell to a blow.
         let to = toward(it, me);
@@ -520,7 +609,59 @@ pub fn before_blow(
             name(to)
         )));
     }
+    // L1e: a flanker steps round a name as it strikes, to the cell beside the name
+    // (one step from its own) that leaves the name the fewest cells clear of it.
+    if flanks(&kind) && r == CLOSE {
+        let now_clear = clear_beside(me, it);
+        let cov = cover(room);
+        if let Some(to) = neighbors(it)
+            .into_iter()
+            .filter(|c| *c != me && *c != cov && dist(*c, me) <= CLOSE)
+            .min_by_key(|c| (clear_beside(me, *c), dist(*c, it)))
+            .filter(|c| clear_beside(me, *c) < now_clear)
+        {
+            put(world, creature, CREATURE, room, to)?;
+            let left = clear_beside(me, to);
+            return Ok(Blow::Lands(
+                1.0,
+                Some(format!(
+                    "it stepped round you to {} as it struck: {}",
+                    name(to),
+                    match left {
+                        0 => "the wall is at your back now, and no step from here clears it"
+                            .to_string(),
+                        1 => "one cell beside you is clear of it now".to_string(),
+                        n => format!("{n} cells beside you are clear of it now"),
+                    }
+                )),
+            ));
+        }
+    }
     Ok(Blow::Lands(1.0, None))
+}
+
+/// L1k (David, 12-17): a creature with a name on each side of it is struck surer
+/// by both. Who stands on the far side of what this name fights, beside it and
+/// fighting it too: that name, where there is one.
+pub fn flanked_with(world: &World, citizen: EntityId, creature: EntityId) -> Option<String> {
+    let room = world.store.entity(creature).and_then(|e| e.parent)?;
+    let (me, it) = (of_citizen(world, citizen), of_creature(world, creature));
+    if dist(me, it) > CLOSE {
+        return None;
+    }
+    let side = |c: Cell| (c.0 as i8 - it.0 as i8, c.1 as i8 - it.1 as i8);
+    let a = side(me);
+    world
+        .store
+        .children(room)
+        .filter(|e| e.kind == "citizen" && e.id != citizen)
+        .filter(|e| super::combat::engaged_with(world, e.id) == Some(creature))
+        .find(|e| {
+            let c = of_citizen(world, e.id);
+            let b = side(c);
+            dist(c, it) <= CLOSE && (a.0 * b.0 < 0 || a.1 * b.1 < 0)
+        })
+        .and_then(|e| e.owner.clone())
 }
 
 /// `attack` closes with what it strikes: the name is stood beside it, out of a row
