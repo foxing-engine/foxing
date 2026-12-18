@@ -2921,8 +2921,16 @@ pub fn describe_as(
                                 super::find_citizen(world, actor).is_some_and(|f| super::hunter::felled(world, f.citizen, k) == 0)
                             });
                             let to_me = worth_to(world, actor, xp);
+                            // D174 a: twice what the level sizes it to, once.
                             let to_me = if first && !to_me.is_empty() {
-                                " (to you, all of it, once: the first of its kind in your book)".to_string()
+                                let cap = super::find_citizen(world, actor)
+                                    .map(|f| super::memory::level(world, f.window) + super::combat::KILL_PAY_OVER_LEVEL)
+                                    .unwrap_or(xp);
+                                let mine = super::memory::sized(world, actor, xp.min(cap), false);
+                                format!(
+                                    " ({:.0} to you, once: twice what your level sizes it to, as the first of its kind in your book)",
+                                    (mine * super::combat::FIRST_KIND_TIMES).min(xp)
+                                )
                             } else {
                                 to_me
                             };

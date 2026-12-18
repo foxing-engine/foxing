@@ -1799,7 +1799,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 if let (Some(k), Some(last)) = (&new_kind, out.last_mut()) {
                     last.0 = format!("attack {k}");
                     last.1 = format!(
-                        "A {k} is not in your hunter's book: the first of each kind is paid in full, once. {}",
+                        "A {k} is not in your hunter's book: the first of each kind is paid twice over, once. {}",
                         last.1.replace(" At your level this is hardly a fight: a win that costs you nothing is a faint memory, and it will not keep.", "")
                     );
                 } else if skip_easy {

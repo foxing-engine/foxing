@@ -45,10 +45,10 @@ pub const RUNG_KILLS: usize = 5;
 
 /// The rungs: kinds felled as a fight, and the title.
 pub const TITLES: &[(usize, &str)] = &[
-    (5, "Beater"),
-    (10, "Tracker"),
-    (18, "Stalker"),
-    (28, "Huntsman"),
+    (6, "Beater"),
+    (14, "Tracker"),
+    (24, "Stalker"),
+    (36, "Huntsman"),
 ];
 
 fn book(world: &World, citizen: EntityId) -> Map<String, Value> {
@@ -217,7 +217,7 @@ pub fn register(world: &mut World) {
             let b = book(w, f.citizen);
             if b.is_empty() {
                 return Ok(Outcome::new(
-                    format!("Your hunter's book is empty: nothing felled yet. Each kind you fell is written in it, and the first of each kind is paid in full. Fell {KNOWN_AT} of a kind and your strikes at it land surer; {PRACTICED_AT}, and each blow lands one harder; {MASTERED_AT}, and an opening on it lands double."),
+                    format!("Your hunter's book is empty: nothing felled yet. Each kind you fell is written in it, and the first of each kind is paid twice over. Fell {KNOWN_AT} of a kind and your strikes at it land surer; {PRACTICED_AT}, and each blow lands one harder; {MASTERED_AT}, and an opening on it lands double."),
                     json!({"kinds": 0, "rung": 0}),
                 ));
             }
@@ -302,7 +302,7 @@ pub fn register(world: &mut World) {
                 // bailiff could not be reached without typing".) Each is its own
                 // `where`, so each is a thing to tap.
                 Some(_) => format!(
-                    "Not yet in it, and standing in the world now, mildest first: {}. Each gives the way to one (the first of a kind is paid in full).",
+                    "Not yet in it, and standing in the world now, mildest first: {}. Each gives the way to one (the first of a kind is paid twice over).",
                     lacks.iter().map(|k| format!("`where {k}`")).collect::<Vec<_>>().join(", ")
                 ),
                 None => "Every kind that stands in the world now is in it.".to_string(),

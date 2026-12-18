@@ -3791,6 +3791,9 @@ thread_local! {
     pub static HEAVY_IN_TESTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// D174 a: what the first of a kind pays, of what the name's level sizes it to.
+pub const FIRST_KIND_TIMES: f64 = 2.0;
+
 pub(crate) fn heavy_rolls() -> bool {
     #[cfg(test)]
     {
@@ -5635,16 +5638,21 @@ pub fn register(world: &mut World, curves: Curves) {
                 let asleep_share = if asleep { super::daynight::ASLEEP_SHARE } else { 1.0 };
                 // D143 a: and sized by the level its feller stands at, as all pay is.
                 let would = super::memory::sized(w, &ctx.actor, xp, false);
+                // D174 a (David, 12-17: "d174:a"): the first of a kind pays twice
+                // what the name's level sizes it to, once, and never more than the
+                // whole. D171 b paid the whole, and with the book a name climbed a
+                // thousand levels in thirty-six minutes (Watches 137 to 143).
+                let first_pay = (would * FIRST_KIND_TIMES).min(xp);
                 let climb_line = if first_kind {
                     if would + 0.05 < xp {
-                        format!(" (the first {cname} you have felled: the first of each kind is paid in full, once, and not the {would:.1} your level would size it to; it is your {} kind)", super::namery::ordinal(kinds_felled.len() + 1))
+                        format!(" (the first {cname} you have felled: the first of each kind is paid twice over, once: {first_pay:.1}, where your level sizes it to {would:.1}; it is your {} kind)", super::namery::ordinal(kinds_felled.len() + 1))
                     } else {
-                        format!(" (the first {cname} you have felled, your {} kind: past level 20 or so the first of each kind is paid in full where the rest are sized by your level)", super::namery::ordinal(kinds_felled.len() + 1))
+                        format!(" (the first {cname} you have felled, your {} kind: past level 20 or so the first of each kind is paid twice what your level sizes it to, once)", super::namery::ordinal(kinds_felled.len() + 1))
                     }
                 } else {
                     super::memory::climb_note(w, &ctx.actor)
                 };
-                let xp = if first_kind { xp } else { would };
+                let xp = if first_kind { first_pay } else { would };
                 // L1d: every kill is written in the hunter's book.
                 let level_now = super::memory::level(w, f.window);
                 let book_line = super::hunter::record(w, &ctx.actor, f.citizen, &cname, held, level_now)
