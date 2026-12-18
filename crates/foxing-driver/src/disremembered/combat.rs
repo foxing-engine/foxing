@@ -1161,7 +1161,43 @@ pub fn on_arrival(
     citizen: EntityId,
     room: EntityId,
 ) -> Result<(), String> {
+    if let Some(said) = fire_closes(world, citizen) {
+        narrate(world, actor, said);
+    }
     arrival(world, actor, citizen, room, false)
+}
+
+/// L1g (David, 12-17: "L1e to L1k: all of them"): a wound is a choice and not a
+/// wait. A bite that will not close does close at the Watch-fire, on arriving or
+/// on a `rest` there (a bandage closes it anywhere, and the clock in time). What
+/// to say of it, where a bite was open.
+pub fn fire_closes(world: &mut World, citizen: EntityId) -> Option<String> {
+    let now = world.now().0 as f64;
+    plain_num(world, citizen, BODY, "bleed_until").filter(|&u| u > now)?;
+    let at_fire = world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.parent)
+        .and_then(|r| super::plain_str(world, r, super::ROOM, "key"))
+        .is_some_and(|k| k == "watch-fire");
+    if !at_fire {
+        return None;
+    }
+    world
+        .record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: citizen,
+                component: BODY.into(),
+                field: "bleed_until".into(),
+                value: json!(0),
+            },
+        )
+        .ok()?;
+    let cid = citizen.0;
+    let _ = world.cancel(JOB_STAUNCH, |p| p["citizen"] == cid);
+    let _ = recurve_mending(world, citizen);
+    Some("The Watch-fire closes the bite: the bleeding stops, and you mend again (and four times as fast here).".to_string())
 }
 
 /// Logging in where something hunts is arriving, as far as it is concerned; but what
@@ -1529,6 +1565,8 @@ pub const READS: &[&str] = &[
     "deeds",
     "repute",
     "bestiary",
+    "hunt",
+    "stance",
     "lore",
     "waiting",
     "brief",
@@ -1849,12 +1887,42 @@ fn hit_base(world: &World, citizen: EntityId) -> f64 {
     }
 }
 
+/// L1g: a name shaken by a fall is steady again when it fells something that took
+/// this many of its blows or more, as it is sized: a fight of its own, and not a
+/// wait.
+pub const STEADY_BLOWS: u32 = 3;
+
+/// Steadies a shaken name that has felled a fight of its own. What to say of it.
+pub fn steadied(
+    world: &mut World,
+    citizen: EntityId,
+    creature_whole: f64,
+    level: f64,
+) -> Option<String> {
+    shaken(world, citizen)?;
+    if creature_whole < STEADY_BLOWS as f64 * (attack_for_level(level) + 1.0) {
+        return None;
+    }
+    world
+        .record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: citizen,
+                component: BODY.into(),
+                field: "shaken_ms".into(),
+                value: json!(0),
+            },
+        )
+        .ok()?;
+    Some(" That was a fight of your own, and it steadies you: you are shaken no longer, and your strikes land as they did.".to_string())
+}
+
 /// "Shaken: 4 strikes in 10 land, steadying over 3m 20s", or nothing.
 pub fn shaken_said(world: &World, citizen: EntityId) -> Option<String> {
     let (_, left) = shaken(world, citizen)?;
     let hit = to_hit(world, citizen);
     Some(format!(
-        "Shaken from the fall: {}, steadying over {}.",
+        "Shaken from the fall: {}, steadying over {}, or at once when you fell something that stands {STEADY_BLOWS} of your blows or more.",
         // R186: a quarter was said as "3 strikes in 10" beside the guide's "one in four".
         if (hit * 4.0 - 1.0).abs() < 0.04 {
             "1 strike in 4 lands".to_string()
@@ -5009,8 +5077,43 @@ pub fn register(world: &mut World, curves: Curves) {
                 // same.) Through the gate, a blow written before a showing was seen is
                 // held: the line after a heavy blow, a sweep or a trick is shown does
                 // not strike in the same message, and `anyway` strikes all the same.
+                // L1j (David, 12-17: "L1e to L1k: all of them"): a stance is what a
+                // name does at a showing, said once for the fight. `stance step`: an
+                // `attack` sent while a heavy blow or a sweep is shown, with a step
+                // that answers it, is that step, so three `attack`s in one message
+                // are a strike, the dodge, and the opening struck. `stance stand`:
+                // strikes go through a showing, unheld.
+                let stance = plain_str(w, f.citizen, BODY, "stance").unwrap_or("").to_string();
                 if TELLING.with(|c| c.get()).is_none()
                     && !sure
+                    && stance == "step"
+                    && super::grid::on()
+                    && by_turns(w, &ctx.actor)
+                    && engaged_with(w, f.citizen) == Some(creature)
+                {
+                    let what = intent(w, f.citizen, creature);
+                    let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                    let to = match what.as_deref() {
+                        Some(SWEEP) => super::grid::out_of_sweep(w, f.citizen, creature).map(|x| x.1),
+                        Some(HEAVY) if super::grid::off(w, f.citizen, creature) <= super::grid::reach(&kind) => {
+                            super::grid::dodge(w, f.citizen, creature)
+                        }
+                        _ => None,
+                    };
+                    if let Some(c) = to {
+                        let cell = super::grid::name(c);
+                        let mut out = w.call(ctx, "step", &json!([cell.clone()]))?;
+                        out.summary = format!(
+                            "(Your stance is `stance step`: the {kind} had shown {}, so this `attack` was a step to {cell} and not a strike.) {}",
+                            if what.as_deref() == Some(SWEEP) { "a sweep" } else { "a heavy blow" },
+                            out.summary
+                        );
+                        return Ok(out);
+                    }
+                }
+                if TELLING.with(|c| c.get()).is_none()
+                    && !sure
+                    && stance.is_empty()
                     && by_turns(w, &ctx.actor)
                     && engaged_with(w, f.citizen) == Some(creature)
                     && through_the_gate(w, &ctx.actor)
@@ -5030,7 +5133,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     {
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "Held: the {cn} has just shown its next blow ({}), and this line was written before you could have read that. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen.",
+                            "Held: the {cn} has just shown its next blow ({}), and this line was written before you could have read that. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen. (`stance step` or `stance stand`, said once, settles it for every fight: with a stance nothing is held.)",
                             match what.as_deref() { Some(HEAVY) => "a heavy one", Some(SWEEP) => "a sweep", _ => "its trick" }
                         )));
                     }
@@ -5658,6 +5761,11 @@ pub fn register(world: &mut World, curves: Curves) {
                 let book_line = super::hunter::record(w, &ctx.actor, f.citizen, &cname, held, level_now)
                     .map_err(internal)?;
                 charm_line.push_str(&book_line);
+                // L1g: a fight of the name's own lifts what a fall left.
+                let whole_was = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(0.0);
+                if let Some(said) = steadied(w, f.citizen, whole_was, level_now) {
+                    charm_line.push_str(&said);
+                }
                 if first_kind {
                     let mut all = kinds_felled.clone();
                     all.push(cname.clone());
@@ -5847,8 +5955,9 @@ pub fn register(world: &mut World, curves: Curves) {
                         .min()
                     {
                         felled["now"] = json!(format!(
-                            "Nothing left to fight here: something drifts in within about {}.",
-                            human(ms.max(5_000))
+                            "Nothing left to fight here: something drifts in within about {}.{}",
+                            human(ms.max(5_000)),
+                            super::hunter::nearest_said(w, &ctx.actor).unwrap_or_default()
                         ));
                     }
                 }
@@ -6175,6 +6284,45 @@ let tricked = trick.is_some();
     );
 
     world.register(
+        CommandSpec::new(
+            "disremembered.stance",
+            "What you do when a creature shows its next blow, said once and kept: `stance step` makes an `attack` sent at a shown heavy blow or sweep the step that answers it (so a message of several `attack`s keeps the dodge and strikes the opening); `stance stand` strikes through every showing; `stance none` goes back to deciding each time (through the gate, a line written before a showing is then held). Bare `stance` says which is yours. Free.",
+        )
+        .param("word", ParamType::String, false, "step, stand, or none; nothing to be told which is yours"),
+        Box::new(move |w: &mut World, ctx, args| {
+            let f = me(w, ctx)?;
+            let word = args.str("word").unwrap_or("").trim().trim_matches('"').to_lowercase();
+            let now = plain_str(w, f.citizen, BODY, "stance").unwrap_or("").to_string();
+            let said = |s: &str| match s {
+                "step" => "`stance step`: an `attack` sent while a heavy blow or a sweep is shown, where one step answers it, is that step and not a strike; the opening it leaves is yours to strike next",
+                "stand" => "`stance stand`: your strikes go through every showing, and nothing is held",
+                _ => "no stance: you decide at each showing (through the gate, a line written before a showing is held, free)",
+            };
+            if word.is_empty() {
+                return Ok(Outcome::new(
+                    format!("Your stance: {}. `stance step`, `stance stand` or `stance none` changes it.", said(&now)),
+                    json!({"stance": now, "read": true}),
+                ));
+            }
+            let set = match word.as_str() {
+                "step" | "dodge" => "step",
+                "stand" | "strike" => "stand",
+                "none" | "off" | "clear" => "",
+                x => {
+                    return Err(CommandError::precondition(format!(
+                        "`stance {x}` is no stance: `stance step`, `stance stand`, or `stance none`."
+                    )))
+                }
+            };
+            w.record(
+                Actor::Driver,
+                StoreEvent::FieldSet { id: f.citizen, component: BODY.into(), field: "stance".into(), value: json!(set) },
+            )
+            .map_err(internal)?;
+            Ok(Outcome::new(format!("Set, and kept until you change it: {}.", said(set)), json!({"stance": set})))
+        }),
+    );
+    world.register(
         CommandSpec::new("disremembered.rest", "Your hit points, and how long until they are full. Healing happens on its own, on your clock, but never while something fights you (step out of the room first) and never while a bite bleeds."),
         Box::new(|w: &mut World, ctx, _| {
             let f = me(w, ctx)?;
@@ -6215,6 +6363,15 @@ let tricked = trick.is_some();
                     eta = time_to_whole(w);
                 }
             }
+            // L1g: and the Watch-fire closes it with no bandage.
+            if bleeding.is_some() {
+                if let Some(said) = fire_closes(w, f.citizen) {
+                    bleeding = None;
+                    bandaged = format!("{said} ");
+                    current = hp_said(w, f.citizen);
+                    eta = time_to_whole(w);
+                }
+            }
             // R197: a bandage carried on a `rest` that needs none said nothing, and its
             // bearer took it for broken.
             if bandaged.is_empty() && bleeding.is_none() && current < max_hp(w, f.citizen) - 0.5 {
@@ -6237,7 +6394,7 @@ let tricked = trick.is_some();
                 _ if current < max_hp(w, f.citizen) - 0.5 && engaged_with(w, f.citizen).is_some() => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends in a fight. `retreat` (one parting blow{}) and it starts.", max_hp(w, f.citizen), match engaged_with(w, f.citizen).and_then(|c| plain_num(w, c, CREATURE, "attack")) { Some(a) if current <= a + 2.0 => format!(", {a:.0} to {:.0}, which could be the last of you: a jar of fog covers it", a + 2.0), Some(a) => format!(", {a:.0} to {:.0}", a + 2.0), None => String::new() }),
                 // C9: under water it said "You are whole" at 28 of 30.
                 _ if current < max_hp(w, f.citizen) - 0.5 && super::tide::under(w, f.citizen) => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends under water: get above it (the Wrack Line is always dry), and it starts.", max_hp(w, f.citizen)),
-                _ if current < max_hp(w, f.citizen) - 0.5 && bleeding.is_some() => format!("{bandaged}You have {current:.0}/{:.0}. You are bleeding: nothing mends for {} more.", max_hp(w, f.citizen), human((bleeding.unwrap() as i64) - now.0)),
+                _ if current < max_hp(w, f.citizen) - 0.5 && bleeding.is_some() => format!("{bandaged}You have {current:.0}/{:.0}. You are bleeding: nothing mends for {} more, unless a bandage closes it (`rest` with one carried) or you come to the Watch-fire, which closes it at once.", max_hp(w, f.citizen), human((bleeding.unwrap() as i64) - now.0)),
                 // R56: whole within a half point is whole; the eta rounded up past it.
                 Some(d) if d.0 > 0 && current < max_hp(w, f.citizen) - 0.5 => format!("{bandaged}You rest, which is waiting: you have {current:.0}/{:.0}, and are whole in {}{}.{}", max_hp(w, f.citizen), human(d.0), if keyed(w, f.citizen) { " (half again as fast here, by the keys in your hand: the room is yours)" } else { "" }, match super::rooms::room_of(w, f.citizen).and_then(|r| hunter_in(w, r)) { Some((_, k)) if !spared(w, f.citizen) => format!(" Not here, though: the {k} hunts this room and will be on you before that. `travel` out first."), _ => String::new() }),
                 _ => format!("{bandaged}You have {current:.0}/{:.0}. You are whole.", max_hp(w, f.citizen)),

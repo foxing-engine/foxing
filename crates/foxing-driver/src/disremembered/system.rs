@@ -1062,9 +1062,9 @@ fn register_rest(world: &mut World) {
                 // statement limit and lost story, tell, travel and wants to "omitted").
                 let verbs: Vec<String> = w.commands_for(ctx.kind).iter().map(|c| c.verb().to_string()).collect();
                 const GROUPS: &[(&str, &[&str])] = &[
-                    ("read", &["look", "read", "map", "where", "wants", "mine", "figure", "chunks", "satchel", "hold", "wear", "stow", "recipes", "board", "time", "statutes", "palace", "session", "messages", "news", "tales", "docket", "log", "help", "commands", "check", "almanac", "letters", "petitions", "slips", "recipe", "observe", "deeds", "repute", "lore", "bestiary", "waiting", "brief", "company", "level"]),
+                    ("read", &["look", "read", "map", "where", "wants", "mine", "figure", "chunks", "satchel", "hold", "wear", "stow", "recipes", "board", "time", "statutes", "palace", "session", "messages", "news", "tales", "docket", "log", "help", "commands", "check", "almanac", "letters", "petitions", "slips", "recipe", "observe", "deeds", "repute", "lore", "bestiary", "hunt", "waiting", "brief", "company", "level"]),
                     ("move", &["travel", "retreat", "step", "rest", "home"]),
-                    ("fight", &["attack"]),
+                    ("fight", &["attack", "stance"]),
                     ("remember", &["remember", "entrust", "withdraw", "shelve", "reminisce", "give", "take", "drop", "craft", "gather", "trade", "carry"]),
                     ("talk", &["say", "tell", "story", "greet", "reply", "petition", "attend", "feedback", "ignore", "heed"]),
                     ("getting started", &["tutorial", "next"]),

@@ -205,7 +205,189 @@ pub fn record(
     Ok(said)
 }
 
+/// L1h: one line of the hunting board.
+pub struct Lead {
+    pub room: EntityId,
+    pub room_name: String,
+    pub kind: String,
+    pub pay: f64,
+    pub first: bool,
+    pub mine: f64,
+    pub its: f64,
+    pub way: Vec<String>,
+}
+
+/// How far the hunting board looks, in doors.
+pub const BOARD_STEPS: usize = 5;
+/// Kinds fought by telling, which a board of blows does not size.
+const TOLD_AT: &[&str] = &["proofreader", "lampmoth", "erratum", "shusher", "redactor"];
+
+/// L1h (David, 12-17: "L1e to L1k: all of them"): the fights within
+/// [`BOARD_STEPS`] doors of where a name stands, by what each would pay it now,
+/// the best first. One line a kind a room; a room behind a door past the name's
+/// level is left out, and so is what is not fought or pays nothing.
+pub fn board(world: &World, actor: &str) -> Vec<Lead> {
+    let Some(f) = find_citizen(world, actor) else {
+        return Vec::new();
+    };
+    let Some(here) = super::rooms::room_of(world, f.citizen) else {
+        return Vec::new();
+    };
+    let level = super::memory::level(world, f.window);
+    let cap = level + super::combat::KILL_PAY_OVER_LEVEL;
+    let mut seen: std::collections::BTreeMap<EntityId, Vec<String>> =
+        std::collections::BTreeMap::new();
+    seen.insert(here, Vec::new());
+    let mut edge = vec![here];
+    for _ in 0..BOARD_STEPS {
+        let mut next = Vec::new();
+        for r in edge {
+            let way = seen[&r].clone();
+            for (exit, to) in super::rooms::exits_of(world, r) {
+                if seen.contains_key(&to)
+                    || super::rooms::gate_of(world, to).is_some_and(|g| g > level)
+                {
+                    continue;
+                }
+                let mut w2 = way.clone();
+                w2.push(exit);
+                seen.insert(to, w2);
+                next.push(to);
+            }
+        }
+        edge = next;
+    }
+    let mut out: Vec<Lead> = Vec::new();
+    for (room, way) in seen {
+        let room_name = plain_str(world, room, super::ROOM, "name")
+            .unwrap_or("a room")
+            .to_string();
+        for (id, kind, hp, _) in super::combat::creatures_in(world, room) {
+            if hp <= 0.0
+                || super::antics::is_walker(&kind)
+                || super::tending::is_resident_kind(&kind)
+                || kind == super::pairs::ECHO
+                || kind == super::shop::KEEPER
+                || TOLD_AT.contains(&kind.as_str())
+                || super::mind::name(world, id).is_some()
+                || super::kindle::born_at(world, id).is_some()
+                || out.iter().any(|l| l.room == room && l.kind == kind)
+            {
+                continue;
+            }
+            let held = super::plain_num(world, id, CREATURE, "xp").unwrap_or(0.0);
+            if held <= 0.0 {
+                continue;
+            }
+            let sized = super::memory::sized(world, actor, held.min(cap), false);
+            let first = felled(world, f.citizen, &kind) == 0;
+            let pay = if first {
+                (sized * super::combat::FIRST_KIND_TIMES).min(held)
+            } else {
+                sized
+            };
+            let (mine, its) = super::combat::size_up(world, f.citizen, f.window, id);
+            out.push(Lead {
+                room,
+                room_name: room_name.clone(),
+                kind,
+                pay,
+                first,
+                mine,
+                its,
+                way: way.clone(),
+            });
+        }
+    }
+    // What is the name's to win first, then by pay, then the nearer.
+    out.sort_by(|a, b| {
+        (b.mine <= b.its)
+            .cmp(&(a.mine <= a.its))
+            .then(
+                b.pay
+                    .partial_cmp(&a.pay)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+            .then(a.way.len().cmp(&b.way.len()))
+            .then(a.kind.cmp(&b.kind))
+    });
+    out
+}
+
+/// L1g: while a room refills, where the best fight within reach stands now.
+pub fn nearest_said(world: &World, actor: &str) -> Option<String> {
+    let leads = board(world, actor);
+    let l = leads
+        .iter()
+        .find(|l| !l.way.is_empty() && l.mine <= l.its)?;
+    Some(format!(
+        " Meanwhile: a {} in {}, {} step{}, {:.0} to you (`hunt` lists three).",
+        l.kind,
+        l.room_name,
+        l.way.len(),
+        if l.way.len() == 1 { "" } else { "s" },
+        l.pay
+    ))
+}
+
+/// One lead, said.
+pub fn lead_said(l: &Lead) -> String {
+    format!(
+        "a {} {}: {:.0} to you{}; about {:.0} of your blows fell it and {:.0} of its fell you{}",
+        l.kind,
+        if l.way.is_empty() {
+            "here".to_string()
+        } else {
+            format!(
+                "in {}, {} step{} (`travel \"{}\"`)",
+                l.room_name,
+                l.way.len(),
+                if l.way.len() == 1 { "" } else { "s" },
+                l.room_name
+            )
+        },
+        l.pay,
+        if l.first {
+            ", twice over as the first of its kind"
+        } else {
+            ""
+        },
+        l.mine,
+        l.its,
+        if l.mine <= l.its {
+            ""
+        } else {
+            " (not yours as you stand)"
+        }
+    )
+}
+
 pub fn register(world: &mut World) {
+    world.register(
+        CommandSpec::new(
+            "disremembered.hunt",
+            "The hunting board: the three fights within five doors of you that would pay you most as you stand, each with its pay to you, how it sizes, and the walk. A read: it costs nothing and changes nothing.",
+        )
+        .allowed(&[ActorKind::Citizen]),
+        Box::new(move |w: &mut World, ctx, _args: &Args| {
+            let leads = board(w, &ctx.actor);
+            if leads.is_empty() {
+                return Ok(Outcome::new(
+                    format!("The hunting board is bare: nothing that is fought and pays stands within {BOARD_STEPS} doors of you just now, short of a door that asks more than your level. `bestiary` names kinds your book lacks, and `where <kind>` gives the way to one."),
+                    json!({"leads": [], "read": true}),
+                ));
+            }
+            let top: Vec<&Lead> = leads.iter().take(3).collect();
+            let lines: Vec<String> = top.iter().enumerate().map(|(i, l)| format!("{}. {}.", i + 1, lead_said(l))).collect();
+            Ok(Outcome::new(
+                format!(
+                    "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is sized to your level; \"yours\" is blows against blows as you stand, before tricks and misses of luck. `look <kind>` in its room says more.)",
+                    lines.join("\n")
+                ),
+                json!({"read": true, "leads": top.iter().map(|l| json!({"kind": l.kind, "room": l.room_name, "steps": l.way.len(), "pay": (l.pay * 10.0).round() / 10.0, "first": l.first, "yours": l.mine <= l.its})).collect::<Vec<_>>()}),
+            ))
+        }),
+    );
     world.register(
         CommandSpec::new(
             "disremembered.bestiary",

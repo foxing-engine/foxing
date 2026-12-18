@@ -24963,3 +24963,137 @@ fn a_hunters_book_counts_a_kind_and_says_what_the_count_is_worth() {
         book.summary
     );
 }
+
+/// L1j (David, 12-17): a stance is said once; with `stance step` an `attack` sent
+/// at a shown heavy blow, where a step answers it, is the step.
+#[test]
+fn a_stance_is_said_once_and_an_attack_at_a_showing_is_the_step() {
+    use super::grid;
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    let none = ok(&mut w, "dave", "stance", json!([]));
+    assert!(none.summary.contains("no stance"), "{}", none.summary);
+    let bad = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "stance",
+        json!(["sideways"]),
+    );
+    assert!(bad.is_err_and(|e| e.to_string().contains("is no stance")));
+    let set = ok(&mut w, "dave", "stance", json!(["step"]));
+    assert!(
+        set.summary.contains("kept until you change it"),
+        "{}",
+        set.summary
+    );
+    assert_eq!(
+        super::plain_str(&w, me, super::BODY, "stance"),
+        Some("step")
+    );
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    combat::TURNS_IN_TESTS.with(|c| c.set(true));
+    combat::end_leave(&mut w, "dave", me);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    combat::fill(&mut w, fog).unwrap();
+    ok(&mut w, "dave", "attack", json!([]));
+    if let Some(foe) = combat::engaged_with(&w, me) {
+        let whole = combat::max_hp(&w, me);
+        combat::commit_hp(&mut w, me, whole).unwrap();
+        w.record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: me,
+                component: super::BODY.into(),
+                field: "fight".into(),
+                value: json!({"creature": foe.0, "taken": 0, "rounds": 1, "next": "heavy"}),
+            },
+        )
+        .unwrap();
+        // In the Fogbank a name closes from the west door, and a cell is clear.
+        assert!(grid::off(&w, me, foe) <= 1 && grid::dodge(&w, me, foe).is_some());
+        {
+            let out = ok(&mut w, "dave", "attack", json!([]));
+            assert!(
+                out.summary.contains("Your stance is `stance step`")
+                    && out.summary.contains("not a strike"),
+                "{}",
+                out.summary
+            );
+        }
+    }
+    combat::TURNS_IN_TESTS.with(|c| c.set(false));
+    grid::ON_IN_TESTS.with(|c| c.set(false));
+}
+
+/// L1h and L1g (David, 12-17): the hunting board names what is near and what it
+/// pays; the Watch-fire closes a bite; a fight of a name's own steadies it.
+#[test]
+fn the_hunting_board_names_a_fight_near_and_a_wound_is_a_choice() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, f.citizen).unwrap();
+    combat::fill(&mut w, fog).unwrap();
+    let here = ok(&mut w, "dave", "hunt", json!([]));
+    assert!(
+        here.summary.contains("The hunting board") && here.summary.contains("a wisp here"),
+        "{}",
+        here.summary
+    );
+    assert_eq!(here.result["leads"][0]["first"], json!(true));
+    ok(&mut w, "dave", "travel", json!(["west"]));
+    let near = ok(&mut w, "dave", "hunt", json!([]));
+    assert!(near.summary.contains("1 step"), "{}", near.summary);
+    // A bite is open: nothing closes it here, and the Watch-fire does.
+    let until = w.now().0 + 60_000;
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: f.citizen,
+            component: super::BODY.into(),
+            field: "bleed_until".into(),
+            value: json!(until),
+        },
+    )
+    .unwrap();
+    assert!(combat::fire_closes(&mut w, f.citizen).is_none());
+    let fire = w
+        .store
+        .of_kind("room")
+        .find(|e| super::plain_str(&w, e.id, super::ROOM, "key") == Some("watch-fire"))
+        .map(|e| e.id)
+        .expect("a Watch-fire");
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(fire),
+        },
+    )
+    .unwrap();
+    let said = combat::fire_closes(&mut w, f.citizen).expect("the fire closes it");
+    assert!(said.contains("closes the bite"), "{said}");
+    assert!(combat::fire_closes(&mut w, f.citizen).is_none());
+    // Shaken, and then a fight of three blows or more felled.
+    for (k, v) in [("woke_at", json!(w.now().0)), ("shaken_ms", json!(300_000))] {
+        w.record(
+            Actor::Driver,
+            StoreEvent::FieldSet {
+                id: f.citizen,
+                component: super::BODY.into(),
+                field: k.into(),
+                value: v,
+            },
+        )
+        .unwrap();
+    }
+    assert!(combat::shaken(&w, f.citizen).is_some());
+    assert!(combat::steadied(&mut w, f.citizen, 1.0, 0.0).is_none());
+    assert!(combat::shaken(&w, f.citizen).is_some());
+    assert!(combat::steadied(&mut w, f.citizen, 100.0, 0.0).is_some());
+    assert!(combat::shaken(&w, f.citizen).is_none());
+}

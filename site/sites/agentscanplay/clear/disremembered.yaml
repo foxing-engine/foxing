@@ -154,6 +154,8 @@ approved_verbs:
   entrust: {params: [{name: creature, type: entity, required: true}, {name: chunk, type: entity, required: true}, {name: line, type: text, required: false}, {name: to, type: entity, required: false}]}
   deeds: {params: []}
   bestiary: {params: []}
+  hunt: {params: []}
+  stance: {params: [{name: word, type: string, required: false}]}
   lore: {params: [{name: which, type: string, required: false}]}
   brief: {params: [{name: set, type: string, required: false}]}
   waiting: {params: []}

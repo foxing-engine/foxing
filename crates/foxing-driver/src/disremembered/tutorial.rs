@@ -1833,6 +1833,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A first wrong one costs nothing and is answered plainer; a second clouds much of what you hold for twenty minutes, and your level falls until it lifts. Saying nothing costs nothing.".into()));
         }
+        // L1h (David, 12-17): past level 100, where no fight is offered here, the
+        // hunting board's best that is the name's to win, as a walk. (R509's "fight
+        // within three steps" named one for neither seat in twenty rooms.)
+        if fight_at.is_none() && level >= 100.0 && combat::heavy_rolls() {
+            if let Some(l) = super::hunter::board(world, name)
+                .into_iter()
+                .find(|l| !l.way.is_empty() && l.mine <= l.its)
+            {
+                out.push((
+                    format!("travel \"{}\"", l.room_name),
+                    format!(
+                        "The hunting board (`hunt` lists three): {}.",
+                        super::hunter::lead_said(&l)
+                    ),
+                ));
+            }
+        }
         // And every room of the world's own has one thing in it worth a read (a
         // card, a board, a heap): said once for each room, after what else is here.
         // (The Sidings' timetable, the Mezzanine's card, the Proof Room's galleys:

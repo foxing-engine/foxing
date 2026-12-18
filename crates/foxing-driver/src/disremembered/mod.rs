@@ -757,6 +757,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("swung_at", FieldKind::Plain, Visibility::Owner)
             .field("book", FieldKind::Plain, Visibility::Owner)
             .field("kinds_felled", FieldKind::Plain, Visibility::Owner)
+            // L1j: what a name does at a showing, said once (`stance`).
+            .field("stance", FieldKind::Plain, Visibility::Owner)
             // A numbing bite: strikes do half until this (ms since the epoch).
             .field("numb_until", FieldKind::Plain, Visibility::Owner)
             // A bleeding bite: nothing mends until this (ms since the epoch).

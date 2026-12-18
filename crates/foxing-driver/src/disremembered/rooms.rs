@@ -2198,8 +2198,9 @@ pub fn describe_as(
             .min()
         {
             now.push(format!(
-                "Nothing to fight here just now: something drifts in within about {}.",
-                super::combat::human(ms.max(5_000))
+                "Nothing to fight here just now: something drifts in within about {}.{}",
+                super::combat::human(ms.max(5_000)),
+                super::hunter::nearest_said(world, actor).unwrap_or_default()
             ));
         }
     }
