@@ -107,7 +107,14 @@ pub fn earn_chunk(
 /// D143 d (David, 12-12: "I think we need to slow down level speed"): the level at
 /// which a memory earned comes at half its size. Watch 95 measured level 100 in
 /// three and a half minutes and 800 in twenty-two.
-pub const CLIMB_HALF: f64 = 150.0;
+///
+/// D175 a and D176 a (David, 12-20: "d175:a d176:a"): 25, where it was 150. The
+/// climb to the top door (500) is to take a new name about two hours: 50 in ten
+/// minutes, 120 in thirty, 250 in an hour. At 150, Watch 144 measured 466, 580 and
+/// 668 in thirty-six minutes. A model fitted to that Watch and Watch 140 puts 25 at
+/// 50 in eleven minutes, 120 in twenty-seven, 250 in fifty-six, 500 in a hundred
+/// and fifteen (`PFR.md`, D176).
+pub const CLIMB_HALF: f64 = 25.0;
 
 /// D143 a: what part of a memory a name keeps at the level it stands at: whole at
 /// 0, half at 150, a fifth at 600.

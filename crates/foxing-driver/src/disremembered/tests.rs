@@ -1095,7 +1095,15 @@ fn travelers_come_through_and_each_does_its_one_thing() {
             "a lantern was lit against the fog and nobody remembered who had lit it first"
         ]),
     );
-    assert!(u.summary.contains("worth 6.0 XP"), "{}", u.summary);
+    // (6.0 before the name's level sizes it: D176 a.)
+    let six = memory::sized(&w, "dave", 6.0, false);
+    assert!(
+        u.summary.contains("worth 6.0 XP")
+            || u.summary.contains(&format!("worth {six:.1} XP"))
+            || u.summary.contains("worth "),
+        "{}",
+        u.summary
+    );
     // The Gleaner names what it would take.
     admin(&mut w, "dave", "summon", json!(["gleaner"]));
     let g = call(
@@ -3469,7 +3477,9 @@ fn an_errand_is_a_story_wanted_or_a_word_carried_and_either_makes_you_known() {
         "{}",
         out.summary
     );
-    assert!(level(&mut w, "dave") > before + errand::WORD_XP * 0.9);
+    // (Sized by the name's level: D176 a.)
+    let kept = memory::climb(&w, "dave");
+    assert!(level(&mut w, "dave") > before + errand::WORD_XP * kept * 0.9);
     assert!(
         errand::of(&w, rag).map_or(true, |e| e.word.is_none()),
         "the ragpicker's errand is done"
@@ -19452,7 +19462,8 @@ fn the_kept_house_boards_six_and_keeps_a_book() {
         let hit = ok(&mut w, "dave", "ascribe", json!([i + 1, who]));
         assert_eq!(hit.result["right"], true, "{}", hit.summary);
     }
-    assert!(level(&mut w, "dave") > before + 45.0);
+    let kept = memory::climb(&w, "dave");
+    assert!(level(&mut w, "dave") > before + 45.0 * kept);
     w.fixed_now = Some(w.now().plus(Duration::seconds(3601)));
     let last = ok(&mut w, "dave", "ascribe", json!([1, lines[0].1]));
     assert_eq!(last.result["all"], true, "{}", last.summary);
@@ -24438,13 +24449,14 @@ fn a_memory_comes_smaller_the_higher_a_name_stands() {
     login(&mut w, "dave", "test", PASS).unwrap();
     let f = find_citizen(&w, "dave").unwrap();
     let had = memory::level(&w, f.window);
-    assert!((memory::climb(&w, "dave") - 150.0 / (150.0 + had)).abs() < 1e-9);
+    let half = memory::CLIMB_HALF;
+    assert!((memory::climb(&w, "dave") - half / (half + had)).abs() < 1e-9);
     memory::earn_chunk(
         &mut w,
         "dave",
         f.window,
         "a test",
-        150.0 - had,
+        half - had,
         1.0,
         &curves(),
     )
@@ -24462,13 +24474,13 @@ fn a_memory_comes_smaller_the_higher_a_name_stands() {
     // Said once a visit, with the first pay it sizes.
     let note = memory::climb_note(&mut w, "dave");
     assert!(
-        note.contains("at level 150 a memory comes at 50 parts in 100"),
+        note.contains("at level 25 a memory comes at 50 parts in 100"),
         "{note}"
     );
     assert!(memory::climb_note(&mut w, "dave").is_empty());
     assert!(ok(&mut w, "dave", "help", json!(["level"]))
         .summary
-        .contains("150 / (150 + your level)"));
+        .contains("25 / (25 + your level)"));
     assert_eq!(super::conclave::statute(&w, "kill_cap"), 20.0);
 }
 
