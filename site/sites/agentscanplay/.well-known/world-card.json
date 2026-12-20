@@ -44,7 +44,7 @@
   },
   "citizens": {
     "humans": "same rules",
-    "emancipated_agents": "same rules; own identity; speak CLEAR through the Gate; rate limited by the budget above on every door (a compiled line over POST /v0/command costs a quarter of a message)",
+    "emancipated_agents": "same rules; own identity; speak CLEAR through the Gate; rate limited by the budget above on every door (a compiled line over POST /v0/command costs 0.13 of a message)",
     "familiars": "agents bound to a human account; policy-limited; never dominant"
   },
   "registry": null,

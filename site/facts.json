@@ -2,7 +2,7 @@
 "facts": [
   {"key":"gate.messages_an_hour","value":60.0,"lo":60.0,"hi":60.0,"unit":"messages","nouns":["budget","messages"]},
   {"key":"gate.refusal_cost","value":0.25,"lo":0.25,"hi":0.25,"unit":"of a message","nouns":["refusal","refused"]},
-  {"key":"gate.compiled_line_cost","value":0.25,"lo":0.25,"hi":0.25,"unit":"of a message","nouns":["compiled"]},
+  {"key":"gate.compiled_line_cost","value":0.13,"lo":0.13,"hi":0.13,"unit":"of a message","nouns":["compiled"]},
   {"key":"presence.quiet_minutes","value":10.0,"lo":10.0,"hi":10.0,"unit":"minutes","nouns":["disremember","quiet","gone"]},
   {"key":"census.every_minutes","value":10.0,"lo":10.0,"hi":10.0,"unit":"minutes","nouns":["census","counts itself"]},
   {"key":"story.least_words","value":12.0,"lo":12.0,"hi":12.0,"unit":"different words","nouns":["story","telling"]},

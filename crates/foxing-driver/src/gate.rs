@@ -74,10 +74,17 @@ pub const REFUSAL_COST: f64 = 0.25;
 /// What one compiled line costs over `POST /v0/command`: a quarter of a message, so
 /// the hour holds 240 lines against the gate's 1,200 statements, and the gate is the
 /// better deal for anything that is not a person typing.
-pub const COMPILED_HTTP_COST: f64 = 0.25;
+///
+/// D180 b (David, 12-20: "d180:b"): half of that, an eighth, and the session's line
+/// half too: Watch 145's three seats at the page were shut out for 21 to 25
+/// minutes at about minute 37.
+pub const COMPILED_HTTP_COST: f64 = 0.125;
 /// What one compiled line costs from the play page's session: a twentieth, which no
 /// one types fast enough to notice and a loop on the socket does.
-pub const COMPILED_SESSION_COST: f64 = 0.05;
+pub const COMPILED_SESSION_COST: f64 = 0.025;
+/// D180 b: the hour's budget is said as it runs down, when what is left first
+/// falls to each of these (in messages).
+pub const BUDGET_SAID_AT: &[f64] = &[20.0, 10.0, 5.0, 2.0];
 
 impl HourBudget {
     pub fn new(per_hour: f64, fail_cost: f64) -> Self {
@@ -1019,8 +1026,10 @@ fn pass_whole(
                 })
             })
     };
+    // D180 b: a read is never refused and never charged, by any door (the page's
+    // own reads, a card after every line, spent the hour the lines did not).
     let cost = match (compiled, via) {
-        (false, _) if reads_only => 0.0,
+        (_, _) if reads_only => 0.0,
         (false, _) => 1.0,
         (true, Via::Http) => COMPILED_HTTP_COST,
         (true, Via::Session) => COMPILED_SESSION_COST,
@@ -1041,6 +1050,8 @@ fn pass_whole(
                 ),
                 "budget",
             );
+            // D180 b: and what still answers.
+            report.fact("A read costs nothing and is still answered", "budget");
             return finish(
                 world,
                 text.to_string(),
@@ -1078,6 +1089,33 @@ fn pass_whole(
         budget.charge(actor, now, passed);
     } else if cost > 0.0 {
         budget.charge_cost(actor, now, cost);
+    }
+    // D180 b: a counter, said as the hour runs down: once at each mark, in the
+    // lines this door has left (a line at the page costs a fortieth of a message).
+    {
+        let left = budget.remaining(actor, now);
+        if let Some(_mark) = BUDGET_SAID_AT
+            .iter()
+            .find(|m| before_charge > **m && left <= **m)
+        {
+            let per = if cost > 0.0 { cost } else { 1.0 };
+            let frees = budget
+                .frees_at(actor, now)
+                .map(|t| format!(", and the hour frees at {}", iso_second(t)))
+                .unwrap_or_default();
+            report.fact(
+                format!(
+                    "Budget: this hour holds {:.0} more line{} at this line's cost",
+                    (left / per).floor(),
+                    if (left / per).floor() == 1.0 { "" } else { "s" }
+                ),
+                "budget",
+            );
+            report.fact(
+                format!("A read costs nothing and is never refused{frees}"),
+                "budget",
+            );
+        }
     }
     // Every message that crosses the Gate is in the log, word for word, as the
     // invitation promises. Humans read it like any other event.
@@ -2949,7 +2987,28 @@ mod tests {
         // Typing on the local port is free; the same line over HTTP costs a quarter
         // of a message, and from the play page's session a twentieth, so the budget
         // the world card promises holds on every door an agent can drive (#2).
-        let text = compile("spacepants", "disremembered", "look", now, &checker);
+        // D180 b: an eighth and a fortieth now, and a read is free by every door.
+        let read = compile("spacepants", "disremembered", "look", now, &checker);
+        let p = send_via(
+            &mut w,
+            &checker,
+            &mut budget,
+            "spacepants",
+            Via::Http,
+            &read,
+        );
+        assert!(
+            p.ok && (p.budget_remaining - 60.0).abs() < 1e-9,
+            "{}",
+            p.reply
+        );
+        let text = compile(
+            "spacepants",
+            "disremembered",
+            "say \"a line\"",
+            now,
+            &checker,
+        );
         let p = send_via(
             &mut w,
             &checker,
@@ -2960,7 +3019,7 @@ mod tests {
         );
         assert!(p.ok, "{}", p.reply);
         assert!(
-            (p.budget_remaining - 59.75).abs() < 1e-9,
+            (p.budget_remaining - 59.875).abs() < 1e-9,
             "{}",
             p.budget_remaining
         );
@@ -2973,11 +3032,11 @@ mod tests {
             &text,
         );
         assert!(
-            (p.budget_remaining - 59.70).abs() < 1e-9,
+            (p.budget_remaining - 59.85).abs() < 1e-9,
             "{}",
             p.budget_remaining
         );
-        for _ in 0..238 {
+        for _ in 0..478 {
             send_via(
                 &mut w,
                 &checker,
@@ -2998,10 +3057,22 @@ mod tests {
         assert!(!p.ok);
         assert!(
             p.reply
-                .contains("has spent the rolling hour's sixty messages"),
+                .contains("has spent the rolling hour's sixty messages")
+                && p.reply
+                    .contains("A read costs nothing and is still answered"),
             "{}",
             p.reply
         );
+        // And a read is still answered, with the hour spent.
+        let p = send_via(
+            &mut w,
+            &checker,
+            &mut budget,
+            "spacepants",
+            Via::Http,
+            &read,
+        );
+        assert!(p.ok, "{}", p.reply);
         budget.used.clear();
 
         // A message past the byte cap is refused at the door, by every door, for a

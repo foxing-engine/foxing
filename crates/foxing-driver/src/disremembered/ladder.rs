@@ -120,8 +120,9 @@ pub const ERRANDS: &[Errand] = &[
 ];
 
 /// What a door's errand pays, of the door's level, and the least it pays.
-pub const PRIZE_SHARE: f64 = 0.08;
-pub const PRIZE_LEAST: f64 = 5.0;
+// D178 a: 5 in 100, and 4 at the least (it was 8 and 5).
+pub const PRIZE_SHARE: f64 = 0.05;
+pub const PRIZE_LEAST: f64 = 4.0;
 
 pub fn level_of(e: &Errand) -> f64 {
     super::rooms::GATES
@@ -331,14 +332,12 @@ pub fn register(world: &mut World) {
             }
             Ok(Outcome::new(
                 format!(
-                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door's errand pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times. A thing told (a story, a ballad, a flyting, a plea) is not sized by your level; it comes smaller the more you tell in one visit (whole for the first, half by the fourth, a quarter by the tenth: you have told {} this visit, so the next pays {:.2} of its face), and a new visit begins whole. Rungs: {}.",
+                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door's errand pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea). Rungs: {}.",
                     ERRANDS.len() - did - open,
                     lines.join("\n"),
                     super::memory::tales(w, &ctx.actor),
                     if super::memory::tales(w, &ctx.actor) == 1 { "" } else { "s" },
                     super::memory::tale_rung(w, &ctx.actor),
-                    super::memory::tales_this_visit(w, &ctx.actor),
-                    super::memory::tale_times(w, &ctx.actor),
                     super::memory::TALE_RUNGS
                         .iter()
                         .map(|r| format!("at {} told, {} ({} times)", r.0, r.2, r.1))

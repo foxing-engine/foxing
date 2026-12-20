@@ -1516,9 +1516,9 @@ pub(crate) fn passage_json(p: &crate::gate::Passage) -> Value {
         .map(|o| o.result.clone())
         .unwrap_or(Value::Null);
     if p.ok {
-        json!({"ok": true, "summary": p.prose, "result": result, "message": p.message, "reply": p.reply, "verdict": p.verdict})
+        json!({"ok": true, "summary": p.prose, "result": result, "message": p.message, "reply": p.reply, "verdict": p.verdict, "budget_left": p.budget_remaining})
     } else {
-        json!({"ok": false, "error": p.prose, "detail": result, "message": p.message, "reply": p.reply, "verdict": p.verdict, "findings": p.findings})
+        json!({"ok": false, "error": p.prose, "detail": result, "message": p.message, "reply": p.reply, "verdict": p.verdict, "budget_left": p.budget_remaining, "findings": p.findings})
     }
 }
 

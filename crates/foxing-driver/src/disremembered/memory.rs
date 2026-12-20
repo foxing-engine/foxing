@@ -118,7 +118,12 @@ pub fn earn_chunk(
 /// With D177 a's errands (a fixed prize a door, which the model adds), 20: by the
 /// model 50 in thirteen minutes, 120 in twenty-eight, 250 in fifty-one, and the
 /// top door somewhere past eighty. A Watch is to measure it.
-pub const CLIMB_HALF: f64 = 20.0;
+///
+/// D178 a (David, 12-20: "d178:a"): 6. Watch 145 measured the sizing of 20 at
+/// about twice the aim (100 at ten minutes, 300 at twenty-seven, 430 at
+/// thirty-six); the model refitted to it puts 6, with an errand's prize at 5 in
+/// 100, at 55 in ten minutes, 139 in thirty, 243 in an hour, 449 in two.
+pub const CLIMB_HALF: f64 = 6.0;
 
 /// D143 a: what part of a memory a name keeps at the level it stands at: whole at
 /// 0, half at 150, a fifth at 600.
@@ -170,14 +175,6 @@ pub fn tales(world: &World, actor: &str) -> u64 {
         .unwrap_or(0.0) as u64
 }
 
-/// Watch 145: a teller, its tales sized by nothing, stood at level 500 in nine
-/// minutes and 3,018 in thirty-one, a hundred things told. A thing told is still
-/// not sized by the name's level; it is sized by how many the name has told THIS
-/// VISIT: whole for the first, half for the one after this many, and so on down,
-/// as a level sizes a kill. (A first hour of telling comes to about the 250 a
-/// first hour of anything is meant to.)
-pub const TALE_VISIT_HALF: f64 = 3.0;
-
 /// How many things this name has told that paid, this visit.
 pub fn tales_this_visit(world: &World, actor: &str) -> u64 {
     let Some(f) = super::find_citizen(world, actor) else {
@@ -201,20 +198,18 @@ pub fn tale_rung(world: &World, actor: &str) -> f64 {
         .unwrap_or(1.0)
 }
 
-/// What a tale pays this name, of its face: its rung's part, sized by what it
-/// has told this visit.
-pub fn tale_times(world: &World, actor: &str) -> f64 {
-    tale_rung(world, actor) * TALE_VISIT_HALF
-        / (TALE_VISIT_HALF + tales_this_visit(world, actor) as f64)
-}
+// D179 b (David, 12-20: "d179:b"): a thing told is sized by the name's level again,
+// as every earning is, and the rungs are what a teller has over it. (The visit's
+// count, R551's stopgap, is still kept and sizes nothing.)
 
-/// A thing told, at the size this name is paid for it: its face times the
-/// teller's rung (and the Clocktower's rate where `flat`), whatever its level.
+/// A thing told, at the size this name is paid for it: its face, sized by the
+/// name's level, times the teller's rung (and the Clocktower's rate where `flat`).
 pub fn sized_told(world: &World, actor: &str, face: f64, flat: bool) -> f64 {
     if super::find_citizen(world, actor).is_none() {
         return face;
     }
-    let by = tale_times(world, actor)
+    let by = climb(world, actor)
+        * tale_rung(world, actor)
         * if flat {
             super::economy::rate(world, "pay")
         } else {
@@ -258,7 +253,7 @@ pub fn told(world: &mut World, actor: &str) {
             world,
             actor,
             format!(
-                "That is {n} things told that paid: you are {} now, and what you tell pays {} times what it did, for good (a tale is not sized by your level; it comes smaller the more you tell in one visit: `ladder`).",
+                "That is {n} things told that paid: you are {} now, and what you tell pays {} times what it did, for good (a thing told is sized by your level as any earning is, and your rung is what you have over that: `ladder`).",
                 r.2, r.1
             ),
         );
@@ -268,7 +263,7 @@ pub fn told(world: &mut World, actor: &str) {
             world,
             actor,
             format!(
-                "(A thing told is not sized by your level. It comes smaller the more you tell in one visit: whole for the first, half by the fourth, a quarter by the tenth; a new visit begins whole. That was your {} in all, and your rung pays {} times{}.)",
+                "(A thing told is sized by your level, as any earning is, and then by your rung as a teller, which does not fade: that was your {} told in all, and your rung pays {} times{}.)",
                 super::namery::ordinal(n as usize),
                 tale_rung(world, actor),
                 next.map(|r| format!("; at {} told you are {}, and it is {}", r.0, r.2, r.1)).unwrap_or_default()

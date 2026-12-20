@@ -415,8 +415,12 @@ pub fn telling_now(world: &World) -> (f64, f64) {
 pub fn pay_range(world: &World, actor: Option<&str>, wanted: bool) -> (u64, u64) {
     let (per, times) = telling_now(world);
     // D143 a: for a name, at the size its level leaves a memory.
-    // D177 b: for a name, at what its tales pay (not sized by its level).
-    let per = per * actor.map_or(1.0, |a| super::memory::tale_times(world, a));
+    // D143 a and D179 b: for a name, at the size its level leaves a memory, times
+    // its rung as a teller.
+    let per = per
+        * actor.map_or(1.0, |a| {
+            super::memory::climb(world, a) * super::memory::tale_rung(world, a)
+        });
     let by = if wanted { times } else { 1.0 };
     (
         (12.0 * per * by).round().max(1.0) as u64,
@@ -1175,8 +1179,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // D143 a: the teller's part is sized by the teller's level; what the
             // creature keeps, and what is weighed later, go by the story's own worth.
             let face = paid;
-            // D177 b: a tale is paid by what the name has told, not by its level.
-            let climb_line = String::new();
+            let climb_line = super::memory::climb_note(w, &ctx.actor);
             let paid = super::memory::sized_told(w, &ctx.actor, paid, false);
             super::memory::told(w, &ctx.actor);
             let earned = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("telling {name} a story"), paid, vivid, &curves)?;

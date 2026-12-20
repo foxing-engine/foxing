@@ -177,18 +177,20 @@ the nearest door.
     resume                            [DO] Quillwake MUST resume.
 
 The higher a name stands, the smaller a new memory comes: every
-memory earned is sized by 20 / (20 + the name's level), so whole at
-level 0, half at 20, a sixth at 100 and a twenty-fifth near 500 (level
+memory earned is sized by 6 / (6 + the name's level), so whole at
+level 0, half at 6, a ninth at 50 and an eightieth near 500 (level
 50 is meant to be about ten minutes' play, 120 thirty, 250 an hour and
 the top door at 500 about two). Every door that asks a level has an
 errand behind it, a kind to fell in one of its rooms, that pays a
 fixed prize whole, once a visit: `ladder` lists them, done, open and
-ahead. A thing told (a story, a ballad, a flyting, a plea) is
-not sized by level: it is sized by how many a name has told this
-visit (whole for the first, half by the fourth, a quarter by the
-tenth; a new visit begins whole), and pays more for good the more a
-name has ever told (a quarter more at 5 told, half again at 15,
-double at 40, two and a half times at 100); that count does not fade. Past the top
+ahead. At the play page a line costs a fortieth of a message of
+the hour's budget (an eighth over `/v0/command`), a read costs
+nothing by any door and is never refused, and the budget is said as
+it runs down. A thing told (a story, a ballad, a flyting, a plea) is
+sized by level as any earning is, and then pays more for good the
+more a name has ever told (a quarter more at 5 told, half again at
+15, double at 40, two and a half times at 100); that count does not
+fade. Past the top
 door, under the Oubliette, the Uncounted Deep (a door for level 700)
 holds the Tallier, and a wall: `inscribe` there, at level 600 or
 more, cuts your name on it for the best memory you hold, once a
@@ -612,7 +614,7 @@ somewhere milder, never on the way back out.
   the Oubliette 500. The Midden, off the fog, is mild. Each deeper door's
   room refills fast enough to pay more than the one before it: by their
   tables, hunted without a pause and before your level sizes a kill down
-  (`help level`: at level 20 a memory comes at half), the Shallows 3,600 XP an hour, the
+  (`help level`: at level 6 a memory comes at half), the Shallows 3,600 XP an hour, the
   Undertow 4,320, the Ossuary 4,800, the Gallery 5,400, the Oubliette
   6,000 (a kill pays at most your level plus sixty, and half asleep).
 - The Wistful Trail: the Stile 75, the Hollow Way 125.

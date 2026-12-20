@@ -2174,6 +2174,17 @@
       await poll();
     }
     clearPending();
+    /* D180 b (David, 12-20): the hour's budget, said on the page as it runs down. A line here costs a fortieth of a message by the session and an eighth without it; a read costs nothing. */
+    try {
+      const left = body && Number(body.budget_left);
+      if (Number.isFinite(left)) {
+        let chip = document.getElementById("budget-chip");
+        if (!chip) { chip = document.createElement("div"); chip.id = "budget-chip"; chip.setAttribute("role", "status"); chip.style.cssText = "position:fixed;right:8px;top:8px;z-index:60;padding:4px 8px;border-radius:10px;font:12px/1.2 system-ui,sans-serif;background:#2a2118;color:#f0e6d2;border:1px solid #6b5a44;display:none;max-width:60vw"; document.body.appendChild(chip); }
+        const lines = Math.max(0, Math.floor(left / (wsReady ? 0.025 : 0.125)));
+        if (left <= 20) { chip.textContent = lines > 0 ? "About " + lines + " more lines this hour; reads are free" : "This hour's lines are spent; reads are free"; chip.style.display = "block"; }
+        else chip.style.display = "none";
+      }
+    } catch (e) {}
     lastOk = !!body.ok;
     if (body.ok) {
       print(body.summary);
