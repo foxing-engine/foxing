@@ -54,6 +54,7 @@ const SYLLABLES: &[(&str, &[&str])] = &[
     ("sitter", &["sit", "ter"]),
     ("hourhand", &["hour", "hand"]),
     ("keeper", &["kee", "per"]),
+    ("tallier", &["tal", "li", "er"]),
     // R383: the kinds of the rooms where chains most often close.
     ("lampmoth", &["lamp", "moth"]),
     ("lamplighter", &["lamp", "light", "er"]),

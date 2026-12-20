@@ -186,7 +186,12 @@ fixed prize whole, once a visit: `ladder` lists them, done, open and
 ahead. A thing told (a story, a ballad, a flyting, a plea) is
 not sized by level: it pays its face, and more the more a name has
 told (a quarter more at 5 told, half again at 15, double at 40, two
-and a half times at 100); that count does not fade. A figure the rule gives
+and a half times at 100); that count does not fade. Past the top
+door, under the Oubliette, the Uncounted Deep (a door for level 700)
+holds the Tallier, and a wall: `inscribe` there, at level 600 or
+more, cuts your name on it for the best memory you hold, once a
+visit, and buys a mark that does not fade and 2 hit points for good,
+to ten marks. A figure the rule gives
 outright (a carried word, a slip, a riddle) goes under the Clocktower's
 pay rate as a story's words do. A line that pays says the size kept;
 `help level` says the rule. Change, a sale and a gift are not sized.

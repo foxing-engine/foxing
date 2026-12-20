@@ -108,6 +108,11 @@ pub const ERRANDS: &[Errand] = &[
         at: "oubliette",
     },
     Errand {
+        door: "tally-deep",
+        kind: "tallier",
+        at: "tally-deep",
+    },
+    Errand {
         door: "purse-room",
         kind: "warden",
         at: "purse-room",
@@ -242,6 +247,51 @@ pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
     ))
 }
 
+/// D177 c (David, 12-20): something to spend a high level on. In the Uncounted
+/// Deep a name standing at [`INSCRIBE_AT`] or more may cut its name on the wall:
+/// it costs the best memory it holds, whole, once a visit, and what it buys does
+/// not fade: a mark, and [`MARK_HP`] hit points for good a mark, to [`MARKS_MOST`].
+pub const INSCRIBE_AT: f64 = 600.0;
+pub const MARK_HP: f64 = 2.0;
+pub const MARKS_MOST: u64 = 10;
+pub const WALL: &str = "tally-deep";
+
+pub fn marks(world: &World, citizen: EntityId) -> u64 {
+    plain_num(world, citizen, CITIZEN, "marks").unwrap_or(0.0) as u64
+}
+
+/// What a name's marks add to its body.
+pub fn marks_hp(world: &World, body_or_citizen: EntityId) -> f64 {
+    marks(world, body_or_citizen).min(MARKS_MOST) as f64 * MARK_HP
+}
+
+/// The wall, read: the names cut there, most marks first.
+pub fn wall_said(world: &World) -> String {
+    let mut names: Vec<(u64, String)> = world
+        .store
+        .of_kind("citizen")
+        .filter_map(|e| {
+            let n = marks(world, e.id);
+            (n > 0).then(|| (n, e.owner.clone().unwrap_or_default()))
+        })
+        .filter(|x| !x.1.is_empty())
+        .collect();
+    names.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    if names.is_empty() {
+        "The clear wall has no name on it yet.".to_string()
+    } else {
+        format!(
+            "Cut on the clear wall: {}.",
+            names
+                .iter()
+                .take(12)
+                .map(|(n, who)| format!("{who} ({n})"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }
+}
+
 pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
@@ -292,6 +342,83 @@ pub fn register(world: &mut World) {
                         .join("; ")
                 ),
                 json!({"read": true, "level": level, "errands": rows}),
+            ))
+        }),
+    );
+    world.register(
+        CommandSpec::new(
+            "disremembered.inscribe",
+            "In the Uncounted Deep (under the Oubliette, a door for level 700), cut your name on the clear wall: it takes the best memory you hold, whole, and you must stand at level 600 or more before it is taken. What it buys does not fade: a mark by your name on the wall, and 2 hit points for good a mark, to ten marks. Once a visit. Anywhere else, or bare of the level, it reads the wall and changes nothing. `inscribe anyway` cuts without asking again.",
+        )
+        .param("word", foxing_registry::ParamType::String, false, "`anyway`, to cut without being asked again")
+        .allowed(&[ActorKind::Citizen]),
+        Box::new(move |w: &mut World, ctx, args: &Args| {
+            let f = find_citizen(w, &ctx.actor)
+                .ok_or_else(|| CommandError::precondition("You have no body here yet."))?;
+            let here = super::rooms::room_of(w, f.citizen)
+                .and_then(|r| plain_str(w, r, ROOM, "key"))
+                .unwrap_or("")
+                .to_string();
+            let level = super::memory::level(w, f.window);
+            let mine = marks(w, f.citizen);
+            let wall = wall_said(w);
+            let sure = args.str("word").unwrap_or("").trim().trim_matches('"').eq_ignore_ascii_case("anyway");
+            let session = plain_num(w, f.citizen, CITIZEN, "session_at").unwrap_or(0.0);
+            let cut_this_visit = plain_num(w, f.citizen, CITIZEN, "marked_at") == Some(session);
+            let read = |why: String| Ok(Outcome::new(format!("{wall} {why}"), json!({"read": true, "marks": mine, "level": level})));
+            if here != WALL {
+                return read(format!("The wall is in the Uncounted Deep, under the Oubliette (a door for level 700). You have {mine} mark{} there; a mark is {MARK_HP:.0} hit points for good, and costs the best memory you hold, at level {INSCRIBE_AT:.0} or more.", if mine == 1 { "" } else { "s" }));
+            }
+            if level < INSCRIBE_AT {
+                return read(format!("The wall takes a name that stands at level {INSCRIBE_AT:.0} or more, and you stand at {level:.0}. Nothing was cut."));
+            }
+            if mine >= MARKS_MOST {
+                return read(format!("Your name has its {MARKS_MOST} marks: the wall takes no more of you."));
+            }
+            if cut_this_visit {
+                return read("You have cut your mark this visit: the wall takes one a visit.".to_string());
+            }
+            let now = w.now();
+            let best = w
+                .store
+                .children(f.window)
+                .filter(|e| e.kind == "chunk")
+                .filter_map(|e| {
+                    w.store
+                        .read_field(e.id, super::CHUNK, "value", now)
+                        .ok()
+                        .and_then(|v| v.as_f64())
+                        .map(|v| (v, e.id))
+                })
+                .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            let Some((worth, chunk)) = best else {
+                return read("You hold no memory to give the wall.".to_string());
+            };
+            if !sure {
+                return Err(CommandError::precondition(format!(
+                    "{wall} To cut your name costs the best memory you hold, chunk-{} worth {worth:.0} now: it is gone whole, and your level falls from {level:.0} to about {:.0}. It buys a mark that does not fade, and {MARK_HP:.0} hit points for good (you have {mine} of {MARKS_MOST} marks). Nothing was cut: `inscribe anyway` cuts it.",
+                    chunk.0,
+                    level - worth
+                )));
+            }
+            w.record(
+                foxing_log::Actor::Citizen(ctx.actor.clone()),
+                foxing_store::StoreEvent::EntityRemoved { id: chunk },
+            )
+            .map_err(super::internal)?;
+            let mut changes = BTreeMap::new();
+            changes.insert("marks".to_string(), Field::Plain(json!(mine + 1)));
+            changes.insert("marked_at".to_string(), Field::Plain(json!(session)));
+            super::set_citizen_fields(w, &ctx.actor, f.citizen, changes)?;
+            Ok(Outcome::new(
+                format!(
+                    "You cut your name on the clear wall, and the memory goes into the cut: chunk-{} worth {worth:.0} is gone whole, and your level is about {:.0}. That is mark {} of {MARKS_MOST} by your name, and it does not fade: you are {MARK_HP:.0} hit points larger for good (it shows when you are next out of a fight). {}",
+                    chunk.0,
+                    level - worth,
+                    mine + 1,
+                    wall_said(w)
+                ),
+                json!({"marks": mine + 1, "spent": worth}),
             ))
         }),
     );

@@ -337,6 +337,19 @@ pub const CREATURES: &[CreatureDef] = &[
     CreatureDef { key: "proofreader", name: "proofreader", hp: 36.0, attack: 4.0, xp: 40.0, aggressive: false, strike_seconds: 10, ambush: "looks up over its spectacles with the pencil already moving.", glyph: "P", tint: "#b0a890" },
     CreatureDef { key: "redactor", name: "redactor", hp: 36.0, attack: 5.0, xp: 50.0, aggressive: false, strike_seconds: 9, ambush: "uncaps the blue pencil and draws a line through the air where you are standing.", glyph: "R", tint: "#5a78b0" },
     CreatureDef { key: "custodian", name: "custodian", hp: 40.0, attack: 7.0, xp: 150.0, aggressive: true, strike_seconds: 9, ambush: "stands up from behind the counter with a ledger in one hand and the other hand empty, and the empty one is the one to watch.", glyph: "C", tint: "#5a5a6a" },
+    // D177 c: under the Oubliette, a second fight of the keeper's class.
+    CreatureDef {
+        key: "tallier",
+        name: "tallier",
+        hp: 150.0,
+        attack: 14.0,
+        xp: 700.0,
+        aggressive: true,
+        strike_seconds: 7,
+        ambush: "looks up from its count. It has you down already.",
+        glyph: "T",
+        tint: "#c8c8d8",
+    },
 ];
 
 /// A kind's plural: silverfish, shelf mice, lanternflies, wisps.
@@ -392,6 +405,7 @@ pub const OFFICERS: &[&str] = &[
     "censor",
     "usher",
     "keeper",
+    "tallier",
     "sitter",
     "hourhand",
     "tapster",
@@ -2425,7 +2439,10 @@ fn settle_body(world: &mut World, citizen: EntityId) -> Result<(), StoreError> {
     else {
         return Ok(());
     };
-    let target = body_for_level(super::memory::level(world, window));
+    // D177 c: a name cut on the wall of the Uncounted Deep is a little larger for
+    // good, whatever its level has faded to.
+    let target = body_for_level(super::memory::level(world, window))
+        + super::ladder::marks_hp(world, citizen);
     if (target - max_hp(world, citizen)).abs() < 0.5 {
         return Ok(());
     }

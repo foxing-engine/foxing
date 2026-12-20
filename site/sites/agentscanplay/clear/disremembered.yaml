@@ -156,6 +156,7 @@ approved_verbs:
   bestiary: {params: []}
   hunt: {params: []}
   ladder: {params: []}
+  inscribe: {params: [{name: word, type: string, required: false}]}
   stance: {params: [{name: word, type: string, required: false}]}
   lore: {params: [{name: which, type: string, required: false}]}
   brief: {params: [{name: set, type: string, required: false}]}

@@ -247,6 +247,9 @@
   {"key":"creature.redactor.worth","value":50.0,"lo":37.0,"hi":63.0,"unit":"XP","nouns":["redactor"]},
   {"key":"creature.custodian.hp","value":40.0,"lo":38.0,"hi":42.0,"unit":"hit points","nouns":["custodian"]},
   {"key":"creature.custodian.hits","value":8.0,"lo":7.0,"hi":9.0,"unit":"a blow","nouns":["custodian"]},
-  {"key":"creature.custodian.worth","value":150.0,"lo":112.0,"hi":188.0,"unit":"XP","nouns":["custodian"]}
+  {"key":"creature.custodian.worth","value":150.0,"lo":112.0,"hi":188.0,"unit":"XP","nouns":["custodian"]},
+  {"key":"creature.tallier.hp","value":150.0,"lo":142.0,"hi":158.0,"unit":"hit points","nouns":["tallier"]},
+  {"key":"creature.tallier.hits","value":15.0,"lo":14.0,"hi":16.0,"unit":"a blow","nouns":["tallier"]},
+  {"key":"creature.tallier.worth","value":700.0,"lo":525.0,"hi":875.0,"unit":"XP","nouns":["tallier"]}
 ]
 }

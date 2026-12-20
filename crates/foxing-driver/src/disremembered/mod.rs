@@ -676,6 +676,10 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("door_asked", FieldKind::Plain, Visibility::Owner)
             // D177 b: how many things this name has told that paid (kept, and does
             // not fade), and the visit in which how a tale is paid was last said.
+            // D177 c: marks cut on the wall of the Uncounted Deep (kept), and the
+            // visit the last was cut in.
+            .field("marks", FieldKind::Plain, Visibility::Public)
+            .field("marked_at", FieldKind::Plain, Visibility::Owner)
             .field("tales", FieldKind::Plain, Visibility::Owner)
             .field("tale_said", FieldKind::Plain, Visibility::Owner)
             // D177 a: the doors' errands this name has done, each by the visit
@@ -1401,7 +1405,10 @@ pub fn ensure_world(world: &mut World) -> Result<(), String> {
     almanac::turn(world)?;
     antics::ensure(world)?;
     pilots::ensure(world)?;
-    mind::ensure_wander(world)
+    mind::ensure_wander(world)?;
+    // D177 c: the rooms made last, and what stands in them.
+    rooms::ensure_late_rooms(world)?;
+    combat::ensure_spawns(world)
 }
 
 /// Log a citizen in, creating them at the Threshold on first login. The passphrase is set on

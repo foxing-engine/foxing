@@ -1064,7 +1064,7 @@ fn register_rest(world: &mut World) {
                 const GROUPS: &[(&str, &[&str])] = &[
                     ("read", &["look", "read", "map", "where", "wants", "mine", "figure", "chunks", "satchel", "hold", "wear", "stow", "recipes", "board", "time", "statutes", "palace", "session", "messages", "news", "tales", "docket", "log", "help", "commands", "check", "almanac", "letters", "petitions", "slips", "recipe", "observe", "deeds", "repute", "lore", "bestiary", "hunt", "ladder", "waiting", "brief", "company", "level"]),
                     ("move", &["travel", "retreat", "step", "rest", "home"]),
-                    ("fight", &["attack", "stance"]),
+                    ("fight", &["attack", "stance", "inscribe"]),
                     ("remember", &["remember", "entrust", "withdraw", "shelve", "reminisce", "give", "take", "drop", "craft", "gather", "trade", "carry"]),
                     ("talk", &["say", "tell", "story", "greet", "reply", "petition", "attend", "feedback", "ignore", "heed"]),
                     ("getting started", &["tutorial", "next"]),

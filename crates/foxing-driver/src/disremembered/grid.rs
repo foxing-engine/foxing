@@ -63,6 +63,7 @@ const RANGED_KINDS: &[&str] = &[
 const SWEEPERS: &[&str] = &[
     "revenant",
     "keeper",
+    "tallier",
     "starfish",
     "bailiff",
     "custodian",

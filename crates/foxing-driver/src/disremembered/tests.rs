@@ -255,7 +255,11 @@ fn the_map_is_built_once_and_travel_follows_exits() {
     let dir = tempfile::tempdir().unwrap();
     let mut w = open(dir.path(), Timestamp(0));
     let built = events(&w);
-    assert_eq!(w.store.of_kind("room").count(), rooms::ROOMS.len());
+    // (But the rooms made last, which a test asks for: D177 c.)
+    assert_eq!(
+        w.store.of_kind("room").count(),
+        rooms::ROOMS.len() - rooms::LATE.len()
+    );
     login(&mut w, "dave", "test", PASS).unwrap();
     let look = ok(&mut w, "dave", "look", json!([]));
     assert_eq!(look.result["room"], json!("The Threshold"));
@@ -281,7 +285,10 @@ fn the_map_is_built_once_and_travel_follows_exits() {
     drop(w);
     // Reopening builds nothing: the rooms are in the log.
     let w = open(dir.path(), Timestamp(1000));
-    assert_eq!(w.store.of_kind("room").count(), rooms::ROOMS.len());
+    assert_eq!(
+        w.store.of_kind("room").count(),
+        rooms::ROOMS.len() - rooms::LATE.len()
+    );
     assert!(events(&w) > built, "the login and travel were recorded");
     let mut w = w;
     let before = events(&w);
@@ -10109,7 +10116,7 @@ fn the_door_has_a_signpost_and_the_mudroom_boots_and_a_spade() {
     );
     let page = ok(&mut w, "dave", "look", json!([]));
     assert!(
-        page.summary.contains("The Wilds begin here (7 rooms)"),
+        page.summary.contains("The Wilds begin here (8 rooms)"),
         "{}",
         page.summary
     );
@@ -25340,7 +25347,11 @@ fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
     // Every errand's door is a door that asks a level, and its room and kind are real.
     for e in ladder::ERRANDS {
         assert!(ladder::level_of(e) > 0.0, "{} asks no level", e.door);
-        assert!(courthouse_room(&w, e.at).is_some(), "no room {}", e.at);
+        assert!(
+            courthouse_room(&w, e.at).is_some() || rooms::LATE.contains(&e.at),
+            "no room {}",
+            e.at
+        );
         assert!(combat::def_by_name(e.kind).is_some(), "no kind {}", e.kind);
         assert!(ladder::prize(e) >= ladder::PRIZE_LEAST);
     }
@@ -25442,4 +25453,81 @@ fn a_tale_is_paid_by_what_a_name_has_told_and_not_by_its_level() {
         "{}",
         out.summary
     );
+}
+
+/// D177 c (David, 12-20): under the Oubliette, a second fight of the keeper's
+/// class behind a door for 700, and a wall a name can spend a high level on.
+#[test]
+fn the_uncounted_deep_has_a_tallier_and_a_wall_to_cut_a_name_on() {
+    use super::ladder;
+    rooms::LATE_IN_TESTS.with(|c| c.set(true));
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    rooms::LATE_IN_TESTS.with(|c| c.set(false));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    let deep = courthouse_room(&w, "tally-deep").expect("the Uncounted Deep");
+    let oub = courthouse_room(&w, "oubliette").unwrap();
+    assert_eq!(rooms::exits_of(&w, oub).get("down"), Some(&deep));
+    assert_eq!(rooms::gate_of(&w, deep), Some(700.0));
+    assert!(combat::kinds_of(&w, deep).iter().any(|k| k.0 == "tallier"));
+    assert!(ladder::ERRANDS
+        .iter()
+        .any(|e| e.kind == "tallier" && ladder::prize(e) == 56.0));
+    // Elsewhere it reads the wall.
+    let far = ok(&mut w, "dave", "inscribe", json!([]));
+    assert!(
+        far.summary.contains("no name on it yet") && far.result["read"] == json!(true),
+        "{}",
+        far.summary
+    );
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(deep),
+        },
+    )
+    .unwrap();
+    let low = ok(&mut w, "dave", "inscribe", json!([]));
+    assert!(low.summary.contains("Nothing was cut"), "{}", low.summary);
+    // At level 600 and more it asks, and `anyway` cuts: the best memory, whole.
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a great thing",
+        500.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a lesser thing",
+        150.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    let asked = call(&mut w, "dave", ActorKind::Citizen, "inscribe", json!([]));
+    assert!(asked.is_err_and(|e| e.to_string().contains("`inscribe anyway` cuts it")));
+    let before = memory::level(&w, f.window);
+    let cut = ok(&mut w, "dave", "inscribe", json!(["anyway"]));
+    assert!(
+        cut.summary.contains("mark 1 of 10") && cut.summary.contains("dave (1)"),
+        "{}",
+        cut.summary
+    );
+    assert!((before - memory::level(&w, f.window) - 500.0).abs() < 5.0);
+    assert_eq!(ladder::marks(&w, f.citizen), 1);
+    assert_eq!(ladder::marks_hp(&w, f.citizen), 2.0);
+    let again = ok(&mut w, "dave", "inscribe", json!(["anyway"]));
+    assert!(
+        again.summary.contains("one a visit") || again.summary.contains("Nothing was cut"),
+        "{}",
+        again.summary
+    );
+    assert_eq!(ladder::marks(&w, f.citizen), 1);
 }

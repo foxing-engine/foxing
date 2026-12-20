@@ -62,7 +62,8 @@ fn district_index(key: &str) -> Option<usize> {
     Some(match key {
         ARRIVAL => 0,
         MUDROOM => 1,
-        "fogbank" | "shallows" | "midden" | "watch-fire" | "ossuary" | "gallery" | "oubliette" => 2,
+        "fogbank" | "shallows" | "midden" | "watch-fire" | "ossuary" | "gallery" | "oubliette"
+        | "tally-deep" => 2,
         "lantern-row" | "archive" | "namery" | "dead-letters" | "lamplighters-lane" | POSTERN => 3,
         // L1 (11-21): the Court sits by the back gate, four steps from the Conclave.
         "court-of-lethe" | "lost-steps" | "filing-window" | "cells-of-record" | "appeal-stair" => 3,
@@ -347,7 +348,7 @@ pub const ROOMS: &[RoomDef] = &[
         key: "oubliette",
         name: "The Oubliette",
         description: "A pit with no stair, only the rope you came down. The walls are scored with tally marks in a hand that stopped counting. The Keeper has forgotten what it keeps, but not that it keeps it.",
-        exits: &[("up", "gallery")],
+        exits: &[("up", "gallery"), ("down", "tally-deep")],
         spawn: Some(("keeper", 1, 240)),
         former: &[],
         tint: "#2b2b33",
@@ -1386,6 +1387,19 @@ pub const ROOMS: &[RoomDef] = &[
         former: &[],
         tint: "#7a4a5a",
     },
+    // (Last in the list, so the rooms seeded before it are seeded as they were.)
+    // D177 c (David, 12-20: "d177:d"): past the top door there was nothing between
+    // 500 and the Purse Room at 900. A second fight of the keeper's class, and the
+    // wall a name can spend a high level on (`inscribe`, `ladder.rs`).
+    RoomDef {
+        key: "tally-deep",
+        name: "The Uncounted Deep",
+        description: "The rope goes on down past the pit, into a shaft where the tally marks do not stop: they cover the walls to the height of a reach and then go on higher, cut by something that stood on its own count. The Tallier is still at it. One wall is kept clear, and names are cut there: `inscribe` cuts yours, for the best memory you hold.",
+        exits: &[("up", "oubliette")],
+        spawn: Some(("tallier", 1, 300)),
+        former: &[],
+        tint: "#23232c",
+    },
 ];
 
 /// How leaving reads: "You go east." for a compass word, "You go back.", and "You
@@ -1609,8 +1623,39 @@ pub fn landing(world: &World, citizen: Option<EntityId>) -> Option<EntityId> {
 /// Build every room the log does not have, and the exits once all rooms exist. A room
 /// from an older log that has a name but no key is claimed by name.
 pub fn ensure_rooms(world: &mut World) -> Result<(), String> {
+    ensure_rooms_but(world, LATE)
+}
+
+/// Rooms made after everything else of a first boot is made (D177 c): a room added
+/// to a world's seed takes an entity's number, and a number taken ahead of the
+/// creatures moves every one of them along, and with them what each was dealt.
+pub const LATE: &[&str] = &["tally-deep"];
+
+/// The late rooms, and their doors: the last thing a boot does.
+pub fn ensure_late_rooms(world: &mut World) -> Result<(), String> {
+    // The suite's worlds were dealt their luck before these rooms were (what a
+    // creature wants and keeps turns on the count of what was made before it and
+    // after): a test that wants them asks for them.
+    #[cfg(test)]
+    if !LATE_IN_TESTS.with(|c| c.get()) {
+        return Ok(());
+    }
+    ensure_rooms_but(world, &[])
+}
+
+#[cfg(test)]
+thread_local! {
+    pub static LATE_IN_TESTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn ensure_rooms_but(world: &mut World, not_yet: &[&str]) -> Result<(), String> {
     let mut ids: BTreeMap<&str, EntityId> = BTreeMap::new();
+    let wait =
+        |world: &World, key: &str| not_yet.contains(&key) && room_by_key(world, key).is_none();
     for def in ROOMS {
+        if wait(world, def.key) {
+            continue;
+        }
         let existing = room_by_key(world, def.key)
             .or_else(|| def.former.iter().find_map(|k| room_by_key(world, k)))
             .or_else(|| {
@@ -1691,7 +1736,9 @@ pub fn ensure_rooms(world: &mut World) -> Result<(), String> {
         ids.insert(def.key, id);
     }
     for def in ROOMS {
-        let id = ids[def.key];
+        let Some(&id) = ids.get(def.key) else {
+            continue;
+        };
         // The seed exits this room lacks, added to whatever it has (a dug exit stays).
         // Exits that are there already are left alone, except a seed exit the seed no
         // longer has: an exit from a seed room to another seed room that the definition
@@ -1744,6 +1791,10 @@ pub fn ensure_rooms(world: &mut World) -> Result<(), String> {
             missing = true;
         }
         for (name, key) in def.exits {
+            // (A door to a room that is not made yet waits for it.)
+            if !ids.contains_key(key) {
+                continue;
+            }
             match exits.get(*name).and_then(Value::as_u64) {
                 None => {
                     exits.insert(name.to_string(), json!(ids[key].0));
@@ -3727,6 +3778,8 @@ pub const GATES: &[(&str, f64)] = &[
     ("ossuary", 250.0),
     ("gallery", 300.0),
     ("oubliette", 500.0),
+    // D177 c: the band between the top door and the Purse Room.
+    ("tally-deep", 700.0),
     // The Wistful Trail.
     ("trail-stile", 75.0),
     // (Not the Long Afternoon: its wicket asks a word in the place `anyway` goes.)
