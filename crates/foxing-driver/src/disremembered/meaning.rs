@@ -664,7 +664,7 @@ fn weigh(
         mind::set_mind_pub(world, Actor::Driver, creature, changes)?;
         let bonus = super::secret::BONUS[(level.clamp(1, 3) - 1) as usize];
         let extra = (paid * (bonus - 1.0) * less).round().max(1.0);
-        let extra = super::memory::sized(world, &from, extra, false);
+        let extra = super::memory::sized_told(world, &from, extra, false);
         let earned = match super::find_citizen(world, &from) {
             Some(f) => Some(super::memory::earn_chunk(
                 world,

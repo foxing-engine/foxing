@@ -1581,6 +1581,7 @@ pub const READS: &[&str] = &[
     "deeds",
     "repute",
     "bestiary",
+    "ladder",
     "hunt",
     "stance",
     "lore",
@@ -6043,6 +6044,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 // R300: a forgotten name's revenant leaves a memory of whose it was.
                 let remembered_as = felled_of.as_ref().map_or_else(|| cname.clone(), |of| format!("the revenant of {of}"));
                 let chunk = super::memory::earn_chunk(w, &ctx.actor, f.window, &remembered_as, xp, vividity, &curves)?;
+                // D177 a: a door's errand, where this kill is one.
+                if let Some(said) = super::ladder::on_kill(w, &ctx.actor, f.citizen, f.window, &cname, room, &curves)? {
+                    charm_line.push_str(&said);
+                }
                 // C5: a night-moth's memory keeps twice as long as another made that night.
                 if cname == super::almanac::NIGHT_MOTH {
                     super::almanac::keep_longer(w, chunk, 2.0);

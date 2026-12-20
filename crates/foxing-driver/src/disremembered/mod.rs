@@ -45,6 +45,7 @@ pub mod hunter;
 mod identity;
 pub mod kept;
 pub mod kindle;
+pub mod ladder;
 pub mod lately;
 pub mod lean;
 pub mod letterform;
@@ -673,6 +674,13 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("climb_said", FieldKind::Plain, Visibility::Owner)
             .field("body_said", FieldKind::Plain, Visibility::Owner)
             .field("door_asked", FieldKind::Plain, Visibility::Owner)
+            // D177 b: how many things this name has told that paid (kept, and does
+            // not fade), and the visit in which how a tale is paid was last said.
+            .field("tales", FieldKind::Plain, Visibility::Owner)
+            .field("tale_said", FieldKind::Plain, Visibility::Owner)
+            // D177 a: the doors' errands this name has done, each by the visit
+            // (`session_at`) it was done in.
+            .field("ladder", FieldKind::Plain, Visibility::Owner)
             // L1i: the visit in which a fight's first line last said what the name
             // has at work that the grid can feel.
             .field("gear_said", FieldKind::Plain, Visibility::Owner)
@@ -2081,6 +2089,7 @@ pub fn register(world: &mut World, curves: Curves) {
     company::register(world);
     lore::register(world);
     hunter::register(world);
+    ladder::register(world);
     tutorial::register(world);
     tomorrow::register(world);
     cloak::register(world);

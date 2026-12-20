@@ -702,6 +702,7 @@ const FIGHT_MOVES: &[&str] = &["attack", "step", "retreat"];
 const READ_VERBS: &[&str] = &[
     "next",
     "hunt",
+    "ladder",
     "stance",
     "bestiary",
     "lore",

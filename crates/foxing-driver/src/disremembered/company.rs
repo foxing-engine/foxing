@@ -189,7 +189,7 @@ pub fn told(
         let Some(lf) = find_citizen(world, n) else {
             continue;
         };
-        let theirs = super::memory::sized(world, n, share, false);
+        let theirs = super::memory::sized_told(world, n, share, false);
         let c = super::memory::earn_chunk(
             world,
             n,
@@ -209,7 +209,7 @@ pub fn told(
         let Some(tf) = find_citizen(world, teller) else {
             continue;
         };
-        let mine = super::memory::sized(world, teller, share, false);
+        let mine = super::memory::sized_told(world, teller, share, false);
         let c = super::memory::earn_chunk(
             world,
             teller,

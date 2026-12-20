@@ -343,6 +343,9 @@ disremembered.citizen.body_said
 disremembered.citizen.door_asked
 disremembered.citizen.gear_said
 disremembered.citizen.keeper_at
+disremembered.citizen.ladder
+disremembered.citizen.tale_said
+disremembered.citizen.tales
 disremembered.citizen.clock_grace
 disremembered.creature.twofold
 disremembered.citizen.story_rules_said

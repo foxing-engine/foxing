@@ -634,7 +634,8 @@ fn pay(
         &curves,
     )?;
     mind::disown(world, kept)?;
-    let paid = super::memory::sized(world, actor, paid, false);
+    let paid = super::memory::sized_told(world, actor, paid, false);
+    super::memory::told(world, actor);
     let earned = super::memory::earn_chunk(world, actor, f.window, source, paid, 0.6, &curves)?;
     mind::met(world, t.creature, actor)?;
     did(world, actor, form);
@@ -1371,7 +1372,7 @@ pub fn register(world: &mut World) {
                     // (the Watch of 11-22). The field and the strike are never capped.
                     let tally = format!("won:{loser}");
                     let paid_win = count_did(w, &winner, &tally) < PAID_WINS_A_NAME;
-                    let flyting_xp = super::memory::sized(w, &winner, FLYTING_XP, true);
+                    let flyting_xp = super::memory::sized_told(w, &winner, FLYTING_XP, true);
                     let chunk = if paid_win {
                         did(w, &winner, &tally);
                         find_citizen(w, &winner)
@@ -1382,7 +1383,7 @@ pub fn register(world: &mut World) {
                     };
                     // D145 c: an answered challenge pays the one who lost it too, a
                     // little, under the same count: answering is never for nothing.
-                    let show_xp = super::memory::sized(w, &loser, SHOW_XP, true);
+                    let show_xp = super::memory::sized_told(w, &loser, SHOW_XP, true);
                     let show = if paid_win && answer.is_some() {
                         find_citizen(w, &loser)
                             .map(|lf| super::memory::earn_chunk(w, &loser, lf.window, &format!("a flyting with {winner}, lost and worth the hearing"), show_xp, 0.5, &curves))
@@ -1472,8 +1473,8 @@ pub fn register(world: &mut World) {
                         super::plain_str(w, here, super::ROOM, "name").unwrap_or("elsewhere")
                     )
                 };
-                let win_to_me = super::memory::sized(w, &ctx.actor, FLYTING_XP, true);
-                let show_to_me = super::memory::sized(w, &ctx.actor, SHOW_XP, true);
+                let win_to_me = super::memory::sized_told(w, &ctx.actor, FLYTING_XP, true);
+                let show_to_me = super::memory::sized_told(w, &ctx.actor, SHOW_XP, true);
                 combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` (a line of 3 to [[flyting.most_characters]] characters) within [[flyting.answer_minutes|words]] minutes answers it, from wherever you stand; the better line has the field and a memory worth about {} to you as you stand, and the other one worth about {} for having answered. Unanswered, it is only words.", ctx.actor, ctx.actor, super::memory::sized(w, &them, FLYTING_XP, true).round(), super::memory::sized(w, &them, SHOW_XP, true).round()));
                 combat::narrate_others(w, f.citizen, &format!("{} flytes {them}: \u{201c}{line}\u{201d}", ctx.actor), &ctx.actor);
                 note(w, &ctx.actor, json!({"by": ctx.actor, "what": "challenge", "against": them}));
@@ -1514,7 +1515,8 @@ pub fn register(world: &mut World) {
                 // Paid by how far the line carried it: a flat twelve made the craft
                 // worth nothing (nonsense that started alike won as much as wit).
                 let xp = (4 + 2 * (mine - its)).clamp(6, 18) as f64;
-                let xp = super::memory::sized(w, &ctx.actor, xp, true);
+                let xp = super::memory::sized_told(w, &ctx.actor, xp, true);
+                super::memory::told(w, &ctx.actor);
                 let chunk = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("a flyting won against {name}"), xp, 0.7, &curves)?;
                 did(w, &ctx.actor, "won");
                 return Ok(Outcome::new(
@@ -1614,7 +1616,8 @@ pub fn register(world: &mut World) {
             };
             let curves = super::Curves::from_env();
             let paid = (super::jitter(w, distinct.min(super::exchange::MAX_WORDS_PAID) as f64 * super::exchange::XP_PER_WORD, 0.8, 1.2) * super::economy::rate(w, "pay") * 1.25).round();
-            let paid = super::memory::sized(w, &ctx.actor, paid, false);
+            let paid = super::memory::sized_told(w, &ctx.actor, paid, false);
+            super::memory::told(w, &ctx.actor);
             let earned = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("a plea for {client} before the {kind}"), paid, 0.6, &curves)?;
             did(w, &ctx.actor, "beseech");
             did(w, &ctx.actor, &key);

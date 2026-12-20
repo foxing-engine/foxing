@@ -1833,6 +1833,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A first wrong one costs nothing and is answered plainer; a second clouds much of what you hold for twenty minutes, and your level falls until it lifts. Saying nothing costs nothing.".into()));
         }
+        // D177 a (David, 12-20): what the name's level is for: the highest door's
+        // errand open to it and not done this visit, where no fight is offered here.
+        if fight_at.is_none() && combat::heavy_rolls() {
+            if let Some(idea) = super::ladder::card(world, name) {
+                out.push(idea);
+            }
+        }
         // L1h (David, 12-17): past level 100, where no fight is offered here, the
         // hunting board's best that is the name's to win, as a walk. (R509's "fight
         // within three steps" named one for neither seat in twenty rooms.)

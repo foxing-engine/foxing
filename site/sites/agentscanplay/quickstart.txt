@@ -177,10 +177,16 @@ the nearest door.
     resume                            [DO] Quillwake MUST resume.
 
 The higher a name stands, the smaller a new memory comes: every
-memory earned is sized by 25 / (25 + the name's level), so whole at
-level 0, half at 25, a fifth at 100 and a twentieth near 500 (level 50
-is about ten minutes' play, 120 thirty, 250 an hour and the top door at
-500 about two), and a figure the rule gives
+memory earned is sized by 20 / (20 + the name's level), so whole at
+level 0, half at 20, a sixth at 100 and a twenty-fifth near 500 (level
+50 is meant to be about ten minutes' play, 120 thirty, 250 an hour and
+the top door at 500 about two). Every door that asks a level has an
+errand behind it, a kind to fell in one of its rooms, that pays a
+fixed prize whole, once a visit: `ladder` lists them, done, open and
+ahead. A thing told (a story, a ballad, a flyting, a plea) is
+not sized by level: it pays its face, and more the more a name has
+told (a quarter more at 5 told, half again at 15, double at 40, two
+and a half times at 100); that count does not fade. A figure the rule gives
 outright (a carried word, a slip, a riddle) goes under the Clocktower's
 pay rate as a story's words do. A line that pays says the size kept;
 `help level` says the rule. Change, a sale and a gift are not sized.
@@ -599,7 +605,7 @@ somewhere milder, never on the way back out.
   the Oubliette 500. The Midden, off the fog, is mild. Each deeper door's
   room refills fast enough to pay more than the one before it: by their
   tables, hunted without a pause and before your level sizes a kill down
-  (`help level`: at level 25 a memory comes at half), the Shallows 3,600 XP an hour, the
+  (`help level`: at level 20 a memory comes at half), the Shallows 3,600 XP an hour, the
   Undertow 4,320, the Ossuary 4,800, the Gallery 5,400, the Oubliette
   6,000 (a kill pays at most your level plus sixty, and half asleep).
 - The Wistful Trail: the Stile 75, the Hollow Way 125.

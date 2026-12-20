@@ -24474,13 +24474,13 @@ fn a_memory_comes_smaller_the_higher_a_name_stands() {
     // Said once a visit, with the first pay it sizes.
     let note = memory::climb_note(&mut w, "dave");
     assert!(
-        note.contains("at level 25 a memory comes at 50 parts in 100"),
+        note.contains("at level 20 a memory comes at 50 parts in 100"),
         "{note}"
     );
     assert!(memory::climb_note(&mut w, "dave").is_empty());
     assert!(ok(&mut w, "dave", "help", json!(["level"]))
         .summary
-        .contains("25 / (25 + your level)"));
+        .contains("20 / (20 + your level)"));
     assert_eq!(super::conclave::statute(&w, "kill_cap"), 20.0);
 }
 
@@ -25327,4 +25327,119 @@ fn equipment_the_grid_can_feel() {
     let said = super::places::grid_said(&w, me, true).unwrap_or_default();
     assert!(said.contains("strikes at two cells"), "{said}");
     grid::ON_IN_TESTS.with(|c| c.set(false));
+}
+
+/// D177 a (David, 12-20): every door that asks a level has an errand behind it,
+/// which pays a fixed prize, whole, once a visit; `ladder` lists them.
+#[test]
+fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
+    use super::ladder;
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    // Every errand's door is a door that asks a level, and its room and kind are real.
+    for e in ladder::ERRANDS {
+        assert!(ladder::level_of(e) > 0.0, "{} asks no level", e.door);
+        assert!(courthouse_room(&w, e.at).is_some(), "no room {}", e.at);
+        assert!(combat::def_by_name(e.kind).is_some(), "no kind {}", e.kind);
+        assert!(ladder::prize(e) >= ladder::PRIZE_LEAST);
+    }
+    let out = ok(&mut w, "dave", "ladder", json!([]));
+    assert!(
+        out.summary.contains("0 done this visit, 0 open to you"),
+        "{}",
+        out.summary
+    );
+    assert!(
+        out.summary
+            .contains("The Shallows: fell a hollow in The Shallows, 5 XP (ahead)"),
+        "{}",
+        out.summary
+    );
+    assert!(ladder::next_for(&w, "dave").is_none());
+    // At level 60 the doors for 50 are open, and the card says what the level is for.
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 60.0, 1.0, &curves()).unwrap();
+    let next = ladder::next_for(&w, "dave").expect("an errand open");
+    assert_eq!(ladder::level_of(next), 50.0);
+    let (line, why) = ladder::card(&w, "dave").unwrap();
+    assert!(
+        line.starts_with("where ") && why.contains("What level 50 is for"),
+        "{line} :: {why}"
+    );
+    // A hollow felled in the Shallows is the Shallows' errand: 5 XP whole, once.
+    let shallows = courthouse_room(&w, "shallows").unwrap();
+    let before = memory::level(&w, f.window);
+    let said = ladder::on_kill(
+        &mut w,
+        "dave",
+        f.citizen,
+        f.window,
+        "hollow",
+        shallows,
+        &curves(),
+    )
+    .unwrap()
+    .expect("the errand");
+    assert!(
+        said.contains("the errand of The Shallows") && said.contains("5 XP more, whole"),
+        "{said}"
+    );
+    assert!((memory::level(&w, f.window) - before - 5.0).abs() < 0.2);
+    assert!(ladder::done(&w, f.citizen, "shallows"));
+    assert!(ladder::on_kill(
+        &mut w,
+        "dave",
+        f.citizen,
+        f.window,
+        "hollow",
+        shallows,
+        &curves()
+    )
+    .unwrap()
+    .is_none());
+    // A hollow felled elsewhere is no errand.
+    let fog = courthouse_room(&w, "fogbank").unwrap();
+    assert!(ladder::on_kill(
+        &mut w,
+        "dave",
+        f.citizen,
+        f.window,
+        "hollow",
+        fog,
+        &curves()
+    )
+    .unwrap()
+    .is_none());
+    let out = ok(&mut w, "dave", "ladder", json!([]));
+    assert!(out.summary.contains("1 done this visit"), "{}", out.summary);
+}
+
+fn courthouse_room(w: &World, key: &str) -> Option<EntityId> {
+    super::courthouse::room_keyed(w, key)
+}
+
+/// D177 b (David, 12-20): a thing told is paid by what a name has told, not by its
+/// level, and the count is the name's own ladder.
+#[test]
+fn a_tale_is_paid_by_what_a_name_has_told_and_not_by_its_level() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 300.0, 1.0, &curves()).unwrap();
+    assert!(memory::sized(&w, "dave", 100.0, false) < 10.0);
+    assert_eq!(memory::tales(&w, "dave"), 0);
+    assert_eq!(memory::sized_told(&w, "dave", 100.0, false), 100.0);
+    for _ in 0..5 {
+        memory::told(&mut w, "dave");
+    }
+    assert_eq!(memory::tales(&w, "dave"), 5);
+    assert_eq!(memory::tale_times(&w, "dave"), 1.25);
+    assert_eq!(memory::sized_told(&w, "dave", 100.0, false), 125.0);
+    assert_eq!(memory::sized_told(&w, "nobody-here", 100.0, false), 100.0);
+    let out = ok(&mut w, "dave", "ladder", json!([]));
+    assert!(
+        out.summary.contains("you have told 5 things that paid"),
+        "{}",
+        out.summary
+    );
 }
