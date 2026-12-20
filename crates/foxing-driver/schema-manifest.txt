@@ -348,6 +348,8 @@ disremembered.citizen.marked_at
 disremembered.citizen.marks
 disremembered.citizen.tale_said
 disremembered.citizen.tales
+disremembered.citizen.tales_visit
+disremembered.citizen.tales_visit_at
 disremembered.citizen.clock_grace
 disremembered.creature.twofold
 disremembered.citizen.story_rules_said

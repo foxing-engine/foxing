@@ -682,6 +682,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("marked_at", FieldKind::Plain, Visibility::Owner)
             .field("tales", FieldKind::Plain, Visibility::Owner)
             .field("tale_said", FieldKind::Plain, Visibility::Owner)
+            // Watch 145: how many it has told this visit, and the visit.
+            .field("tales_visit", FieldKind::Plain, Visibility::Owner)
+            .field("tales_visit_at", FieldKind::Plain, Visibility::Owner)
             // D177 a: the doors' errands this name has done, each by the visit
             // (`session_at`) it was done in.
             .field("ladder", FieldKind::Plain, Visibility::Owner)

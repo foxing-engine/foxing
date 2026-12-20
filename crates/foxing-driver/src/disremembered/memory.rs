@@ -170,8 +170,28 @@ pub fn tales(world: &World, actor: &str) -> u64 {
         .unwrap_or(0.0) as u64
 }
 
-/// What a tale pays this name, of its face: one at first, more a rung.
-pub fn tale_times(world: &World, actor: &str) -> f64 {
+/// Watch 145: a teller, its tales sized by nothing, stood at level 500 in nine
+/// minutes and 3,018 in thirty-one, a hundred things told. A thing told is still
+/// not sized by the name's level; it is sized by how many the name has told THIS
+/// VISIT: whole for the first, half for the one after this many, and so on down,
+/// as a level sizes a kill. (A first hour of telling comes to about the 250 a
+/// first hour of anything is meant to.)
+pub const TALE_VISIT_HALF: f64 = 3.0;
+
+/// How many things this name has told that paid, this visit.
+pub fn tales_this_visit(world: &World, actor: &str) -> u64 {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return 0;
+    };
+    let session = plain_num(world, f.citizen, super::CITIZEN, "session_at").unwrap_or(0.0);
+    if plain_num(world, f.citizen, super::CITIZEN, "tales_visit_at") != Some(session) {
+        return 0;
+    }
+    plain_num(world, f.citizen, super::CITIZEN, "tales_visit").unwrap_or(0.0) as u64
+}
+
+/// The rung's part alone: one at first, more a rung, for good.
+pub fn tale_rung(world: &World, actor: &str) -> f64 {
     let n = tales(world, actor);
     TALE_RUNGS
         .iter()
@@ -179,6 +199,13 @@ pub fn tale_times(world: &World, actor: &str) -> f64 {
         .find(|r| n >= r.0)
         .map(|r| r.1)
         .unwrap_or(1.0)
+}
+
+/// What a tale pays this name, of its face: its rung's part, sized by what it
+/// has told this visit.
+pub fn tale_times(world: &World, actor: &str) -> f64 {
+    tale_rung(world, actor) * TALE_VISIT_HALF
+        / (TALE_VISIT_HALF + tales_this_visit(world, actor) as f64)
 }
 
 /// A thing told, at the size this name is paid for it: its face times the
@@ -215,13 +242,23 @@ pub fn told(world: &mut World, actor: &str) {
         "tales".to_string(),
         foxing_store::Field::Plain(serde_json::json!(n)),
     );
+    let visit = tales_this_visit(world, actor) + 1;
+    let session = plain_num(world, f.citizen, super::CITIZEN, "session_at").unwrap_or(0.0);
+    changes.insert(
+        "tales_visit".to_string(),
+        foxing_store::Field::Plain(serde_json::json!(visit)),
+    );
+    changes.insert(
+        "tales_visit_at".to_string(),
+        foxing_store::Field::Plain(serde_json::json!(session)),
+    );
     let _ = super::set_citizen_fields(world, actor, f.citizen, changes);
     if let Some(r) = TALE_RUNGS.iter().find(|r| r.0 == n) {
         super::combat::narrate(
             world,
             actor,
             format!(
-                "That is {n} things told that paid: you are {} now, and what you tell pays {} times its face from here (a tale is paid by what you have told, not by your level; `help level`).",
+                "That is {n} things told that paid: you are {} now, and what you tell pays {} times what it did, for good (a tale is not sized by your level; it comes smaller the more you tell in one visit: `ladder`).",
                 r.2, r.1
             ),
         );
@@ -231,9 +268,9 @@ pub fn told(world: &mut World, actor: &str) {
             world,
             actor,
             format!(
-                "(A thing told is paid by what you have told, not by your level: that was your {}, and a tale pays you {} times its face{}.)",
+                "(A thing told is not sized by your level. It comes smaller the more you tell in one visit: whole for the first, half by the fourth, a quarter by the tenth; a new visit begins whole. That was your {} in all, and your rung pays {} times{}.)",
                 super::namery::ordinal(n as usize),
-                tale_times(world, actor),
+                tale_rung(world, actor),
                 next.map(|r| format!("; at {} told you are {}, and it is {}", r.0, r.2, r.1)).unwrap_or_default()
             ),
         );

@@ -25444,8 +25444,11 @@ fn a_tale_is_paid_by_what_a_name_has_told_and_not_by_its_level() {
         memory::told(&mut w, "dave");
     }
     assert_eq!(memory::tales(&w, "dave"), 5);
-    assert_eq!(memory::tale_times(&w, "dave"), 1.25);
-    assert_eq!(memory::sized_told(&w, "dave", 100.0, false), 125.0);
+    assert_eq!(memory::tale_rung(&w, "dave"), 1.25);
+    // Watch 145: and sized by what it has told this visit: five told, so 3 in 8.
+    assert_eq!(memory::tales_this_visit(&w, "dave"), 5);
+    assert!((memory::tale_times(&w, "dave") - 1.25 * 3.0 / 8.0).abs() < 1e-9);
+    assert_eq!(memory::sized_told(&w, "dave", 100.0, false), 47.0);
     assert_eq!(memory::sized_told(&w, "nobody-here", 100.0, false), 100.0);
     let out = ok(&mut w, "dave", "ladder", json!([]));
     assert!(

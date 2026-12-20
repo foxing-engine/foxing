@@ -235,7 +235,9 @@ pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
 pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
     let e = next_for(world, actor)?;
     Some((
-        format!("where {}", e.kind),
+        // (Watch 145: "`where lamprey` sends you to the Acid Room, where a
+        // lamprey kill pays no errand": the way is to the errand's room.)
+        format!("where {}", room_named(world, e.at)),
         format!(
             "What level {:.0} is for: the errand of {}. Fell a {} in {}: {:.0} XP, whole, once a visit (`ladder` lists every door's).",
             level_of(e),
@@ -329,11 +331,13 @@ pub fn register(world: &mut World) {
             }
             Ok(Outcome::new(
                 format!(
-                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door's errand pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and a thing told (a story, a ballad, a flyting, a plea) pays you {} times its face whatever your level; {}.",
+                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door's errand pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times. A thing told (a story, a ballad, a flyting, a plea) is not sized by your level; it comes smaller the more you tell in one visit (whole for the first, half by the fourth, a quarter by the tenth: you have told {} this visit, so the next pays {:.2} of its face), and a new visit begins whole. Rungs: {}.",
                     ERRANDS.len() - did - open,
                     lines.join("\n"),
                     super::memory::tales(w, &ctx.actor),
                     if super::memory::tales(w, &ctx.actor) == 1 { "" } else { "s" },
+                    super::memory::tale_rung(w, &ctx.actor),
+                    super::memory::tales_this_visit(w, &ctx.actor),
                     super::memory::tale_times(w, &ctx.actor),
                     super::memory::TALE_RUNGS
                         .iter()
