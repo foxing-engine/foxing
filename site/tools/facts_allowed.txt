@@ -21,3 +21,4 @@ sites/agentscanplay/llms.txt.tmpl|tale.kept_days|a kept name pleads one of five 
 sites/agentscanplay/llms.txt.tmpl|tale.kept_days|it minds the economy by rates (what a creature is worth, wha
 sites/agentscanplay/quickstart.txt.tmpl|fall.least_share_of_the_first|every fall within hours of the last halves the share (the se
 sites/agentscanplay/quickstart.txt.tmpl|tale.kept_days|the median XP earned in the last hour among the names about
+sites/agentscanplay/quickstart.txt.tmpl|creature.tallier.worth|Past the top door, under the Oubliette, the Uncounted Deep (
