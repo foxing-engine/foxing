@@ -25541,3 +25541,18 @@ fn the_uncounted_deep_has_a_tallier_and_a_wall_to_cut_a_name_on() {
     );
     assert_eq!(ladder::marks(&w, f.citizen), 1);
 }
+
+/// D181 b: a kill in a fight of the name's own size pays 3 at the least, never
+/// more than was held, and a small thing is not lifted.
+#[test]
+fn a_fight_of_a_names_own_size_pays_three_at_the_least() {
+    let level = 200.0;
+    let own = combat::STEADY_BLOWS as f64 * (combat::attack_for_level(level) + 1.0);
+    assert_eq!(combat::kill_least(1.2, 40.0, own, level), (3.0, true));
+    assert_eq!(
+        combat::kill_least(1.2, 40.0, own - 1.0, level),
+        (1.2, false)
+    );
+    assert_eq!(combat::kill_least(1.2, 2.0, own, level), (2.0, true));
+    assert_eq!(combat::kill_least(5.0, 40.0, own, level), (5.0, false));
+}

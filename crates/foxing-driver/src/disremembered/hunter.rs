@@ -285,6 +285,9 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 continue;
             }
             let sized = super::memory::sized(world, actor, held.min(cap), false);
+            let whole = super::plain_num(world, id, CREATURE, "max_hp").unwrap_or(0.0);
+            let level = super::memory::level(world, f.window);
+            let (sized, _) = super::combat::kill_least(sized, held.min(cap), whole, level);
             let first = felled(world, f.citizen, &kind) == 0;
             let pay = if first {
                 (sized * super::combat::FIRST_KIND_TIMES).min(held)

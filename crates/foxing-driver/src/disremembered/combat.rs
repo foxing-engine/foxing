@@ -1923,6 +1923,28 @@ fn hit_base(world: &World, citizen: EntityId) -> f64 {
 /// wait.
 pub const STEADY_BLOWS: u32 = 3;
 
+/// D181 b (David, 12-20: "d181:b"): a kill pays this at the least where the
+/// fight was the name's own size (`own_fight`), and never more than the creature
+/// held. Watch 146: at the sizing of 6 a kill past level 100 came to 1 or 2, the
+/// fade took half a level a minute, and three seats stood still between 140 and
+/// 230.
+pub const OWN_FIGHT_LEAST: f64 = 3.0;
+
+/// A fight of a name's own size: the creature, whole, stands `STEADY_BLOWS` of
+/// the name's blows or more.
+pub fn own_fight(creature_whole: f64, level: f64) -> bool {
+    creature_whole >= STEADY_BLOWS as f64 * (attack_for_level(level) + 1.0)
+}
+
+/// What a kill sized to `sized` pays out of `held`, and whether the floor made it.
+pub fn kill_least(sized: f64, held: f64, creature_whole: f64, level: f64) -> (f64, bool) {
+    if sized < OWN_FIGHT_LEAST && held > sized && own_fight(creature_whole, level) {
+        (OWN_FIGHT_LEAST.min(held), true)
+    } else {
+        (sized, false)
+    }
+}
+
 /// Steadies a shaken name that has felled a fight of its own. What to say of it.
 pub fn steadied(
     world: &mut World,
@@ -1931,7 +1953,7 @@ pub fn steadied(
     level: f64,
 ) -> Option<String> {
     shaken(world, citizen)?;
-    if creature_whole < STEADY_BLOWS as f64 * (attack_for_level(level) + 1.0) {
+    if !own_fight(creature_whole, level) {
         return None;
     }
     world
@@ -5938,6 +5960,17 @@ pub fn register(world: &mut World, curves: Curves) {
                 let asleep_share = if asleep { super::daynight::ASLEEP_SHARE } else { 1.0 };
                 // D143 a: and sized by the level its feller stands at, as all pay is.
                 let would = super::memory::sized(w, &ctx.actor, xp, false);
+                // D181 b: and a fight of the name's own size pays 3 at the least.
+                let whole_was = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(0.0);
+                let level_now = super::memory::level(w, f.window);
+                let sized_to = would;
+                // Not past the statute's count: the half an hour's later kills pay
+                // is the Conclave's, and the floor does not lift it.
+                let (would, floored) = if over_kill_cap {
+                    (would, false)
+                } else {
+                    kill_least(would, xp, whole_was, level_now)
+                };
                 // D174 a (David, 12-17: "d174:a"): the first of a kind pays twice
                 // what the name's level sizes it to, once, and never more than the
                 // whole. D171 b paid the whole, and with the book a name climbed a
@@ -5949,12 +5982,17 @@ pub fn register(world: &mut World, curves: Curves) {
                     } else {
                         format!(" (the first {cname} you have felled, your {} kind: past level 20 or so the first of each kind is paid twice what your level sizes it to, once)", super::namery::ordinal(kinds_felled.len() + 1))
                     }
+                } else if floored {
+                    if first_this_session(w, &ctx.actor, f.citizen, "least_said") {
+                        format!(" (your level sizes it to {sized_to:.1}, and a fight of your own size, one that stands {STEADY_BLOWS} of your blows or more, pays {OWN_FIGHT_LEAST:.0} at the least)")
+                    } else {
+                        " (a fight of your own size: paid at the least)".to_string()
+                    }
                 } else {
                     super::memory::climb_note(w, &ctx.actor)
                 };
                 let xp = if first_kind { first_pay } else { would };
                 // L1d: every kill is written in the hunter's book.
-                let level_now = super::memory::level(w, f.window);
                 let book_line = super::hunter::record(w, &ctx.actor, f.citizen, &cname, held, level_now)
                     .map_err(internal)?;
                 charm_line.push_str(&book_line);
@@ -5965,7 +6003,6 @@ pub fn register(world: &mut World, curves: Curves) {
                     super::set_citizen_fields(w, &ctx.actor, f.citizen, at)?;
                 }
                 // L1g: a fight of the name's own lifts what a fall left.
-                let whole_was = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(0.0);
                 if let Some(said) = steadied(w, f.citizen, whole_was, level_now) {
                     charm_line.push_str(&said);
                 }
