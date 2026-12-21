@@ -1925,7 +1925,7 @@ pub const STEADY_BLOWS: u32 = 3;
 
 /// D181 b (David, 12-20: "d181:b"): a kill pays this at the least where the
 /// fight was the name's own size (`own_fight`), and never more than the creature
-/// held. Watch 146: at the sizing of 6 a kill past level 100 came to 1 or 2, the
+/// held; past the hour's count of kills paid in full as well (D182 a). Watch 146: at the sizing of 6 a kill past level 100 came to 1 or 2, the
 /// fade took half a level a minute, and three seats stood still between 140 and
 /// 230.
 pub const OWN_FIGHT_LEAST: f64 = 3.0;
@@ -5968,12 +5968,16 @@ pub fn register(world: &mut World, curves: Curves) {
                 let whole_was = plain_num(w, creature, CREATURE, "max_hp").unwrap_or(0.0);
                 let level_now = super::memory::level(w, f.window);
                 let sized_to = would;
-                // Not past the statute's count: the half an hour's later kills pay
-                // is the Conclave's, and the floor does not lift it.
-                let (would, floored) = if over_kill_cap {
-                    (would, false)
+                // D182 a (David, 12-20: "d182:a"): and past the statute's count too.
+                // The half the hour's later kills pay stands for a small thing; a
+                // fight of the name's own size is still 3 at the least. (Watch 147:
+                // the count was reached at minutes 20 to 28 and a kill after it was
+                // 0.3 to 1, which is where three climbs stopped.)
+                let (would, floored) = kill_least(would, xp, whole_was, level_now);
+                let cap_ahead = if floored && over_kill_cap {
+                    format!(" (you are past the {kill_cap} kills an hour that pay in full, and a fight of your own size is not halved under {OWN_FIGHT_LEAST:.0})")
                 } else {
-                    kill_least(would, xp, whole_was, level_now)
+                    cap_ahead
                 };
                 // D174 a (David, 12-17: "d174:a"): the first of a kind pays twice
                 // what the name's level sizes it to, once, and never more than the
