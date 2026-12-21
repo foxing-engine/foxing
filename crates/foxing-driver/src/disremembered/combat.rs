@@ -538,6 +538,16 @@ pub const FALL_FLOOR: f64 = 0.25;
 pub const DEATH_SCALE: f64 = 300.0;
 /// Something was lost to a death: `{citizen, lost: [{chunk, source, value}], share}`.
 pub const DIED: &str = "disremembered.died";
+/// Whether a name stands where what it fights cannot strike it: farther off than
+/// the creature reaches, on the grid.
+pub fn beyond_reach(world: &World, citizen: EntityId, creature: EntityId) -> bool {
+    if !super::grid::on() {
+        return false;
+    }
+    let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("");
+    super::grid::off(world, citizen, creature) > super::grid::reach(kind)
+}
+
 /// A creature came apart under a name's blow (R250: a second `attack` aimed at it by
 /// id in the same message is told so).
 pub const FELLED: &str = "disremembered.felled";
@@ -1675,7 +1685,10 @@ pub fn round(
     // R204: the same warning an attack's round gives, on the blow a `rest`, a `mine`
     // or any other statement draws (a faller went from 30 to 0 on those, unwarned).
     let warn = match next_blow(world, citizen, creature) {
-        Some((least, most)) if !over && hp(world, citizen) <= most => format!(
+        // (Watch 148, the gate: said four times of a gardener three to five cells
+        // off, which reaches two: "nothing landed on 5 moves".) A blow that cannot
+        // reach is not the last of anyone.
+        Some((least, most)) if !over && hp(world, citizen) <= most && !beyond_reach(world, citizen, creature) => format!(
             " Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): every move you make here draws one (a step, a thing used, `retreat`; a read is free): make none after a blow that you would not make at one hit point.{}",
             least,
             most,
@@ -6235,7 +6248,7 @@ let tricked = trick.is_some();
             // R204: said before the blow that would be the last, not after it (a
             // `rest` at 7 of 30 and a `retreat` at 2 drew the killing blow unwarned).
             if let Some((least, most)) = next_blow(w, f.citizen, creature) {
-                if engaged_with(w, f.citizen) == Some(creature) && hp(w, f.citizen) <= most {
+                if engaged_with(w, f.citizen) == Some(creature) && hp(w, f.citizen) <= most && !beyond_reach(w, f.citizen, creature) {
                     // (Watch 87, a hunter in his first hour: the line said `rest` and
                     // `look` drew a blow, and neither did; the room said it struck
                     // only in answer. In a first hour the line says what is so.)

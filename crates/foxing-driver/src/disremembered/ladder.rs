@@ -527,22 +527,87 @@ pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
         })
 }
 
+/// The way to an errand's room by doors that are this name's: none that asks
+/// more than its level, and no room on the way hunted by more than it can stand.
+/// (Watch 148, a phone: `where` went "west, west", into the Hollow Way, a door
+/// that refused it, and "a 4-step safe route via Lookout, Bog and Stile existed".)
+pub fn way_to(world: &World, actor: &str, to: EntityId) -> Option<Vec<String>> {
+    let f = find_citizen(world, actor)?;
+    let here = super::rooms::room_of(world, f.citizen)?;
+    let level = super::memory::level(world, f.window);
+    let mut seen: BTreeMap<EntityId, Vec<String>> = BTreeMap::new();
+    seen.insert(here, Vec::new());
+    let mut edge = vec![here];
+    for _ in 0..24 {
+        if let Some(w) = seen.get(&to) {
+            return Some(w.clone());
+        }
+        let mut next = Vec::new();
+        for r in edge {
+            let way = seen[&r].clone();
+            for (exit, room) in super::rooms::exits_of(world, r) {
+                if seen.contains_key(&room)
+                    || super::rooms::gate_of(world, room).is_some_and(|g| g > level)
+                    || (room != to
+                        && super::combat::sized_up_hunt(world, f.citizen, f.window, room)
+                            .is_some_and(|(_, _, not_yours)| not_yours))
+                {
+                    continue;
+                }
+                let mut w2 = way.clone();
+                w2.push(exit);
+                seen.insert(room, w2);
+                next.push(room);
+            }
+        }
+        if next.is_empty() {
+            break;
+        }
+        edge = next;
+    }
+    seen.get(&to).cloned()
+}
+
 /// The card's line for it.
 pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
     let e = next_for(world, actor)?;
-    Some((
+    let what = format!(
+        "What level {:.0} is for: an errand of {}. Fell a {} in {}: {:.0} XP, whole, once a visit (`ladder` lists every door's).",
+        level_of(e),
+        room_named(world, e.door),
+        kind_said(e.kind),
+        room_named(world, e.at),
+        prize(e)
+    );
+    // (Watches 147 and 148, ten times: a `where "<room>"` card that stayed after it
+    // was sent, and said the way and did not walk it.) The card is the next step
+    // of the walk, and at the room the fight.
+    let way = super::rooms::room_by_key(world, e.at).and_then(|to| way_to(world, actor, to));
+    Some(match way {
+        Some(w) if w.is_empty() => (
+            if super::reading::is_told(e.kind) {
+                format!("story {} \"", e.kind)
+            } else {
+                format!("attack {}", e.kind)
+            },
+            format!("{what} You stand where it is."),
+        ),
+        Some(w) => (
+            format!("travel {}", w[0]),
+            format!(
+                "{what} The way, by doors that are yours: {} ({} step{}).",
+                w.iter()
+                    .map(|x| format!("`travel {x}`"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                w.len(),
+                if w.len() == 1 { "" } else { "s" }
+            ),
+        ),
         // (Watch 145: "`where lamprey` sends you to the Acid Room, where a
         // lamprey kill pays no errand": the way is to the errand's room.)
-        format!("where {}", room_named(world, e.at)),
-        format!(
-            "What level {:.0} is for: the errand of {}. Fell a {} in {}: {:.0} XP, whole, once a visit (`ladder` lists every door's).",
-            level_of(e),
-            room_named(world, e.door),
-            kind_said(e.kind),
-            room_named(world, e.at),
-            prize(e)
-        ),
-    ))
+        None => (format!("where {}", room_named(world, e.at)), what),
+    })
 }
 
 /// D177 c (David, 12-20): something to spend a high level on. In the Uncounted

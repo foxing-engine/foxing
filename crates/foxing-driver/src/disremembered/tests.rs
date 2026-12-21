@@ -25405,7 +25405,8 @@ fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
     assert_eq!(ladder::level_of(next), 50.0);
     let (line, why) = ladder::card(&w, "dave").unwrap();
     assert!(
-        line.starts_with("where ") && why.contains("What level 50 is for"),
+        (line.starts_with("where ") || line.starts_with("travel "))
+            && why.contains("What level 50 is for"),
         "{line} :: {why}"
     );
     // A hollow felled in the Shallows is the Shallows' errand: 5 XP whole, once.
