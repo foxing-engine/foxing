@@ -3999,6 +3999,11 @@
           add("say to " + mind.name, 'tell ' + mind.name + ' "');
           /* Watch 104, a phone: "flyting a creature has no button", typed. */
           if (!flytedLately(mind.name)) add("flyting " + mind.name, 'flyting ' + mind.name + ' "');
+          /* L2k (Watch 149, a phone: "keep, retell, teach, ballad, jest and eulogy have no button… about 40 typed lines"). A piece this listener has not heard is one tap; the last thing told that paid is kept by a tap and a name. */
+          { const cz = subs.me && subs.me.root && subs.me.root.components && subs.me.root.components["disremembered.citizen"]; const ps = (cz && Array.isArray(cz.pieces)) ? cz.pieces : [];
+            for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard || []).map(String).includes(String(n.id))).slice(0, 2)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
+            if (cz && cz.last_told) add("keep that telling as a piece", "piece ");
+            add("ballad for " + mind.name, 'ballad ' + mind.name + ' "'); }
         } else if (c.name === "echo") {
           add("story echo", 'story echo "');
         } else if (WALKERS.test(c.name || "")) {
