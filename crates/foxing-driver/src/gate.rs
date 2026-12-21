@@ -1064,8 +1064,39 @@ fn pass_whole(
         (true, Via::Session) => COMPILED_SESSION_COST,
         (true, Via::Text | Via::Gate) => 0.0,
     };
-    if cost > 0.0 {
-        if let Err(resets) = budget.check_cost(actor, now, cost) {
+    // (Watch 151, the gate: "Budget: 0.75 of 60 messages left", and an `attack` in
+    // a begun fight, a quarter, refused; then out of messages in a hunted room,
+    // `retreat` refused, and felled idle for 64 XP.) A message of fight moves in a
+    // begun fight is checked at the quarter it costs, and a `retreat` alone there
+    // is never refused.
+    let fight_moves_only = {
+        let dos: Vec<&Statement> = msg
+            .statements
+            .iter()
+            .filter(|s| s.r#type.as_deref() == Some("DO"))
+            .collect();
+        let in_fight = crate::disremembered::find_citizen(world, actor).is_some_and(|f| {
+            crate::disremembered::combat::engaged_with(world, f.citizen).is_some()
+        });
+        let all_in = |set: &[&str]| {
+            !dos.is_empty()
+                && dos.iter().all(|s| {
+                    s.verb
+                        .as_deref()
+                        .is_some_and(|v| set.contains(&v.to_lowercase().as_str()))
+                })
+        };
+        if !compiled && in_fight && all_in(&["retreat"]) {
+            Some(0.0)
+        } else if !compiled && in_fight && all_in(FIGHT_MOVES) {
+            Some(budget.fail_cost)
+        } else {
+            None
+        }
+    };
+    let check = fight_moves_only.unwrap_or(cost);
+    if cost > 0.0 && check > 0.0 {
+        if let Err(resets) = budget.check_cost(actor, now, check) {
             // To the second, and as a wait (#7: truncated to the minute, the reset
             // could read as the minute it was refused at, and the hour is a rolling
             // one from the first charged message, not the clock's).

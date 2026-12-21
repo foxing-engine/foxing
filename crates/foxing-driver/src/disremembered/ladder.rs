@@ -397,6 +397,10 @@ pub fn on_kill(
     room: EntityId,
     curves: &Curves,
 ) -> Result<Option<String>, CommandError> {
+    // (Watch 151, two seats: "tell five things that pay, this visit (OPEN to you)"
+    // with six told, and it paid on a seventh: a counted errand was looked at only
+    // when a thing was told.) A kill that lifts a level looks at them too.
+    on_told(world, actor, "");
     let here = plain_str(world, room, ROOM, "key")
         .unwrap_or("")
         .to_string();

@@ -1853,8 +1853,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // after a step or two the card was a slip, a folio, a story, and "it
             // took about ten presses to find the errand card again".) An errand open
             // and doable is the card, after a teller's listener and before the rest.
-            if let Some(idea) = super::ladder::card(world, name) {
-                out.insert(teller_first.min(out.len()), idea);
+            // (Watch 151: the errand's card walked a name at 23 of 45 into the
+            // Cistern, and the safety card walked it out: a loop, and a fall.)
+            if !hurt {
+                if let Some(idea) = super::ladder::card(world, name) {
+                    out.insert(teller_first.min(out.len()), idea);
+                }
             }
         }
         // L1h (David, 12-17): past level 100, where no fight is offered here, the
@@ -1999,7 +2003,24 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         .is_some_and(|t| world.now().0 - t < 3 * 60_000);
     // (Watch 63, a phone: `rest` read at 18 of 38, a fight after it, and at 11 of 38
     // the card was a walk of three rooms. Under two fifths it is said whenever asked.)
-    if hurt && (!rested || hp < max * 0.4) {
+    // (Watch 151, a seat that did what the card said: "rest: You are hurt (8 of
+    // 48)" on the bog's tussock, which "takes a liking to you in 19s", twice, and
+    // in the Cistern with two drowned coming: both of its falls.) Where the room
+    // itself will hurt a name that stays, the card is the way off it, not `rest`.
+    let on_bog = room
+        .is_some_and(|r| super::plain_str(world, r, super::ROOM, "key") == Some(super::trail::BOG));
+    let hunted_here = room.is_some_and(|r| {
+        combat::hunter_in(world, r).is_some() && !combat::sheltered(world, f.citizen)
+    });
+    if hurt && on_bog {
+        out.insert(
+            0,
+            (
+                "travel west".into(),
+                format!("You are hurt ({hp:.0} of {max:.0}), and this is the bog: it takes a fifth of your hit points each time it takes a liking to whoever stands on it. Walk off it before you rest; west is the Stile, where nothing hunts."),
+            ),
+        );
+    } else if hurt && (!rested || hp < max * 0.4) && !hunted_here {
         // (First, of everything: Watch 60's card sent a name at 6 of 30 to a fight.)
         out.insert(
             0,
@@ -2950,8 +2971,21 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         let next = combat::intent(world, f.citizen, creature);
         // (Watch 127, the duelist, three times: a sweep shown, and the card's first
         // word `attack` or `step closer`.)
-        let lead = if let Some((cells, to)) = super::grid::out_of_sweep(world, f.citizen, creature)
-        {
+        // (Watch 151: "attack footpad" on the card at a twofold that stood at 1,
+        // "You hit the wary footpad for 0", four times, a blow taken for each.)
+        let twofold_stands = super::company::is_twofold(world, creature)
+            && world
+                .store
+                .read_field(creature, super::CREATURE, "hp", world.now())
+                .ok()
+                .and_then(|v| v.as_f64())
+                .is_some_and(|h| h <= 1.0);
+        let lead = if twofold_stands {
+            Some((
+                "retreat".to_string(),
+                format!("The {kind} is a twofold at its last point: your blows land for nothing until another name's blow lands, and each one you send draws a blow of its own. Leave it, and come back with a name beside you; the call has gone out."),
+            ))
+        } else if let Some((cells, to)) = super::grid::out_of_sweep(world, f.citizen, creature) {
             Some((
                 format!("step {}", super::grid::name(to)),
                 format!(

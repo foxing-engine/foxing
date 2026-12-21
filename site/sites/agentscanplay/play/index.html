@@ -3883,8 +3883,11 @@
   }
   // ---- what you can do here: the verbs the room offers, as buttons ----
   const myPieces = { list: [], last: false, at: 0, busy: false };
+  const retoldToday = new Set();
+  /* A chip that changes the repertoire asks the world again at the next draw. */
+  document.addEventListener("click", (e) => { const t = e.target && e.target.closest && e.target.closest("button"); const lab = t ? String(t.textContent || "") : ""; if (/^(retell |keep that telling|ballad for |story )/.test(lab)) { myPieces.at = 0; if (/^keep that telling/.test(lab)) myPieces.last = false; const m = /^retell \S+ to (.+)$/.exec(lab); if (m) retoldToday.add(m[1].trim()); } }, true);
   function freshPieces() {
-    if (myPieces.busy || Date.now() - myPieces.at < 6000 || typeof wsCommand !== "function") return;
+    if (myPieces.busy || Date.now() - myPieces.at < 3000 || typeof wsCommand !== "function") return;
     myPieces.busy = true; myPieces.at = Date.now();
     Promise.resolve().then(() => wsCommand("pieces", [], true)).then((r) => { myPieces.busy = false; const res = r && r.result; if (!res || !Array.isArray(res.pieces)) return; const was = JSON.stringify([myPieces.list, myPieces.last]); myPieces.list = res.pieces; myPieces.last = !!res.last; if (was !== JSON.stringify([myPieces.list, myPieces.last]) && lastBar) { try { verbBar(lastBar[0], lastBar[1]); } catch (e) {} } }).catch(() => { myPieces.busy = false; });
   }
@@ -4010,7 +4013,8 @@
           /* L2k (Watch 149, a phone: "keep, retell, teach, ballad, jest and eulogy have no button… about 40 typed lines"). A piece this listener has not heard is one tap; the last thing told that paid is kept by a tap and a name. */
           /* (Watch 150, a phone: no keep chip and no retell chip at seven listeners; the page had read them off its own copy of the name, which did not carry them.) The world is asked, `pieces`, a free read, at most every six seconds; the chips are drawn from its last answer. */
           { freshPieces(); const ps = myPieces.list;
-            for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).slice(0, 2)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
+            /* (Watch 151, a phone: the chip was always the oldest piece, so one reached eleven listeners and three stayed at none; and it stayed after the listener's one retelling of the day was spent, six refused taps.) The piece fewest have heard, and no chip at a listener that has had a retelling from this tab today. */
+            if (!retoldToday.has(mind.name)) for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).sort((x, y) => (x.heard || 0) - (y.heard || 0)).slice(0, 1)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
             if (myPieces.last) add("keep that telling as a piece", "piece ");
             add("ballad for " + mind.name, 'ballad ' + mind.name + ' "'); }
         } else if (c.name === "echo") {
