@@ -538,6 +538,22 @@ pub const FALL_FLOOR: f64 = 0.25;
 pub const DEATH_SCALE: f64 = 300.0;
 /// Something was lost to a death: `{citizen, lost: [{chunk, source, value}], share}`.
 pub const DIED: &str = "disremembered.died";
+/// Whether a room is one that hunts: what it spawns strikes whoever stays.
+pub fn room_hunts(world: &World, room: EntityId) -> bool {
+    let key = plain_str(world, room, super::ROOM, "key").unwrap_or("");
+    super::rooms::ROOMS
+        .iter()
+        .find(|r| r.key == key)
+        .and_then(|r| r.spawn)
+        .and_then(|sp| def_by_key(sp.0))
+        .is_some_and(|d| d.aggressive)
+}
+
+/// Whether this name's fight waits three minutes for it and not twenty seconds.
+pub fn waits_long(world: &World, actor: &str) -> bool {
+    idle_after(world, actor) == IDLE_UNHURRIED_MS
+}
+
 /// Whether a name stands where what it fights cannot strike it: farther off than
 /// the creature reaches, on the grid.
 pub fn beyond_reach(world: &World, citizen: EntityId, creature: EntityId) -> bool {

@@ -175,7 +175,7 @@ pub fn register(world: &mut World) {
                     if lines.is_empty() { " none yet.".to_string() } else { format!("\n{}", lines.join("\n")) },
                     if has_last { ", and you have one to keep now" } else { "" }
                 ),
-                json!({"pieces": list.iter().map(|p| json!({"name": p["name"], "heard": heard_n(p), "heard_ids": p["heard"], "pay": standing(p).0, "standing": standing(p).1})).collect::<Vec<_>>(), "last": has_last, "read": true}),
+                json!({"pieces": list.iter().map(|p| json!({"name": p["name"], "heard": heard_n(p), "heard_ids": p["heard"], "pay": standing(p).0, "standing": standing(p).1})).collect::<Vec<_>>(), "last": has_last, "spent": super::bard::retold_today(w, &ctx.actor), "read": true}),
             ))
         }),
     );

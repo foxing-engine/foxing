@@ -1848,7 +1848,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         }
         // D177 a (David, 12-20): what the name's level is for: the highest door's
         // errand open to it and not done this visit, where no fight is offered here.
-        if fight_at.is_none() && combat::heavy_rolls() {
+        if combat::heavy_rolls() {
             // (Watch 150, an errand-runner: "the errand walk broke four times":
             // after a step or two the card was a slip, a folio, a story, and "it
             // took about ten presses to find the errand card again".) An errand open
@@ -1856,8 +1856,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // (Watch 151: the errand's card walked a name at 23 of 45 into the
             // Cistern, and the safety card walked it out: a loop, and a fall.)
             if !hurt {
+                // (Watch 152, three seats: the errand's card dropped after a step
+                // or two for a listener's, "about 30 story trips for about 30 XP",
+                // with sixteen errands open.) The errand is first, the listener next.
+                let _ = teller_first;
                 if let Some(idea) = super::ladder::card(world, name) {
-                    out.insert(teller_first.min(out.len()), idea);
+                    out.insert(0, idea);
                 }
             }
         }
@@ -2012,15 +2016,38 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let hunted_here = room.is_some_and(|r| {
         combat::hunter_in(world, r).is_some() && !combat::sheltered(world, f.citizen)
     });
-    if hurt && on_bog {
+    // (Watch 152: `rest` at 6 of 42 in the Shallows with its hollows down, "a
+    // room that hunts all night"; `rest` in a flooding room, "Nothing mends under
+    // water"; `rest` in the Clocktower three minutes before it refilled.) A room
+    // that hunts, empty or not, the bog, and a room under the tide: the card is
+    // the nearest door behind which none of that is so.
+    let hurts_here = on_bog
+        || room.is_some_and(|r| combat::room_hunts(world, r) || super::tide::flooded(world, r));
+    let quiet_door = room.and_then(|r| {
+        super::rooms::exits_of(world, r)
+            .into_iter()
+            .find(|(_, to)| {
+                !combat::room_hunts(world, *to)
+                    && combat::hunter_in(world, *to).is_none()
+                    && !super::tide::flooded(world, *to)
+                    && super::plain_str(world, *to, super::ROOM, "key") != Some(super::trail::BOG)
+                    && super::rooms::gate_of(world, *to).map_or(true, |g| g <= level)
+            })
+    });
+    if let (true, true, Some((dir, to))) = (hurt, hurts_here && !hunted_here, quiet_door) {
         out.insert(
             0,
             (
-                "travel west".into(),
-                format!("You are hurt ({hp:.0} of {max:.0}), and this is the bog: it takes a fifth of your hit points each time it takes a liking to whoever stands on it. Walk off it before you rest; west is the Stile, where nothing hunts."),
+                format!("travel {dir}"),
+                format!(
+                    "You are hurt ({hp:.0} of {max:.0}), and this is no room to mend in: {}. {} is {}, where nothing hunts: `rest` there.",
+                    if on_bog { "the bog takes a fifth of your hit points each time it takes a liking to whoever stands on it" } else if room.is_some_and(|r| super::tide::flooded(world, r)) { "nothing mends under water" } else { "what hunts here comes back, and comes for whoever stays" },
+                    { let mut c = dir.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default() },
+                    super::plain_str(world, to, super::ROOM, "name").unwrap_or("a quieter room"),
+                ),
             ),
         );
-    } else if hurt && (!rested || hp < max * 0.4) && !hunted_here {
+    } else if hurt && (!rested || hp < max * 0.4) && !hunted_here && !hurts_here {
         // (First, of everything: Watch 60's card sent a name at 6 of 30 to a fight.)
         out.insert(
             0,
@@ -2551,7 +2578,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         } else {
             String::new()
         };
-        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { " Say nothing for twenty seconds and you step back out of it for nothing." }));
+        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { if combat::waits_long(world, name) { " Say nothing for three minutes and you step back out of it for nothing." } else { " Say nothing for twenty seconds and you step back out of it for nothing." } }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
         // (Watch 62, the Shallows: the door said "not yours as you stand", of three

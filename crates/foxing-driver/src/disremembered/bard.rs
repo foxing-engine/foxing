@@ -173,6 +173,16 @@ fn undo(world: &mut World, name: &str, what: &str) {
     }
 }
 
+/// The listeners that have had a retelling of this name inside the day.
+pub(crate) fn retold_today(world: &World, name: &str) -> Vec<u64> {
+    let now = world.now().0;
+    did_list(world, name)
+        .into_iter()
+        .filter(|(_, at)| now - at < DAY_MS)
+        .filter_map(|(w, _)| w.strip_prefix("retelling:").and_then(|id| id.parse().ok()))
+        .collect()
+}
+
 /// How many times `what` was done in the last `ms`.
 pub(crate) fn did_since(world: &World, name: &str, what: &str, ms: i64) -> usize {
     let now = world.now().0;

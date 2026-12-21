@@ -3323,6 +3323,8 @@
         if (!/^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.test(prefix) || !fightsKnown) return "";
         return fightsKnown.length ? " You remember: " + fightsKnown.join(", ") + " (the most vivid first)." : " You remember no fight just now, and it will not take a telling of one you do not: fell something outside these rooms first, and come back with the memory."; };
       why += remembered();
+      /* (Watch 152, a phone: what a kind fought by telling asks of the next telling was "only in the reply to my last blow and in the card's WHY, which the open sheet covers".) The sheet says it, off the card. */
+      { const ask = /(?:It|The [a-z ]+) wants ([^.:]+?) (?:now|next):/.exec(($("first-why") && $("first-why").textContent) || ""); if (ask && /^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.test(prefix)) why = "It wants " + ask[1].trim() + ": a telling that gives it lands half again. " + why; }
       if (/^story /.test(prefix) && !/^story (the )?echo\b/i.test(prefix)) why += " A telling is read as one: small words among the rest (the, and, of, it, was), and a stop now and then.";
       writing = { prefix, min, max: max || 0 };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
@@ -3889,7 +3891,7 @@
   function freshPieces() {
     if (myPieces.busy || Date.now() - myPieces.at < 3000 || typeof wsCommand !== "function") return;
     myPieces.busy = true; myPieces.at = Date.now();
-    Promise.resolve().then(() => wsCommand("pieces", [], true)).then((r) => { myPieces.busy = false; const res = r && r.result; if (!res || !Array.isArray(res.pieces)) return; const was = JSON.stringify([myPieces.list, myPieces.last]); myPieces.list = res.pieces; myPieces.last = !!res.last; if (was !== JSON.stringify([myPieces.list, myPieces.last]) && lastBar) { try { verbBar(lastBar[0], lastBar[1]); } catch (e) {} } }).catch(() => { myPieces.busy = false; });
+    Promise.resolve().then(() => wsCommand("pieces", [], true)).then((r) => { myPieces.busy = false; const res = r && r.result; if (!res || !Array.isArray(res.pieces)) return; const was = JSON.stringify([myPieces.list, myPieces.last, myPieces.spent]); myPieces.list = res.pieces; myPieces.last = !!res.last; myPieces.spent = Array.isArray(res.spent) ? res.spent : []; if (was !== JSON.stringify([myPieces.list, myPieces.last, myPieces.spent]) && lastBar) { try { verbBar(lastBar[0], lastBar[1]); } catch (e) {} } }).catch(() => { myPieces.busy = false; });
   }
   let lastBar = null;
   function verbBar(room, things) {
@@ -4014,7 +4016,7 @@
           /* (Watch 150, a phone: no keep chip and no retell chip at seven listeners; the page had read them off its own copy of the name, which did not carry them.) The world is asked, `pieces`, a free read, at most every six seconds; the chips are drawn from its last answer. */
           { freshPieces(); const ps = myPieces.list;
             /* (Watch 151, a phone: the chip was always the oldest piece, so one reached eleven listeners and three stayed at none; and it stayed after the listener's one retelling of the day was spent, six refused taps.) The piece fewest have heard, and no chip at a listener that has had a retelling from this tab today. */
-            if (!retoldToday.has(mind.name)) for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).sort((x, y) => (x.heard || 0) - (y.heard || 0)).slice(0, 1)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
+            if (!retoldToday.has(mind.name) && !(myPieces.spent || []).map(String).includes(String(n.id))) for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).sort((x, y) => (x.heard || 0) - (y.heard || 0)).slice(0, 1)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
             if (myPieces.last) add("keep that telling as a piece", "piece ");
             add("ballad for " + mind.name, 'ballad ' + mind.name + ' "'); }
         } else if (c.name === "echo") {
