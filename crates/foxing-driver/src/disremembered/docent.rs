@@ -281,12 +281,20 @@ fn creature_slot(world: &World, actor: &str) -> String {
     let list = v["wants"].as_array().cloned().unwrap_or_default();
     // R200: not one that was just felled and "is not itself yet" (a newcomer was
     // sent to it and turned away).
-    let Some(w) = list.iter().find(|w| {
+    // L2f: and one whose hour with this name is open, where there is one (Watch
+    // 147: "Stave and Tansing… both want stories and know you", both closed).
+    let fit = |w: &&Value| {
         (w["story"].is_string() || w["word"].is_string())
             && !w["creature"]
                 .as_u64()
                 .is_some_and(|c| super::mind::shaken(world, EntityId(c)))
-    }) else {
+    };
+    let Some(w) = list
+        .iter()
+        .filter(fit)
+        .find(|w| w["meter"]["state"] == "double" || w["word"].is_string())
+        .or_else(|| list.iter().find(fit))
+    else {
         return String::new();
     };
     let name = w["name"].as_str().unwrap_or("someone");

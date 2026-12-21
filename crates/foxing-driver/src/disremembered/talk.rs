@@ -258,7 +258,13 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 if text.split_whitespace().count() >= 12
                     && mind::name(w, creature).is_some()
                     && super::errand::of(w, creature).is_some_and(|e| e.story.is_some())
-                    && !super::exchange::told_this_hour(w, &ctx.actor, creature)
+                    // L2f (Watch 147, a teller, four times: the meter said "plain,
+                    // once: 1 to 1" and a `tell` of twenty words was "not taken as a
+                    // story"): what the meter offers, a `tell` gives.
+                    && matches!(
+                        super::exchange::meter(w, &ctx.actor, creature),
+                        super::exchange::Meter::Double | super::exchange::Meter::Plain(_)
+                    )
                 {
                     let mut out = w.call(ctx, "story", &json!([who, text]))?;
                     out.summary = format!(
@@ -340,7 +346,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
                 {
                     // (Watch 135, the gate: seventeen words to Ysolde inside its
                     // hour, and only "said to it, not told".)
-                    format!(" (Said to it, and not taken as a story: {name} has had its story of this hour from you. `wants` says when its hour turns; `story {name} \"...\"` then, or a `tell` of a dozen words, is a story told.)")
+                    format!(" (Said to it, and not taken as a story: {name} hears nothing more as a story just now, {}. `story {name} \"...\"` then, or a `tell` of a dozen words, is a story told.)", super::exchange::meter(w, &ctx.actor, creature).said(w, &ctx.actor))
                 } else if text.split_whitespace().count() >= 12 {
                     format!(" (That was said to it, not told: a story is given, and paid for, with `story {name} \"...\"`.)")
                 } else {

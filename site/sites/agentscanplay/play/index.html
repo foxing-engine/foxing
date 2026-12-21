@@ -3323,10 +3323,13 @@
         if (!/^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.test(prefix) || !fightsKnown) return "";
         return fightsKnown.length ? " You remember: " + fightsKnown.join(", ") + " (the most vivid first)." : " You remember no fight just now, and it will not take a telling of one you do not: fell something outside these rooms first, and come back with the memory."; };
       why += remembered();
+      if (/^story /.test(prefix) && !/^story (the )?echo\b/i.test(prefix)) why += " A telling is read as one: small words among the rest (the, and, of, it, was), and a stop now and then.";
       writing = { prefix, min, max: max || 0 };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
       { const y = write.querySelector(".tw-why"); y.classList.add("blurb"); y.classList.remove("open"); }
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
+      /* L2g (three Watches, phones: a refused telling came back in the box and the next was written after it). It comes back selected: typing replaces it, a tap keeps it to mend. */
+      if (refusedDrafts.has(prefix)) { refusedDrafts.delete(prefix); requestAnimationFrame(() => { try { ta.select(); } catch (e) {} }); }
       if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = again[1] + remembered(); });
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
       if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) whyAsked().textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
@@ -3366,9 +3369,13 @@
       // (12-14, the phone: a story of six words was sent from a sheet that said "6 of 12 words", and refused. A story is counted as the world counts it, by its different words, and is not sent short.)
       const differ = writing && /^story /.test(writing.prefix) && !/^story (the )?echo\b/i.test(writing.prefix);
       const have = differ ? new Set((ta.value.toLowerCase().match(/\S+/g) || []).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean)).size : words;
-      count.textContent = min ? have + " of " + min + (differ ? " different words" : " words") + (have >= min ? ", and more is welcome" : "") : (words ? words + " word" + (words === 1 ? "" : "s") : "");
-      count.classList.toggle("ok", !!min && have >= min); sendB.disabled = !ta.value.trim() || (!!min && have < min);
+      /* L2g (Watches 146 to 148, five seats: "too few small words" and "one breath of 69 words", said only by the refusal). The sheet counts a telling's two other rules as it is written, and warns; the world is the judge (it knows small words in five more languages). */
+      let rule = "";
+      if (differ && words >= 12) { const ws = (ta.value.toLowerCase().match(/\S+/g) || []).map(w => w.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, "")).filter(Boolean); const small = ws.filter(w => SMALL_WORDS.has(w)).length; const longest = Math.max(0, ...ta.value.split(/[.!?;]/).map(x => (x.trim().match(/\S+/g) || []).length)); if (ws.length && small / ws.length < 0.18) rule = ": too few small words (the, and, of, it, was) to hold it together, " + small + " of " + ws.length; else if (longest > 60) rule = ": one sentence of " + longest + " words; put a stop in it"; }
+      count.textContent = min ? have + " of " + min + (differ ? " different words" : " words") + (rule || (have >= min ? ", and more is welcome" : "")) : (words ? words + " word" + (words === 1 ? "" : "s") : "");
+      count.classList.toggle("ok", !!min && have >= min && !rule); sendB.disabled = !ta.value.trim() || (!!min && have < min);
     }
+    const SMALL_WORDS = new Set("a an the and or but so of to in on at by for with from into out up down over under through as than it its is was were be been are am had has have did do does not no he she they we i you me him her them us my his our your their this that these those there here who what which when where how why then now once if because while until before after said like one all some any none never always still again would could should will can may might must went came told kept".split(" "));
     // Watch 49: a sheet closed by its × lost a long draft. What was written is kept by its line, until it is sent.
     const drafts = new Map();
     function closeWrite() { if (writing && ta.value.trim()) drafts.set(writing.prefix, ta.value); write.classList.remove("open"); if (!sheet.classList.contains("open")) veil.classList.remove("open"); writing = null; ta.blur(); }
@@ -3377,7 +3384,8 @@
     sendB.addEventListener("click", () => { if (!writing || !ta.value.trim()) return; const words = ta.value.trim().replace(/\s+/g, " ").replace(/"/g, "'"); const line = writing.build ? writing.build(words) : writing.prefix + '"' + words + '"'; lastWrite = { prefix: writing.prefix, text: ta.value, verb: line.split(/\s+/)[0], at: Date.now() }; drafts.delete(writing.prefix); ta.value = ""; send(line); });
     // (Watches 109 to 113, phones: "a refused draft is lost": a story a word short was written again from nothing.) What the world refuses is kept by its line, and the sheet opened again has it.
     let lastWrite = null;
-    window.__wrote = (command, body) => { const w = lastWrite; if (!w || w.verb !== command) return; lastWrite = null; /* (Watch 115, two phones: a room's name refused in the walk sheet came back in it, and the next was written after it: "The Wishing WellThe Mudroom". A draft is kept when it is writing: six words or more.) */ if (body && body.ok === false && Date.now() - w.at < 30000 && (w.text.trim().match(/\S+/g) || []).length >= 6) drafts.set(w.prefix, w.text); };
+    window.__wrote = (command, body) => { const w = lastWrite; if (!w || w.verb !== command) return; lastWrite = null; /* (Watch 115, two phones: a room's name refused in the walk sheet came back in it, and the next was written after it: "The Wishing WellThe Mudroom". A draft is kept when it is writing: six words or more.) */ if (body && body.ok === false && Date.now() - w.at < 30000 && (w.text.trim().match(/\S+/g) || []).length >= 6) { drafts.set(w.prefix, w.text); refusedDrafts.add(w.prefix); } };
+    const refusedDrafts = new Set();
     write.querySelector(".tw-head button").addEventListener("click", closeWrite);
     function openSheet(title, sub, build, grid) {
       // (Watch 113, a phone: "Give a memory" was tapped and "A line against Pndotterelk" stood there: a writing sheet with words in it stays open until its ×, and the new sheet opened under it. What was written is kept by its line; the sheet asked for is the one shown.)

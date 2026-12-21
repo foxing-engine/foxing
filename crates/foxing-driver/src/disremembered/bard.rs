@@ -290,14 +290,14 @@ pub fn title(world: &World, name: &str) -> Option<&'static str> {
 }
 
 /// What a creature that already knew the teller pays on top (L2c: being known pays).
-pub fn known_bonus(world: &World, name: &str, creature: EntityId) -> f64 {
-    if !mind::knew(world, creature, name) {
-        return 1.0;
-    }
-    match rung(world, name) {
-        0 => 1.0,
-        r => TITLES[r - 1].2,
-    }
+///
+/// L2h (David, 12-21: "let's build all"): one teller's ladder. The rung by things
+/// told (`memory::TALE_RUNGS`) is the pay; the standing here is the title and
+/// what a teller can do (`coax`, `dub`, `beseech`, "stay"), and pays nothing on
+/// top. Two multipliers were said in two places and disagreed on a screen
+/// (Watch 147: "1.5 times, for your standing" beside "your rung pays 2 times").
+pub fn known_bonus(_world: &World, _name: &str, _creature: EntityId) -> f64 {
+    1.0
 }
 
 fn names_here(world: &World, room: EntityId) -> Vec<String> {
@@ -1089,10 +1089,10 @@ pub fn register(world: &mut World) {
                 Some((need, t, _)) => format!(
                     " {t} at {need}: {}.",
                     match r {
-                        0 => "`coax` (talk a creature into following, going, or staying its hand), and creatures that know you pay 1.1 times",
-                        1 => "`dub` (an epithet on a name or a creature for an hour), a tattoo lifted by `beseech`, and 1.2 times",
-                        2 => "a denied case put back before the bench by `beseech`, a hint of a hidden word by `coax`, and 1.3 times",
-                        _ => "an epithet that lasts three hours, and 1.5 times",
+                        0 => "`coax` (talk a creature into following, going, or staying its hand)",
+                        1 => "`dub` (an epithet on a name or a creature for an hour), and a tattoo lifted by `beseech`",
+                        2 => "a denied case put back before the bench by `beseech`, and a hint of a hidden word by `coax`",
+                        _ => "an epithet that lasts three hours",
                     }
                 ),
                 None => String::new(),
