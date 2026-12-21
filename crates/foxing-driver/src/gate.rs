@@ -1121,7 +1121,7 @@ fn pass_whole(
     // lines this door has left (a line at the page costs a fortieth of a message).
     {
         let left = budget.remaining(actor, now);
-        if let Some(_mark) = budget.mark_due(actor, now) {
+        if let Some(mark) = budget.mark_due(actor, now) {
             let per = if cost > 0.0 { cost } else { 1.0 };
             let frees = budget
                 .frees_at(actor, now)
@@ -1137,10 +1137,11 @@ fn pass_whole(
                         if (left / per).floor() == 1.0 { "" } else { "s" }
                     )
                 } else {
-                    format!(
-                        "Budget: {left:.2} of this hour's {:.0} messages are left",
-                        budget.per_hour
-                    )
+                    // (Watch 148, the gate: "9.75 … are left" at the top of a reply
+                    // and "10.50 of 60 messages left" at its foot: a fight move is
+                    // charged whole here and three quarters are given back below.
+                    // The foot has the figure; the mark says only that it is reached.)
+                    format!("Budget: this hour's messages have run down to {mark:.0} or fewer, and the count is this reply's last line")
                 },
                 "budget",
             );

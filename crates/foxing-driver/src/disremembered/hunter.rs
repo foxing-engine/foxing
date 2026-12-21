@@ -216,6 +216,8 @@ pub struct Lead {
     pub mine: f64,
     pub its: f64,
     pub way: Vec<String>,
+    /// How many hunt in its room together, where as a room it is not this name's.
+    pub pack: usize,
 }
 
 /// How far the hunting board looks, in doors.
@@ -314,13 +316,19 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 mine,
                 its,
                 way: way.clone(),
+                // (Watch 148, two seats: the board sized one drowned, "about 4 of
+                // your blows", and its door sized two and refused.)
+                pack: super::combat::sized_up_hunt(world, f.citizen, f.window, room)
+                    .filter(|(n, _, not_yours)| *n >= 2 && *not_yours)
+                    .map(|(n, _, _)| n)
+                    .unwrap_or(0),
             });
         }
     }
     // What is the name's to win first, then by pay, then the nearer.
     out.sort_by(|a, b| {
-        (b.mine <= b.its)
-            .cmp(&(a.mine <= a.its))
+        (b.mine <= b.its && b.pack == 0)
+            .cmp(&(a.mine <= a.its && a.pack == 0))
             .then(
                 b.pay
                     .partial_cmp(&a.pay)
@@ -383,7 +391,13 @@ pub fn lead_said(l: &Lead) -> String {
         if l.asleep { ", half as it sleeps now" } else { "" },
         l.mine,
         l.its,
-        if l.mine <= l.its { "" } else { " (not yours as you stand)" }
+        if l.pack > 0 {
+            format!(" (but {} hunt there together: as a room it is not yours as you stand, and its door will say so)", l.pack)
+        } else if l.mine <= l.its {
+            String::new()
+        } else {
+            " (not yours as you stand)".to_string()
+        }
     )
 }
 

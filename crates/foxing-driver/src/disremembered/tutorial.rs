@@ -2012,6 +2012,25 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             let idea = out.remove(i);
             out.insert(0, idea);
+        // (Watch 148, a seat that did what the card said: the board sent it into a
+        // hunted room, the card sent it out, and the board sent it in again, six
+        // times, in rooms sized "yours".) A hunted room that is this name's, with
+        // the name whole enough, is a fight and not a door.
+        } else if let Some((kind, sized)) = (!hurt).then_some(()).and_then(|_| {
+            let (_, text, not_yours) = combat::sized_up_hunt(world, f.citizen, f.window, r)?;
+            if not_yours || !text.contains("yours, taken one after another") {
+                return None;
+            }
+            Some((combat::hunter_in(world, r)?.1, text))
+        }) {
+            out.insert(
+                0,
+                (
+                    format!("attack {kind}"),
+                    format!("Something hunts here, and it is a fight you can win as you stand: {sized}."),
+                ),
+            );
+            here_n += 1;
         } else {
             // (The same door a retreat names, "Walk now (`travel down`, to the Wrack
             // Line, where nothing hunts just now)": Watch 62 read that beside a card
@@ -2536,7 +2555,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         });
         if could_fell {
             out.push(("retreat anyway".to_string(), retreat.1));
-        } else if pack.is_some()
+        // (Watch 148, three seats, eighty-one cards: `retreat` alone on the card at
+        // 51 of 57 and 40 of 44, wherever a second of the kind stood in the room.
+        // R554 and R555 mended the other arm of this.) Where two or more hunt, the
+        // way out leads only while the fight in hand is not being won, or the name
+        // is under half of itself.
+        } else if (pack.is_some() && !(winning && hp >= combat::max_hp(world, f.citizen) * 0.5))
             || (out
                 .first()
                 .is_some_and(|(l, y)| l == "attack" && y.contains("not yours as you stand"))
