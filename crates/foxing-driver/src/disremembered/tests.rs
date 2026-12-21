@@ -25556,3 +25556,62 @@ fn a_fight_of_a_names_own_size_pays_three_at_the_least() {
     assert_eq!(combat::kill_least(1.2, 2.0, own, level), (2.0, true));
     assert_eq!(combat::kill_least(5.0, 40.0, own, level), (5.0, false));
 }
+
+/// Watch 146: in the cover, a name holds its cell for a turn and a kind that
+/// strikes from afar comes to it; the card says so, and says the way to the cover
+/// from outside it. An errand that cannot be done just now is not the card's.
+#[test]
+fn a_name_in_the_cover_holds_and_the_card_says_stay() {
+    use super::grid;
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    combat::TURNS_IN_TESTS.with(|c| c.set(true));
+    combat::end_leave(&mut w, "dave", me);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    let cov = grid::cover(fog);
+    let far = if cov.0 >= 3 { (0, 3) } else { (6, 3) };
+    let c = combat::spawn_one(&mut w, fog, combat::def_by_name("engrosser").unwrap()).unwrap();
+    grid::stand(&mut w, me, false, fog, cov);
+    grid::stand(&mut w, c, true, fog, far);
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: me,
+            component: super::BODY.into(),
+            field: "fight".into(),
+            value: json!({"creature": c.0, "taken": 0, "rounds": 1, "next": "plain"}),
+        },
+    )
+    .unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: me,
+            component: super::BODY.into(),
+            field: "engaged".into(),
+            value: json!(c.0),
+        },
+    )
+    .unwrap();
+    let hp = combat::hp(&w, me);
+    let off = grid::off(&w, me, c);
+    let said = ok(&mut w, "dave", "step", json!(["hold"])).summary;
+    assert!(
+        said.contains("You hold at") && said.contains("in the cover"),
+        "{said}"
+    );
+    assert_eq!(grid::of_citizen(&w, me), cov);
+    assert!(grid::off(&w, me, c) < off, "it came nearer: {said}");
+    assert_eq!(combat::hp(&w, me), hp, "{said}");
+    // Out of a fight there is no turn to hold.
+    let mut w2 = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w2, "dave", "test", PASS).unwrap();
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    let e = call(&mut w2, "dave", ActorKind::Citizen, "step", json!(["hold"])).unwrap_err();
+    assert!(e.to_string().contains("no turn to hold"), "{e}");
+    grid::ON_IN_TESTS.with(|c| c.set(false));
+    combat::TURNS_IN_TESTS.with(|c| c.set(false));
+}

@@ -59,6 +59,8 @@ pub struct HourBudget {
     pub per_hour: f64,
     pub fail_cost: f64,
     used: HashMap<String, (Timestamp, f64)>,
+    /// The lowest mark of `BUDGET_SAID_AT` this name has been told of this hour.
+    marked: HashMap<String, f64>,
 }
 
 const HOUR_MS: i64 = 3_600_000;
@@ -92,7 +94,32 @@ impl HourBudget {
             per_hour,
             fail_cost,
             used: HashMap::new(),
+            marked: HashMap::new(),
         }
+    }
+
+    /// The mark to say now, if there is one not yet said this hour: the lowest of
+    /// `BUDGET_SAID_AT` that what is left has reached. (Watch 146, the gate: the
+    /// marks at 20 and 10 were never said. A mark was said only by the message
+    /// that crossed it, and a message refused early never came to the saying.)
+    pub fn mark_due(&mut self, actor: &str, now: Timestamp) -> Option<f64> {
+        let left = self.remaining(actor, now);
+        let top = BUDGET_SAID_AT.iter().cloned().fold(0.0, f64::max);
+        if left > top {
+            self.marked.remove(actor);
+            return None;
+        }
+        let said = self.marked.get(actor).copied().unwrap_or(f64::MAX);
+        let m = BUDGET_SAID_AT
+            .iter()
+            .cloned()
+            .filter(|m| left <= *m && *m < said)
+            .fold(f64::MAX, f64::min);
+        if m == f64::MAX {
+            return None;
+        }
+        self.marked.insert(actor.to_string(), m);
+        Some(m)
     }
 
     /// Whether `actor` has `cost` left this hour, and if not, when the hour turns.
@@ -1094,10 +1121,7 @@ fn pass_whole(
     // lines this door has left (a line at the page costs a fortieth of a message).
     {
         let left = budget.remaining(actor, now);
-        if let Some(_mark) = BUDGET_SAID_AT
-            .iter()
-            .find(|m| before_charge > **m && left <= **m)
-        {
+        if let Some(_mark) = budget.mark_due(actor, now) {
             let per = if cost > 0.0 { cost } else { 1.0 };
             let frees = budget
                 .frees_at(actor, now)
@@ -2872,6 +2896,28 @@ mod tests {
         let p = send(&mut w, &checker, &mut budget, "lantern-7", &inform);
         assert!(!p.acted);
         assert!(p.reply.contains("recorded nothing from it"), "{}", p.reply);
+    }
+
+    #[test]
+    fn a_budget_mark_is_said_once_and_a_missed_one_is_said_late() {
+        let mut b = HourBudget::new(60.0, 0.25);
+        let now = Timestamp(1_000);
+        assert_eq!(b.mark_due("a", now), None);
+        b.charge_cost("a", now, 41.0);
+        assert_eq!(b.mark_due("a", now), Some(20.0));
+        assert_eq!(b.mark_due("a", now), None);
+        // Two marks crossed between sayings: the lower is the one said.
+        b.charge_cost("a", now, 15.0);
+        assert_eq!(b.mark_due("a", now), Some(5.0));
+        b.charge_cost("a", now, 2.5);
+        assert_eq!(b.mark_due("a", now), Some(2.0));
+        assert_eq!(b.mark_due("a", now), None);
+        // A new hour, and the marks are to say again.
+        let later = Timestamp(1_000 + 3_600_001);
+        assert_eq!(b.mark_due("a", later), None);
+        b.check_cost("a", later, 45.0).unwrap();
+        b.charge_cost("a", later, 45.0);
+        assert_eq!(b.mark_due("a", later), Some(20.0));
     }
 
     #[test]

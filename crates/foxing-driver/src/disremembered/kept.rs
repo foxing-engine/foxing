@@ -712,7 +712,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.ascribe",
-            "In the hall of the Kept House: say which resident wrote a line of the Visitors' Book (`look` there shows the six lines, numbered). Each right one pays a vivid memory, all six a larger one, once a month; a wrong guess closes that line to you for an hour.",
+            "In the hall of the Kept House: say which resident wrote a line of the Visitors' Book (`look` there shows its eight lines, numbered: six by residents, two by travelers, `ascribe <line> traveler`). Each right one pays a vivid memory, all eight a larger one, once a month; a wrong guess closes that line to you for an hour.",
         )
         .param("line", ParamType::Integer, true, "the line's number in the book, 1 to 6")
         .param("name", ParamType::String, false, "the resident you say wrote it, or `traveler`; left off, the line is read back with each choice to tap")

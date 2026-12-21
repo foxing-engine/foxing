@@ -218,13 +218,65 @@ pub fn on_kill(
     )))
 }
 
-/// The highest door's errand that is open to this name and not done this visit.
+/// Why an errand cannot be done just now, where it cannot: its room under the
+/// tide, none of its kind standing there, or only a twofold or a named one.
+/// (Watch 146, three seats: the card and `ladder` said OPEN of a footpad that was
+/// a twofold, "unsolvable alone", of a room the tide had, and of a named usher.)
+pub fn not_now(world: &World, e: &Errand) -> Option<String> {
+    let room = super::rooms::room_by_key(world, e.at)?;
+    if super::tide::flooded(world, room) {
+        return Some("its room is under the tide just now".to_string());
+    }
+    let of_kind: Vec<EntityId> = super::combat::creatures_in(world, room)
+        .into_iter()
+        .filter(|c| c.1 == e.kind)
+        .map(|c| c.0)
+        .collect();
+    if of_kind.is_empty() {
+        return Some(format!(
+            "no {} stands there just now, and one comes back",
+            e.kind
+        ));
+    }
+    if of_kind
+        .iter()
+        .any(|c| !super::company::is_twofold(world, *c) && super::mind::name(world, *c).is_none())
+    {
+        return None;
+    }
+    if of_kind
+        .iter()
+        .any(|c| super::company::is_twofold(world, *c))
+    {
+        return Some(format!(
+            "the only {} there just now is a twofold, which takes two names",
+            e.kind
+        ));
+    }
+    Some(format!(
+        "the only {} there just now is a named one, larger than its kind",
+        e.kind
+    ))
+}
+
+/// "a proofreader (fought by telling: `story proofreader \"…\"`)", where it is.
+fn kind_said(kind: &str) -> String {
+    if super::reading::is_told(kind) {
+        format!("{kind} (fought by telling, not the blade: `story {kind} \"\u{2026}\"`)")
+    } else {
+        kind.to_string()
+    }
+}
+
+/// The highest door's errand that is open to this name not done this visit, and
+/// that can be done just now.
 pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
     let f = find_citizen(world, actor)?;
     let level = super::memory::level(world, f.window);
     ERRANDS
         .iter()
         .filter(|e| level_of(e) <= level && !done(world, f.citizen, e.door))
+        .filter(|e| not_now(world, e).is_none())
         .max_by(|a, b| {
             level_of(a)
                 .partial_cmp(&level_of(b))
@@ -243,7 +295,7 @@ pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
             "What level {:.0} is for: the errand of {}. Fell a {} in {}: {:.0} XP, whole, once a visit (`ladder` lists every door's).",
             level_of(e),
             room_named(world, e.door),
-            e.kind,
+            kind_said(e.kind),
             room_named(world, e.at),
             prize(e)
         ),
@@ -311,20 +363,24 @@ pub fn register(world: &mut World) {
             let (mut did, mut open) = (0, 0);
             for e in ERRANDS {
                 let l = level_of(e);
+                let waits = not_now(w, e);
                 let state = if done(w, f.citizen, e.door) {
                     did += 1;
-                    "done this visit"
+                    "done this visit".to_string()
                 } else if l <= level {
                     open += 1;
-                    "OPEN to you"
+                    match &waits {
+                        Some(why) => format!("open to you, but {why}"),
+                        None => "OPEN to you".to_string(),
+                    }
                 } else {
-                    "ahead"
+                    "ahead".to_string()
                 };
                 lines.push(format!(
                     "{:>4.0}  {}: fell a {} in {}, {:.0} XP ({state})",
                     l,
                     room_named(w, e.door),
-                    e.kind,
+                    kind_said(e.kind),
                     room_named(w, e.at),
                     prize(e)
                 ));

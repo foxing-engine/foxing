@@ -2507,12 +2507,28 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         let could_fell = combat::engaged_with(world, f.citizen)
             .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
             .is_some_and(|a| hp <= a + 2.0);
+        // (Watch 146, a hunter, twice: "retreat" led the card at a proofreader with
+        // 6 left and a drowned with 7 of 26, both being beaten.) A fight sized "not
+        // yours" at its door and now being won is not led by the way out: as it
+        // stands, the creature falls first, or has a quarter of itself left.
+        let winning = combat::engaged_with(world, f.citizen).is_some_and(|c| {
+            let (rounds, stand) = combat::size_up(world, f.citizen, f.window, c);
+            let left = world
+                .store
+                .read_field(c, super::CREATURE, "hp", world.now())
+                .ok()
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::MAX);
+            let whole = super::plain_num(world, c, super::CREATURE, "max_hp").unwrap_or(1.0);
+            rounds <= stand || left <= whole * 0.25
+        });
         if could_fell {
             out.push(("retreat anyway".to_string(), retreat.1));
         } else if pack.is_some()
-            || out
+            || (out
                 .first()
                 .is_some_and(|(l, y)| l == "attack" && y.contains("not yours as you stand"))
+                && !winning)
         {
             out.insert(0, retreat);
         } else {
@@ -2894,12 +2910,36 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (Watch 139, a duelist, four times: open and two cells off, the card said
         // `step closer`, "which would spend the opening".) A strike at an open
         // creature carries the name in (R536), so the card's word is the strike.
-        } else if combat::opened(world, f.citizen, creature) {
+        // (Watch 146, a phone at a proofreader: "attack… cannot miss and lands half
+        // again", and "a quarter lands".) A kind fought by telling keeps the card's
+        // story; the blade's opening is not its word.
+        } else if combat::opened(world, f.citizen, creature) && !super::reading::is_told(&kind) {
             // L1c: the opening a dodge wins.
             Some((
                 "attack".to_string(),
                 format!("The {kind} spent its blow on air and stands open: this strike cannot miss and lands half again. The opening is gone if you do anything else first."),
             ))
+        // (Watch 146, two seats at an engrosser and a longsight: "`step closer`…
+        // led me out of the C2 cover into 9-damage blows; nothing on the card said
+        // stay in cover".) A kind that strikes from anywhere is fought from the
+        // cover: in it, the card says stay; out of it, the card is the way to it.
+        } else if super::grid::reach(&kind) >= super::grid::RANGED
+            && off > super::grid::my_reach(world, f.citizen)
+            && super::grid::cover_of(world, f.citizen).is_some()
+        {
+            let (me, cov) = super::grid::cover_of(world, f.citizen).unwrap_or(((0, 0), (0, 0)));
+            if me == cov {
+                Some((
+                    "step hold".to_string(),
+                    format!("You stand in the cover at {}, and the {kind} strikes from anywhere: stay here. It cannot strike into the cover from afar and must come beside you, two cells a turn. This holds your cell for a turn and lets it come; strike when it is beside you. `step closer` would leave the cover.", super::grid::name(cov)),
+                ))
+            } else {
+                let n = super::grid::dist(me, cov);
+                Some((
+                    format!("step {}", super::grid::name(super::grid::toward(me, cov))),
+                    format!("The {kind} strikes from anywhere, and only the cover at {} stops it: you are {n} step{} from it, and it may strike on each step of the way. In the cover it must come beside you, where you can strike it.", super::grid::name(cov), if n == 1 { "" } else { "s" }),
+                ))
+            }
         } else if off > super::grid::my_reach(world, f.citizen) {
             // (Watch 144: spear in hand, the card said "step closer… you strike
             // what is beside you".)

@@ -5220,7 +5220,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         let reach_said = if mine >= super::grid::LONG { "your spear reaches two cells and no further" } else { "you strike what is beside you (a spear in the hand strikes at two cells)" };
                         return Err(CommandError::precondition(format!(
-                            "The {cn} is {off} cells off (you stand at {}, it at {}), and {reach_said}. Nothing was struck. `step closer` closes a cell{}; it closes one itself with each blow that cannot reach you.",
+                            "The {cn} is {off} cells off (you stand at {}, it at {}), and {reach_said}. Nothing was struck. `step closer` closes a cell{}; it closes one itself with each blow that cannot reach you, and `step hold` waits a turn where you stand.",
                             super::grid::name(me),
                             super::grid::name(it),
                             if off == 2 { ", and then you are beside it" } else { "" }

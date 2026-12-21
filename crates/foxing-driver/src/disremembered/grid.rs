@@ -219,6 +219,12 @@ pub fn doors(world: &World, room: EntityId) -> Vec<(String, Cell)> {
     out
 }
 
+/// Where a name stands and where its room's cover is.
+pub fn cover_of(world: &World, citizen: EntityId) -> Option<(Cell, Cell)> {
+    let room = world.store.entity(citizen)?.parent?;
+    Some((of_citizen(world, citizen), cover(room)))
+}
+
 /// The one cell of `room` that is cover.
 pub fn cover(room: EntityId) -> Cell {
     [(2, 1), (3, 2), (4, 1)][(room.0 % 3) as usize]
@@ -1177,7 +1183,16 @@ pub fn register(world: &mut World) {
                 (x >= 0 && y >= 0 && (x as u8) < COLS && (y as u8) < ROWS).then_some((x as u8, y as u8))
             };
             let wall = || CommandError::precondition(format!("A wall: you stand at {}, and the room is A to G by 1 to 4.", name(me)));
+            // (Watch 146, an engrosser: in the cover, with the creature three cells
+            // off, every move there was left the cover, and a strike at nothing was
+            // refused and answered by nothing.) Holding is a move: the name stays on
+            // its cell, and what it fights answers.
+            let holding = matches!(word.as_str(), "hold" | "here" | "stay" | "wait");
+            if holding && foe.is_none() {
+                return Err(CommandError::precondition("You are fighting nothing: there is no turn to hold. `step B2` names a cell."));
+            }
             let to = match word.as_str() {
+                "hold" | "here" | "stay" | "wait" => me,
                 "north" | "n" => by(0, -1).ok_or_else(wall)?,
                 "south" | "s" => by(0, 1).ok_or_else(wall)?,
                 "west" | "w" => by(-1, 0).ok_or_else(wall)?,
@@ -1222,7 +1237,11 @@ pub fn register(world: &mut World) {
                 }
                 x => parse(x).ok_or_else(|| CommandError::precondition(format!("`step {x}` is no cell: a room is A1 to G4 (A the west wall, 1 the north). `step B2`, `step north`, `step closer`, `step away`, `step door`; `step` alone says where everything stands.")))?,
             };
-            let mut said = step_to(w, &ctx.actor, f.citizen, to).map_err(|e| if e.starts_with("You ") { CommandError::precondition(e) } else { super::internal(e) })?;
+            let mut said = if holding {
+                format!("You hold at {}{}.", name(me), if w.store.entity(f.citizen).and_then(|e| e.parent).is_some_and(|r| cover(r) == me) { ", in the cover" } else { "" })
+            } else {
+                step_to(w, &ctx.actor, f.citizen, to).map_err(|e| if e.starts_with("You ") { CommandError::precondition(e) } else { super::internal(e) })?
+            };
             // D169 b: a step is a move, and what a name fights answers it: with a
             // blow if the name is still in its reach, and by closing a cell if not.
             if let Some(creature) = super::combat::engaged_with(w, f.citizen).filter(|_| super::combat::by_turns(w, &ctx.actor)) {
