@@ -483,11 +483,32 @@ pub fn not_now(world: &World, e: &Errand) -> Option<String> {
     ))
 }
 
+/// Whether a room's door asks this name for a word it has not said there.
+pub fn ward_bars(world: &World, actor: &str, room: EntityId) -> bool {
+    super::building::ward_of(world, room).is_some_and(|w| {
+        w["by"].as_str() != Some(actor)
+            && !w["passed"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v.as_str() == Some(actor)))
+    })
+}
+
 /// And for this name: its room hunted by more than the name can stand.
 /// (Watch 147, three seats: the Hollow Way's errand OPEN and on the card a dozen
 /// times, and its door "not a room for you as you stand".)
 pub fn not_now_for(world: &World, f: &super::Found, e: &Errand) -> Option<String> {
     let (citizen, window) = (f.citizen, f.window);
+    // (Watch 153, two seats: the gardener's errand OPEN and on the card, and "the
+    // wicket asks for the word cut into the Wishing Well's rim".)
+    if super::rooms::room_by_key(world, e.at).is_some_and(|r| {
+        ward_bars(
+            world,
+            plain_str(world, citizen, CITIZEN, "name").unwrap_or(""),
+            r,
+        )
+    }) {
+        return Some("its door asks for a word you have not said there yet (the Long Afternoon's is cut in the Wishing Well's rim: `read rim` there)".to_string());
+    }
     if let Some(why) = not_now(world, e) {
         return Some(why);
     }
@@ -575,6 +596,7 @@ pub fn way_to(world: &World, actor: &str, to: EntityId) -> Option<Vec<String>> {
             let way = seen[&r].clone();
             for (exit, room) in super::rooms::exits_of(world, r) {
                 if seen.contains_key(&room)
+                    || ward_bars(world, actor, room)
                     || super::rooms::gate_of(world, room).is_some_and(|g| g > level)
                     || (room != to
                         && super::combat::sized_up_hunt(world, f.citizen, f.window, room)
@@ -598,7 +620,25 @@ pub fn way_to(world: &World, actor: &str, to: EntityId) -> Option<Vec<String>> {
 
 /// The card's line for it.
 pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
-    let e = next_for(world, actor)?;
+    // (Watch 153: "`where The Tally Room` came back four times on do it. It never
+    // walked", and nine times for the Long Afternoon.) The card's errand is the
+    // highest open one that has a way by doors that are the name's; one with no
+    // way is `ladder`'s to list and not the card's.
+    let f = find_citizen(world, actor)?;
+    let level = super::memory::level(world, f.window).round();
+    let mut open: Vec<&'static Errand> = all()
+        .into_iter()
+        .filter(|e| level_of(e) <= level && !done(world, f.citizen, &key(e)))
+        .filter(|e| not_now_for(world, &f, e).is_none())
+        .collect();
+    open.sort_by(|a, b| {
+        level_of(b)
+            .partial_cmp(&level_of(a))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let e = open.into_iter().find(|e| {
+        super::rooms::room_by_key(world, e.at).is_some_and(|to| way_to(world, actor, to).is_some())
+    })?;
     let what = format!(
         "What level {:.0} is for: an errand of {}. Fell a {} in {}: {:.0} XP, whole, once a visit (`ladder` lists every door's).",
         level_of(e),
@@ -632,9 +672,7 @@ pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
                 if w.len() == 1 { "" } else { "s" }
             ),
         ),
-        // (Watch 145: "`where lamprey` sends you to the Acid Room, where a
-        // lamprey kill pays no errand": the way is to the errand's room.)
-        None => (format!("where {}", room_named(world, e.at)), what),
+        None => return None,
     })
 }
 

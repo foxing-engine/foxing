@@ -3080,6 +3080,22 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.insert(0, lead);
         }
     }
+    // (Watch 153, three seats, five times and more each: another name in the room
+    // ("tell Pndunnockq", "flyting Gnmerganserq"), a slip pinned there or a listener
+    // took the card from an errand's walk.) Out of a fight, an errand's card is
+    // first, behind nothing but the card that says a hurt name's way to safety.
+    if combat::engaged_with(world, f.citizen).is_none() {
+        if let Some(i) = out.iter().position(|(_, y)| y.starts_with("What level ")) {
+            let safety = out.first().is_some_and(|(_, y)| {
+                y.starts_with("You are hurt") || y.starts_with("Something hunts here")
+            });
+            let to = usize::from(safety);
+            if i > to {
+                let idea = out.remove(i);
+                out.insert(to.min(out.len()), idea);
+            }
+        }
+    }
     (filled(out), kept_here)
 }
 
