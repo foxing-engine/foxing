@@ -25721,7 +25721,7 @@ fn a_teller_keeps_a_piece_and_retells_it() {
     // Two bare words reach the world as one phrase.
     let said = ok(&mut w, "dave", "retell", json!([format!("lantern {bn}")])).summary;
     assert!(
-        said.contains("your piece lantern") && said.contains("1 have heard it now"),
+        said.contains("your piece lantern") && said.contains("It has been heard by 1 now"),
         "{said}"
     );
     assert!(memory::level(&w, f.window) > before, "{said}");

@@ -175,7 +175,7 @@ pub fn register(world: &mut World) {
                     if lines.is_empty() { " none yet.".to_string() } else { format!("\n{}", lines.join("\n")) },
                     if has_last { ", and you have one to keep now" } else { "" }
                 ),
-                json!({"pieces": list.iter().map(|p| json!({"name": p["name"], "heard": heard_n(p), "pay": standing(p).0, "standing": standing(p).1})).collect::<Vec<_>>(), "read": true}),
+                json!({"pieces": list.iter().map(|p| json!({"name": p["name"], "heard": heard_n(p), "heard_ids": p["heard"], "pay": standing(p).0, "standing": standing(p).1})).collect::<Vec<_>>(), "last": has_last, "read": true}),
             ))
         }),
     );
@@ -260,7 +260,7 @@ pub fn register(world: &mut World) {
             let grew = if now_word != before {
                 format!(" {name} is {now_word} now: heard by {}, and paid {now_pay} times from here.", heard_n(&list[i]))
             } else {
-                format!(" {} have heard it now ({}).", heard_n(&list[i]), next_said(&list[i]))
+                format!(" It has been heard by {} now ({}).", heard_n(&list[i]), next_said(&list[i]))
             };
             save(w, &ctx.actor, f.citizen, list)?;
             let line = super::bard::clap(w);

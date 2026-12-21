@@ -43,7 +43,10 @@ pub fn board(world: &World, actor: &str) -> Vec<Seat> {
         .cloned()
         .unwrap_or_default()
         .iter()
-        .filter(|w| w["story"].is_string() && w["door"].is_null())
+        // (Watch 150, three seats: the board's first was Gilder, twice, "does not
+        // stop for you: it has somewhere to be", and Lorrin, not where the card
+        // said.) A listener away from its home is not on the board.
+        .filter(|w| w["story"].is_string() && w["door"].is_null() && w["home_name"].is_null())
         .filter_map(|w| {
             let way: Vec<String> = w["way"]
                 .as_array()?

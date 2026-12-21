@@ -3882,7 +3882,15 @@
     $("book").replaceChildren(frag);
   }
   // ---- what you can do here: the verbs the room offers, as buttons ----
+  const myPieces = { list: [], last: false, at: 0, busy: false };
+  function freshPieces() {
+    if (myPieces.busy || Date.now() - myPieces.at < 6000 || typeof wsCommand !== "function") return;
+    myPieces.busy = true; myPieces.at = Date.now();
+    Promise.resolve().then(() => wsCommand("pieces", [], true)).then((r) => { myPieces.busy = false; const res = r && r.result; if (!res || !Array.isArray(res.pieces)) return; const was = JSON.stringify([myPieces.list, myPieces.last]); myPieces.list = res.pieces; myPieces.last = !!res.last; if (was !== JSON.stringify([myPieces.list, myPieces.last]) && lastBar) { try { verbBar(lastBar[0], lastBar[1]); } catch (e) {} } }).catch(() => { myPieces.busy = false; });
+  }
+  let lastBar = null;
   function verbBar(room, things) {
+    lastBar = [room, things];
     const labels = new Set();
     const offered = [];
     const bar = document.createDocumentFragment();
@@ -4000,9 +4008,10 @@
           /* Watch 104, a phone: "flyting a creature has no button", typed. */
           if (!flytedLately(mind.name)) add("flyting " + mind.name, 'flyting ' + mind.name + ' "');
           /* L2k (Watch 149, a phone: "keep, retell, teach, ballad, jest and eulogy have no button… about 40 typed lines"). A piece this listener has not heard is one tap; the last thing told that paid is kept by a tap and a name. */
-          { const cz = subs.me && subs.me.root && subs.me.root.components && subs.me.root.components["disremembered.citizen"]; const ps = (cz && Array.isArray(cz.pieces)) ? cz.pieces : [];
-            for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard || []).map(String).includes(String(n.id))).slice(0, 2)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
-            if (cz && cz.last_told) add("keep that telling as a piece", "piece ");
+          /* (Watch 150, a phone: no keep chip and no retell chip at seven listeners; the page had read them off its own copy of the name, which did not carry them.) The world is asked, `pieces`, a free read, at most every six seconds; the chips are drawn from its last answer. */
+          { freshPieces(); const ps = myPieces.list;
+            for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).slice(0, 2)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
+            if (myPieces.last) add("keep that telling as a piece", "piece ");
             add("ballad for " + mind.name, 'ballad ' + mind.name + ' "'); }
         } else if (c.name === "echo") {
           add("story echo", 'story echo "');

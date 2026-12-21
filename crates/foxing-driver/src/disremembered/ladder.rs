@@ -403,7 +403,7 @@ pub fn on_kill(
     let Some(e) = all().into_iter().find(|e| e.kind == kind && e.at == here) else {
         return Ok(None);
     };
-    if done(world, citizen, &key(e)) {
+    if done(world, citizen, &key(e)) || level_of(e) > super::memory::level(world, window).round() {
         return Ok(None);
     }
     let pays = prize(e);
@@ -493,6 +493,29 @@ pub fn not_now_for(world: &World, f: &super::Found, e: &Errand) -> Option<String
         return Some(format!("a {} is fought by telling of a fight you remember, and you remember none: fell something first", e.kind));
     }
     let room = super::rooms::room_by_key(world, e.at)?;
+    // (Watch 150: the longsight's errand OPEN at level 86 and the gardener's at
+    // 258, and each room "not yours as you stand": one creature that does not
+    // hunt is sized by no door.) The one to fell, sized as the name stands.
+    if !super::reading::is_told(e.kind) {
+        let one = super::combat::creatures_in(world, room)
+            .into_iter()
+            .filter(|c| {
+                c.1 == e.kind
+                    && !super::company::is_twofold(world, c.0)
+                    && super::mind::name(world, c.0).is_none()
+            })
+            .map(|c| super::combat::size_up(world, citizen, window, c.0))
+            .min_by(|a, b| {
+                (a.0 - a.1)
+                    .partial_cmp(&(b.0 - b.1))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+        if let Some((rounds, stand)) = one {
+            if rounds > stand + 1.0 {
+                return Some(format!("the {} is not yours as you stand (about {rounds:.0} of your blows fell it, and {stand:.0} of its fell you)", e.kind));
+            }
+        }
+    }
     super::combat::sized_up_hunt(world, citizen, window, room)
         .filter(|(_, _, not_yours)| *not_yours)
         .map(|(n, _, _)| {
