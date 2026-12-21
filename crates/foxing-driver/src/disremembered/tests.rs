@@ -9902,7 +9902,7 @@ fn a_named_creature_keeps_a_word_under_the_others_and_a_story_that_carries_it_pa
         out.summary
     );
     assert!(w
-        .recent_events(20)
+        .recent_events(40)
         .iter()
         .any(|e| e.kind == secret::STRUCK && e.payload["word"] == word));
     // The ladder: a second word now, at level two; the same word pays nobody again.
@@ -25688,4 +25688,83 @@ fn a_teller_has_a_board_and_errands_of_its_own() {
         "{}",
         out.summary
     );
+}
+
+/// L2k: a telling that paid is kept as a piece; a piece is retold in a line, to a
+/// listener once; it grows by its listeners; and it is taught to a name standing by.
+#[test]
+fn a_teller_keeps_a_piece_and_retells_it() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    let (a, b) = two_named(&mut w, "dave");
+    let (an, bn) = (mind::name(&w, a).unwrap(), mind::name(&w, b).unwrap());
+    let f = find_citizen(&w, "dave").unwrap();
+    // Nothing told, nothing to keep.
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "piece",
+        json!(["lantern"]),
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("told nothing that paid"), "{e}");
+    let tale = "The lantern would not go out, and so we carried it down to the water. It burned all night under the tide and nobody could say why.";
+    ok(&mut w, "dave", "story", json!([an, tale]));
+    let kept = ok(&mut w, "dave", "piece", json!(["lantern"])).summary;
+    assert!(kept.contains("Kept as the piece lantern"), "{kept}");
+    assert_eq!(repertoire::pieces(&w, f.citizen).len(), 1);
+    // To the other listener, in a line; paid, and counted.
+    let before = memory::level(&w, f.window);
+    let said = ok(&mut w, "dave", "retell", json!(["lantern", bn])).summary;
+    assert!(
+        said.contains("your piece lantern") && said.contains("1 have heard it now"),
+        "{said}"
+    );
+    assert!(memory::level(&w, f.window) > before, "{said}");
+    // Once to a listener, and nothing spent.
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "retell",
+        json!(["lantern", bn]),
+    )
+    .unwrap_err();
+    assert!(
+        e.to_string().contains("retelling of you today")
+            || e.to_string().contains("has heard lantern"),
+        "{e}"
+    );
+    // A piece grows by its listeners.
+    let mut p = repertoire::pieces(&w, f.citizen)[0].clone();
+    assert_eq!(repertoire::standing(&p), (1.0, "new"));
+    p["heard"] = json!([1, 2, 3]);
+    assert_eq!(repertoire::standing(&p), (1.25, "known"));
+    p["heard"] = json!((0..20).collect::<Vec<u64>>());
+    assert_eq!(repertoire::standing(&p), (2.0, "mastered"));
+    // Taught to a name in the room, new to every listener.
+    let here = rooms::room_of(&w, f.citizen).unwrap();
+    let key = w
+        .store
+        .entity(here)
+        .and_then(|e| e.components.get(super::ROOM))
+        .and_then(|c| c.fields.get("key"))
+        .and_then(|f| match f {
+            foxing_store::Field::Plain(v) => v.as_str().map(String::from),
+            _ => None,
+        })
+        .unwrap();
+    admin(&mut w, "tyler", "bring", json!(["tyler", key]));
+    let taught = ok(&mut w, "dave", "teach", json!(["lantern", "tyler"])).summary;
+    assert!(taught.contains("You teach tyler"), "{taught}");
+    let t = find_citizen(&w, "tyler").unwrap();
+    let theirs = repertoire::pieces(&w, t.citizen);
+    assert_eq!(theirs.len(), 1);
+    assert_eq!(theirs[0]["heard"], json!([]));
+    let out = ok(&mut w, "dave", "pieces", json!([])).summary;
+    assert!(out.contains("lantern") && out.contains("1 of 8"), "{out}");
+    ok(&mut w, "dave", "piece", json!(["lantern", "drop"]));
+    assert!(repertoire::pieces(&w, f.citizen).is_empty());
 }

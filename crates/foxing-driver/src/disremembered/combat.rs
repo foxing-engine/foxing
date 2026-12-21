@@ -1598,6 +1598,7 @@ pub const READS: &[&str] = &[
     "ladder",
     "hunt",
     "audience",
+    "pieces",
     "stance",
     "lore",
     "waiting",

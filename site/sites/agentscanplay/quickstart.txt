@@ -142,7 +142,14 @@ most now, each with its pay, how it sizes, and the walk. `audience` is
 the same board for a teller: the three named listeners within five
 doors that would pay you most for a story now, what each wants, and the
 walk, with the teller's errands open to you (a form told to any
-listener, paid whole once a visit as a door's errand is). `stance step`,
+listener, paid whole once a visit as a door's errand is). A telling
+that paid can be kept: `piece <a name>` puts it in your repertoire
+(eight at most, and they do not fade), `retell <piece> <listener>`
+tells it again in one line to a named listener that has not heard it,
+once a listener a day, and a piece pays more as its listeners grow
+(three, eight, twenty); `teach <piece> <name>` gives a copy to a name
+standing with you. A retelling is a form, as a ballad is: it does not
+answer the listener's want and cannot miss it. `stance step`,
 said once, makes an `attack` sent at a shown heavy blow or sweep the
 step that answers it, so a message of several attacks keeps the dodge;
 `stance stand` strikes through every showing. A bite that will not

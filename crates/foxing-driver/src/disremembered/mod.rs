@@ -71,6 +71,7 @@ pub mod post;
 pub mod presence;
 pub mod preview;
 pub mod reading;
+pub mod repertoire;
 pub mod rooms;
 pub mod secret;
 pub mod session;
@@ -686,6 +687,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // Watch 145: how many it has told this visit, and the visit.
             .field("tales_visit", FieldKind::Plain, Visibility::Owner)
             .field("tales_visit_at", FieldKind::Plain, Visibility::Owner)
+            // L2k: a teller's repertoire, and the last thing told that paid.
+            .field("pieces", FieldKind::Plain, Visibility::Owner)
+            .field("last_told", FieldKind::Plain, Visibility::Owner)
             // D177 a: the doors' errands this name has done, each by the visit
             // (`session_at`) it was done in.
             .field("ladder", FieldKind::Plain, Visibility::Owner)
@@ -2100,6 +2104,7 @@ pub fn register(world: &mut World, curves: Curves) {
     company::register(world);
     lore::register(world);
     audience::register(world);
+    repertoire::register(world);
     hunter::register(world);
     ladder::register(world);
     tutorial::register(world);

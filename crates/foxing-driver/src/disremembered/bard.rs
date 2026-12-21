@@ -518,16 +518,16 @@ fn shaken_named(world: &World) -> Vec<(EntityId, String)> {
         .collect()
 }
 
-struct Told {
-    creature: EntityId,
-    name: String,
-    text: String,
-    distinct: usize,
+pub(super) struct Told {
+    pub(super) creature: EntityId,
+    pub(super) name: String,
+    pub(super) text: String,
+    pub(super) distinct: usize,
 }
 
 /// The checks every form shares: a named listener here, a dozen words in sentences,
 /// and one of this form to this listener a day.
-fn listener(
+pub(super) fn listener(
     world: &World,
     actor: &str,
     form: &str,
@@ -602,7 +602,7 @@ fn listener(
 
 /// Pay a form: the teller's memory, the listener's half, and the count.
 #[allow(clippy::too_many_arguments)]
-fn pay(
+pub(super) fn pay(
     world: &mut World,
     actor: &str,
     form: &str,
@@ -636,6 +636,9 @@ fn pay(
     mind::disown(world, kept)?;
     let paid = super::memory::sized_told(world, actor, paid, false);
     super::memory::told_as(world, actor, form);
+    if form != "retelling" {
+        super::repertoire::last_told(world, actor, &t.text);
+    }
     let earned = super::memory::earn_chunk(world, actor, f.window, source, paid, 0.6, &curves)?;
     mind::met(world, t.creature, actor)?;
     did(world, actor, form);
@@ -937,7 +940,7 @@ const APPLAUSE: &[&str] = &[
     "That was worth staying for, and I had somewhere to be, or would have had.",
 ];
 
-fn clap(world: &mut World) -> &'static str {
+pub(super) fn clap(world: &mut World) -> &'static str {
     APPLAUSE[world.roll(APPLAUSE.len() as u32) as usize]
 }
 
