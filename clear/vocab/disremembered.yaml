@@ -160,6 +160,7 @@ approved_verbs:
   piece: {params: [{name: name, type: string, required: true}, {name: word, type: string, required: false}]}
   retell: {params: [{name: piece, type: string, required: true}, {name: creature, type: entity, required: true}]}
   teach: {params: [{name: piece, type: string, required: true}, {name: name, type: string, required: true}]}
+  applaud: {params: [{name: name, type: string, required: true}]}
   ladder: {params: []}
   inscribe: {params: [{name: word, type: string, required: false}]}
   stance: {params: [{name: word, type: string, required: false}]}

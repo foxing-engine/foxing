@@ -173,6 +173,15 @@ fn undo(world: &mut World, name: &str, what: &str) {
     }
 }
 
+/// How many times `what` was done in the last `ms`.
+pub(crate) fn did_since(world: &World, name: &str, what: &str, ms: i64) -> usize {
+    let now = world.now().0;
+    did_list(world, name)
+        .into_iter()
+        .filter(|(w, at)| w == what && now - at < ms)
+        .count()
+}
+
 pub(crate) fn last_did(world: &World, name: &str, what: &str) -> Option<i64> {
     did_list(world, name)
         .into_iter()

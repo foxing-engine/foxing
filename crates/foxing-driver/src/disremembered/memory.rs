@@ -236,6 +236,7 @@ pub fn told(world: &mut World, actor: &str) {
 pub fn told_as(world: &mut World, actor: &str, form: &str) {
     told_counted(world, actor);
     super::ladder::on_told(world, actor, form);
+    super::repertoire::performed(world, actor);
 }
 
 fn told_counted(world: &mut World, actor: &str) {

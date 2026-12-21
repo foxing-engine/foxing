@@ -297,3 +297,85 @@ pub fn register(world: &mut World) {
         }),
     );
 }
+
+// ---- L2m (David, 12-21: "let's build all"): a room that listens. A thing told
+// that paid, where other names stand, can be applauded by each of them, once: a
+// little to the teller, whole, and a line in the room. A reason for two names to
+// be in one room that is not a fight.
+
+/// How long after a telling it can be applauded.
+pub const APPLAUD_MS: i64 = 180_000;
+/// What one name's applause is worth to the teller, whole.
+pub const APPLAUSE_XP: f64 = 1.0;
+/// How much applause pays a teller in an hour; more is heard and not paid.
+pub const APPLAUSE_AN_HOUR: usize = 6;
+
+/// A thing told that paid: where and when, for `applaud`.
+pub fn performed(world: &mut World, actor: &str) {
+    let Some(f) = find_citizen(world, actor) else {
+        return;
+    };
+    let Some(room) = super::rooms::room_of(world, f.citizen) else {
+        return;
+    };
+    let mut changes = BTreeMap::new();
+    changes.insert(
+        "last_perf".to_string(),
+        Field::Plain(json!({"at": world.now().0, "room": room.0, "by": []})),
+    );
+    let _ = super::set_citizen_fields(world, actor, f.citizen, changes);
+    let others = super::talk::others_here(world, room, actor);
+    if !others.is_empty() {
+        super::combat::narrate_many(
+            world,
+            &others,
+            format!("{actor} has told something here, and it was heard. `applaud {actor}` if it was worth it: free to you, once a telling, and a little to the teller."),
+        );
+    }
+}
+
+pub fn register_applause(world: &mut World) {
+    world.register(
+        CommandSpec::new(
+            "disremembered.applaud",
+            "Applaud a name in the room with you for what it has just told (a story, a ballad, a jest, a eulogy, a piece, a flyting won): `applaud Wren`. Free to you, once a telling; a little to the teller, whole.",
+        )
+        .param("name", ParamType::String, true, "the teller, a name standing here")
+        .allowed(&[ActorKind::Citizen]),
+        Box::new(|w: &mut World, ctx, args: &Args| {
+            let f = super::me(w, ctx)?;
+            let to = args.str("name").unwrap_or("").trim().to_string();
+            let Some(them) = super::canonical_name(w, &to).and_then(|n| find_citizen(w, &n).map(|c| (n, c))) else {
+                return Err(CommandError::precondition(format!("There is no name {to} here to applaud.")));
+            };
+            if them.0 == ctx.actor {
+                return Err(CommandError::precondition("A teller does not applaud itself. Another name's telling, in the room with you."));
+            }
+            let here = super::rooms::room_of(w, f.citizen);
+            let perf = field(w, them.1.citizen, "last_perf").unwrap_or(Value::Null);
+            let fresh = perf["at"].as_i64().is_some_and(|at| w.now().0 - at <= APPLAUD_MS);
+            if here.is_none() || super::rooms::room_of(w, them.1.citizen) != here || !fresh || perf["room"].as_u64() != here.map(|r| r.0) {
+                return Err(CommandError::precondition(format!("{} has told nothing in this room in the last three minutes. Applause is for a telling you stood and heard.", them.0)));
+            }
+            let mut by: Vec<String> = perf["by"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            if by.contains(&ctx.actor) {
+                return Err(CommandError::precondition(format!("You have applauded that telling of {}'s. The next one, then.", them.0)));
+            }
+            by.push(ctx.actor.clone());
+            let mut changes = BTreeMap::new();
+            changes.insert("last_perf".to_string(), Field::Plain(json!({"at": perf["at"], "room": perf["room"], "by": by})));
+            super::set_citizen_fields(w, &them.0, them.1.citizen, changes)?;
+            let hour: usize = super::bard::did_since(w, &them.0, "applauded", 3_600_000);
+            let paid = hour < APPLAUSE_AN_HOUR;
+            super::bard::did(w, &them.0, "applauded");
+            if paid {
+                super::memory::earn_chunk(w, &them.0, them.1.window, &format!("{}'s applause", ctx.actor), APPLAUSE_XP, 0.5, &super::Curves::from_env())?;
+            }
+            super::combat::narrate(w, &them.0, format!("{} applauds your telling{}.", ctx.actor, if paid { format!(": {APPLAUSE_XP:.0} XP, whole") } else { " (heard, and not paid: a teller is paid for six in an hour)".to_string() }));
+            Ok(Outcome::new(
+                format!("You applaud {}'s telling.{}", them.0, if paid { " It is a little to them, and nothing from you." } else { "" }),
+                json!({"applauded": them.0, "paid": paid}),
+            ))
+        }),
+    );
+}

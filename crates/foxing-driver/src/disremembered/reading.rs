@@ -254,6 +254,16 @@ pub fn told_idea(world: &World, f: &Found) -> Option<(String, String, bool)> {
         ),
         fighting.is_some(),
     ))
+    .map(|(l, y, f2): (String, String, bool)| {
+        (
+            l,
+            format!(
+                "{y} It wants {} now: a telling that gives it lands half again.",
+                ask_said(asked(world, f.citizen, c))
+            ),
+            f2,
+        )
+    })
 }
 
 /// R240: the kind a chunk is a fight with: its source when that is a kind's name,
@@ -275,6 +285,95 @@ fn words_of(text: &str) -> Vec<String> {
         })
         .filter(|w| !w.is_empty())
         .collect()
+}
+
+/// L2l (David, 12-21: "let's build all"): a fight by telling with a shape. What
+/// is fought by telling asks for something of the next telling, as what is fought
+/// by the blade shows its next blow; a telling that gives it lands half again.
+/// (Watches 146 to 148: "the same story, sent until it falls".) `(id, as it is
+/// said)`; which a kind asks for is `asks_of`.
+pub const ASKS: &[(&str, &str)] = &[
+    ("short", "a short one, twenty words or fewer"),
+    ("long", "a long one, thirty different words or more"),
+    ("number", "a number in it (three, forty, 7)"),
+    ("question", "a question in it"),
+    ("light", "a light in it (a lamp, a flame, the moon)"),
+    (
+        "name",
+        "a name in it (a creature's or a traveler's, with its capital)",
+    ),
+];
+/// What a telling that gives what was asked lands, of its blow.
+pub const ASKED_TIMES: f64 = 1.5;
+
+fn asks_of(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "proofreader" => &["question", "number", "short"],
+        "erratum" => &["number", "question", "long"],
+        "shusher" => &["short", "question"],
+        "lampmoth" => &["light", "long", "name"],
+        "redactor" => &["name", "short", "number"],
+        _ => &["long"],
+    }
+}
+
+fn ask_said(id: &str) -> &'static str {
+    ASKS.iter().find(|a| a.0 == id).map_or("a telling", |a| a.1)
+}
+
+/// What this creature asks of this name's next telling: what the last telling
+/// left it asking, or its first, which goes by the creature.
+pub fn asked(world: &World, citizen: EntityId, creature: EntityId) -> &'static str {
+    let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("");
+    let list = asks_of(kind);
+    world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(BODY))
+        .and_then(|c| c.fields.get("told"))
+        .and_then(|f| match f {
+            foxing_store::Field::Plain(v) => Some(v.clone()),
+            _ => None,
+        })
+        .filter(|v| v["creature"] == creature.0)
+        .and_then(|v| v["asks"].as_str().map(String::from))
+        .and_then(|a| list.iter().find(|x| **x == a).copied())
+        .unwrap_or(list[creature.0 as usize % list.len()])
+}
+
+const NUMBERS: &[&str] = &[
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+    "twelve", "twenty", "thirty", "forty", "fifty", "sixty", "hundred", "thousand", "dozen",
+    "once", "twice", "thrice", "first", "second", "third", "half",
+];
+const LIGHTS: &[&str] = &[
+    "light", "lamp", "lamps", "lantern", "lanterns", "flame", "flames", "candle", "candles",
+    "fire", "fires", "glow", "moon", "sun", "star", "stars", "ember", "embers", "torch", "dawn",
+    "spark", "sparks", "lit", "shone", "bright",
+];
+
+fn gives(id: &str, text: &str, words: &[String], distinct: usize) -> bool {
+    match id {
+        "short" => words.len() <= 20,
+        "long" => distinct >= 30,
+        "number" => {
+            text.chars().any(|c| c.is_ascii_digit())
+                || words.iter().any(|w| NUMBERS.contains(&w.as_str()))
+        }
+        "question" => text.contains('?'),
+        "light" => words.iter().any(|w| LIGHTS.contains(&w.as_str())),
+        "name" => text.split(['.', '!', '?', ';']).any(|s| {
+            s.split_whitespace()
+                .skip(1)
+                .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()))
+                .any(|w| {
+                    w.chars().count() > 1
+                        && w != "I"
+                        && w.chars().next().is_some_and(|c| c.is_uppercase())
+                })
+        }),
+        _ => false,
+    }
 }
 
 /// The words this name has told this creature this fight.
@@ -327,6 +426,9 @@ pub struct Weighed {
     /// What a proofreader adds to its blow.
     pub back: f64,
     pub damage: f64,
+    /// L2l: what it asked of this telling, and whether the telling gave it.
+    pub asked: &'static str,
+    pub gave: bool,
     words: BTreeSet<String>,
 }
 
@@ -409,9 +511,13 @@ pub fn weigh(w: &World, f: &Found, creature: EntityId, text: &str) -> Result<Wei
         0.0
     };
     let counted = new_words.min(MOST_WORDS) as f64;
-    let damage = ((counted / WORDS_A_POINT) * (VIVIDITY_FLOOR + VIVIDITY_SPAN * vividity))
-        .round()
-        .max(1.0);
+    let asked = asked(w, f.citizen, creature);
+    let gave = gives(asked, &text, &words, distinct.len());
+    let damage = ((counted / WORDS_A_POINT)
+        * (VIVIDITY_FLOOR + VIVIDITY_SPAN * vividity)
+        * if gave { ASKED_TIMES } else { 1.0 })
+    .round()
+    .max(1.0);
     let mut all = before;
     all.extend(distinct);
     Ok(Weighed {
@@ -423,6 +529,8 @@ pub fn weigh(w: &World, f: &Found, creature: EntityId, text: &str) -> Result<Wei
         marked,
         back,
         damage,
+        asked,
+        gave,
         words: all,
     })
 }
@@ -446,8 +554,18 @@ pub fn tell(
         marked,
         back,
         damage: dmg,
+        asked: was_asked,
+        gave,
         words,
     } = weigh(w, f, creature, text).map_err(CommandError::precondition)?;
+    // What it asks next: another of its kind's, where it has another.
+    let list = asks_of(&kind);
+    let at = list.iter().position(|x| *x == was_asked).unwrap_or(0);
+    let next_ask = if list.len() > 1 {
+        list[(at + 1 + w.roll(list.len() as u32 - 1) as usize) % list.len()]
+    } else {
+        list[0]
+    };
     // C2 finished: a fair copy carried takes a proofreader's marks on itself. It is
     // spent only by a telling that was heard (Watch 40: three tellings refused at the
     // blow, of a proofreader that was down, used up all three of its uses).
@@ -463,7 +581,7 @@ pub fn tell(
             id: f.citizen,
             component: BODY.into(),
             field: "told".into(),
-            value: json!({"creature": creature.0, "words": words.into_iter().collect::<Vec<_>>()}),
+            value: json!({"creature": creature.0, "words": words.into_iter().collect::<Vec<_>>(), "asks": next_ask}),
         },
     )
     .map_err(internal)?;
@@ -499,6 +617,18 @@ pub fn tell(
         if new_words == 1 { "" } else { "s" },
         out.summary
     );
+    if gave {
+        said.push_str(&format!(
+            " It had asked for {}, and that is what you gave it: the telling landed half again.",
+            ask_said(was_asked)
+        ));
+    }
+    if super::combat::engaged_with(w, f.citizen) == Some(creature) {
+        said.push_str(&format!(
+            " The {kind} wants {} next: a telling that gives it lands half again.",
+            ask_said(next_ask)
+        ));
+    }
     if kind == PROOFREADER && repeats > 0 && !copied.is_empty() {
         said.push_str(&format!(
             " The proofreader marked {repeats} repeated word{} ({}).{copied}",
@@ -527,7 +657,7 @@ pub fn tell(
         }
     }
     let mut data = out.result;
-    data["told"] = json!({"of": of, "vividity": vividity, "new_words": new_words, "repeats": repeats, "damage": dmg});
+    data["told"] = json!({"of": of, "vividity": vividity, "new_words": new_words, "repeats": repeats, "damage": dmg, "asked": was_asked, "gave": gave, "asks": next_ask});
     Ok(Outcome::new(said, data))
 }
 

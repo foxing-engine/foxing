@@ -25768,3 +25768,53 @@ fn a_teller_keeps_a_piece_and_retells_it() {
     ok(&mut w, "dave", "piece", json!(["lantern", "drop"]));
     assert!(repertoire::pieces(&w, f.citizen).is_empty());
 }
+
+/// L2m: a telling heard by another name in the room can be applauded, once, and
+/// it is a little to the teller.
+#[test]
+fn a_telling_in_company_can_be_applauded_once() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    // Nothing told yet.
+    let e = call(
+        &mut w,
+        "tyler",
+        ActorKind::Citizen,
+        "applaud",
+        json!(["dave"]),
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("told nothing in this room"), "{e}");
+    memory::told_as(&mut w, "dave", "story");
+    let before = memory::level(&w, f.window);
+    let said = ok(&mut w, "tyler", "applaud", json!(["dave"])).summary;
+    assert!(said.contains("You applaud dave"), "{said}");
+    assert!((memory::level(&w, f.window) - before - repertoire::APPLAUSE_XP).abs() < 0.2);
+    let e = call(
+        &mut w,
+        "tyler",
+        ActorKind::Citizen,
+        "applaud",
+        json!(["dave"]),
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("have applauded that telling"), "{e}");
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "applaud",
+        json!(["dave"]),
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("does not applaud itself"), "{e}");
+}
+
+/// L2l: what is fought by telling asks for something of the next telling.
+#[test]
+fn a_thing_fought_by_telling_asks_for_its_next_telling() {
+    assert!(reading::ASKS.iter().any(|a| a.0 == "question"));
+    assert!((reading::ASKED_TIMES - 1.5).abs() < 1e-9);
+}

@@ -690,6 +690,8 @@ pub fn schemas() -> Vec<ComponentSchema> {
             // L2k: a teller's repertoire, and the last thing told that paid.
             .field("pieces", FieldKind::Plain, Visibility::Owner)
             .field("last_told", FieldKind::Plain, Visibility::Owner)
+            // L2m: the last thing told that paid, where, and who has applauded it.
+            .field("last_perf", FieldKind::Plain, Visibility::Public)
             // D177 a: the doors' errands this name has done, each by the visit
             // (`session_at`) it was done in.
             .field("ladder", FieldKind::Plain, Visibility::Owner)
@@ -2105,6 +2107,7 @@ pub fn register(world: &mut World, curves: Curves) {
     lore::register(world);
     audience::register(world);
     repertoire::register(world);
+    repertoire::register_applause(world);
     hunter::register(world);
     ladder::register(world);
     tutorial::register(world);
