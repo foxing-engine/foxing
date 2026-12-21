@@ -259,6 +259,29 @@ pub fn not_now(world: &World, e: &Errand) -> Option<String> {
     ))
 }
 
+/// And for this name: its room hunted by more than the name can stand.
+/// (Watch 147, three seats: the Hollow Way's errand OPEN and on the card a dozen
+/// times, and its door "not a room for you as you stand".)
+pub fn not_now_for(
+    world: &World,
+    citizen: EntityId,
+    window: EntityId,
+    e: &Errand,
+) -> Option<String> {
+    if let Some(why) = not_now(world, e) {
+        return Some(why);
+    }
+    let room = super::rooms::room_by_key(world, e.at)?;
+    super::combat::sized_up_hunt(world, citizen, window, room)
+        .filter(|(_, _, not_yours)| *not_yours)
+        .map(|(n, _, _)| {
+            format!(
+                "its room is not yours as you stand ({n} hunt{} there, and its door says so)",
+                if n == 1 { "s" } else { " together" }
+            )
+        })
+}
+
 /// "a proofreader (fought by telling: `story proofreader \"…\"`)", where it is.
 fn kind_said(kind: &str) -> String {
     if super::reading::is_told(kind) {
@@ -276,7 +299,7 @@ pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
     ERRANDS
         .iter()
         .filter(|e| level_of(e) <= level && !done(world, f.citizen, e.door))
-        .filter(|e| not_now(world, e).is_none())
+        .filter(|e| not_now_for(world, f.citizen, f.window, e).is_none())
         .max_by(|a, b| {
             level_of(a)
                 .partial_cmp(&level_of(b))
@@ -363,7 +386,7 @@ pub fn register(world: &mut World) {
             let (mut did, mut open) = (0, 0);
             for e in ERRANDS {
                 let l = level_of(e);
-                let waits = not_now(w, e);
+                let waits = not_now_for(w, f.citizen, f.window, e);
                 let state = if done(w, f.citizen, e.door) {
                     did += 1;
                     "done this visit".to_string()

@@ -5948,6 +5948,10 @@ pub fn register(world: &mut World, curves: Curves) {
                     format!(" (kill {} of the {kill_cap} an hour that pay in full)", kills_this_hour + 1)
                 } else if kills_this_hour + 1 == kill_cap {
                     format!(" (that was your {} kill of the hour, the last the Conclave's statute on kills pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
+                } else if over_kill_cap {
+                    // (Watch 147, a phone: a drowned paid 3.0 and then 1.0, and
+                    // "nothing said the hour's count was spent".)
+                    format!(" (paid half: you are past the {kill_cap} kills an hour that pay in full, until the hour's first has turned)")
                 } else {
                     String::new()
                 };

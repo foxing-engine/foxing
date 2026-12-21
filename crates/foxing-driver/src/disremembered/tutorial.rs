@@ -2438,6 +2438,18 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // (R369: and the telling, where the thing fought is one fought by telling.)
         let telling = super::reading::told_idea(world, &f).is_some_and(|t| t.2);
         out.retain(|(l, _)| l.starts_with("attack") || (telling && l.starts_with("story ")));
+        // (Watch 147, three seats, eleven times: the card's only word in a fight
+        // was `retreat`, at a longsight with 2 left of 41. The blow was never on
+        // the card to begin with, so the way out was all there was.) In a fight
+        // the blow is always on the card, sized as the fight stands.
+        if out.is_empty() {
+            out.push((
+                "attack".to_string(),
+                combat::sized_up_fight(world, f.citizen, f.window).unwrap_or_else(|| {
+                    "You are in a fight: this strikes what you fight.".to_string()
+                }),
+            ));
+        }
         here_n = here_n.min(out.len());
         // (Watch 64, a phone: at 5 of 35 the card's word stayed `attack`, which the
         // world stops there, twice; "the way through was the dock button `attack

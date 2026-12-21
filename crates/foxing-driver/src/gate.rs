@@ -1127,12 +1127,21 @@ fn pass_whole(
                 .frees_at(actor, now)
                 .map(|t| format!(", and the hour frees at {}", iso_second(t)))
                 .unwrap_or_default();
+            // (Watch 147, the gate: "19 more lines" at 20.5 left: "I could not tell
+            // lines from messages".) By the gate it is said in messages.
             report.fact(
-                format!(
-                    "Budget: this hour holds {:.0} more line{} at this line's cost",
-                    (left / per).floor(),
-                    if (left / per).floor() == 1.0 { "" } else { "s" }
-                ),
+                if compiled {
+                    format!(
+                        "Budget: this hour holds {:.0} more line{} at this line's cost",
+                        (left / per).floor(),
+                        if (left / per).floor() == 1.0 { "" } else { "s" }
+                    )
+                } else {
+                    format!(
+                        "Budget: {left:.2} of this hour's {:.0} messages are left",
+                        budget.per_hour
+                    )
+                },
                 "budget",
             );
             report.fact(
