@@ -61,6 +61,39 @@ pub fn stories(world: &World) -> std::sync::Arc<Vec<std::sync::Arc<foxing_log::E
     super::lately::events(world, STORY)
 }
 
+/// D184 e (David, 12-21: "d184:b,g"): the six a listener hears in an hour are
+/// each teller's own, and not all names' together. (Watch 149: four tellers,
+/// fifteen listeners, and every one full by minute 20; three walks to a listener
+/// filled on the way.) How many this teller has told it inside the hour.
+pub fn heard_from_this_hour(world: &World, creature: EntityId, actor: &str) -> usize {
+    let now = world.now();
+    stories(world)
+        .iter()
+        .filter(|e| {
+            e.kind == STORY
+                && e.payload["creature"] == creature.0
+                && e.payload["from"] == actor
+                && now.since(e.at).0 < STORY_COOLDOWN_MS
+        })
+        .count()
+}
+
+/// When this teller's sixth-newest story to it is an hour old, in milliseconds.
+pub fn room_for_ms(world: &World, creature: EntityId, actor: &str) -> Option<i64> {
+    let now = world.now();
+    let mut left: Vec<i64> = stories(world)
+        .iter()
+        .filter(|e| {
+            e.kind == STORY && e.payload["creature"] == creature.0 && e.payload["from"] == actor
+        })
+        .map(|e| STORY_COOLDOWN_MS - now.since(e.at).0)
+        .filter(|ms| *ms > 0)
+        .collect();
+    left.sort_unstable();
+    left.get(left.len().saturating_sub(STORIES_AN_HOUR))
+        .copied()
+}
+
 pub fn heard_this_hour(world: &World, creature: EntityId) -> usize {
     let now = world.now();
     stories(world)
@@ -76,6 +109,7 @@ pub fn heard_this_hour(world: &World, creature: EntityId) -> usize {
 /// Minutes until a creature that is full for the hour takes another story: when the
 /// oldest of the hour's stories is an hour old (the Watch of 11-25: every other
 /// refusal gave minutes and this one said "until that hour turns").
+#[allow(dead_code)]
 pub fn room_in(world: &World, creature: EntityId) -> Option<i64> {
     let now = world.now();
     // (Watch 74, two testers at one creature: "nothing until 12:00 UTC (1m)", and
@@ -98,6 +132,7 @@ pub fn room_in(world: &World, creature: EntityId) -> Option<i64> {
 /// turned into a clock time lost up to a minute twice over (Watch 76: one creature
 /// read "13:49", "13:47" and "13:48" in three places, and "until 13:49" was a
 /// minute early for a teller who came at 13:49:12).
+#[allow(dead_code)]
 pub fn room_in_ms(world: &World, creature: EntityId) -> Option<i64> {
     let now = world.now();
     let mut left: Vec<i64> = stories(world)
@@ -250,8 +285,8 @@ pub fn meter(world: &World, actor: &str, creature: EntityId) -> Meter {
         } else {
             Meter::Plain(ms)
         }
-    } else if heard_this_hour(world, creature) >= STORIES_AN_HOUR {
-        Meter::Full(room_in_ms(world, creature).unwrap_or(STORY_COOLDOWN_MS))
+    } else if heard_from_this_hour(world, creature, actor) >= STORIES_AN_HOUR {
+        Meter::Full(room_for_ms(world, creature, actor).unwrap_or(STORY_COOLDOWN_MS))
     } else {
         Meter::Double
     }
@@ -456,7 +491,7 @@ impl Meter {
             }
             Meter::Nothing(ms) => format!("from you: nothing until {}", when(ms)),
             Meter::Full(ms) => format!(
-                "from anyone: nothing until {}, it has heard its {STORIES_AN_HOUR} for the hour",
+                "from you: nothing until {}, it has heard its {STORIES_AN_HOUR} of you for the hour",
                 when(ms)
             ),
         }
@@ -959,7 +994,7 @@ pub fn register(world: &mut World, curves: Curves) {
             // D40c: a creature full for the hour weighs a guess at its word as one
             // inside the teller's own hour does, and a story that carries the word
             // is heard by it even then (`wants` had promised so).
-            let full = heard_this_hour(w, creature) >= STORIES_AN_HOUR;
+            let full = heard_from_this_hour(w, creature, &ctx.actor) >= STORIES_AN_HOUR;
             let strikes = super::secret::would_strike(w, &ctx.actor, creature, &text);
             if (within_hour || (full && !strikes)) && !wanted_early && super::secret::would_strike_any(w, &ctx.actor, creature) {
                 if let Some(ms) = super::secret::next_guess_in(w, &ctx.actor, creature) {
@@ -1017,8 +1052,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     super::secret::passing_said(w, &ctx.actor, creature, &text)
                 };
                 return Err(CommandError::precondition(format!(
-                    "{name} has heard {STORIES_AN_HOUR} stories in its hour and is turning them over; it takes no more from anyone until that hour turns{}{} (every teller's stories count toward the {STORIES_AN_HOUR}, not yours alone, and the place that opens then goes to whoever tells first: if another name has it, this line comes again with the next minute). Another creature will still listen; `wants` lists them.{not_it}",
-                    match room_in(w, creature) {
+                    "{name} has heard {STORIES_AN_HOUR} stories of yours in its hour and is turning them over; it takes no more from you until the first of them is an hour old{}{} (the {STORIES_AN_HOUR} are your own: another name's stories do not count toward them). Another creature will still listen; `audience` lists them.{not_it}",
+                    match room_for_ms(w, creature, &ctx.actor).map(|ms| (ms + 59_999) / 60_000) {
                         Some(m) => format!(" (in {m} minute{})", if m == 1 { "" } else { "s" }),
                         None => String::new(),
                     },

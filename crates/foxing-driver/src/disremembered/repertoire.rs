@@ -22,6 +22,8 @@ use crate::world::World;
 
 /// How many pieces a name keeps.
 pub const MOST: usize = 8;
+/// How many retellings a listener hears from a name in a day (each piece once).
+pub const RETELLINGS_A_DAY: usize = 3;
 /// A piece's standing by the listeners that have heard it: `(listeners, pay, word)`.
 pub const GROWS: &[(usize, f64, &str)] = &[
     (3, 1.25, "known"),
@@ -170,7 +172,7 @@ pub fn register(world: &mut World) {
             let has_last = field(w, f.citizen, "last_told").is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty()));
             Ok(Outcome::new(
                 format!(
-                    "Your repertoire, {} of {MOST} pieces:{}\n(`piece <a name for it>` keeps the last thing you told that paid{}; `retell <piece> <listener>` tells one again in a line, to a named listener that has not heard it, one retelling a listener a day, whichever the piece; `teach <piece> <name>` gives a copy to a name standing with you; `piece <name> drop` lets one go. A piece does not fade.)",
+                    "Your repertoire, {} of {MOST} pieces:{}\n(`piece <a name for it>` keeps the last thing you told that paid{}; `retell <piece> <listener>` tells one again in a line, to a named listener that has not heard it, three retellings a listener a day, each piece once; `teach <piece> <name>` gives a copy to a name standing with you; `piece <name> drop` lets one go. A piece does not fade.)",
                     list.len(),
                     if lines.is_empty() { " none yet.".to_string() } else { format!("\n{}", lines.join("\n")) },
                     if has_last { ", and you have one to keep now" } else { "" }
@@ -229,7 +231,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.retell",
-            "Tell a piece of your repertoire again, in one line, to a named creature here that has not heard it: `retell lantern Stave`. Paid as a plain story of the piece's words, and more as the piece grows. It does not answer the listener's want, and cannot miss one. A listener hears one retelling a day from you, whichever the piece, and a piece once.",
+            "Tell a piece of your repertoire again, in one line, to a named creature here that has not heard it: `retell lantern Stave`. Paid as a plain story of the piece's words, and more as the piece grows. It does not answer the listener's want, and cannot miss one. A listener hears three retellings a day from you, and a piece once.",
         )
         .param("piece", ParamType::String, true, "the piece's name (`pieces` lists them)")
         .param("creature", ParamType::Entity, false, "a named creature here, the listener")
@@ -246,12 +248,21 @@ pub fn register(world: &mut World) {
             };
             let name = list[i]["name"].as_str().unwrap_or("").to_string();
             let text = list[i]["text"].as_str().unwrap_or("").to_string();
-            let t = super::bard::listener(w, &ctx.actor, "retelling", &who, &text)?;
+            // D184 f (David, 12-21: "d184:b,g"): a listener hears three retellings a
+            // day from a name, each piece once, and not one. (Watch 149: "I used all
+            // 15 by minute 16", with a repertoire of eight.) The day's count is kept
+            // here, in three slots; `bard::listener` is asked for the rest (a name, here, in sentences).
+            let t = super::bard::listener(w, &ctx.actor, "retold", &who, &text)?;
+            let Some(slot) = (0..RETELLINGS_A_DAY)
+                .find(|i| super::bard::last_did(w, &ctx.actor, &format!("retelling/{i}:{}", t.creature.0)).is_none())
+            else {
+                return Err(CommandError::precondition(format!("{} has had its {RETELLINGS_A_DAY} retellings of you today, and hears another tomorrow. Another listener has not (`audience`); the other forms are `ballad`, `jest` and `eulogy`. Nothing is spent.", t.name)));
+            };
             if list[i]["heard"].as_array().is_some_and(|a| a.iter().any(|c| c.as_u64() == Some(t.creature.0))) {
                 return Err(CommandError::precondition(format!("{} has heard {name} from you, and a piece is new to a listener once. Another piece, or another listener (`audience`). Nothing is spent.", t.name)));
             }
             let (times, _) = standing(&list[i]);
-            let (earned, paid, _) = super::bard::pay(w, &ctx.actor, "retelling", &t, times, &format!("retelling {name} to {}", t.name))?;
+            let (earned, paid, _) = super::bard::pay(w, &ctx.actor, &format!("retelling/{slot}"), &t, times, &format!("retelling {name} to {}", t.name))?;
             let before = standing(&list[i]).1;
             if let Some(a) = list[i]["heard"].as_array_mut() {
                 a.push(json!(t.creature.0));
@@ -266,7 +277,7 @@ pub fn register(world: &mut World) {
             let line = super::bard::clap(w);
             super::talk::speak(w, t.creature, &ctx.actor, line)?;
             Ok(Outcome::new(
-                format!("You tell {} your piece {name}. You remember the telling: chunk-{} worth {paid:.1} XP.{grew} (One retelling a listener a day; its want is as it was.)", t.name, earned.0),
+                format!("You tell {} your piece {name}. You remember the telling: chunk-{} worth {paid:.1} XP.{grew} (A listener hears three retellings a day from you, each piece once; its want is as it was.)", t.name, earned.0),
                 json!({"form": "retelling", "piece": name, "creature": t.creature.0, "earned": earned.0, "xp": paid}),
             ))
         }),

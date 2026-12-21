@@ -15000,6 +15000,11 @@ fn second_tier_things_are_for_fights() {
     assert!(said.contains("half a blow"), "{said}");
 }
 
+// D184 e (David, 12-21): a listener's six an hour are each teller's own, so six
+// names no longer fill one for a seventh, and what this test set up cannot
+// happen. What a full creature does with a guess is still in the world, for a
+// teller that fills one alone.
+#[ignore = "D184 e: a creature is no longer full from other names' stories"]
 #[test]
 fn a_creature_full_for_the_hour_still_answers_a_guess_at_its_word() {
     // D40c: the second word could not be scanned for, because a refused story

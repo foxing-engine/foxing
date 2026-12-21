@@ -1057,9 +1057,34 @@ fn pass_whole(
     };
     // D180 b: a read is never refused and never charged, by any door (the page's
     // own reads, a card after every line, spent the hour the lines did not).
+    // D184 b (David, 12-21: "d184:b,g"): at the gate a statement that tells costs
+    // a whole message, however many a message carries. (Watch 149: a teller at
+    // level 193 in thirteen minutes, about 121 things told in 47 messages of
+    // twenty statements.) A fight's moves, walks and reads in a batch are as
+    // they were.
+    let tellings = msg
+        .statements
+        .iter()
+        .filter(|s| s.r#type.as_deref() == Some("DO"))
+        .filter(
+            |s| match s.verb.as_deref().map(|v| v.to_lowercase()).as_deref() {
+                Some("story" | "ballad" | "jest" | "eulogy" | "retell" | "flyting" | "beseech") => {
+                    true
+                }
+                // A `tell` of a dozen words is taken as a story.
+                Some("tell") => {
+                    s.arguments
+                        .as_deref()
+                        .map_or(0, |a| a.split_whitespace().count())
+                        >= 13
+                }
+                _ => false,
+            },
+        )
+        .count() as f64;
     let cost = match (compiled, via) {
         (_, _) if reads_only => 0.0,
-        (false, _) => 1.0,
+        (false, _) => tellings.max(1.0),
         (true, Via::Http) => COMPILED_HTTP_COST,
         (true, Via::Session) => COMPILED_SESSION_COST,
         (true, Via::Text | Via::Gate) => 0.0,
@@ -1147,6 +1172,9 @@ fn pass_whole(
     let before_charge = budget.remaining(actor, now);
     if !compiled && !(reads_only && passed) {
         budget.charge(actor, now, passed);
+        if passed && tellings > 1.0 {
+            budget.charge_cost(actor, now, tellings - 1.0);
+        }
     } else if cost > 0.0 {
         budget.charge_cost(actor, now, cost);
     }
@@ -1407,6 +1435,8 @@ fn pass_whole(
                     // R110: the quarter a refused or voided message costs, said beside
                     // the free read (the counter fell with no message charged).
                     "; reads alone are free, as here; refusals cost a quarter"
+                } else if !compiled && tellings > 1.0 && before_charge - left > 1.01 {
+                    "; this message cost one for each thing told in it (a story, a ballad, a jest, a eulogy, a retelling, a flyting)"
                 } else if (before_charge - left - 1.0).abs() < 0.01 {
                     // R176: a read beside a refused action still cost one, unsaid.
                     "; this message cost one (reads alone are free)"

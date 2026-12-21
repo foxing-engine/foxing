@@ -208,8 +208,8 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         };
         // (Watch 64: full for the hour is said whoever asks, the teller that has told
         // it this hour too: it was said only to one that had not.)
-        let full =
-            super::exchange::heard_this_hour(world, e.id) >= super::exchange::STORIES_AN_HOUR;
+        let full = super::exchange::heard_from_this_hour(world, e.id, actor)
+            >= super::exchange::STORIES_AN_HOUR;
         // D132 a (David, 12-09): one meter. What the wanted story would be paid to
         // this teller now, and until when, in the words the room, the card and
         // `waiting` use; the three sentences that stood here said it three ways.

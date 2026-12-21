@@ -179,7 +179,10 @@ pub(crate) fn retold_today(world: &World, name: &str) -> Vec<u64> {
     did_list(world, name)
         .into_iter()
         .filter(|(_, at)| now - at < DAY_MS)
-        .filter_map(|(w, _)| w.strip_prefix("retelling:").and_then(|id| id.parse().ok()))
+        .filter_map(|(w, _)| {
+            w.strip_prefix("retelling/2:")
+                .and_then(|id| id.parse().ok())
+        })
         .collect()
 }
 
@@ -632,6 +635,9 @@ pub(super) fn pay(
     let f = find_citizen(world, actor).ok_or_else(|| internal("no citizen"))?;
     let curves = super::Curves::from_env();
     let known = known_bonus(world, actor, t.creature);
+    // A form's key may carry a slot ("retelling/1"); its name in words does not.
+    let key_form = form;
+    let form = form.split('/').next().unwrap_or(form);
     let paid = (super::jitter(
         world,
         t.distinct.min(super::exchange::MAX_WORDS_PAID) as f64 * super::exchange::XP_PER_WORD,
@@ -655,13 +661,13 @@ pub(super) fn pay(
     mind::disown(world, kept)?;
     let paid = super::memory::sized_told(world, actor, paid, false);
     super::memory::told_as(world, actor, form);
-    if form != "retelling" {
+    if !form.starts_with("retelling") {
         super::repertoire::last_told(world, actor, &t.text);
     }
     let earned = super::memory::earn_chunk(world, actor, f.window, source, paid, 0.6, &curves)?;
     mind::met(world, t.creature, actor)?;
     did(world, actor, form);
-    did(world, actor, &format!("{form}:{}", t.creature.0));
+    did(world, actor, &format!("{key_form}:{}", t.creature.0));
     mind::check_tier(world, t.creature)?;
     Ok((earned, paid, known))
 }

@@ -4016,7 +4016,7 @@
           /* (Watch 150, a phone: no keep chip and no retell chip at seven listeners; the page had read them off its own copy of the name, which did not carry them.) The world is asked, `pieces`, a free read, at most every six seconds; the chips are drawn from its last answer. */
           { freshPieces(); const ps = myPieces.list;
             /* (Watch 151, a phone: the chip was always the oldest piece, so one reached eleven listeners and three stayed at none; and it stayed after the listener's one retelling of the day was spent, six refused taps.) The piece fewest have heard, and no chip at a listener that has had a retelling from this tab today. */
-            if (!retoldToday.has(mind.name) && !(myPieces.spent || []).map(String).includes(String(n.id))) for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).sort((x, y) => (x.heard || 0) - (y.heard || 0)).slice(0, 1)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
+            if (!(myPieces.spent || []).map(String).includes(String(n.id))) for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).sort((x, y) => (x.heard || 0) - (y.heard || 0)).slice(0, 1)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
             if (myPieces.last) add("keep that telling as a piece", "piece ");
             add("ballad for " + mind.name, 'ballad ' + mind.name + ' "'); }
         } else if (c.name === "echo") {
