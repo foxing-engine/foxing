@@ -25345,6 +25345,37 @@ fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
     login(&mut w, "dave", "test", PASS).unwrap();
     let f = find_citizen(&w, "dave").unwrap();
     // Every errand's door is a door that asks a level, and its room and kind are real.
+    // D183 d: and a second a door, each of a kind that is in the world, in a room
+    // that is, and not the door's first over again.
+    for s in ladder::SECONDS {
+        assert!(
+            ladder::ERRANDS.iter().any(|e| e.door == s.door),
+            "{}",
+            s.door
+        );
+        assert!(
+            !ladder::ERRANDS
+                .iter()
+                .any(|e| e.kind == s.kind && e.at == s.at),
+            "{} {}",
+            s.kind,
+            s.at
+        );
+        assert!(combat::def_by_name(s.kind).is_some(), "{}", s.kind);
+        assert!(
+            rooms::ROOMS.iter().any(|r| r.key == s.at
+                && r.spawn
+                    .is_some_and(|sp| combat::def_by_key(sp.0).is_some_and(|d| d.name == s.kind))),
+            "{} in {}",
+            s.kind,
+            s.at
+        );
+        assert_eq!(ladder::key(s), format!("{}/2", s.door));
+    }
+    assert_eq!(
+        ladder::all().len(),
+        ladder::ERRANDS.len() + ladder::SECONDS.len()
+    );
     for e in ladder::ERRANDS {
         assert!(ladder::level_of(e) > 0.0, "{} asks no level", e.door);
         assert!(
@@ -25392,7 +25423,7 @@ fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
     .unwrap()
     .expect("the errand");
     assert!(
-        said.contains("the errand of The Shallows") && said.contains("4 XP more, whole"),
+        said.contains("an errand of The Shallows") && said.contains("4 XP more, whole"),
         "{said}"
     );
     assert!((memory::level(&w, f.window) - before - 4.0).abs() < 0.2);

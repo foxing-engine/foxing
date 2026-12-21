@@ -119,6 +119,122 @@ pub const ERRANDS: &[Errand] = &[
     },
 ];
 
+/// D183 d (David, 12-21: "d183:d"): a second errand a door. Three Watches (146
+/// to 148) had a name climb by firsts of a kind and by errands and by little
+/// else, and stop near 180 in an hour; a kill's pay moved nothing. Each door but
+/// the Uncounted Deep has a second kind to fell, in another room a name of that
+/// door's level can reach, paid as the first is and once a visit as the first is.
+/// Which kind and where is my call, door by door.
+pub const SECONDS: &[Errand] = &[
+    Errand {
+        door: "shallows",
+        kind: "ragpicker",
+        at: "midden",
+    },
+    Errand {
+        door: "mezzanine",
+        kind: "erratum",
+        at: "errata-desk",
+    },
+    Errand {
+        door: "stairwell",
+        kind: "lanternfly",
+        at: "lantern-row",
+    },
+    Errand {
+        door: "trail-stile",
+        kind: "longsight",
+        at: "trail-lookout",
+    },
+    Errand {
+        door: "lower-stacks",
+        kind: "bookworm",
+        at: "overdue-desk",
+    },
+    Errand {
+        door: "cistern",
+        kind: "hollow",
+        at: "undertow",
+    },
+    Errand {
+        door: "trail-hollow-way",
+        kind: "picnicker",
+        at: "trail-picnic",
+    },
+    Errand {
+        door: "wing-wrack",
+        kind: "newtling",
+        at: "wing-pool",
+    },
+    Errand {
+        door: "clocktower",
+        kind: "engrosser",
+        at: "tally-room",
+    },
+    Errand {
+        door: "ossuary",
+        kind: "gardener",
+        at: "trail-afternoon",
+    },
+    Errand {
+        door: "carrels",
+        kind: "censor",
+        at: "periodicals",
+    },
+    Errand {
+        door: "wing-binder",
+        kind: "anemone",
+        at: "wing-long",
+    },
+    Errand {
+        door: "gallery",
+        kind: "tipstaff",
+        at: "brass-rail",
+    },
+    Errand {
+        door: "wing-vault",
+        kind: "drowned",
+        at: "wing-sump",
+    },
+    Errand {
+        door: "deep-reserve",
+        kind: "custodian",
+        at: "strongroom",
+    },
+    Errand {
+        door: "oubliette",
+        kind: "tapster",
+        at: "counting-bar",
+    },
+    Errand {
+        door: "purse-room",
+        kind: "assayer",
+        at: "assay-office",
+    },
+];
+
+/// Every errand, a door's first and then its second, in the doors' order.
+pub fn all() -> Vec<&'static Errand> {
+    let mut out = Vec::new();
+    for e in ERRANDS {
+        out.push(e);
+        out.extend(SECONDS.iter().filter(|s| s.door == e.door));
+    }
+    out
+}
+
+/// What an errand is kept under: its door, and a second's with a mark.
+pub fn key(e: &Errand) -> String {
+    if SECONDS
+        .iter()
+        .any(|s| s.door == e.door && s.kind == e.kind && s.at == e.at)
+    {
+        format!("{}/2", e.door)
+    } else {
+        e.door.to_string()
+    }
+}
+
 /// What a door's errand pays, of the door's level, and the least it pays.
 // D178 a: 5 in 100, and 4 at the least (it was 8 and 5).
 pub const PRIZE_SHARE: f64 = 0.05;
@@ -180,10 +296,10 @@ pub fn on_kill(
     let here = plain_str(world, room, ROOM, "key")
         .unwrap_or("")
         .to_string();
-    let Some(e) = ERRANDS.iter().find(|e| e.kind == kind && e.at == here) else {
+    let Some(e) = all().into_iter().find(|e| e.kind == kind && e.at == here) else {
         return Ok(None);
     };
-    if done(world, citizen, e.door) {
+    if done(world, citizen, &key(e)) {
         return Ok(None);
     }
     let pays = prize(e);
@@ -199,7 +315,7 @@ pub fn on_kill(
     )?;
     let session = plain_num(world, citizen, CITIZEN, "session_at").unwrap_or(0.0);
     let mut map = done_map(world, citizen);
-    map.insert(e.door.to_string(), json!(session));
+    map.insert(key(e), json!(session));
     let mut changes = BTreeMap::new();
     changes.insert("ladder".to_string(), Field::Plain(Value::Object(map)));
     super::set_citizen_fields(world, actor, citizen, changes)?;
@@ -213,7 +329,7 @@ pub fn on_kill(
         })
         .unwrap_or_else(|| " `ladder` lists every door's.".to_string());
     Ok(Some(format!(
-        " That was the errand of {door} (a door for level {:.0}): {pays:.0} XP more, whole and not sized to your level, once a visit.{next}",
+        " That was an errand of {door} (a door for level {:.0}): {pays:.0} XP more, whole and not sized to your level, once a visit.{next}",
         level_of(e)
     )))
 }
@@ -296,9 +412,9 @@ fn kind_said(kind: &str) -> String {
 pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
     let f = find_citizen(world, actor)?;
     let level = super::memory::level(world, f.window);
-    ERRANDS
-        .iter()
-        .filter(|e| level_of(e) <= level && !done(world, f.citizen, e.door))
+    all()
+        .into_iter()
+        .filter(|e| level_of(e) <= level && !done(world, f.citizen, &key(e)))
         .filter(|e| not_now_for(world, f.citizen, f.window, e).is_none())
         .max_by(|a, b| {
             level_of(a)
@@ -374,7 +490,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.ladder",
-            "The ladder: every door of the world that asks a level, the errand behind it (a kind to fell in one of its rooms), and what it pays: a fixed prize, whole and not sized to your level, once a visit. Says which you have done this visit, which are open to you, and which are ahead. A read: it costs nothing and changes nothing.",
+            "The ladder: every door of the world that asks a level, its two errands (each a kind to fell in a room a name of that level can reach), and what each pays: a fixed prize, whole and not sized to your level, once a visit. Says which you have done this visit, which are open to you, and which are ahead. A read: it costs nothing and changes nothing.",
         )
         .allowed(&[ActorKind::Citizen]),
         Box::new(move |w: &mut World, ctx, _args: &Args| {
@@ -384,10 +500,10 @@ pub fn register(world: &mut World) {
             let mut rows: Vec<Value> = Vec::new();
             let mut lines: Vec<String> = Vec::new();
             let (mut did, mut open) = (0, 0);
-            for e in ERRANDS {
+            for e in all() {
                 let l = level_of(e);
                 let waits = not_now_for(w, f.citizen, f.window, e);
-                let state = if done(w, f.citizen, e.door) {
+                let state = if done(w, f.citizen, &key(e)) {
                     did += 1;
                     "done this visit".to_string()
                 } else if l <= level {
@@ -411,8 +527,8 @@ pub fn register(world: &mut World) {
             }
             Ok(Outcome::new(
                 format!(
-                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door's errand pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea). Rungs: {}.",
-                    ERRANDS.len() - did - open,
+                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door has two errands, and each pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea). Rungs: {}.",
+                    all().len() - did - open,
                     lines.join("\n"),
                     super::memory::tales(w, &ctx.actor),
                     if super::memory::tales(w, &ctx.actor) == 1 { "" } else { "s" },
