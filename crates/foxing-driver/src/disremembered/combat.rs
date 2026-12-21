@@ -1375,7 +1375,15 @@ pub const JOB_IDLE: &str = "disremembered.idle";
 fn idle_after(world: &World, actor: &str) -> i64 {
     // (Watch 125, a phone under level 100: two minutes' silence and still in the
     // fight. By turns a first hour's fight costs what any does, and steps back as any.)
-    if unhurried(world, actor) && !by_turns(world, actor) {
+    // (Watches 150 and 151, four seats: twenty seconds stepped a thumb out of a
+    // fight by telling with the sheet open, twice in an hour: a telling of thirty
+    // words is not typed in twenty seconds.) What is fought by telling waits, as
+    // this function's first line has always said of the Reading Rooms.
+    let telling = super::find_citizen(world, actor)
+        .and_then(|f| engaged_with(world, f.citizen))
+        .and_then(|c| plain_str(world, c, CREATURE, "name").map(super::reading::is_told))
+        .unwrap_or(false);
+    if telling || (unhurried(world, actor) && !by_turns(world, actor)) {
         IDLE_UNHURRIED_MS
     } else {
         IDLE_STEPS_BACK_MS
