@@ -155,6 +155,7 @@ approved_verbs:
   deeds: {params: []}
   bestiary: {params: []}
   hunt: {params: []}
+  audience: {params: []}
   ladder: {params: []}
   inscribe: {params: [{name: word, type: string, required: false}]}
   stance: {params: [{name: word, type: string, required: false}]}

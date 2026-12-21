@@ -25646,3 +25646,46 @@ fn a_name_in_the_cover_holds_and_the_card_says_stay() {
     grid::ON_IN_TESTS.with(|c| c.set(false));
     combat::TURNS_IN_TESTS.with(|c| c.set(false));
 }
+
+/// L2i and L2j: the audience board reads as a board with no listener near, and a
+/// form told at a level that has opened its errand is paid whole, once a visit.
+#[test]
+fn a_teller_has_a_board_and_errands_of_its_own() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    let out = ok(&mut w, "dave", "audience", json!([]));
+    assert!(
+        out.summary.starts_with("The audience board"),
+        "{}",
+        out.summary
+    );
+    assert!(out.result["read"] == true);
+    // Under the door's level a ballad is no errand.
+    memory::told_as(&mut w, "dave", "ballad");
+    assert!(!ladder::done(&w, f.citizen, "trail-stile/t"));
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 80.0, 1.0, &curves()).unwrap();
+    assert!(ladder::tells_open(&w, "dave")
+        .iter()
+        .any(|t| t.0.contains("ballad")));
+    let before = memory::level(&w, f.window);
+    memory::told_as(&mut w, "dave", "ballad");
+    assert!(ladder::done(&w, f.citizen, "trail-stile/t"));
+    assert!((memory::level(&w, f.window) - before - ladder::tell_prize("trail-stile")).abs() < 0.2);
+    // Once a visit.
+    let before = memory::level(&w, f.window);
+    memory::told_as(&mut w, "dave", "ballad");
+    assert!((memory::level(&w, f.window) - before).abs() < 0.2);
+    // A story is the Mezzanine's, and a jest's door is not open yet.
+    memory::told_as(&mut w, "dave", "story");
+    assert!(ladder::done(&w, f.citizen, "mezzanine/t"));
+    memory::told_as(&mut w, "dave", "jest");
+    assert!(!ladder::done(&w, f.citizen, "lower-stacks/t"));
+    let out = ok(&mut w, "dave", "ladder", json!([]));
+    assert!(
+        out.summary.contains("The teller's errands")
+            && out.summary.contains("sing a named creature a ballad"),
+        "{}",
+        out.summary
+    );
+}

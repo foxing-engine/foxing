@@ -228,6 +228,17 @@ pub fn sized_told(world: &World, actor: &str, face: f64, flat: bool) -> f64 {
 /// Counts a thing told that paid, and says so where it puts the name on a rung
 /// (as a narration to the name), and once a visit how a tale is paid.
 pub fn told(world: &mut World, actor: &str) {
+    told_as(world, actor, "");
+}
+
+/// As [`told`], and with the form of the thing told (a story, a ballad, a jest, a
+/// eulogy, a flyting, a plea), which the teller's errands go by (L2j).
+pub fn told_as(world: &mut World, actor: &str, form: &str) {
+    told_counted(world, actor);
+    super::ladder::on_told(world, actor, form);
+}
+
+fn told_counted(world: &mut World, actor: &str) {
     let Some(f) = super::find_citizen(world, actor) else {
         return;
     };

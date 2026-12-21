@@ -1181,7 +1181,7 @@ pub fn register(world: &mut World, curves: Curves) {
             let face = paid;
             let climb_line = super::memory::climb_note(w, &ctx.actor);
             let paid = super::memory::sized_told(w, &ctx.actor, paid, false);
-            super::memory::told(w, &ctx.actor);
+            super::memory::told_as(w, &ctx.actor, "story");
             let earned = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("telling {name} a story"), paid, vivid, &curves)?;
             let level = super::up(mind::level(w, creature));
             mind::met(w, creature, &ctx.actor)?;

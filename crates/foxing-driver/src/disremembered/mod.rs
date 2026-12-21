@@ -13,6 +13,7 @@ pub mod antics;
 pub mod ask;
 pub mod asks;
 pub mod atlas;
+pub mod audience;
 pub mod bard;
 pub mod bindery;
 pub mod board;
@@ -2098,6 +2099,7 @@ pub fn register(world: &mut World, curves: Curves) {
     bard::register(world);
     company::register(world);
     lore::register(world);
+    audience::register(world);
     hunter::register(world);
     ladder::register(world);
     tutorial::register(world);

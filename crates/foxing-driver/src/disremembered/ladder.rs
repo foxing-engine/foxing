@@ -213,6 +213,110 @@ pub const SECONDS: &[Errand] = &[
     },
 ];
 
+/// L2j (David, 12-21: "let's build all"): the teller's errands. A door's level
+/// opens a telling as it opens a fight, paid as an errand is (whole, once a
+/// visit). As proposed they were tellings behind each door; the named listeners
+/// of this world live in dug rooms and the Kept House and not behind its doors,
+/// so a teller's errand is a form told to any listener, and the door is the level
+/// that opens it. `(door, form, what it is)`; a form that is a number is that many
+/// things told that paid, this visit.
+pub const TELLS: &[(&str, &str, &str)] = &[
+    (
+        "mezzanine",
+        "story",
+        "tell a named creature the story it wants",
+    ),
+    (
+        "trail-stile",
+        "ballad",
+        "sing a named creature a ballad of a name's deeds",
+    ),
+    ("lower-stacks", "jest", "tell a named creature a jest"),
+    ("cistern", "eulogy", "speak a eulogy to a named creature"),
+    ("trail-hollow-way", "flyting", "win a flyting"),
+    ("wing-wrack", "5", "tell five things that pay, this visit"),
+    ("ossuary", "12", "tell twelve things that pay, this visit"),
+];
+
+fn tell_level(door: &str) -> f64 {
+    super::rooms::GATES
+        .iter()
+        .find(|(k, _)| *k == door)
+        .map(|(_, l)| *l)
+        .unwrap_or(0.0)
+}
+
+pub fn tell_prize(door: &str) -> f64 {
+    (tell_level(door) * PRIZE_SHARE).round().max(PRIZE_LEAST)
+}
+
+/// The teller's errands open to this name and not done this visit:
+/// `(what it is, its prize)`, the highest door's first.
+pub fn tells_open(world: &World, actor: &str) -> Vec<(String, f64)> {
+    let Some(f) = find_citizen(world, actor) else {
+        return Vec::new();
+    };
+    let level = super::memory::level(world, f.window);
+    let mut out: Vec<(f64, String, f64)> = TELLS
+        .iter()
+        .filter(|t| tell_level(t.0) <= level && !done(world, f.citizen, &format!("{}/t", t.0)))
+        .map(|t| (tell_level(t.0), t.2.to_string(), tell_prize(t.0)))
+        .collect();
+    out.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    out.into_iter().map(|(_, w, p)| (w, p)).collect()
+}
+
+/// A thing told that paid, as the ladder sees it: the teller's errand of its
+/// form, and the counted ones, where the name's level has opened them.
+pub fn on_told(world: &mut World, actor: &str, form: &str) {
+    let Some(f) = find_citizen(world, actor) else {
+        return;
+    };
+    let level = super::memory::level(world, f.window);
+    let told = super::memory::tales_this_visit(world, actor);
+    let curves = Curves::from_env();
+    for t in TELLS {
+        let key = format!("{}/t", t.0);
+        let met = match t.1.parse::<u64>() {
+            Ok(n) => told >= n,
+            Err(_) => t.1 == form,
+        };
+        if !met || tell_level(t.0) > level || done(world, f.citizen, &key) {
+            continue;
+        }
+        let pays = tell_prize(t.0);
+        let door = room_named(world, t.0);
+        if super::memory::earn_chunk(
+            world,
+            actor,
+            f.window,
+            &format!("the teller's errand of {door}"),
+            pays,
+            1.0,
+            &curves,
+        )
+        .is_err()
+        {
+            continue;
+        }
+        let session = plain_num(world, f.citizen, CITIZEN, "session_at").unwrap_or(0.0);
+        let mut map = done_map(world, f.citizen);
+        map.insert(key, json!(session));
+        let mut changes = BTreeMap::new();
+        changes.insert("ladder".to_string(), Field::Plain(Value::Object(map)));
+        let _ = super::set_citizen_fields(world, actor, f.citizen, changes);
+        super::combat::narrate(
+            world,
+            actor,
+            format!(
+                "That was the teller's errand of {door} (a door for level {:.0}), to {}: {pays:.0} XP more, whole and not sized to your level, once a visit (`ladder`).",
+                tell_level(t.0),
+                t.2
+            ),
+        );
+    }
+}
+
 /// Every errand, a door's first and then its second, in the doors' order.
 pub fn all() -> Vec<&'static Errand> {
     let mut out = Vec::new();
@@ -525,11 +629,24 @@ pub fn register(world: &mut World) {
                 ));
                 rows.push(json!({"level": l, "door": room_named(w, e.door), "kind": e.kind, "at": room_named(w, e.at), "prize": prize(e), "state": state}));
             }
+            let mut tells: Vec<String> = Vec::new();
+            for t in TELLS {
+                let l = tell_level(t.0);
+                let state = if done(w, f.citizen, &format!("{}/t", t.0)) {
+                    "done this visit"
+                } else if l <= level {
+                    "OPEN to you"
+                } else {
+                    "ahead"
+                };
+                tells.push(format!("{:>4.0}  {}: {}, {:.0} XP ({state})", l, room_named(w, t.0), t.2, tell_prize(t.0)));
+            }
             Ok(Outcome::new(
                 format!(
-                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door has two errands, and each pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea). Rungs: {}.",
+                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door has two errands, and each pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's errands, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea). Rungs: {}.",
                     all().len() - did - open,
                     lines.join("\n"),
+                    tells.join("\n"),
                     super::memory::tales(w, &ctx.actor),
                     if super::memory::tales(w, &ctx.actor) == 1 { "" } else { "s" },
                     super::memory::tale_rung(w, &ctx.actor),

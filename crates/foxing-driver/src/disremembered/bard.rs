@@ -635,7 +635,7 @@ fn pay(
     )?;
     mind::disown(world, kept)?;
     let paid = super::memory::sized_told(world, actor, paid, false);
-    super::memory::told(world, actor);
+    super::memory::told_as(world, actor, form);
     let earned = super::memory::earn_chunk(world, actor, f.window, source, paid, 0.6, &curves)?;
     mind::met(world, t.creature, actor)?;
     did(world, actor, form);
@@ -1516,7 +1516,7 @@ pub fn register(world: &mut World) {
                 // worth nothing (nonsense that started alike won as much as wit).
                 let xp = (4 + 2 * (mine - its)).clamp(6, 18) as f64;
                 let xp = super::memory::sized_told(w, &ctx.actor, xp, true);
-                super::memory::told(w, &ctx.actor);
+                super::memory::told_as(w, &ctx.actor, "flyting");
                 let chunk = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("a flyting won against {name}"), xp, 0.7, &curves)?;
                 did(w, &ctx.actor, "won");
                 return Ok(Outcome::new(
