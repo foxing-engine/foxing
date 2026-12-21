@@ -1447,7 +1447,7 @@ pub fn run_checked(
     } else if !header.is_empty() {
         "a quarter unit: the gate would refuse the whole message on its header"
     } else {
-        "one unit of sixty an hour if the checker passes it, a quarter if it refuses"
+        "one unit of sixty an hour if the checker passes it, a quarter if it refuses; and one for EACH thing told in it (a story, a ballad, a jest, a eulogy, a retelling, a flyting, a `tell` of a dozen words), so a message of five tellings costs five"
     };
     json!({
         "actor": actor,

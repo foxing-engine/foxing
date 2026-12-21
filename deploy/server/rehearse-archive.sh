@@ -78,11 +78,16 @@ boot() { # $1: FOXING_CHECKPOINT
     nohup "$BIN" > "$WORK/driver-$1.log" 2>&1 &
   driver_pid=$!
   t=$(date +%s)
-  for _ in $(seq 1 600); do
-    curl -fsS --max-time 2 http://127.0.0.1:$PORT/health 2>/dev/null | grep -q '"ok":true' && break
+  # (The run of 12-21: the boot from the whole log, 4.9 million events, was given
+  # five minutes, took longer, and the step after it read an empty answer as JSON.)
+  # Twenty minutes, and a boot that never answers says so and fails here.
+  up=""
+  for _ in $(seq 1 2400); do
+    curl -fsS --max-time 2 http://127.0.0.1:$PORT/health 2>/dev/null | grep -q '"ok":true' && { up=1; break; }
     kill -0 "$driver_pid" 2>/dev/null || { echo "the driver died:"; tail -20 "$WORK/driver-$1.log"; exit 1; }
     sleep 0.5
   done
+  [ -n "$up" ] || { echo "the driver did not answer in $(( $(date +%s) - t )) s (checkpoint: $1); it was still replaying"; exit 1; }
   echo "answering after $(( $(date +%s) - t )) s: $(grep -m1 'events in' "$WORK/driver-$1.log" | cut -c1-200)"
   [ $(( $(date +%s) - t )) -lt 10 ] || [ "$1" = 0 ] || { echo "a slow boot from a checkpoint; its journal:"; head -8 "$WORK/driver-$1.log" | cut -c1-200; }
 }

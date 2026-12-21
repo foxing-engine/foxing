@@ -1842,7 +1842,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             && combat::engaged_with(world, f.citizen).is_none()
         {
             if let Some(idea) = super::audience::card(world, name) {
-                out.insert(0, idea);
+                out.push(idea);
                 teller_first = 1;
             }
         }
@@ -1861,7 +1861,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // with sixteen errands open.) The errand is first, the listener next.
                 let _ = teller_first;
                 if let Some(idea) = super::ladder::card(world, name) {
-                    out.insert(0, idea);
+                    out.push(idea);
                 }
             }
         }
@@ -2620,6 +2620,30 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         });
         if could_fell {
             out.push(("retreat anyway".to_string(), retreat.1));
+            // (Watch 154, a seat that did what the card said: "attack anyway… it hits
+            // 8 to 10 and you have 5", and it fell for 67 XP.) Where its next blow
+            // could fell the name and one strike of the name's would not fell it,
+            // the card is the thing that costs nothing: a read, and the silence.
+            let one_strike = combat::engaged_with(world, f.citizen).is_some_and(|c| {
+                world
+                    .store
+                    .read_field(c, super::CREATURE, "hp", world.now())
+                    .ok()
+                    .and_then(|v| v.as_f64())
+                    .is_some_and(|left| left <= (combat::attack_for_level(level) - 2.0).max(1.0))
+            });
+            if !one_strike {
+                out.insert(
+                    0,
+                    (
+                        "look".to_string(),
+                        format!(
+                            "Its next blow could fell you (you have {hp:.0}), and every move here draws it: a strike, a step, `retreat`. A read draws nothing. Send this, then say nothing for {}: you step back out of the fight for nothing, with no parting blow.",
+                            if combat::waits_long(world, name) { "three minutes" } else { "twenty seconds" }
+                        ),
+                    ),
+                );
+            }
         // (Watch 148, three seats, eighty-one cards: `retreat` alone on the card at
         // 51 of 57 and 40 of 44, wherever a second of the kind stood in the room.
         // R554 and R555 mended the other arm of this.) Where two or more hunt, the
@@ -3080,22 +3104,6 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             out.insert(0, lead);
         }
     }
-    // (Watch 153, three seats, five times and more each: another name in the room
-    // ("tell Pndunnockq", "flyting Gnmerganserq"), a slip pinned there or a listener
-    // took the card from an errand's walk.) Out of a fight, an errand's card is
-    // first, behind nothing but the card that says a hurt name's way to safety.
-    if combat::engaged_with(world, f.citizen).is_none() {
-        if let Some(i) = out.iter().position(|(_, y)| y.starts_with("What level ")) {
-            let safety = out.first().is_some_and(|(_, y)| {
-                y.starts_with("You are hurt") || y.starts_with("Something hunts here")
-            });
-            let to = usize::from(safety);
-            if i > to {
-                let idea = out.remove(i);
-                out.insert(to.min(out.len()), idea);
-            }
-        }
-    }
     (filled(out), kept_here)
 }
 
@@ -3154,6 +3162,16 @@ const ORDER: &[Row] = &[
         s.hunted
             && s.here
             && (s.line.starts_with("attack") || s.why.contains("Something hunts here"))
+    }),
+    // D159 a's table, and not a rule at the end of the list: R568 and R570 each
+    // put the errand first by hand, and each was undone by the sort (Watches 152
+    // to 154). An errand's walk stands under what hunts here and over what the
+    // room and the names in it offer; a teller's listener next.
+    (32, "a door's errand: the next step of its walk", |s| {
+        s.why.starts_with("What level ")
+    }),
+    (33, "a teller's listener, the audience board's first", |s| {
+        s.why.starts_with("The audience board's first")
     }),
     (35, "another name here, said once", |s| {
         s.why.contains(LEAD_SAYS) && !s.behind

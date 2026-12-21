@@ -581,6 +581,13 @@ pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
 /// (Watch 148, a phone: `where` went "west, west", into the Hollow Way, a door
 /// that refused it, and "a 4-step safe route via Lookout, Bog and Stile existed".)
 pub fn way_to(world: &World, actor: &str, to: EntityId) -> Option<Vec<String>> {
+    // (Watch 154: an errand's walk through the Undertow, a blow taken there, the
+    // card's way out, and round again, three times.) First by rooms nothing hunts
+    // in at all; then, if there is no such way, by rooms that are the name's.
+    way_by(world, actor, to, true).or_else(|| way_by(world, actor, to, false))
+}
+
+fn way_by(world: &World, actor: &str, to: EntityId, quiet: bool) -> Option<Vec<String>> {
     let f = find_citizen(world, actor)?;
     let here = super::rooms::room_of(world, f.citizen)?;
     let level = super::memory::level(world, f.window).round();
@@ -597,6 +604,7 @@ pub fn way_to(world: &World, actor: &str, to: EntityId) -> Option<Vec<String>> {
             for (exit, room) in super::rooms::exits_of(world, r) {
                 if seen.contains_key(&room)
                     || ward_bars(world, actor, room)
+                    || (quiet && room != to && super::combat::hunter_in(world, room).is_some())
                     || super::rooms::gate_of(world, room).is_some_and(|g| g > level)
                     || (room != to
                         && super::combat::sized_up_hunt(world, f.citizen, f.window, room)

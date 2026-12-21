@@ -1128,7 +1128,14 @@ fn pass_whole(
             let wait = (resets.0 - now.0).max(0) / 1000;
             report.fact(
                 format!(
-                    "{actor} has spent the rolling hour's sixty messages; the budget frees at {} ({} after {})",
+                    "{}; the budget frees at {} ({} after {})",
+                    // (Watch 154, the gate: "has spent the rolling hour's sixty
+                    // messages" with three left, of a message of five tellings.)
+                    if budget.remaining(actor, now) >= 0.99 && check > 1.0 {
+                        format!("{actor} has {:.0} of the hour's messages left and this message costs {check:.0}, one for each thing told in it: nothing in it was run", budget.remaining(actor, now).floor())
+                    } else {
+                        format!("{actor} has spent the rolling hour's sixty messages")
+                    },
                     iso_second(resets),
                     if wait >= 90 { format!("{}m {}s", wait / 60, wait % 60) } else { format!("{wait}s") },
                     iso_second(now)
