@@ -27,7 +27,10 @@ healthy() {
   # The driver answers once it has replayed the log, and the log grows: 1.18 million
   # events took 55 s on 11-14, past the 50 s this waited, and a good build was rolled
   # back for being slow to wake. Up to five minutes now (each try is at most 2.5 s).
-  for _ in $(seq 1 120); do
+  # 12-21: 4.77 million events, a build with two new schema fields (so no checkpoint
+  # to wake from), and the replay ran past the five minutes: a good build was rolled
+  # back again. Up to twelve minutes.
+  for _ in $(seq 1 288); do
     if out=$(curl -fsS --max-time 2 http://127.0.0.1:7777/health 2>/dev/null) && printf '%s' "$out" | grep -q '"ok":true'; then
       echo "health: $out"
       return 0
@@ -45,7 +48,11 @@ if healthy; then
   echo "driver is up"
 else
   echo "driver did not answer /health; last log lines:"
-  journalctl -u "$UNIT" -n 30 --no-pager || true
+  # This prints into a public Actions log: no names, no addresses. (12-21: thirty
+  # raw lines carried a player's name and the lab's networks.)
+  journalctl -u "$UNIT" -n 30 --no-pager 2>/dev/null \
+    | grep -v -E "session ended|ops log|LAB_NETS|logged in|from [0-9]" \
+    | sed -E 's/[0-9]{1,3}(\.[0-9]{1,3}){3}(\/[0-9]+)?(:[0-9]+)?/[addr]/g; s/^[A-Z][a-z]{2} +[0-9]+ ([0-9:]+) [^ ]+ /\1 /' || true
   if [ -n "$PREV" ] && [ -d "$PREV" ]; then
     echo "rolling back to $(basename "$PREV")"
     point_current "$PREV"
