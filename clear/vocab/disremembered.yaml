@@ -158,10 +158,10 @@ approved_verbs:
   audience: {params: []}
   pieces: {params: []}
   piece: {params: [{name: name, type: string, required: true}, {name: word, type: string, required: false}]}
-  retell: {params: [{name: piece, type: string, required: true}, {name: creature, type: entity, required: true}]}
-  teach: {params: [{name: piece, type: string, required: true}, {name: name, type: string, required: true}]}
+  retell: {params: [{name: piece, type: string, required: true}, {name: creature, type: entity, required: false}]}
+  teach: {params: [{name: piece, type: string, required: true}, {name: name, type: string, required: false}]}
   applaud: {params: [{name: name, type: string, required: true}]}
-  ladder: {params: []}
+  ladder: {params: [{name: which, type: string, required: false}]}
   inscribe: {params: [{name: word, type: string, required: false}]}
   stance: {params: [{name: word, type: string, required: false}]}
   lore: {params: [{name: which, type: string, required: false}]}

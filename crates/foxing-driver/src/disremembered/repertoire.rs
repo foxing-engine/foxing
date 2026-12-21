@@ -126,6 +126,23 @@ fn names_said(list: &[Value]) -> String {
     }
 }
 
+/// Two bare words after a verb reach the world as one phrase ("widow Gilder"):
+/// the first word and the rest, where the second thing was not given apart.
+/// (Watch 149, three seats: `retell widow Gilder`, the help's own line, was
+/// refused as one argument, and only `retell "widow" Gilder` ran.)
+fn two(args: &Args, first: &str, second: &str) -> (String, String) {
+    let a = args.str(first).unwrap_or("").trim().to_string();
+    let b = args.str(second).unwrap_or("").trim().to_string();
+    if b.is_empty() {
+        if let Some((x, y)) = a.split_once(char::is_whitespace) {
+            let y = y.trim();
+            let y = y.strip_prefix("to ").unwrap_or(y);
+            return (x.to_string(), y.trim().to_string());
+        }
+    }
+    (a, b)
+}
+
 pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
@@ -153,7 +170,7 @@ pub fn register(world: &mut World) {
             let has_last = field(w, f.citizen, "last_told").is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty()));
             Ok(Outcome::new(
                 format!(
-                    "Your repertoire, {} of {MOST} pieces:{}\n(`piece <a name for it>` keeps the last thing you told that paid{}; `retell <piece> <listener>` tells one again in a line, to a named listener that has not heard it, once a listener a day; `teach <piece> <name>` gives a copy to a name standing with you; `piece <name> drop` lets one go. A piece does not fade.)",
+                    "Your repertoire, {} of {MOST} pieces:{}\n(`piece <a name for it>` keeps the last thing you told that paid{}; `retell <piece> <listener>` tells one again in a line, to a named listener that has not heard it, one retelling a listener a day, whichever the piece; `teach <piece> <name>` gives a copy to a name standing with you; `piece <name> drop` lets one go. A piece does not fade.)",
                     list.len(),
                     if lines.is_empty() { " none yet.".to_string() } else { format!("\n{}", lines.join("\n")) },
                     if has_last { ", and you have one to keep now" } else { "" }
@@ -173,9 +190,10 @@ pub fn register(world: &mut World) {
         .allowed(&[ActorKind::Citizen]),
         Box::new(|w: &mut World, ctx, args: &Args| {
             let f = super::me(w, ctx)?;
-            let name = args.str("name").unwrap_or("").trim().to_lowercase();
+            let (name, word) = two(args, "name", "word");
+            let name = name.to_lowercase();
             let mut list = pieces(w, f.citizen);
-            if args.str("word").is_some_and(|x| x.trim().eq_ignore_ascii_case("drop")) {
+            if word.eq_ignore_ascii_case("drop") {
                 let Some(i) = find(&list, &name) else {
                     return Err(CommandError::precondition(format!("You keep no piece called {name}. Yours: {}.", names_said(&list))));
                 };
@@ -211,21 +229,24 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.retell",
-            "Tell a piece of your repertoire again, in one line, to a named creature here that has not heard it: `retell lantern Stave`. Paid as a plain story of the piece's words, and more as the piece grows. It does not answer the listener's want, and cannot miss one. One retelling a listener a day.",
+            "Tell a piece of your repertoire again, in one line, to a named creature here that has not heard it: `retell lantern Stave`. Paid as a plain story of the piece's words, and more as the piece grows. It does not answer the listener's want, and cannot miss one. A listener hears one retelling a day from you, whichever the piece, and a piece once.",
         )
         .param("piece", ParamType::String, true, "the piece's name (`pieces` lists them)")
-        .param("creature", ParamType::Entity, true, "a named creature here, the listener")
+        .param("creature", ParamType::Entity, false, "a named creature here, the listener")
         .allowed(&[ActorKind::Citizen]),
         Box::new(|w: &mut World, ctx, args: &Args| {
             let f = super::me(w, ctx)?;
             let mut list = pieces(w, f.citizen);
-            let want = args.str("piece").unwrap_or("").trim().to_string();
+            let (want, who) = two(args, "piece", "creature");
+            if who.is_empty() {
+                return Err(CommandError::precondition(format!("Retell it to whom? `retell {want} <listener>`: a named creature in the room with you (`audience` says who is near).")));
+            }
             let Some(i) = find(&list, &want) else {
                 return Err(CommandError::precondition(format!("You keep no piece called {want}. Yours: {}. (`piece <name>` keeps the last thing you told that paid.)", names_said(&list))));
             };
             let name = list[i]["name"].as_str().unwrap_or("").to_string();
             let text = list[i]["text"].as_str().unwrap_or("").to_string();
-            let t = super::bard::listener(w, &ctx.actor, "retelling", args.str("creature").unwrap_or("").trim(), &text)?;
+            let t = super::bard::listener(w, &ctx.actor, "retelling", &who, &text)?;
             if list[i]["heard"].as_array().is_some_and(|a| a.iter().any(|c| c.as_u64() == Some(t.creature.0))) {
                 return Err(CommandError::precondition(format!("{} has heard {name} from you, and a piece is new to a listener once. Another piece, or another listener (`audience`). Nothing is spent.", t.name)));
             }
@@ -257,16 +278,15 @@ pub fn register(world: &mut World) {
             "Teach a piece of your repertoire to a name standing in the room with you: `teach lantern Wren`. They keep a copy, new to every listener; you keep yours. Once a day to a name.",
         )
         .param("piece", ParamType::String, true, "the piece's name (`pieces` lists them)")
-        .param("name", ParamType::String, true, "a name standing here")
+        .param("name", ParamType::String, false, "a name standing here")
         .allowed(&[ActorKind::Citizen]),
         Box::new(|w: &mut World, ctx, args: &Args| {
             let f = super::me(w, ctx)?;
             let list = pieces(w, f.citizen);
-            let want = args.str("piece").unwrap_or("").trim().to_string();
+            let (want, to) = two(args, "piece", "name");
             let Some(i) = find(&list, &want) else {
                 return Err(CommandError::precondition(format!("You keep no piece called {want}. Yours: {}.", names_said(&list))));
             };
-            let to = args.str("name").unwrap_or("").trim().to_string();
             let Some(them) = super::canonical_name(w, &to).filter(|n| *n != ctx.actor).and_then(|n| find_citizen(w, &n).map(|c| (n, c))) else {
                 return Err(CommandError::precondition(format!("There is no name {to} to teach. A piece is taught to a name standing in the room with you.")));
             };
@@ -304,7 +324,7 @@ pub fn register(world: &mut World) {
 // be in one room that is not a fight.
 
 /// How long after a telling it can be applauded.
-pub const APPLAUD_MS: i64 = 180_000;
+pub const APPLAUD_MS: i64 = 600_000;
 /// What one name's applause is worth to the teller, whole.
 pub const APPLAUSE_XP: f64 = 1.0;
 /// How much applause pays a teller in an hour; more is heard and not paid.
@@ -338,7 +358,7 @@ pub fn register_applause(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.applaud",
-            "Applaud a name in the room with you for what it has just told (a story, a ballad, a jest, a eulogy, a piece, a flyting won): `applaud Wren`. Free to you, once a telling; a little to the teller, whole.",
+            "Applaud a name in the room with you for what it told in this room in the last ten minutes (a story, a ballad, a jest, a eulogy, a piece, a flyting won): `applaud Wren`. Free to you, once a telling; a little to the teller, whole.",
         )
         .param("name", ParamType::String, true, "the teller, a name standing here")
         .allowed(&[ActorKind::Citizen]),
@@ -354,8 +374,12 @@ pub fn register_applause(world: &mut World) {
             let here = super::rooms::room_of(w, f.citizen);
             let perf = field(w, them.1.citizen, "last_perf").unwrap_or(Value::Null);
             let fresh = perf["at"].as_i64().is_some_and(|at| w.now().0 - at <= APPLAUD_MS);
-            if here.is_none() || super::rooms::room_of(w, them.1.citizen) != here || !fresh || perf["room"].as_u64() != here.map(|r| r.0) {
-                return Err(CommandError::precondition(format!("{} has told nothing in this room in the last three minutes. Applause is for a telling you stood and heard.", them.0)));
+            // (Watch 149, three seats: the world said "`applaud Pnbitternq` if it
+            // was worth it", and the applause was refused: a name that acts a line a
+            // minute was past three minutes, or the teller had walked on.) Ten
+            // minutes, in the room it was told in, wherever the teller is now.
+            if here.is_none() || !fresh || perf["room"].as_u64() != here.map(|r| r.0) {
+                return Err(CommandError::precondition(format!("{} has told nothing in this room in the last ten minutes. Applause is for a telling you stood and heard, in the room it was told in.", them.0)));
             }
             let mut by: Vec<String> = perf["by"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
             if by.contains(&ctx.actor) {

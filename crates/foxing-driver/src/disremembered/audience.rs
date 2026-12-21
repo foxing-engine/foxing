@@ -100,6 +100,27 @@ fn walk(s: &Seat) -> String {
     }
 }
 
+/// The card's line for a name that is telling: the board's first open listener,
+/// as the next step of the walk, or the story where the name stands with it.
+/// (Watch 149, four tellers: "the card was a fight card from level 0 to 167";
+/// "never right for a teller"; the honest line was "idea 5 of 8".)
+pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
+    let seats = board(world, actor);
+    let s = seats.iter().find(|s| s.pay > 0.0)?;
+    let why = format!(
+        "The audience board's first: {} {} wants a story about {} [{}]. (`audience` is the board; `pieces` your repertoire, and a piece is retold in one line.)",
+        s.name,
+        walk(s),
+        s.want,
+        s.said
+    );
+    Some(if s.way.is_empty() {
+        (format!("story {} \"", s.name), why)
+    } else {
+        (format!("travel {}", s.way[0]), why)
+    })
+}
+
 pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(

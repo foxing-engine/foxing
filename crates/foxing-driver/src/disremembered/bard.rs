@@ -1343,7 +1343,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.flyting",
-            "A match of insults, as the old makers held them: one line, 3 to [[flyting.most_characters]] characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour). Against another name, here or anywhere so long as it is awake (`company`): your line stands as a challenge for [[flyting.answer_minutes|words]] minutes, they answer with a flyting back at you from wherever they stand, and the better line has the field and a memory worth 12, the other one worth 4 for having answered (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level [[leave.ends_at_level]] is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
+            "A match of insults, as the old makers held them: one line, 3 to [[flyting.most_characters]] characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour) before your level sizes it, as it sizes every memory. Against another name, here or anywhere so long as it is awake (`company`): your line stands as a challenge for [[flyting.answer_minutes|words]] minutes, they answer with a flyting back at you from wherever they stand, and the better line has the field and a memory worth 12, the other one worth 4 for having answered (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level [[leave.ends_at_level]] is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
         )
         .param("who", ParamType::Entity, true, "a named creature here, or another name")
         .param("line", ParamType::Text, true, "the insult, quoted")
@@ -1537,7 +1537,7 @@ pub fn register(world: &mut World) {
                 ));
             }
             Ok(Outcome::new(
-                format!("You flyte {name}, and it has the better of you ({its} to {mine}). Nothing is lost but the field. Yours came to {mine}: {mine_how}. {name} will cross words again in an hour."),
+                format!("You flyte {name}, and {} ({its} to {mine}). Nothing is lost but the field. Yours came to {mine}: {mine_how}. {name} will cross words again in an hour.", if its == mine { "it is a tie, which is the house's" } else { "it has the better of you" }),
                 json!({"against": name, "won": false, "mine": mine, "theirs": its}),
             ))
         }),

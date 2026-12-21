@@ -256,7 +256,7 @@ pub fn tells_open(world: &World, actor: &str) -> Vec<(String, f64)> {
     let Some(f) = find_citizen(world, actor) else {
         return Vec::new();
     };
-    let level = super::memory::level(world, f.window);
+    let level = super::memory::level(world, f.window).round();
     let mut out: Vec<(f64, String, f64)> = TELLS
         .iter()
         .filter(|t| tell_level(t.0) <= level && !done(world, f.citizen, &format!("{}/t", t.0)))
@@ -272,7 +272,7 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
     let Some(f) = find_citizen(world, actor) else {
         return;
     };
-    let level = super::memory::level(world, f.window);
+    let level = super::memory::level(world, f.window).round();
     let told = super::memory::tales_this_visit(world, actor);
     let curves = Curves::from_env();
     for t in TELLS {
@@ -482,14 +482,15 @@ pub fn not_now(world: &World, e: &Errand) -> Option<String> {
 /// And for this name: its room hunted by more than the name can stand.
 /// (Watch 147, three seats: the Hollow Way's errand OPEN and on the card a dozen
 /// times, and its door "not a room for you as you stand".)
-pub fn not_now_for(
-    world: &World,
-    citizen: EntityId,
-    window: EntityId,
-    e: &Errand,
-) -> Option<String> {
+pub fn not_now_for(world: &World, f: &super::Found, e: &Errand) -> Option<String> {
+    let (citizen, window) = (f.citizen, f.window);
     if let Some(why) = not_now(world, e) {
         return Some(why);
+    }
+    // (Watch 149, three tellers: the Mezzanine's proofreader OPEN, a walk of six
+    // doors, and "you remember no fight just now, so you have nothing to tell it".)
+    if super::reading::is_told(e.kind) && super::reading::fights(world, f).is_empty() {
+        return Some(format!("a {} is fought by telling of a fight you remember, and you remember none: fell something first", e.kind));
     }
     let room = super::rooms::room_by_key(world, e.at)?;
     super::combat::sized_up_hunt(world, citizen, window, room)
@@ -515,11 +516,11 @@ fn kind_said(kind: &str) -> String {
 /// that can be done just now.
 pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
     let f = find_citizen(world, actor)?;
-    let level = super::memory::level(world, f.window);
+    let level = super::memory::level(world, f.window).round();
     all()
         .into_iter()
         .filter(|e| level_of(e) <= level && !done(world, f.citizen, &key(e)))
-        .filter(|e| not_now_for(world, f.citizen, f.window, e).is_none())
+        .filter(|e| not_now_for(world, &f, e).is_none())
         .max_by(|a, b| {
             level_of(a)
                 .partial_cmp(&level_of(b))
@@ -534,7 +535,7 @@ pub fn next_for(world: &World, actor: &str) -> Option<&'static Errand> {
 pub fn way_to(world: &World, actor: &str, to: EntityId) -> Option<Vec<String>> {
     let f = find_citizen(world, actor)?;
     let here = super::rooms::room_of(world, f.citizen)?;
-    let level = super::memory::level(world, f.window);
+    let level = super::memory::level(world, f.window).round();
     let mut seen: BTreeMap<EntityId, Vec<String>> = BTreeMap::new();
     seen.insert(here, Vec::new());
     let mut edge = vec![here];
@@ -661,17 +662,18 @@ pub fn register(world: &mut World) {
             "disremembered.ladder",
             "The ladder: every door of the world that asks a level, its two errands (each a kind to fell in a room a name of that level can reach), and what each pays: a fixed prize, whole and not sized to your level, once a visit. Says which you have done this visit, which are open to you, and which are ahead. A read: it costs nothing and changes nothing.",
         )
+        .param("which", foxing_registry::ParamType::String, false, "`tell`, for the teller's errands alone")
         .allowed(&[ActorKind::Citizen]),
         Box::new(move |w: &mut World, ctx, _args: &Args| {
             let f = find_citizen(w, &ctx.actor)
                 .ok_or_else(|| CommandError::precondition("You have no body here yet."))?;
-            let level = super::memory::level(w, f.window);
+            let level = super::memory::level(w, f.window).round();
             let mut rows: Vec<Value> = Vec::new();
             let mut lines: Vec<String> = Vec::new();
             let (mut did, mut open) = (0, 0);
             for e in all() {
                 let l = level_of(e);
-                let waits = not_now_for(w, f.citizen, f.window, e);
+                let waits = not_now_for(w, &f, e);
                 let state = if done(w, f.citizen, &key(e)) {
                     did += 1;
                     "done this visit".to_string()
@@ -704,12 +706,31 @@ pub fn register(world: &mut World) {
                 } else {
                     "ahead"
                 };
+                match state {
+                    "done this visit" => did += 1,
+                    "OPEN to you" => open += 1,
+                    _ => {}
+                }
                 tells.push(format!("{:>4.0}  {}: {}, {:.0} XP ({state})", l, room_named(w, t.0), t.2, tell_prize(t.0)));
+            }
+            // (Watch 149, the gate: a read of 38 lines is cut, and the teller's
+            // errands were under the cut.) `ladder tell` is the teller's alone.
+            if _args.str("which").is_some_and(|x| x.trim().to_lowercase().starts_with("tell")) {
+                return Ok(Outcome::new(
+                    format!(
+                        "The teller's errands, at level {level:.0}, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nEach is paid whole, once a visit. Your rung as a teller: {} thing{} told that paid, and it pays {} times. `ladder` is every door's.",
+                        tells.join("\n"),
+                        super::memory::tales(w, &ctx.actor),
+                        if super::memory::tales(w, &ctx.actor) == 1 { "" } else { "s" },
+                        super::memory::tale_rung(w, &ctx.actor),
+                    ),
+                    json!({"read": true}),
+                ));
             }
             Ok(Outcome::new(
                 format!(
-                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door has two errands, and each pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's errands, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea). Rungs: {}.",
-                    all().len() - did - open,
+                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door has two errands, a teller has seven more (`ladder tell` is those alone), and each pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's errands, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea). Rungs: {}.",
+                    all().len() + TELLS.len() - did - open,
                     lines.join("\n"),
                     tells.join("\n"),
                     super::memory::tales(w, &ctx.actor),
@@ -739,7 +760,7 @@ pub fn register(world: &mut World) {
                 .and_then(|r| plain_str(w, r, ROOM, "key"))
                 .unwrap_or("")
                 .to_string();
-            let level = super::memory::level(w, f.window);
+            let level = super::memory::level(w, f.window).round();
             let mine = marks(w, f.citizen);
             let wall = wall_said(w);
             let sure = args.str("word").unwrap_or("").trim().trim_matches('"').eq_ignore_ascii_case("anyway");

@@ -1833,6 +1833,17 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A first wrong one costs nothing and is answered plainer; a second clouds much of what you hold for twenty minutes, and your level falls until it lifts. Saying nothing costs nothing.".into()));
         }
+        // L2i: a name that is telling this visit (three things told that paid) is
+        // carded as a teller, first.
+        if fight_at.is_none()
+            && combat::heavy_rolls()
+            && super::memory::tales_this_visit(world, name) >= 3
+            && combat::engaged_with(world, f.citizen).is_none()
+        {
+            if let Some(idea) = super::audience::card(world, name) {
+                out.insert(0, idea);
+            }
+        }
         // D177 a (David, 12-20): what the name's level is for: the highest door's
         // errand open to it and not done this visit, where no fight is offered here.
         if fight_at.is_none() && combat::heavy_rolls() {
@@ -2976,7 +2987,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     format!("The {kind} strikes from anywhere, and only the cover at {} stops it: you are {n} step{} from it, and it may strike on each step of the way. In the cover it must come beside you, where you can strike it.", super::grid::name(cov), if n == 1 { "" } else { "s" }),
                 ))
             }
-        } else if off > super::grid::my_reach(world, f.citizen) {
+        } else if off > super::grid::my_reach(world, f.citizen) && !super::reading::is_told(&kind) {
             // (Watch 144: spear in hand, the card said "step closer… you strike
             // what is beside you".)
             Some((

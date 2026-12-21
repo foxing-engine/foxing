@@ -25718,7 +25718,8 @@ fn a_teller_keeps_a_piece_and_retells_it() {
     assert_eq!(repertoire::pieces(&w, f.citizen).len(), 1);
     // To the other listener, in a line; paid, and counted.
     let before = memory::level(&w, f.window);
-    let said = ok(&mut w, "dave", "retell", json!(["lantern", bn])).summary;
+    // Two bare words reach the world as one phrase.
+    let said = ok(&mut w, "dave", "retell", json!([format!("lantern {bn}")])).summary;
     assert!(
         said.contains("your piece lantern") && said.contains("1 have heard it now"),
         "{said}"
