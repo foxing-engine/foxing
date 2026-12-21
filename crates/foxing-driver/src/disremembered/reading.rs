@@ -323,6 +323,26 @@ fn ask_said(id: &str) -> &'static str {
 
 /// What this creature asks of this name's next telling: what the last telling
 /// left it asking, or its first, which goes by the creature.
+/// What each thing fought by telling in the name's room asks of its next telling,
+/// by kind, in words: for the page's writing sheet. (Watches 152 to 155, a phone,
+/// five times: the sheet did not say it. The page read it off its own cards; the
+/// world says it now, with the wants the sheet asks for as it opens.)
+pub fn asks_here(world: &World, actor: &str) -> serde_json::Map<String, serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    let Some(f) = super::find_citizen(world, actor) else {
+        return out;
+    };
+    let Some(room) = super::rooms::room_of(world, f.citizen) else {
+        return out;
+    };
+    for c in super::combat::creatures_in(world, room) {
+        if is_told(&c.1) && !out.contains_key(&c.1) {
+            out.insert(c.1.clone(), ask_said(asked(world, f.citizen, c.0)).into());
+        }
+    }
+    out
+}
+
 pub fn asked(world: &World, citizen: EntityId, creature: EntityId) -> &'static str {
     let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("");
     let list = asks_of(kind);

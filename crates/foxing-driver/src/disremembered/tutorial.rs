@@ -857,6 +857,16 @@ pub fn greet(world: &mut World, name: &str) {
 /// After a statement of a name's has run: ask the question of a new name, once;
 /// tick the step the world now sees done, and say the next. Never fails the
 /// statement it rides on.
+const HELD_LET_GO_MS: i64 = 5 * 60_000;
+
+/// D187 a: the key of the errand the card holds, while its twenty minutes run.
+fn held_key(st: &Value, now_ms: i64) -> Option<String> {
+    let at = st["held"]["at"].as_i64()?;
+    (now_ms - at < PASSED_MS)
+        .then(|| st["held"]["key"].as_str().map(str::to_string))
+        .flatten()
+}
+
 pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     let Some(f) = find_citizen(world, name) else {
         return;
@@ -864,6 +874,33 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     let mut st = state(world, name);
     if verb == "tutorial" || verb == "next" || UNSENT.with(|u| u.get()) {
         return;
+    }
+    // D187 a: the errand the card holds, kept as each command is done. It is let
+    // go when it is paid, when twenty minutes have passed, or when it cannot be
+    // done just now (a tide, none there, no way): and then it is not taken up
+    // again for five minutes, so two errands are not named turn about.
+    if combat::heavy_rolls() {
+        let t = world.now().0;
+        let held = held_key(&st, t);
+        let until = st["heldoff"].clone();
+        let off = move |k: &str| until[k].as_i64().is_some_and(|u| u > t);
+        let now_is =
+            super::ladder::pick(world, name, held.as_deref(), &off).map(super::ladder::key);
+        if now_is != held || (held.is_none() && !st["held"].is_null()) {
+            if let Some(h) = &held {
+                if !super::ladder::done(world, f.citizen, h) {
+                    st["heldoff"][h.as_str()] = json!(t + HELD_LET_GO_MS);
+                }
+            }
+            if let Some(m) = st["heldoff"].as_object_mut() {
+                m.retain(|_, v| v.as_i64().is_some_and(|u| u > t));
+            }
+            st["held"] = match &now_is {
+                Some(k) => json!({"key": k, "at": t}),
+                None => Value::Null,
+            };
+            let _ = write(world, name, st.clone());
+        }
     }
     // A new name, not yet asked. Only in its first hour: a name that was here
     // before the tutorial was is not stopped at the door to be asked.
@@ -1860,7 +1897,11 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // or two for a listener's, "about 30 story trips for about 30 XP",
                 // with sixteen errands open.) The errand is first, the listener next.
                 let _ = teller_first;
-                if let Some(idea) = super::ladder::card(world, name) {
+                let held = held_key(&st, world.now().0);
+                let until = st["heldoff"].clone();
+                let now_ms = world.now().0;
+                let off = move |k: &str| until[k].as_i64().is_some_and(|t| t > now_ms);
+                if let Some(idea) = super::ladder::card(world, name, held.as_deref(), &off) {
                     out.push(idea);
                 }
             }
@@ -3167,6 +3208,12 @@ const ORDER: &[Row] = &[
     // put the errand first by hand, and each was undone by the sort (Watches 152
     // to 154). An errand's walk stands under what hunts here and over what the
     // room and the names in it offer; a teller's listener next.
+    // D187 a (David, 12-21): a held errand leads through its walk, over all but a
+    // challenge, a rest when badly hurt (both 0) and what hunts in the room, which
+    // is made first among the fight's own lines.
+    (5, "the errand the card holds", |s| {
+        s.why.starts_with("What level ") && s.why.ends_with(super::ladder::HELD_SAYS)
+    }),
     (32, "a door's errand: the next step of its walk", |s| {
         s.why.starts_with("What level ")
     }),
@@ -3755,6 +3802,14 @@ pub fn register(world: &mut World) {
                         .filter(|_| !gone);
                     if let Some(l) = &shown {
                         st["passed"][l] = json!(t);
+                        // D187 a: a held errand turned from is set down for twenty
+                        // minutes, and the card takes up another.
+                        if listed.iter().any(|i| &i.0 == l && i.1.starts_with("What level ")) {
+                            if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
+                                st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
+                                st["held"] = Value::Null;
+                            }
+                        }
                     }
                     if let Some(m) = st["passed"].as_object_mut() {
                         m.retain(|_, v| v.as_i64().is_some_and(|a| t - a < PASSED_MS));

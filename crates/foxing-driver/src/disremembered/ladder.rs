@@ -627,11 +627,18 @@ fn way_by(world: &World, actor: &str, to: EntityId, quiet: bool) -> Option<Vec<S
 }
 
 /// The card's line for it.
-pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
-    // (Watch 153: "`where The Tally Room` came back four times on do it. It never
-    // walked", and nine times for the Long Afternoon.) The card's errand is the
-    // highest open one that has a way by doors that are the name's; one with no
-    // way is `ladder`'s to list and not the card's.
+/// D187 a (David, 12-21: "d187:a"): the card holds one errand until it is done
+/// or dismissed. (Watch 155, every seat: with two errands open the card named
+/// one and then the other, "travel orchard" and "travel lane" for ever, and a
+/// walk was dropped halfway for a listener or a slip.) The errand the card
+/// would name: the held one while it is still open and has a way, and else the
+/// highest open one that is not set down (`off`).
+pub fn pick(
+    world: &World,
+    actor: &str,
+    held: Option<&str>,
+    off: &dyn Fn(&str) -> bool,
+) -> Option<&'static Errand> {
     let f = find_citizen(world, actor)?;
     let level = super::memory::level(world, f.window).round();
     let mut open: Vec<&'static Errand> = all()
@@ -644,9 +651,36 @@ pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
             .partial_cmp(&level_of(a))
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    let e = open.into_iter().find(|e| {
+    let has_way = |e: &&'static Errand| {
         super::rooms::room_by_key(world, e.at).is_some_and(|to| way_to(world, actor, to).is_some())
-    })?;
+    };
+    if let Some(h) = held {
+        if let Some(e) = open.iter().find(|e| key(e) == h).filter(|e| has_way(e)) {
+            return Some(*e);
+        }
+    }
+    open.into_iter().filter(|e| !off(&key(e))).find(has_way)
+}
+
+/// The words a held errand's card ends with, and the table's row knows it by.
+pub const HELD_SAYS: &str = "The card holds this errand until it is paid; `next` sets it down.";
+
+pub fn card(
+    world: &World,
+    actor: &str,
+    held: Option<&str>,
+    off: &dyn Fn(&str) -> bool,
+) -> Option<(String, String)> {
+    // (Watch 153: "`where The Tally Room` came back four times on do it. It never
+    // walked", and nine times for the Long Afternoon.) The card's errand is one
+    // that has a way by doors that are the name's; one with no way is `ladder`'s
+    // to list and not the card's.
+    let e = pick(world, actor, held, off)?;
+    let holds = if held == Some(key(e).as_str()) {
+        format!(" {HELD_SAYS}")
+    } else {
+        String::new()
+    };
     let what = format!(
         "What level {:.0} is for: an errand of {}. Fell a {} in {}: {:.0} XP, whole, once a visit (`ladder` lists every door's).",
         level_of(e),
@@ -666,12 +700,12 @@ pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
             } else {
                 format!("attack {}", e.kind)
             },
-            format!("{what} You stand where it is."),
+            format!("{what} You stand where it is.{holds}"),
         ),
         Some(w) => (
             format!("travel {}", w[0]),
             format!(
-                "{what} The way, by doors that are yours: {} ({} step{}).",
+                "{what} The way, by doors that are yours: {} ({} step{}).{holds}",
                 w.iter()
                     .map(|x| format!("`travel {x}`"))
                     .collect::<Vec<_>>()

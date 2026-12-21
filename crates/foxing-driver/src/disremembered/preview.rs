@@ -698,9 +698,18 @@ pub fn run_checked(
                         });
                     match (verb.as_str(), found) {
                         _ if at_bench => {
+                            // (Watch 155: five `story bench` lines, "1..5. ok", and
+                            // four refused.) The bench told earlier in this message
+                            // has heard its one.
                             if existing
                                 .as_ref()
                                 .is_some_and(|f| super::exchange::bench_heard(world, f.citizen))
+                                || lines.iter().any(|l| {
+                                    l["ok"] == true
+                                        && l["what"]
+                                            .as_str()
+                                            .is_some_and(|w| w.starts_with("tells the Reading Bench"))
+                                })
                             {
                                 (
                                     false,
@@ -1439,6 +1448,8 @@ pub fn run_checked(
         if !ok {
             refused += 1;
         }
+        // (Watch 155: "if it is [[story.least_words|words]] different words", raw.)
+        let what = super::facts::fill(&what).into_owned();
         lines.push(json!({"statement": st.index, "verb": verb, "ok": ok, "what": what}));
     }
     let dos = lines.len();
@@ -1447,7 +1458,7 @@ pub fn run_checked(
     } else if !header.is_empty() {
         "a quarter unit: the gate would refuse the whole message on its header"
     } else {
-        "one unit of sixty an hour if the checker passes it, a quarter if it refuses; and one for EACH thing told in it (a story, a ballad, a jest, a eulogy, a retelling, a flyting, a `tell` of a dozen words), so a message of five tellings costs five"
+        "one unit of sixty an hour if the checker passes it, a quarter if it refuses; and one for EACH thing told in it (a story, a ballad, a jest, a eulogy, a retelling, a flyting, a `tell` of a dozen words), so a message of five tellings costs five (a telling the world refuses is not charged); a quarter where every statement is a move in a fight already begun; nothing for reads alone.. The dry run does not know what the hour has left you: every reply at the gate says it"
     };
     json!({
         "actor": actor,

@@ -3305,8 +3305,10 @@
     const setWants = (rows) => { for (const k of Object.keys(wantsBy)) delete wantsBy[k]; for (const k of Object.keys(meterBy)) delete meterBy[k]; for (const r of rows || []) if (r.story) { /* (Watch 92, a phone: two creatures are called Sallow, and the writing sheet for the one in the room showed the other's want; two stories went to the wrong want. Of two of one name, the one in this room is the one meant.) */ let hereName = ""; try { hereName = String(lastSt.room || ""); } catch (e) {} if (wantsBy[r.name] !== undefined && String(r.room_name || "") !== hereName) continue; wantsBy[r.name] = r.story; if (r.meter) meterBy[r.name] = r.meter; else delete meterBy[r.name]; } };
     // (Watch 69, a phone: "double" on the Wants tab, the card and the writing sheet, and the creature had been filled by another teller since the list was fetched: "a refusal under a 'double' shown on three screens". A sheet that shows the meter asks for it afresh as it opens.)
     /* R373: the fights this name remembers come with the wants (R369 left: "a telling sheet opened from a creature's own menu, with the card on something else, still does not list the fights"). null until the world has said. */
-    let fightsKnown = null;
-    const freshWants = () => quiet("wants").then((r) => { const rows = r && r.result && r.result.wants; if (rows) setWants(rows); if (r && r.result && Array.isArray(r.result.fights)) fightsKnown = r.result.fights.map(String); return !!rows; }).catch(() => false);
+    let fightsKnown = null, asksKnown = {};
+    /* Watch 155, a phone, a fifth time: the sheet never said what a telling fight asks. It was read off the page, and then written over when the wants came back. The world says it with the wants now, and the sheet leads with it both times it is written. */
+    const askLead = (prefix) => { const m = /^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.exec(prefix || ""); const a = m && asksKnown[m[1]]; return a ? "IT WANTS " + a + ". A telling that gives it lands half again. " : ""; };
+    const freshWants = () => quiet("wants").then((r) => { const rows = r && r.result && r.result.wants; if (rows) setWants(rows); if (r && r.result && r.result.asks) asksKnown = r.result.asks; if (r && r.result && Array.isArray(r.result.fights)) fightsKnown = r.result.fights.map(String); return !!rows; }).catch(() => false);
     let writing = null;
     const whyAsked = () => { const y = write.querySelector(".tw-why"); y.classList.remove("blurb"); return y; };
     write.querySelector(".tw-why").addEventListener("click", (e) => e.currentTarget.classList.toggle("open"));
@@ -3324,7 +3326,7 @@
         return fightsKnown.length ? " You remember: " + fightsKnown.join(", ") + " (the most vivid first)." : " You remember no fight just now, and it will not take a telling of one you do not: fell something outside these rooms first, and come back with the memory."; };
       why += remembered();
       /* (Watch 152, a phone: what a kind fought by telling asks of the next telling was "only in the reply to my last blow and in the card's WHY, which the open sheet covers".) The sheet says it, off the card. */
-      { /* Watch 154, a phone, a third time: seven sheets and none said the ask. It is looked for wherever the page has the words: the log, and every card and reason on it. */ const bits = [($("log") && $("log").textContent) || ""]; document.querySelectorAll('[id*="why"],[class*="why"],[id*="card"],[class*="card"]').forEach(n => bits.push(n.textContent || "")); const src = bits.join(" ").slice(-12000); const all = [...src.matchAll(/wants ([^.:]{4,90}?) (?:now|next):/g)]; const ask = all.length ? all[all.length - 1] : null; if (ask && /^story\b/.test(prefix) && /(proofreader|lampmoth|erratum|shusher|redactor)/.test(prefix)) why = "IT WANTS " + ask[1].trim() + ". A telling that gives it lands half again. " + why; }
+      why = askLead(prefix) + why;
       if (/^story /.test(prefix) && !/^story (the )?echo\b/i.test(prefix)) why += " A telling is read as one: small words among the rest (the, and, of, it, was), and a stop now and then.";
       writing = { prefix, min, max: max || 0 };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
@@ -3332,7 +3334,7 @@
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
       /* L2g (three Watches, phones: a refused telling came back in the box and the next was written after it). It comes back selected: typing replaces it, a tap keeps it to mend. */
       if (refusedDrafts.has(prefix)) { refusedDrafts.delete(prefix); requestAnimationFrame(() => { try { ta.select(); } catch (e) {} }); }
-      if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = again[1] + remembered(); });
+      if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = askLead(prefix) + again[1] + remembered() + (/^story (the )?echo\b/i.test(prefix) ? "" : " A telling is read as one: small words among the rest (the, and, of, it, was), and a stop now and then."); });
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
       if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) whyAsked().textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
       // P6 (David, 12-08): the question stays on the sheet its answer is written on (a slip's or a sheet's was a tap and a scroll away when the answer was asked for).
@@ -4857,7 +4859,9 @@
       const b = me.components["disremembered.body"] || {}, cz = me.components["disremembered.citizen"] || {};
       const now = Date.now() - skew;
       const chunks = (subs.window && subs.window.root.relations && subs.window.root.relations.contents) || [];
-      const level = chunks.reduce((a, n) => a + Math.max(0, timed(n.components["disremembered.chunk"].value)), 0);
+      let level = chunks.reduce((a, n) => a + Math.max(0, timed(n.components["disremembered.chunk"].value)), 0);
+      /* Watches 154 and 155: "level 241.2" in the header beside "Level 317.09" in chunks. The page is sent a hundred memories and summed those; a name that holds more asks the world for its level (every twenty seconds at most) and adds what the hundred leave out. */
+      { const la = window.__lvlAsk || (window.__lvlAsk = { at: 0, extra: 0 }); if (chunks.length >= 100) { if (Date.now() - la.at > 20000) { la.at = Date.now(); const local = level; wsCommand("chunks", [], true).then((r) => { const L = r && r.result && Number(r.result.level); if (isFinite(L)) la.extra = Math.max(0, L - local); }).catch(() => {}); } level += la.extra; } else la.extra = 0; }
       const frag = document.createDocumentFragment();
       const since = cz.session_level != null ? level - cz.session_level : null;
       const have = !!(subs.window && subs.window.root);

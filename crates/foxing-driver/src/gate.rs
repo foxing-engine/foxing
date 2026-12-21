@@ -1418,6 +1418,32 @@ fn pass_whole(
             "budget",
         );
     }
+    // D186 a (David, 12-21: "d186:a"): a telling the world refused is not charged
+    // as a telling. (Watch 155, the gate: five stories to a bench that takes one;
+    // the dry run "1..5 ok", four refused, five charged.) What was charged past
+    // the message's own one, for tellings that did not run, is given back.
+    let refused_tellings = outcomes
+        .iter()
+        .filter(|o| !o.ok)
+        .filter(|o| {
+            matches!(
+                o.verb.to_lowercase().as_str(),
+                "story" | "ballad" | "jest" | "eulogy" | "retell" | "flyting" | "beseech"
+            )
+        })
+        .count() as f64;
+    let mut tellings_back = 0.0;
+    if !compiled && passed && tellings > 1.0 && refused_tellings > 0.0 {
+        tellings_back = refused_tellings.min(tellings - 1.0);
+        budget.charge_cost(actor, now, -tellings_back);
+        report.fact(
+            format!(
+                "{tellings_back:.0} of this message's tellings the world refused, and a refused telling is not charged: the message cost {:.0}",
+                tellings - tellings_back
+            ),
+            "budget",
+        );
+    }
     if matches!(via, Via::Gate | Via::Http) && !compiled {
         let left = budget.remaining(actor, now);
         // R47: the hour is a rolling one from the first charged message, and the
@@ -1442,7 +1468,7 @@ fn pass_whole(
                     // R110: the quarter a refused or voided message costs, said beside
                     // the free read (the counter fell with no message charged).
                     "; reads alone are free, as here; refusals cost a quarter"
-                } else if !compiled && tellings > 1.0 && before_charge - left > 1.01 {
+                } else if !compiled && tellings > 1.0 && tellings_back == 0.0 && before_charge - left > 1.01 {
                     "; this message cost one for each thing told in it (a story, a ballad, a jest, a eulogy, a retelling, a flyting)"
                 } else if (before_charge - left - 1.0).abs() < 0.01 {
                     // R176: a read beside a refused action still cost one, unsaid.

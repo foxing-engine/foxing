@@ -25408,7 +25408,7 @@ fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
     memory::earn_chunk(&mut w, "dave", f.window, "a test", 60.0, 1.0, &curves()).unwrap();
     let next = ladder::next_for(&w, "dave").expect("an errand open");
     assert_eq!(ladder::level_of(next), 50.0);
-    let (line, why) = ladder::card(&w, "dave").unwrap();
+    let (line, why) = ladder::card(&w, "dave", None, &|_| false).unwrap();
     assert!(
         (line.starts_with("where ") || line.starts_with("travel "))
             && why.contains("What level 50 is for"),

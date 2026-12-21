@@ -434,7 +434,7 @@ pub fn wants(world: &World, actor: &str, hl: f64) -> Result<Value, CommandError>
         })
         .unwrap_or_default();
     Ok(
-        json!({"summary": summary, "wants": rows, "scarcity": scarcity, "awake": awake, "fights": fights}),
+        json!({"summary": summary, "wants": rows, "scarcity": scarcity, "awake": awake, "fights": fights, "asks": super::reading::asks_here(world, actor)}),
     )
 }
 
