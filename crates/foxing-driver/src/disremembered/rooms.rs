@@ -3011,7 +3011,7 @@ pub fn describe_as(
                                     // in 100": the rate did not account for it.)
                                     let rate = super::economy::rate(world, "worth");
                                     if rate < 0.9 {
-                                        format!(" of its kind's {:.0} (worth runs at about {:.0} in 100 of the book's figure just now, and no two of a kind hold quite the same)", d.xp, rate * 100.0)
+                                        format!(" of its kind's {:.0} (worth runs at about {:.0} in 100 of the book's figure just now, and each of a kind holds up to a quarter more or less than that)", d.xp, rate * 100.0)
                                     } else {
                                         format!(" of its kind's {:.0} (no two of a kind hold quite the same: a quarter either way)", d.xp)
                                     }

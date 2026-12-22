@@ -947,6 +947,15 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         }
         // A listener the card leads with is held while the board still names it
         // first; no errand is taken up over it. (A held errand stands as before.)
+        // (Watch 160: a pigeon felled, and the card "holds this fight until it is
+        // fought".) A kill ends a held fight of the board's.
+        let held = if result["killed"] == true
+            && held.as_deref().is_some_and(|h| h.starts_with("hunt:"))
+        {
+            None
+        } else {
+            held
+        };
         let all = ideas(world, name);
         let top = all.first().cloned();
         let goal_of = |l: &str, y: &str| -> Option<String> {
@@ -1994,6 +2003,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // each dropped at the door for an errand taken up on the way.) A
                 // listener the card is walking to is held as an errand is.
                 match out.iter_mut().find(|(l, _)| *l == idea.0) {
+                    Some(same) if idea.0.starts_with("travel ") => same.1 = idea.1,
                     Some(same) => same.1 = format!("{} {}", same.1, idea.1),
                     None => out.push(idea),
                 }
@@ -2027,7 +2037,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     // listener two rooms off led, the name walked out, and the
                     // errand led it back: "travel west", "travel east".) Where the
                     // room has the line, the errand's reason goes on it.
+                    // (Watch 160, two seats: "The audience board's first: Fulwell…
+                    // What level 100 is for: an errand of…", one card and two things.)
+                    // A step that is already another thing's way keeps the reason
+                    // of the one that is held, and of the first where neither is.
                     match out.iter_mut().find(|(l, _)| *l == idea.0) {
+                        Some(same) if idea.0.starts_with("travel ") => {
+                            if idea.1.ends_with(super::ladder::HELD_SAYS) {
+                                same.1 = idea.1;
+                            }
+                        }
                         Some(same) => same.1 = format!("{} {}", same.1, idea.1),
                         None => out.push(idea),
                     }
@@ -2038,10 +2057,21 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // hunting board's best that is the name's to win, as a walk. (R509's "fight
         // within three steps" named one for neither seat in twenty rooms.)
         if fight_at.is_none() && level >= 100.0 && combat::heavy_rolls() {
-            if let Some(l) = super::hunter::board(world, name)
+            // (Watch 160, a returner: six fights of the board's offered, three held,
+            // one reached: the board's best changes with every door walked, and
+            // the held fight had no line left.) The held kind's row, while it has
+            // one; else the best.
+            let held_kind = held_key(&st, world.now().0)
+                .and_then(|h| h.strip_prefix("hunt:").map(str::to_string));
+            let rows: Vec<_> = super::hunter::board(world, name)
                 .into_iter()
-                .find(|l| !l.way.is_empty() && l.mine <= l.its)
-            {
+                .filter(|l| !l.way.is_empty() && l.mine <= l.its)
+                .collect();
+            let pick = rows
+                .iter()
+                .position(|l| Some(&l.kind) == held_kind.as_ref())
+                .unwrap_or(0);
+            if let Some(l) = rows.into_iter().nth(pick) {
                 // (Watch 144, a phone: the card's walk by a name three rooms share
                 // "walks to none of them".) The card's word is the first door.
                 out.push((
@@ -2763,7 +2793,32 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         <= super::grid::reach(kind)
                 })
             });
-        let retreat = (if asked_first { "retreat anyway" } else { "retreat" }.to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { if combat::waits_long(world, name) { " Say nothing for three minutes and you step back out of it for nothing." } else { " Say nothing for twenty seconds and you step back out of it for nothing." } }));
+        // (Watch 160, a phone: the card's `retreat anyway` three times and a
+        // `retreat`, "STILL IN ITS REACH", 27 to 4 of 44.) Where the way out is more
+        // than a step, each answered, the card says the sum before the word.
+        let sum_first = if asked_first {
+            let steps = match super::grid::door_here(world, f.citizen) {
+                (false, Some((_, cell))) => {
+                    super::grid::dist(super::grid::of_citizen(world, f.citizen), cell)
+                }
+                _ => 1,
+            };
+            let most = foe
+                .and_then(|c| combat::next_blow(world, f.citizen, c))
+                .map_or(0.0, |b| b.1);
+            if steps >= 2 {
+                format!(
+                    "THE WAY OUT IS {steps} STEPS, each one answered: up to about {:.0} in all, and you have {:.0}. ",
+                    most * steps as f64,
+                    hp.ceil()
+                )
+            } else {
+                String::new()
+            }
+        } else {
+            String::new()
+        };
+        let retreat = (if asked_first { "retreat anyway" } else { "retreat" }.to_string(), format!("{sum_first}This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { if combat::waits_long(world, name) { " Say nothing for three minutes and you step back out of it for nothing." } else { " Say nothing for twenty seconds and you step back out of it for nothing." } }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
         // (Watch 62, the Shallows: the door said "not yours as you stand", of three
@@ -2817,7 +2872,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     .and_then(|v| v.as_f64())
                     .is_some_and(|left| left <= (combat::attack_for_level(level) - 2.0).max(1.0))
             });
-            if !one_strike {
+            // (Watch 160, the gate: "say nothing for twenty seconds: you step back
+            // out", and six minutes of silence still in the fight. Silence leaves
+            // no fight through the gate: a line is a move there or it is nothing.)
+            if !one_strike && !combat::through_the_gate(world, name) {
                 out.insert(
                     0,
                     (
@@ -3235,6 +3293,27 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     }
                 }
             }
+        }
+        // (Watch 160, every seat: "while the card holds something, show only
+        // that"; "a held card must stay until its thing is done: nothing met on
+        // the way replaces it".) While a thing is held, the other things the card
+        // would walk a name to (another errand, another listener, another fight
+        // of the board's) are not on it: what is left is the held thing, and what
+        // the room and the name's own state offer.
+        if let Some(h) = held_key(&st, world.now().0) {
+            out.retain(|(_, y)| {
+                let errand = y.contains("What level ");
+                let listener = aud_of(y).map(|n| format!("aud:{n}"));
+                let fight = hunt_of(y).map(|k| format!("hunt:{k}"));
+                if !errand && listener.is_none() && fight.is_none() {
+                    return true;
+                }
+                y.ends_with(super::ladder::HELD_SAYS)
+                    || y.ends_with(AUD_HELD_SAYS)
+                    || y.ends_with(HUNT_HELD_SAYS)
+                    || listener.as_deref() == Some(h.as_str())
+                    || fight.as_deref() == Some(h.as_str())
+            });
         }
         // (Watches 155 and 156: under 70% of its health a name gets no errand, and
         // was offered a telling fight and a door with hunters behind it.) What the

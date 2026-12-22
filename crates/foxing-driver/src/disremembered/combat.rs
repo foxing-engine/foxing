@@ -4102,6 +4102,19 @@ pub fn next_blow(world: &World, citizen: EntityId, creature: EntityId) -> Option
         Some(LIGHT) => LIGHT_TIMES,
         _ => 1.0,
     };
+    // (Watches 159 and 160, three seats: in cover, "it hits 6 to 8 and you have 7:
+    // its next blow could fell you", where the cover's blows were 3 and 4, and a
+    // swing was stopped for it.) The blow as it will land: a kind that strikes
+    // from afar lands half on a name that stands in the room's cover.
+    let covered = super::grid::on()
+        && plain_str(world, creature, CREATURE, "name")
+            .is_some_and(|k| super::grid::reach(k) == super::grid::RANGED)
+        && super::grid::cover_of(world, citizen).is_some_and(|(me, cover)| me == cover);
+    let times = if covered {
+        times * super::grid::COVER_TIMES
+    } else {
+        times
+    };
     Some((
         (a * times).round().max(1.0),
         ((a + 2.0) * times).round().max(1.0),
