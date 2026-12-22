@@ -525,7 +525,15 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     let has = |k: &str| told.iter().any(|t| t == k);
     let level = super::memory::level(world, f.window);
     let now = world.now().0;
-    let peak = st["peak"].as_f64().unwrap_or(0.0);
+    // (Watch 156, a returner: "Your level was 164 and is 92", and then "your level
+    // was 171 not long ago": a peak of another visit.) A name told on its way in
+    // what it had and has is measured from what it has.
+    let came_back = summary.contains("You were away ") && summary.contains("Your level was ");
+    let peak = if came_back {
+        level
+    } else {
+        st["peak"].as_f64().unwrap_or(0.0)
+    };
     let young = combat::sheltered(world, f.citizen);
     let mut first: Option<(&str, String)> = None;
     if !has("night") && super::daynight::on(world) && super::daynight::night_out(world, room) {
@@ -608,7 +616,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
             )
         });
     let mut changed = false;
-    if level > peak * 1.05 + 0.5 || (has("fade") && level < peak * 0.5) {
+    if came_back || level > peak * 1.05 + 0.5 || (has("fade") && level < peak * 0.5) {
         st["peak"] = json!(level);
         changed = true;
     }
@@ -3072,6 +3080,24 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // "2 rooms are called that… Nothing was walked"; and `where "The Shallows"`
         // to a name standing in the Shallows.) Whatever made the line, a walk by a
         // name that two rooms have is not the card's, nor the way to where one is.
+        // (Watches 155 and 156: under 70% of its health a name gets no errand, and
+        // was offered a telling fight and a door with hunters behind it.) What the
+        // card offers a hurt name out of a fight is what does not hurt: no fight
+        // begun, by the blade or by telling.
+        if hurt {
+            out.retain(|(l, _)| {
+                let begins_fight = l.starts_with("attack ")
+                    || l.strip_prefix("story ").is_some_and(|r| {
+                        super::reading::is_told(
+                            r.trim_start_matches('"')
+                                .split([' ', '"'])
+                                .next()
+                                .unwrap_or(""),
+                        )
+                    });
+                !begins_fight
+            });
+        }
         let stands_in = super::rooms::room_of(world, f.citizen)
             .and_then(|r| plain_str(world, r, ROOM, "name"))
             .unwrap_or("")

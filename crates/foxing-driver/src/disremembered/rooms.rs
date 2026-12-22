@@ -2998,7 +2998,17 @@ pub fn describe_as(
                             // (Watch 142, the gate: "all of it, once" and in the
                             // same breath "it pays you half that figure now". The
                             // first of a kind is not halved.)
-                            format!(", worth {xp:.0}{to_me}{}{holds}", if first { String::new() } else { cuts_said(world, actor, c) })
+                            // (Watches 155 and 156, hunters: a longsight "worth 88"
+                            // where the facts say 160, a censor 225 of 320: "worth
+                            // disagrees". It is the kind's figure at the economy's rate
+                            // for worth, with this one's own tenth either way.)
+                            let of_kind = c["name"]
+                                .as_str()
+                                .and_then(super::combat::def_by_name)
+                                .filter(|d| d.xp > xp * 1.15)
+                                .map(|d| format!(" of its kind's {:.0} (what things here are worth runs at about {:.0} in 100 of the book's figure just now)", d.xp, super::economy::rate(world, "worth") * 100.0))
+                                .unwrap_or_default();
+                            format!(", worth {xp:.0}{of_kind}{to_me}{}{holds}", if first { String::new() } else { cuts_said(world, actor, c) })
                         }
                     }
                     // (Watch 63, at a keyboard: "damp hollow (23/23, hits 4-6,

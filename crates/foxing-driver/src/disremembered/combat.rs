@@ -5366,7 +5366,18 @@ pub fn register(world: &mut World, curves: Curves) {
                 // thumb that tapped the same button twice fell at 4 (Watch 52, twice).
                 // At the edge a strike wants the word `anyway`, once to a fight;
                 // after that the fight is the name's own business.
-                if reach > 2.0 && have <= reach && TELLING.with(|c| c.get()).is_none() {
+                // (Watch 156, the gate: a finishing blow on an hourhand that stood open,
+                // "cannot miss", held for "its next blow could fell you", a quarter
+                // spent.) A strike that cannot miss and ends it draws no answer.
+                let ends_it = opened(w, f.citizen, creature)
+                    && w.store
+                        .read_field(creature, CREATURE, "hp", w.now())
+                        .ok()
+                        .and_then(|v| v.as_f64())
+                        .is_some_and(|left| {
+                            left <= attack_for_level(super::memory::level(w, f.window))
+                        });
+                if reach > 2.0 && have <= reach && !ends_it && TELLING.with(|c| c.get()).is_none() {
                     let since = w.now().0 - 10 * 60 * 1000;
                     let dared = w.recent_events(400).iter().any(|e| {
                         e.kind == EDGE_WARNED && e.at.0 >= since && e.payload["actor"] == ctx.actor && e.payload["creature"] == creature.0 && e.payload["dared"] == true
