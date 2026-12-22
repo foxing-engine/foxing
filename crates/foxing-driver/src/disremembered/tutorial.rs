@@ -867,6 +867,19 @@ pub fn greet(world: &mut World, name: &str) {
 /// statement it rides on.
 const HELD_LET_GO_MS: i64 = 5 * 60_000;
 
+/// The words a held listener's card ends with.
+const AUD_HELD_SAYS: &str = "The card holds this listener until it is told; `next` sets it down.";
+
+/// "Wimble", of "The audience board's first: Wimble in The Kept House, …".
+fn aud_of(why: &str) -> Option<String> {
+    let at = why.find("The audience board's first: ")?;
+    let rest = &why[at + "The audience board's first: ".len()..];
+    rest.split(" in ")
+        .next()
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+}
+
 /// D187 a: the key of the errand the card holds, while its twenty minutes run.
 fn held_key(st: &Value, now_ms: i64) -> Option<String> {
     let at = st["held"]["at"].as_i64()?;
@@ -892,11 +905,50 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         let held = held_key(&st, t);
         let until = st["heldoff"].clone();
         let off = move |k: &str| until[k].as_i64().is_some_and(|u| u > t);
-        let now_is =
-            super::ladder::pick(world, name, held.as_deref(), &off).map(super::ladder::key);
+        // The room's own thing, read from the card's button, is read (it was
+        // marked only when `next` said it: Watch 158, five rooms, "read ledger…
+        // (Offered once a room.)" staying after it was read).
+        if verb == "read" {
+            if let Some(key) = super::rooms::room_of(world, f.citizen)
+                .and_then(|r| plain_str(world, r, ROOM, "key"))
+                .map(str::to_string)
+            {
+                let mut list: Vec<Value> = st["nouns"].as_array().cloned().unwrap_or_default();
+                if !list.iter().any(|k| k.as_str() == Some(&key)) {
+                    list.push(json!(key));
+                    st["nouns"] = json!(list);
+                    let _ = write(world, name, st.clone());
+                }
+            }
+        }
+        // A listener the card leads with is held while the board still names it
+        // first; no errand is taken up over it. (A held errand stands as before.)
+        let top = ideas(world, name).into_iter().next();
+        let aud_now = top
+            .as_ref()
+            .and_then(|(_, y)| aud_of(y))
+            .map(|n| format!("aud:{n}"))
+            .filter(|k| !off(k));
+        let aud_still = held
+            .as_deref()
+            .filter(|h| h.starts_with("aud:"))
+            .filter(|h| {
+                super::audience::card(world, name)
+                    .and_then(|c| aud_of(&c.1))
+                    .is_some_and(|n| format!("aud:{n}") == **h)
+            })
+            .map(str::to_string);
+        let now_is = match (aud_still, held.as_deref()) {
+            (Some(h), _) => Some(h),
+            (None, Some(h)) if !h.starts_with("aud:") => {
+                super::ladder::pick(world, name, Some(h), &off).map(super::ladder::key)
+            }
+            _ => aud_now
+                .or_else(|| super::ladder::pick(world, name, None, &off).map(super::ladder::key)),
+        };
         if now_is != held || (held.is_none() && !st["held"].is_null()) {
             if let Some(h) = &held {
-                if !super::ladder::done(world, f.citizen, h) {
+                if !h.starts_with("aud:") && !super::ladder::done(world, f.citizen, h) {
                     st["heldoff"][h.as_str()] = json!(t + HELD_LET_GO_MS);
                 }
             }
@@ -1891,8 +1943,21 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             && super::memory::tales_this_visit(world, name) >= 3
             && combat::engaged_with(world, f.citizen).is_none()
         {
-            if let Some(idea) = super::audience::card(world, name) {
-                out.push(idea);
+            if let Some(mut idea) = super::audience::card(world, name) {
+                // (Watch 158, a teller: walked to Wimble, Pettifer and Dunnock, and
+                // each dropped at the door for an errand taken up on the way.) A
+                // listener the card is walking to is held as an errand is.
+                if let Some(who) = aud_of(&idea.1) {
+                    if held_key(&st, world.now().0).as_deref()
+                        == Some(format!("aud:{who}").as_str())
+                    {
+                        idea.1 = format!("{} {AUD_HELD_SAYS}", idea.1);
+                    }
+                }
+                match out.iter_mut().find(|(l, _)| *l == idea.0) {
+                    Some(same) => same.1 = format!("{} {}", same.1, idea.1),
+                    None => out.push(idea),
+                }
                 teller_first = 1;
             }
         }
@@ -3096,8 +3161,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // card offers a hurt name out of a fight is what does not hurt: no fight
         // begun, by the blade or by telling.
         if hurt {
-            out.retain(|(l, _)| {
-                let begins_fight = l.starts_with("attack ")
+            out.retain(|(l, y)| {
+                // (Watch 158: at 16 of 45, "travel up" to hunt a mothwing.)
+                let begins_fight = y.starts_with("The hunting board")
+                    || l.starts_with("attack ")
                     || l.strip_prefix("story ").is_some_and(|r| {
                         super::reading::is_told(
                             r.trim_start_matches('"')
@@ -3325,7 +3392,8 @@ const ORDER: &[Row] = &[
     // challenge, a rest when badly hurt (both 0) and what hunts in the room, which
     // is made first among the fight's own lines.
     (5, "the errand the card holds", |s| {
-        s.why.contains("What level ") && s.why.ends_with(super::ladder::HELD_SAYS)
+        (s.why.contains("What level ") && s.why.ends_with(super::ladder::HELD_SAYS))
+            || s.why.ends_with(AUD_HELD_SAYS)
     }),
     (32, "a door's errand: the next step of its walk", |s| {
         s.why.contains("What level ")
@@ -3570,14 +3638,33 @@ fn fits(world: &World, f: &super::Found, line: &str) -> bool {
                 .trim_matches('"');
             let hl = super::Curves::from_env().active_half_life.0 as f64
                 * super::atlas::ATLAS_HALF_LIVES;
+            let anyway = rest.ends_with(" anyway");
             super::atlas::room_named(world, arg)
                 .filter(|t| *t != r)
                 .and_then(|t| super::atlas::best_way(world, f.citizen, r, t, hl))
-                .is_some_and(|(p, _)| !p.is_empty())
+                .is_some_and(|(p, _)| {
+                    !p.is_empty()
+                        && (anyway
+                            || !super::rooms::walk_refused_at_a_door(
+                                world,
+                                f.citizen,
+                                super::memory::level(world, f.window),
+                                &p,
+                            ))
+                })
         }
+        // (Watch 158: `travel wicket`, "The Long Afternoon's door asks for a word",
+        // and the card unchanged.) Not through a door that asks a word not said.
         "travel" => room.is_some_and(|r| {
             super::rooms::exits_of(world, r)
-                .contains_key(arg.strip_suffix(" anyway").unwrap_or(arg))
+                .get(arg.strip_suffix(" anyway").unwrap_or(arg))
+                .is_some_and(|to| {
+                    !super::ladder::ward_bars(
+                        world,
+                        plain_str(world, f.citizen, CITIZEN, "name").unwrap_or(""),
+                        *to,
+                    )
+                })
         }),
         _ => true,
     }
@@ -3930,7 +4017,7 @@ pub fn register(world: &mut World) {
                         st["passed"][l] = json!(t);
                         // D187 a: a held errand turned from is set down for twenty
                         // minutes, and the card takes up another.
-                        if listed.iter().any(|i| &i.0 == l && i.1.contains("What level ")) {
+                        if listed.iter().any(|i| &i.0 == l && (i.1.contains("What level ") || i.1.ends_with(AUD_HELD_SAYS))) {
                             if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                                 st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                                 st["held"] = Value::Null;

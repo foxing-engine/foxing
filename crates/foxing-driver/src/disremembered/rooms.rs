@@ -3898,6 +3898,37 @@ pub fn next_gate(world: &World, level: f64) -> Option<(String, f64)> {
         .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
 }
 
+/// Whether a walk by `path` from where the name stands would be refused before
+/// its first step for a door on the way that asks more than `level` (the test
+/// `walk` makes). (Watch 158, two seats: the card's `travel "The Lamp Table"`,
+/// five times, "You do not set out for the Lamp Table".)
+pub(crate) fn walk_refused_at_a_door(
+    world: &World,
+    citizen: EntityId,
+    level: f64,
+    path: &[String],
+) -> bool {
+    if path.len() < 2 {
+        return false;
+    }
+    let passed = gates_passed(world, citizen);
+    let mut at = world.store.entity(citizen).and_then(|c| c.parent);
+    for (i, step) in path.iter().enumerate() {
+        let Some(to) = at.and_then(|h| exits_of(world, h).get(step).copied()) else {
+            return false;
+        };
+        let key = plain_str(world, to, ROOM, "key").unwrap_or("").to_string();
+        if i > 0 && !passed.contains(&key) {
+            let from_need = at.and_then(|h| gate_of(world, h)).unwrap_or(0.0);
+            if gate_of(world, to).is_some_and(|n| n > level && from_need < n) {
+                return true;
+            }
+        }
+        at = Some(to);
+    }
+    false
+}
+
 /// The doors a name has gone through `anyway`.
 pub(crate) fn gates_passed(world: &World, citizen: EntityId) -> Vec<String> {
     match world
