@@ -4872,6 +4872,8 @@ fn anyway_costs(
         .map(|j| (j.due.0 - now).max(0) / 1000)
         .min();
     let here = match soonest {
+        // (Watches 154 and 155: "strikes in about 0 seconds".)
+        Some(0) => " What has noticed you here is about to strike: walking on this instant may still cost nothing from it.".to_string(),
         Some(s) => format!(
             " What has noticed you here strikes in about {s} second{} if you are still here then: walk on before that and it costs nothing from it.",
             if s == 1 { "" } else { "s" }

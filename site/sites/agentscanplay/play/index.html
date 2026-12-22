@@ -3934,7 +3934,9 @@
     // (Watch 51: an attack button on a newborn, which answers "not to be struck for 48m more". A creature under an hour old is not offered as a fight.)
     const newborn = (n) => { const b = Number((n.components["disremembered.creature"] || {}).born_at) || 0; return b > 0 && Date.now() - b < 3600000; };
     /* (R369: the echo down the Wishing Well is no fight. For an hour after R368 a phone's dock offered "Attack echo" and a tap struck it; the world refuses the blow now, and the chip is the story it takes.) */
-    const foes = (things || []).filter(n => n.kind === "creature" && !((n.components["disremembered.mind"] || {}).name) && (n.components["disremembered.creature"] || {}).name !== "echo" && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n) && !newborn(n));
+    /* (Watch 155, a phone: fighting a mothcopyist, the big button read "Attack sullen night-moth" and was refused. What a name is in a fight with is a foe whatever else it is: named, big, new.) */
+    const foughtNow = (n) => !!(me && me.engaged && String(n.id) === String(me.engaged));
+    const foes = (things || []).filter(n => n.kind === "creature" && (n.components["disremembered.creature"] || {}).name !== "echo" && (foughtNow(n) || (!((n.components["disremembered.mind"] || {}).name) && !WALKERS.test((n.components["disremembered.creature"] || {}).name || "") && !big(n) && !newborn(n))));
     const tagOf = (n) => {
       const kind = n.components["disremembered.creature"].name;
       const twins = foes.filter(o => o.components["disremembered.creature"].name === kind).map(o => Number(o.id)).sort((x, y) => x - y);
@@ -3947,7 +3949,7 @@
     // C2 finished (David, 12-05): the Reading Rooms' kinds are told at, not struck: the
     // chip writes the telling's first half and leaves the fight to be told.
     const TOLD_AT = /^(proofreader|lampmoth|erratum|shusher|redactor)$/;
-    const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const w = tagOf(n) + n.components["disremembered.creature"].name;
+    const addFoe = (n) => { if (foeChips >= 6 || !foes.includes(n)) return; foeChips++; const called = (n.components["disremembered.mind"] || {}).name; const w = called ? String(called) : tagOf(n) + n.components["disremembered.creature"].name;
       if (TOLD_AT.test(n.components["disremembered.creature"].name)) { add((phone && me && me.engaged && String(n.id) === String(me.engaged) ? "on you: " : "") + "tell " + w, "story " + (/ /.test(w) ? '"' + w + '"' : w) + ' "'); return; }
       // Watch 43: in a fight the chips lost their verb ("on you: proud hollow", and a
       // bare "bright hollow" beside it), and a thumb could not tell what a tap did.

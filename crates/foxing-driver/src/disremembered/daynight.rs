@@ -561,8 +561,15 @@ pub fn news_said(world: &World) -> Option<String> {
         return None;
     }
     let h = hour(world);
+    // (Watch 155, two seats: "Night fell 22h 0m ago" read as a fault, where the
+    // dark is two hours. On the Long Night it is so, and the line says why.)
+    let long = if super::almanac::on(world, super::almanac::LONG_NIGHT) {
+        " (the Long Night: dark the whole day through, by the almanac)"
+    } else {
+        ""
+    };
     Some(format!(
-        "{} {} ago; {} in {}.",
+        "{} {} ago{long}; {} in {}.",
         if h.dark { "Night fell" } else { "Day broke" },
         super::combat::human(h.since_ms),
         if h.dark { "dawn" } else { "dusk" },

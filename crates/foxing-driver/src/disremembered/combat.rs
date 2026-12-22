@@ -358,7 +358,11 @@ pub fn plural(kind: &str) -> String {
     if let Some((head, tail)) = kind.split_once(" of ") {
         return format!("{} of {tail}", plural(head));
     }
-    if kind.ends_with("fish") {
+    // (Watch 155: "2 drowneds", "erratums".)
+    if kind == "erratum" {
+        return "errata".to_string();
+    }
+    if kind.ends_with("fish") || kind == "drowned" {
         kind.to_string()
     } else if let Some(stem) = kind.strip_suffix("mouse") {
         format!("{stem}mice")

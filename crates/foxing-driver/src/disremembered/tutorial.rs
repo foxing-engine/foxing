@@ -1223,6 +1223,11 @@ fn filled(mut out: Vec<(String, String)>) -> Vec<(String, String)> {
         if let std::borrow::Cow::Owned(w) = super::facts::fill(why) {
             *why = w;
         }
+        // (Watches 154 and 155, cards: "Fell a erratum", "a hourhand", "a usher".)
+        let said = super::called::an_said(why);
+        if said != *why {
+            *why = said;
+        }
     }
     out
 }
@@ -2619,7 +2624,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         } else {
             String::new()
         };
-        let retreat = ("retreat".to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { if combat::waits_long(world, name) { " Say nothing for three minutes and you step back out of it for nothing." } else { " Say nothing for twenty seconds and you step back out of it for nothing." } }));
+        // (Watch 155, three seats: the card's `retreat`, "retreat here is a STEP…
+        // Nothing was done", and the card's `retreat` again.) Where the world would
+        // ask first (not at a door, and the step's cell in its reach), the card's
+        // line is the one that is done, and its blow is in the words.
+        let asked_first = super::grid::on()
+            && combat::by_turns(world, name)
+            && matches!(super::grid::door_here(world, f.citizen), (false, Some(_)))
+            && foe.is_some_and(|c| {
+                let (_, nearest) = super::grid::door_here(world, f.citizen);
+                nearest.is_some_and(|(_, cell)| {
+                    let lands = super::grid::next_toward(world, f.citizen, cell);
+                    let kind = plain_str(world, c, super::CREATURE, "name").unwrap_or("");
+                    super::grid::dist(lands, super::grid::of_creature(world, c))
+                        <= super::grid::reach(kind)
+                })
+            });
+        let retreat = (if asked_first { "retreat anyway" } else { "retreat" }.to_string(), format!("This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { if combat::waits_long(world, name) { " Say nothing for three minutes and you step back out of it for nothing." } else { " Say nothing for twenty seconds and you step back out of it for nothing." } }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
         // (Watch 62, the Shallows: the door said "not yours as you stand", of three
@@ -3047,6 +3068,32 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         };
         // (A stable sort: within a tier the lines keep the order they were made in,
         // which is where what names do most, once counted, will re-order them.)
+        // (Watch 155: `travel "An Unnamed Digging"` on the card for fourteen minutes,
+        // "2 rooms are called that… Nothing was walked"; and `where "The Shallows"`
+        // to a name standing in the Shallows.) Whatever made the line, a walk by a
+        // name that two rooms have is not the card's, nor the way to where one is.
+        let stands_in = super::rooms::room_of(world, f.citizen)
+            .and_then(|r| plain_str(world, r, ROOM, "name"))
+            .unwrap_or("")
+            .to_string();
+        out.retain(|(l, _)| {
+            let named = l
+                .strip_prefix("travel \"")
+                .or_else(|| l.strip_prefix("where \""))
+                .and_then(|r| r.strip_suffix('"'));
+            match named {
+                Some(n) if l.starts_with("where ") => n != stands_in,
+                Some(n) => {
+                    world
+                        .store
+                        .of_kind("room")
+                        .filter(|e| plain_str(world, e.id, ROOM, "name") == Some(n))
+                        .count()
+                        <= 1
+                }
+                None => true,
+            }
+        });
         out.sort_by_key(|(l, y)| tier(l, y));
     } else if let Some(creature) =
         combat::engaged_with(world, f.citizen).filter(|_| super::grid::on())

@@ -115,10 +115,12 @@ pub fn trick_said(t: Trick) -> &'static str {
     match t {
         Trick::Venom => "its bite works for a minute after: [[trick.venom.bites|words]] more bites of [[trick.venom.each]], [[trick.venom.total]] hit points in all, that a bandage does not close and that follow you out of the room",
         Trick::Usher => "one hit in [[trick.usher.one_hit_in|words]] shows you to another room",
-        Trick::Forget => "one hit in two halves one of your three largest chunks",
+        // (Watch 155, the returner: "Even as it comes apart: a ray of forgetfulness…
+        // is half what it was", of a censor and of an engrosser, "never told".)
+        Trick::Forget => "one hit in two halves one of your three largest chunks, and it may do so once more as it falls",
         // (Watch 75, a trader: "it does not say it shelves a chunk of mine", and
         // each blow took 2 to 18 off his level.)
-        Trick::Enter => "a blow of its enters a memory of yours into the minutes: it goes to your shelf and out of your level, and `reminisce` has it back after five minutes",
+        Trick::Enter => "a blow of its enters a memory of yours into the minutes: it goes to your shelf and out of your level, and `reminisce` has it back after five minutes; it may do so once more as it falls",
         Trick::Below => "it shows you below the bar",
         // (Watch 77: footpads took 16.9 and 15.2 off a memory worth 171, and "it
         // shaves a tenth off a chunk" was read after, with "chunk" unexplained.)

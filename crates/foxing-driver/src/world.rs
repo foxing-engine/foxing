@@ -1049,11 +1049,21 @@ impl World {
                 if let std::borrow::Cow::Owned(s) = crate::disremembered::facts::fill(&o.summary) {
                     o.summary = s;
                 }
+                // (Watch 155: "A axolotl", "a anemone", "a inkling" in replies the
+                // page prints as they come.) The article is mended on the way out.
+                let said = crate::disremembered::called::an_said(&o.summary);
+                if said != o.summary {
+                    o.summary = said;
+                }
                 crate::disremembered::facts::fill_json(&mut o.result);
             }
             Err(foxing_registry::CommandError::Precondition { message }) => {
                 if let std::borrow::Cow::Owned(s) = crate::disremembered::facts::fill(message) {
                     *message = s;
+                }
+                let said = crate::disremembered::called::an_said(message);
+                if said != *message {
+                    *message = said;
                 }
             }
             Err(_) => {}
