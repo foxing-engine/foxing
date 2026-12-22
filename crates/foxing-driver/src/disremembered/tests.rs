@@ -25922,3 +25922,110 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     assert_ne!(tutorial::state(&w, "dave")["held"]["key"], "aud:Wimble");
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
+
+/// The hold's one rule, for a listener and for a fight of the board's (the
+/// errand's is the test above): what is held is the card's line, on the way and
+/// at the door, and it is let go when told or felled.
+#[test]
+fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    for who in ["dave", "tyler"] {
+        ok(&mut w, who, "travel", json!(["east"]));
+        ok(&mut w, who, "travel", json!(["south"]));
+    }
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a long walk",
+        60.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let held_fight = "The card holds this fight until it is fought; `next` sets it down.";
+    let held_listener = "The card holds this listener until it is told; `next` sets it down.";
+    // A fight of the board's, held, in its own room: the blow is the card's.
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] = json!({"key": "hunt:ragpicker", "at": w.now().0});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    let cards = tutorial::ideas(&w, "dave");
+    let at = cards.iter().position(|(l, _)| l == "attack ragpicker");
+    assert!(
+        at.is_some_and(|i| i <= 1) && cards[at.unwrap()].1.ends_with(held_fight),
+        "{cards:?}"
+    );
+    // Felled, it is let go.
+    tutorial::after(&mut w, "dave", "attack", &json!({"killed": true}));
+    assert_ne!(tutorial::state(&w, "dave")["held"]["key"], "hunt:ragpicker");
+    // A listener: tyler gives the ragpicker a name.
+    let c = admin(&mut w, "tyler", "earn", json!(["hollow", 70, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "tyler", "remember", json!([c, "ragpicker"]));
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+    let rag = combat::creatures_in(&w, midden)[0].0;
+    let name = mind::name(&w, rag).unwrap();
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] = json!({"key": format!("aud:{name}"), "at": w.now().0});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    // At its door: the telling, and no other thing to walk to on the card.
+    let cards = tutorial::ideas(&w, "dave");
+    let telling = format!("story {name} \"");
+    let at = cards.iter().position(|(l, _)| *l == telling);
+    assert!(
+        at.is_some_and(|i| i <= 1) && cards[at.unwrap()].1.ends_with(held_listener),
+        "{cards:?}"
+    );
+    assert!(
+        cards
+            .iter()
+            .all(|(l, y)| *l == telling || !y.contains("What level ")),
+        "{cards:?}"
+    );
+    // A room away: the step back to it, held; and a command does not let it go.
+    ok(&mut w, "dave", "travel", json!(["north"]));
+    tutorial::after(&mut w, "dave", "travel", &json!({}));
+    let cards = tutorial::ideas(&w, "dave");
+    let at = cards.iter().position(|(l, _)| l == "travel south");
+    assert!(
+        at.is_some_and(|i| i <= 1) && cards[at.unwrap()].1.ends_with(held_listener),
+        "{cards:?}"
+    );
+    assert_eq!(
+        tutorial::state(&w, "dave")["held"]["key"],
+        format!("aud:{name}")
+    );
+    // `next` shows it, and `next` again sets it down.
+    call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
+    call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
+    assert!(
+        tutorial::state(&w, "dave")["held"].is_null(),
+        "{}",
+        tutorial::state(&w, "dave")
+    );
+    // Taken up again and told, it is let go.
+    ok(&mut w, "dave", "travel", json!(["south"]));
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] = json!({"key": format!("aud:{name}"), "at": w.now().0});
+    st["heldoff"] = json!({});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    tutorial::after(&mut w, "dave", "story", &json!({"earned": 12}));
+    assert_ne!(
+        tutorial::state(&w, "dave")["held"]["key"],
+        format!("aud:{name}")
+    );
+    // A room's own thing, read from the card, is marked read.
+    tutorial::after(&mut w, "dave", "read", &json!({}));
+    assert!(
+        tutorial::state(&w, "dave")["nouns"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|k| k == "midden")),
+        "{}",
+        tutorial::state(&w, "dave")["nouns"]
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}

@@ -889,6 +889,90 @@ fn aud_of(why: &str) -> Option<String> {
         .filter(|n| !n.is_empty() && !n.contains(' '))
 }
 
+/// D187 a, rebuilt (David, 12-22: "yes do the rebuild next"). What the card
+/// holds, now: an errand (the ladder says), a listener, or a fight of the
+/// hunting board's. Seven builds (R572 to R579) each mended one way a hold was
+/// lost, by marking the lines other rules had made and ordering them; this asks
+/// the held thing itself for its line, and the card's rule puts that line first.
+fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::ladder::HeldNow {
+    use super::ladder::HeldNow;
+    let here = super::rooms::room_of(world, f.citizen);
+    if let Some(who) = held.strip_prefix("aud:") {
+        let Some((creature, _)) = super::mind::find_named(world, who) else {
+            return HeldNow::Gone(format!("{who} is not to be found"));
+        };
+        let meter = super::exchange::meter(world, name, creature);
+        if !matches!(
+            meter,
+            super::exchange::Meter::Double | super::exchange::Meter::Plain(_)
+        ) {
+            return HeldNow::Gone(format!("{who} has had its stories of you for now"));
+        }
+        let room = world.store.entity(creature).and_then(|c| c.parent);
+        let said = meter.said(world, name);
+        if room.is_some() && room == here {
+            return HeldNow::Do(
+                format!("story {who} \""),
+                format!("{who} is here, the listener the card walked you to: tell it the story it wants [{said}]. `wants` says what it wants. {AUD_HELD_SAYS}"),
+            );
+        }
+        let hl = super::Curves::from_env().active_half_life.0 as f64;
+        let way = match (here, room) {
+            (Some(h), Some(r)) => super::atlas::best_way(world, f.citizen, h, r, hl),
+            _ => None,
+        };
+        return match way {
+            Some((p, _)) if !p.is_empty() => HeldNow::Do(
+                format!("travel {}", p[0]),
+                format!(
+                    "{who} wants a story of yours [{said}], {} step{} off in {}. {AUD_HELD_SAYS}",
+                    p.len(),
+                    if p.len() == 1 { "" } else { "s" },
+                    room.and_then(|r| plain_str(world, r, ROOM, "name"))
+                        .unwrap_or("its room")
+                ),
+            ),
+            _ => HeldNow::Wait(format!(
+                "{who} waits for its story: you remember no way to it from here"
+            )),
+        };
+    }
+    if let Some(kind) = held.strip_prefix("hunt:") {
+        if let Some(l) = super::hunter::board(world, name)
+            .into_iter()
+            .find(|l| l.kind == kind && !l.way.is_empty())
+        {
+            return HeldNow::Do(
+                format!("travel {}", l.way[0]),
+                format!(
+                    "The hunting board's fight: a {kind} in {}, {} step{} off. {HUNT_HELD_SAYS}",
+                    l.room_name,
+                    l.way.len(),
+                    if l.way.len() == 1 { "" } else { "s" }
+                ),
+            );
+        }
+        let blow = format!("attack {kind}");
+        let stands =
+            here.is_some_and(|r| combat::creatures_in(world, r).iter().any(|c| c.1 == kind));
+        return if stands && fits(world, f, &blow) {
+            HeldNow::Do(
+                blow,
+                format!("The fight the hunting board sent you to: a {kind}, here. `look` sizes it as you stand. {HUNT_HELD_SAYS}"),
+            )
+        } else {
+            HeldNow::Gone(format!("the board has no {kind} that is yours now"))
+        };
+    }
+    super::ladder::held_now(world, name, held)
+}
+
+/// What a card is of, if it is a thing the card walks a name to: an errand, a
+/// listener, a fight of the board's.
+fn is_goal(why: &str) -> bool {
+    why.contains("What level ") || aud_of(why).is_some() || hunt_of(why).is_some()
+}
+
 /// The words a held fight of the hunting board's ends with.
 const HUNT_HELD_SAYS: &str = "The card holds this fight until it is fought; `next` sets it down.";
 
@@ -920,18 +1004,13 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     if verb == "tutorial" || verb == "next" || UNSENT.with(|u| u.get()) {
         return;
     }
-    // D187 a: the errand the card holds, kept as each command is done. It is let
-    // go when it is paid, when twenty minutes have passed, or when it cannot be
-    // done just now (a tide, none there, no way): and then it is not taken up
-    // again for five minutes, so two errands are not named turn about.
+    // D187 a, rebuilt: the hold, kept as each command is done. It is let go when
+    // the held thing says it is gone (paid, told, felled, barred), when twenty
+    // minutes have passed, or when `next` sets it down; and taken up when the
+    // card's first line is a thing to walk to.
     if combat::heavy_rolls() {
         let t = world.now().0;
-        let held = held_key(&st, t);
-        let until = st["heldoff"].clone();
-        let off = move |k: &str| until[k].as_i64().is_some_and(|u| u > t);
-        // The room's own thing, read from the card's button, is read (it was
-        // marked only when `next` said it: Watch 158, five rooms, "read ledger…
-        // (Offered once a room.)" staying after it was read).
+        // The room's own thing, read from the card's button, is read.
         if verb == "read" {
             if let Some(key) = super::rooms::room_of(world, f.citizen)
                 .and_then(|r| plain_str(world, r, ROOM, "key"))
@@ -945,76 +1024,77 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
                 }
             }
         }
-        // A listener the card leads with is held while the board still names it
-        // first; no errand is taken up over it. (A held errand stands as before.)
-        // (Watch 160: a pigeon felled, and the card "holds this fight until it is
-        // fought".) A kill ends a held fight of the board's.
-        let held = if result["killed"] == true
-            && held.as_deref().is_some_and(|h| h.starts_with("hunt:"))
-        {
-            None
-        } else {
-            held
-        };
-        let all = ideas(world, name);
-        let top = all.first().cloned();
-        let goal_of = |l: &str, y: &str| -> Option<String> {
-            if let Some(n) = aud_of(y) {
-                return Some(format!("aud:{n}"));
-            }
-            if let Some(k) = hunt_of(y) {
-                return Some(format!("hunt:{k}"));
-            }
-            let _ = l;
-            None
-        };
-        // What the card leads with now, if it is a listener or a fight of the
-        // board's, and not one set down.
-        let lead_now = top
-            .as_ref()
-            .and_then(|(l, y)| goal_of(l, y))
-            .filter(|k| !off(k));
-        // A held listener or fight stands while any line is still the way to it or
-        // the doing of it.
-        let goal_still = held
-            .as_deref()
-            .filter(|h| h.starts_with("aud:") || h.starts_with("hunt:"))
-            .filter(|h| {
-                all.iter().any(|(l, y)| {
-                    goal_of(l, y).as_deref() == Some(*h)
-                        || h.strip_prefix("aud:")
-                            .is_some_and(|who| *l == format!("story {who} \""))
-                        || h.strip_prefix("hunt:")
-                            .is_some_and(|kind| *l == format!("attack {kind}"))
-                })
-            })
-            .map(str::to_string);
-        let is_goal = |h: &str| h.starts_with("aud:") || h.starts_with("hunt:");
-        let now_is = match (goal_still, held.as_deref()) {
-            (Some(h), _) => Some(h),
-            (None, Some(h)) if !is_goal(h) => {
-                super::ladder::pick(world, name, Some(h), &off).map(super::ladder::key)
-            }
-            _ => lead_now
-                .or_else(|| super::ladder::pick(world, name, None, &off).map(super::ladder::key)),
-        };
-        if now_is != held || (held.is_none() && !st["held"].is_null()) {
-            if let Some(h) = &held {
-                if !h.starts_with("aud:")
+        let mut changed = false;
+        if let Some(h) = held_key(&st, t) {
+            let told = result["earned"].is_number()
+                && h.strip_prefix("aud:").is_some_and(|who| {
+                    super::mind::find_named(world, who)
+                        .and_then(|(c, _)| world.store.entity(c).and_then(|e| e.parent))
+                        == super::rooms::room_of(world, f.citizen)
+                });
+            let felled = result["killed"] == true && h.starts_with("hunt:");
+            let gone = matches!(
+                held_now(world, name, &f, &h),
+                super::ladder::HeldNow::Gone(_)
+            );
+            if told || felled || gone {
+                // (Watch 161, four seats: "say when it is dropped".) Let go of
+                // unpaid, untold and unfought, the card says why.
+                if let (false, false, super::ladder::HeldNow::Gone(why)) =
+                    (told, felled, held_now(world, name, &f, &h))
+                {
+                    if h.starts_with("aud:")
+                        || h.starts_with("hunt:")
+                        || !super::ladder::done(world, f.citizen, &h)
+                    {
+                        combat::narrate(
+                            world,
+                            name,
+                            format!("The card lets go of what it held: {why}."),
+                        );
+                    }
+                }
+                // An errand let go unpaid is not taken up again for five minutes,
+                // so two errands are not named turn about.
+                if gone
+                    && !h.starts_with("aud:")
                     && !h.starts_with("hunt:")
-                    && !super::ladder::done(world, f.citizen, h)
+                    && !super::ladder::done(world, f.citizen, &h)
                 {
                     st["heldoff"][h.as_str()] = json!(t + HELD_LET_GO_MS);
                 }
+                st["held"] = Value::Null;
+                changed = true;
             }
-            if let Some(m) = st["heldoff"].as_object_mut() {
-                m.retain(|_, v| v.as_i64().is_some_and(|u| u > t));
-            }
-            st["held"] = match &now_is {
-                Some(k) => json!({"key": k, "at": t}),
-                None => Value::Null,
-            };
+        } else if !st["held"].is_null() {
+            // Its twenty minutes have passed.
+            st["held"] = Value::Null;
+            changed = true;
+        }
+        if let Some(m) = st["heldoff"].as_object_mut() {
+            m.retain(|_, v| v.as_i64().is_some_and(|u| u > t));
+        }
+        if changed {
             let _ = write(world, name, st.clone());
+        }
+        if st["held"].is_null() {
+            let until = st["heldoff"].clone();
+            let off = move |k: &str| until[k].as_i64().is_some_and(|u| u > t);
+            let key = ideas(world, name).into_iter().next().and_then(|(_, y)| {
+                if let Some(n) = aud_of(&y) {
+                    Some(format!("aud:{n}"))
+                } else if let Some(k) = hunt_of(&y) {
+                    Some(format!("hunt:{k}"))
+                } else if y.contains("What level ") {
+                    super::ladder::pick(world, name, None, &off).map(super::ladder::key)
+                } else {
+                    None
+                }
+            });
+            if let Some(k) = key.filter(|k| !off(k)) {
+                st["held"] = json!({"key": k, "at": t});
+                let _ = write(world, name, st.clone());
+            }
         }
     }
     // A new name, not yet asked. Only in its first hour: a name that was here
@@ -2024,11 +2104,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // or two for a listener's, "about 30 story trips for about 30 XP",
                 // with sixteen errands open.) The errand is first, the listener next.
                 let _ = teller_first;
-                let held = held_key(&st, world.now().0);
                 let until = st["heldoff"].clone();
                 let now_ms = world.now().0;
                 let off = move |k: &str| until[k].as_i64().is_some_and(|t| t > now_ms);
-                if let Some(idea) = super::ladder::card(world, name, held.as_deref(), &off) {
+                if let Some(idea) = super::ladder::card(world, name, None, &off) {
                     // (Watch 157, found by a probe after three seats met it: in the
                     // errand's own room its line, `story proofreader "` or `attack
                     // hollow`, is the line the room has already offered, and "one
@@ -3253,68 +3332,6 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // "2 rooms are called that… Nothing was walked"; and `where "The Shallows"`
         // to a name standing in the Shallows.) Whatever made the line, a walk by a
         // name that two rooms have is not the card's, nor the way to where one is.
-        // (Watch 159, two seats: listeners dropped a step short for an errand, a held
-        // one dropped at his own door; a longsight walked to and "a picnicker, 4
-        // steps" offered on arrival, five times.) What the card holds, a listener
-        // or a fight of the board's, is marked on every line that is the way to it
-        // or the doing of it, and the table puts a held thing first.
-        if let Some(h) = held_key(&st, world.now().0) {
-            if let Some(who) = h.strip_prefix("aud:") {
-                let telling = format!("story {who} \"");
-                for (l, y) in out.iter_mut() {
-                    if (*l == telling || aud_of(y).as_deref() == Some(who))
-                        && !y.ends_with(AUD_HELD_SAYS)
-                    {
-                        y.push(' ');
-                        y.push_str(AUD_HELD_SAYS);
-                    }
-                }
-            } else if let Some(kind) = h.strip_prefix("hunt:") {
-                let blow = format!("attack {kind}");
-                // Where the walk ends and the room itself offers no blow at it (a
-                // kind that does not hunt), the blow is the card's.
-                if !hurt
-                    && !out.iter().any(|(l, _)| *l == blow)
-                    && fits(world, &f, &blow)
-                    && super::rooms::room_of(world, f.citizen)
-                        .is_some_and(|r| combat::creatures_in(world, r).iter().any(|c| c.1 == kind))
-                {
-                    out.push((
-                        blow.clone(),
-                        format!("The fight the hunting board sent you to: a {kind}, here. `look` sizes it as you stand."),
-                    ));
-                }
-                for (l, y) in out.iter_mut() {
-                    if (*l == blow || hunt_of(y).as_deref() == Some(kind))
-                        && !y.ends_with(HUNT_HELD_SAYS)
-                    {
-                        y.push(' ');
-                        y.push_str(HUNT_HELD_SAYS);
-                    }
-                }
-            }
-        }
-        // (Watch 160, every seat: "while the card holds something, show only
-        // that"; "a held card must stay until its thing is done: nothing met on
-        // the way replaces it".) While a thing is held, the other things the card
-        // would walk a name to (another errand, another listener, another fight
-        // of the board's) are not on it: what is left is the held thing, and what
-        // the room and the name's own state offer.
-        if let Some(h) = held_key(&st, world.now().0) {
-            out.retain(|(_, y)| {
-                let errand = y.contains("What level ");
-                let listener = aud_of(y).map(|n| format!("aud:{n}"));
-                let fight = hunt_of(y).map(|k| format!("hunt:{k}"));
-                if !errand && listener.is_none() && fight.is_none() {
-                    return true;
-                }
-                y.ends_with(super::ladder::HELD_SAYS)
-                    || y.ends_with(AUD_HELD_SAYS)
-                    || y.ends_with(HUNT_HELD_SAYS)
-                    || listener.as_deref() == Some(h.as_str())
-                    || fight.as_deref() == Some(h.as_str())
-            });
-        }
         // (Watches 155 and 156: under 70% of its health a name gets no errand, and
         // was offered a telling fight and a door with hunters behind it.) What the
         // card offers a hurt name out of a fight is what does not hurt: no fight
@@ -3387,6 +3404,36 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             }
         });
         out.sort_by_key(|(l, y)| tier(l, y));
+        // THE HOLD'S ONE RULE, run last, out of a fight. While a thing is held: no
+        // other thing the card would walk a name to is on the card; and the held
+        // thing's own line (its next step, or the doing of it at its door) is the
+        // card's first, under only a challenge, a rest when badly hurt, and what
+        // hunts in the room (D187 a). A hurt name (under 70%) is not walked on or
+        // into a fight: the hold waits, and the card's first reason says so.
+        if let Some(h) = held_key(&st, world.now().0) {
+            use super::ladder::HeldNow;
+            out.retain(|(_, y)| !is_goal(y));
+            let now_is = held_now(world, name, &f, &h);
+            let waits = match now_is {
+                HeldNow::Do(l, y) if !hurt || l == "rest" => {
+                    out.retain(|(x, _)| *x != l);
+                    let at = out
+                        .iter()
+                        .take_while(|(l, y)| matches!(tier(l, y), 0 | 30))
+                        .count();
+                    out.insert(at, (l, y));
+                    None
+                }
+                HeldNow::Do(_, _) => {
+                    Some("you are hurt, and it leads again when you are mended".to_string())
+                }
+                HeldNow::Wait(why) => Some(why),
+                HeldNow::Gone(_) => None,
+            };
+            if let (Some(why), Some(first)) = (waits, out.first_mut()) {
+                first.1 = format!("{} (The card still holds what it took up: {why}.)", first.1);
+            }
+        }
     } else if let Some(creature) =
         combat::engaged_with(world, f.citizen).filter(|_| super::grid::on())
     {
@@ -3547,14 +3594,6 @@ const ORDER: &[Row] = &[
     // put the errand first by hand, and each was undone by the sort (Watches 152
     // to 154). An errand's walk stands under what hunts here and over what the
     // room and the names in it offer; a teller's listener next.
-    // D187 a (David, 12-21): a held errand leads through its walk, over all but a
-    // challenge, a rest when badly hurt (both 0) and what hunts in the room, which
-    // is made first among the fight's own lines.
-    (5, "the errand the card holds", |s| {
-        (s.why.contains("What level ") && s.why.ends_with(super::ladder::HELD_SAYS))
-            || s.why.ends_with(AUD_HELD_SAYS)
-            || s.why.ends_with(HUNT_HELD_SAYS)
-    }),
     (32, "a door's errand: the next step of its walk", |s| {
         s.why.contains("What level ")
     }),
@@ -4179,7 +4218,7 @@ pub fn register(world: &mut World) {
                         st["passed"][l] = json!(t);
                         // D187 a: a held errand turned from is set down for twenty
                         // minutes, and the card takes up another.
-                        if listed.iter().any(|i| &i.0 == l && (i.1.contains("What level ") || i.1.ends_with(AUD_HELD_SAYS) || i.1.ends_with(HUNT_HELD_SAYS))) {
+                        if listed.iter().any(|i| &i.0 == l && (i.1.ends_with(super::ladder::HELD_SAYS) || i.1.ends_with(AUD_HELD_SAYS) || i.1.ends_with(HUNT_HELD_SAYS))) {
                             if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                                 st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                                 st["held"] = Value::Null;

@@ -736,6 +736,45 @@ fn whole(world: &World, citizen: EntityId) -> bool {
     super::combat::hp(world, citizen) >= super::combat::max_hp(world, citizen) - 0.5
 }
 
+/// What a held thing is to the card now: the line that is its next step or the
+/// doing of it, with the reason; or why it waits; or why it is let go.
+pub enum HeldNow {
+    Do(String, String),
+    Wait(String),
+    Gone(String),
+}
+
+/// A held errand, now. The one place that says it: the card's rule asks here.
+pub fn held_now(world: &World, actor: &str, held: &str) -> HeldNow {
+    let Some(f) = find_citizen(world, actor) else {
+        return HeldNow::Gone("no such name".into());
+    };
+    let Some(e) = all().into_iter().find(|e| key(e) == held) else {
+        return HeldNow::Gone("no such errand".into());
+    };
+    if done(world, f.citizen, held) {
+        return HeldNow::Gone("it is paid".into());
+    }
+    if level_of(e) > super::memory::level(world, f.window).round() {
+        return HeldNow::Gone("your level has fallen under its door".into());
+    }
+    if let Some(why) = hard_bar(world, &f, e) {
+        return HeldNow::Gone(why);
+    }
+    if let Some(why) = soft_bar(world, &f, e) {
+        if whole(world, f.citizen) {
+            return HeldNow::Gone(why);
+        }
+    }
+    match card(world, actor, Some(held), &|_| false) {
+        Some((l, y)) if y.ends_with(HELD_SAYS) => HeldNow::Do(l, y),
+        _ => HeldNow::Wait(format!(
+            "the errand of {} waits: no way to it is yours just now, or you are not whole enough for its room",
+            room_named(world, e.door)
+        )),
+    }
+}
+
 /// The words a held errand's card ends with, and the table's row knows it by.
 pub const HELD_SAYS: &str = "The card holds this errand until it is paid; `next` sets it down.";
 
