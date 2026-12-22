@@ -1548,7 +1548,11 @@ pub fn register(world: &mut World) {
                 let chunk = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("a flyting won against {name}"), xp, 0.7, &curves)?;
                 did(w, &ctx.actor, "won");
                 return Ok(Outcome::new(
-                    format!("You flyte {name}, and it gives as good as it has, which is less than you gave ({mine} to {its}). The field is yours: chunk-{} worth {xp:.0} XP ({} for a win by a hair, up to {} for a rout, as you stand). Yours came to {mine}: {mine_how}. It bears no grudge; it is already improving its line.", chunk.0, super::memory::sized(w, &ctx.actor, 6.0, true).round(), super::memory::sized(w, &ctx.actor, 18.0, true).round()),
+                    format!("You flyte {name}, and it gives as good as it has, which is less than you gave ({mine} to {its}). The field is yours: chunk-{} worth {xp:.0} XP ({}, as you stand). Yours came to {mine}: {mine_how}. It bears no grudge; it is already improving its line.", chunk.0, {
+                        // (Watch 156: "1 for a win by a hair, up to 1 for a rout".)
+                        let (hair, rout) = (super::memory::sized(w, &ctx.actor, 6.0, true).round(), super::memory::sized(w, &ctx.actor, 18.0, true).round());
+                        if hair == rout { format!("a flyting won pays {hair:.0} at your level, by a hair or a rout") } else { format!("{hair:.0} for a win by a hair, up to {rout:.0} for a rout") }
+                    }),
                     json!({"against": name, "won": true, "mine": mine, "theirs": its, "earned": chunk.0}),
                 ));
             }

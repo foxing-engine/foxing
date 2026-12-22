@@ -575,7 +575,10 @@ pub const FELLED: &str = "disremembered.felled";
 /// Whether `actor`'s next kill is past the hour's count that pays in full.
 pub fn over_kill_cap(world: &World, actor: &str) -> bool {
     let now = world.now().0;
-    let cap = super::conclave::statute(world, "kill_cap") as usize;
+    // (Watch 156, a hunter: "you are past the kills an hour that pay in full"
+    // beside "kill 27 of the 30": the standing's kills were left out here.)
+    let cap = super::conclave::statute(world, "kill_cap") as usize
+        + super::hunter::RUNG_KILLS * super::hunter::rung(world, actor);
     super::lately::events(world, FELLED)
         .iter()
         .filter(|e| e.kind == FELLED && e.payload["by"] == actor && now - e.at.0 < 3_600_000)
@@ -3127,6 +3130,13 @@ pub fn sized_up(
         }
         Some(t) => format!("; and it has a trick: {}", super::stacks::trick_said(t)),
         None => String::new(),
+    };
+    // (Watches 155 and 156: "The shell took that one, all but a point of it", an
+    // opening spent on 1, and `look hermit` silent on it.)
+    let ends = if c.1 == "hermit" {
+        format!("{ends}; and it wears a shell: the first blow that lands on it takes a point and cracks the shell, and the next lands whole")
+    } else {
+        ends
     };
     Some(format!(
         "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict}{}){ends}",
@@ -6549,7 +6559,7 @@ let tricked = trick.is_some();
                         (
                             hunter_in(w, to).is_some(),
                             !super::atlas::has_seen(w, f.citizen, to),
-                            super::rooms::gate_of(w, to).unwrap_or(0.0) as i64,
+                            super::rooms::gate_of(w, to).unwrap_or(0.0).round() as i64,
                             via,
                             plain_str(w, to, super::ROOM, "name").unwrap_or("?").to_string(),
                         )

@@ -2726,7 +2726,7 @@
     if (!steps || !steps.length) {
       // The world walks it by name from wherever you stand now (the way the row
       // shows was right when the row was drawn, and you may have moved since).
-      if (way && way.length && called) { chain = after(() => run("travel", [called])); return; }
+      /* (Watch 156, a phone: "tap to walk there, 5 steps" > Go: "2 rooms are called that… Nothing was walked." A name two rooms have is walked by its doors.) */ if (way && way.length && called) { chain = after(async () => { const r = await run("travel", [called]); if (r && !r.ok && /rooms are called that/i.test(String(r.error || ""))) { for (const via of way) { const r2 = await run("travel", [via]); if (!r2 || !r2.ok) return; await new Promise(res => setTimeout(res, 250)); } } }); return; }
       print("No way there that you remember or the signs give. Walk nearer, and `where` says more.", "sys"); return;
     }
     const name = (atlas && atlas.rooms.find(r => r.id === target) || {}).name || called || "there";
@@ -2736,7 +2736,7 @@
       chain = after(async () => {
         const r = await run("travel", [named]);
         if (r && r.ok) return;
-        if (!(r && r.error && /remember no way/i.test(String(r.error)))) return;
+        if (!(r && r.error && /remember no way|rooms are called that/i.test(String(r.error)))) return;
         print("Walking to " + name + ": " + steps.join(", ") + ".", "sys");
         for (const via of steps) {
           const r2 = await run("travel", [via]);
@@ -3307,7 +3307,7 @@
     /* R373: the fights this name remembers come with the wants (R369 left: "a telling sheet opened from a creature's own menu, with the card on something else, still does not list the fights"). null until the world has said. */
     let fightsKnown = null, asksKnown = {};
     /* Watch 155, a phone, a fifth time: the sheet never said what a telling fight asks. It was read off the page, and then written over when the wants came back. The world says it with the wants now, and the sheet leads with it both times it is written. */
-    const askLead = (prefix) => { const m = /^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.exec(prefix || ""); const a = m && asksKnown[m[1]]; return a ? "IT WANTS " + a + ". A telling that gives it lands half again. " : ""; };
+    const askLead = (prefix) => { const m = /^story "?(?:\S+ )?(proofreader|lampmoth|erratum|shusher|redactor)\b/.exec(prefix || ""); const full = /^story "?([a-z-]+ (?:proofreader|lampmoth|erratum|shusher|redactor))\b/.exec(prefix || ""); const a = (full && asksKnown[full[1]]) || (m && asksKnown[m[1]]); return a ? "IT WANTS " + a + ". A telling that gives it lands half again. " : ""; };
     const freshWants = () => quiet("wants").then((r) => { const rows = r && r.result && r.result.wants; if (rows) setWants(rows); if (r && r.result && r.result.asks) asksKnown = r.result.asks; if (r && r.result && Array.isArray(r.result.fights)) fightsKnown = r.result.fights.map(String); return !!rows; }).catch(() => false);
     let writing = null;
     const whyAsked = () => { const y = write.querySelector(".tw-why"); y.classList.remove("blurb"); return y; };
@@ -3793,7 +3793,7 @@
           const far = st.off > 1 && !told;
           if (far) { b.querySelector("span:not(.ic)").textContent = "Step in"; const sm = b.querySelector("small") || b.appendChild(document.createElement("small")); sm.textContent = st.off + " cells off"; }
           b.addEventListener("click", () => { if (far) return send("step closer"); if (st.peril && !told && !armed) { armed = true; b.querySelector("span:not(.ic)").textContent = "Tap again to strike"; const sm = b.querySelector("small"); if (sm) sm.textContent = "its next blow could fell you; a retreat draws one too"; setTimeout(() => { armed = false; if (b.isConnected) { b.querySelector("span:not(.ic)").textContent = "Attack " + onYou.name; if (sm) sm.textContent = "its next blow could fell you"; } }, 5000); return; } /* (D104 b: the world asks the word `anyway` at the edge, once a fight; the second tap is that word.) */ if (st.peril && !told && armed) return send("attack anyway"); act(a.fill, onYou.name); }); r.append(b); }
-        /* Watches 132 and 133: "the retreat button promised a leaving and gave a step". */ const rt = btn("Retreat", "back", "↩︎", "to a door") /* Watch 134: the longer line under it widened the button and Attack lay over it. */; rt.addEventListener("click", () => send("retreat")); r.append(rt);
+        /* Watches 132 and 133: "the retreat button promised a leaving and gave a step". */ const rt = btn("Retreat", "back", "↩︎", "to a door") /* Watch 134: the longer line under it widened the button and Attack lay over it. */; /* (Watch 156, a phone: "Retreat to a door" five times, a step and then "Nothing was done". The world asks twice where a blow would follow the step; the button's second tap within twenty seconds of that asking is the `anyway`.) */ rt.addEventListener("click", async () => { const again = window.__rtAsked && Date.now() - window.__rtAsked < 20000; window.__rtAsked = 0; busy(); closeSheet(); closeWrite(); tab(""); const r = await run("retreat", again ? ["anyway"] : []); if (r && !r.ok && /retreat anyway/i.test(String(r.error || ""))) { window.__rtAsked = Date.now(); print("Tap Retreat again to go all the same.", "sys"); } }); r.append(rt);
         // L1b (David, 12-15; the standing phone rule: a thing to tap, and few words): what its next blow is, on the button, and a step out of it. (Two seats, 12-16: "the next blow is only in the feed text".)
         // (Watch 121: "Step away, its blow finds no one" against a reach of two, where it found the stepper; and a blow from afar, where only cover helps. D166 a: the button says what the step is worth.)
         if (st.next === "heavy" || st.next === "sweep" || st.next === "trick") { const sweep = st.next === "sweep", far = !sweep && st.reach > 2, long = !sweep && st.reach === 2;

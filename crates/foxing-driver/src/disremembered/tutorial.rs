@@ -2162,7 +2162,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         )
                         .is_some(),
                         !super::atlas::has_seen(world, f.citizen, to),
-                        super::rooms::gate_of(world, to).unwrap_or(0.0) as i64,
+                        super::rooms::gate_of(world, to).unwrap_or(0.0).round() as i64,
                         dir,
                         plain_str(world, to, ROOM, "name")?.to_string(),
                     ))

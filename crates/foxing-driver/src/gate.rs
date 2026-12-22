@@ -1132,7 +1132,10 @@ fn pass_whole(
                     // (Watch 154, the gate: "has spent the rolling hour's sixty
                     // messages" with three left, of a message of five tellings.)
                     if budget.remaining(actor, now) >= 0.99 && check > 1.0 {
-                        format!("{actor} has {:.0} of the hour's messages left and this message costs {check:.0}, one for each thing told in it: nothing in it was run", budget.remaining(actor, now).floor())
+                        format!("{actor} has {:.0} messages left and this message of {check:.0} tellings costs {check:.0}", budget.remaining(actor, now).floor())
+                    } else if budget.remaining(actor, now) >= 0.05 {
+                        // (Watch 156: "has spent… sixty messages" with 0.75 left.)
+                        format!("{actor} has {:.2} messages left and this one costs {check:.2}", budget.remaining(actor, now))
                     } else {
                         format!("{actor} has spent the rolling hour's sixty messages")
                     },
@@ -1437,9 +1440,9 @@ fn pass_whole(
         tellings_back = refused_tellings.min(tellings - 1.0);
         budget.charge_cost(actor, now, -tellings_back);
         report.fact(
+            // (Watch 156: "the message cost 1" where the meter took a quarter.)
             format!(
-                "{tellings_back:.0} of this message's tellings the world refused, and a refused telling is not charged: the message cost {:.0}",
-                tellings - tellings_back
+                "{tellings_back:.0} of this message's tellings the world refused, and a refused telling is not charged as a telling: {tellings_back:.0} given back"
             ),
             "budget",
         );
@@ -3208,8 +3211,7 @@ mod tests {
         );
         assert!(!p.ok);
         assert!(
-            p.reply
-                .contains("has spent the rolling hour's sixty messages")
+            p.reply.contains("messages left and this one costs")
                 && p.reply
                     .contains("A read costs nothing and is still answered"),
             "{}",

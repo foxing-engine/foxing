@@ -1458,7 +1458,7 @@ pub fn run_checked(
     } else if !header.is_empty() {
         "a quarter unit: the gate would refuse the whole message on its header"
     } else {
-        "one unit of sixty an hour if the checker passes it, a quarter if it refuses; and one for EACH thing told in it (a story, a ballad, a jest, a eulogy, a retelling, a flyting, a `tell` of a dozen words), so a message of five tellings costs five (a telling the world refuses is not charged); a quarter where every statement is a move in a fight already begun; nothing for reads alone.. The dry run does not know what the hour has left you: every reply at the gate says it"
+        "one unit of sixty an hour if the checker passes it, a quarter if it refuses; and one for EACH thing told in it (a story, a ballad, a jest, a eulogy, a retelling, a flyting, a `tell` of a dozen words), so a message of five tellings costs five (a telling the world refuses is not charged as a telling; the message still costs its one, or a quarter where nothing in it ran); a quarter where every statement is a move in a fight already begun; nothing for reads alone.. The dry run does not know what the hour has left you: every reply at the gate says it"
     };
     json!({
         "actor": actor,

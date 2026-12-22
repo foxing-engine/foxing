@@ -335,9 +335,27 @@ pub fn asks_here(world: &World, actor: &str) -> serde_json::Map<String, serde_js
     let Some(room) = super::rooms::room_of(world, f.citizen) else {
         return out;
     };
+    // (Watch 156, a phone: two proofreaders, the sheet "IT WANTS a light in it" and
+    // the reply "a long one".) Each by its own word ("meek proofreader"); and by
+    // the kind alone, the one the name is in a fight with, or else only where all
+    // of the kind here ask the same.
+    let fought = super::combat::engaged_with(world, f.citizen);
+    let mut by_kind: std::collections::BTreeMap<String, Vec<(EntityId, &'static str)>> =
+        std::collections::BTreeMap::new();
     for c in super::combat::creatures_in(world, room) {
-        if is_told(&c.1) && !out.contains_key(&c.1) {
-            out.insert(c.1.clone(), ask_said(asked(world, f.citizen, c.0)).into());
+        if is_told(&c.1) {
+            let said = ask_said(asked(world, f.citizen, c.0));
+            out.insert(super::mind::tagged(world, c.0), said.into());
+            by_kind.entry(c.1.clone()).or_default().push((c.0, said));
+        }
+    }
+    for (kind, list) in by_kind {
+        let one = list
+            .iter()
+            .find(|(id, _)| Some(*id) == fought)
+            .or_else(|| list.iter().all(|x| x.1 == list[0].1).then(|| &list[0]));
+        if let Some((_, said)) = one {
+            out.insert(kind, (*said).into());
         }
     }
     out

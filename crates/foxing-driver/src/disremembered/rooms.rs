@@ -3815,9 +3815,16 @@ pub const GATES: &[(&str, f64)] = &[
 ];
 
 /// The level a room's door is for, if it says one.
+/// (Watches 155 and 156: "for names of about level 150, and yours is 150", and
+/// then "149.7: short of it"; the card walked to the door and the door refused.)
+/// A level that READS as the door's is the door's: the bar stands just under half a level
+/// under the figure every line prints (`{:.0}` of it is the figure still).
 pub fn gate_of(world: &World, room: EntityId) -> Option<f64> {
     let key = plain_str(world, room, ROOM, "key")?;
-    GATES.iter().find(|(k, _)| *k == key).map(|(_, l)| *l)
+    GATES
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, l)| *l - 0.49)
 }
 
 /// (Watch 107, the hunter: `look` said "20 to you" and the 25th kill of the hour paid

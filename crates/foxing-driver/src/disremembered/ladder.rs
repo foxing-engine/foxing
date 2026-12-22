@@ -497,7 +497,7 @@ pub fn ward_bars(world: &World, actor: &str, room: EntityId) -> bool {
 /// (Watch 147, three seats: the Hollow Way's errand OPEN and on the card a dozen
 /// times, and its door "not a room for you as you stand".)
 pub fn not_now_for(world: &World, f: &super::Found, e: &Errand) -> Option<String> {
-    let (citizen, window) = (f.citizen, f.window);
+    let citizen = f.citizen;
     // (Watch 153, two seats: the gardener's errand OPEN and on the card, and "the
     // wicket asks for the word cut into the Wishing Well's rim".)
     if super::rooms::room_by_key(world, e.at).is_some_and(|r| {
@@ -517,6 +517,22 @@ pub fn not_now_for(world: &World, f: &super::Found, e: &Errand) -> Option<String
     if super::reading::is_told(e.kind) && super::reading::fights(world, f).is_empty() {
         return Some(format!("a {} is fought by telling of a fight you remember, and you remember none: fell something first", e.kind));
     }
+    soft_bar(world, f, e)
+}
+
+/// What bars an errand whatever the name's health: a ward, a tide, none of the
+/// kind there, a telling with no fight remembered.
+fn hard_bar(world: &World, f: &super::Found, e: &Errand) -> Option<String> {
+    let all = not_now_for(world, f, e)?;
+    (soft_bar(world, f, e).as_deref() != Some(all.as_str())).then_some(all)
+}
+
+/// What bars it as the name STANDS: the sizing, which moves with every blow
+/// taken and mended. (Watch 156: a held errand let go in its own room, "travel
+/// west" with the erratum there and "travel east" back, three times: a hold let
+/// go by the sizing comes and goes with the name's health.)
+fn soft_bar(world: &World, f: &super::Found, e: &Errand) -> Option<String> {
+    let (citizen, window) = (f.citizen, f.window);
     let room = super::rooms::room_by_key(world, e.at)?;
     // (Watch 150: the longsight's errand OPEN at level 86 and the gardener's at
     // 258, and each room "not yours as you stand": one creature that does not
@@ -654,12 +670,25 @@ pub fn pick(
     let has_way = |e: &&'static Errand| {
         super::rooms::room_by_key(world, e.at).is_some_and(|to| way_to(world, actor, to).is_some())
     };
+    // The held one stands while nothing HARD bars it and a whole name could do
+    // it: the sizing as the name stands, and a way that a hunter's wandering
+    // closes for a moment, do not let it go.
     if let Some(h) = held {
-        if let Some(e) = open.iter().find(|e| key(e) == h).filter(|e| has_way(e)) {
-            return Some(*e);
+        if let Some(e) = all()
+            .into_iter()
+            .find(|e| key(e) == h)
+            .filter(|e| level_of(e) <= level && !done(world, f.citizen, &key(e)))
+            .filter(|e| hard_bar(world, &f, e).is_none())
+            .filter(|e| soft_bar(world, &f, e).is_none() || !whole(world, f.citizen))
+        {
+            return Some(e);
         }
     }
     open.into_iter().filter(|e| !off(&key(e))).find(has_way)
+}
+
+fn whole(world: &World, citizen: EntityId) -> bool {
+    super::combat::hp(world, citizen) >= super::combat::max_hp(world, citizen) - 0.5
 }
 
 /// The words a held errand's card ends with, and the table's row knows it by.
@@ -693,6 +722,24 @@ pub fn card(
     // was sent, and said the way and did not walk it.) The card is the next step
     // of the walk, and at the room the fight.
     let way = super::rooms::room_by_key(world, e.at).and_then(|to| way_to(world, actor, to));
+    // A held errand the name is not whole enough for: the card says so, and what
+    // to do, and holds it.
+    if let Some(f) = find_citizen(world, actor) {
+        if let Some(why) = soft_bar(world, &f, e) {
+            let here = super::rooms::room_of(world, f.citizen);
+            let quiet = here.is_some_and(|r| super::combat::hunter_in(world, r).is_none());
+            return quiet.then(|| {
+                (
+                    "rest".to_string(),
+                    format!(
+                        "{what} As you stand ({:.0} of {:.0}), {why}. Mend first: nothing hunts here.{holds}",
+                        super::combat::hp(world, f.citizen),
+                        super::combat::max_hp(world, f.citizen)
+                    ),
+                )
+            });
+        }
+    }
     Some(match way {
         Some(w) if w.is_empty() => (
             if super::reading::is_told(e.kind) {

@@ -25515,7 +25515,7 @@ fn the_uncounted_deep_has_a_tallier_and_a_wall_to_cut_a_name_on() {
     let deep = courthouse_room(&w, "tally-deep").expect("the Uncounted Deep");
     let oub = courthouse_room(&w, "oubliette").unwrap();
     assert_eq!(rooms::exits_of(&w, oub).get("down"), Some(&deep));
-    assert_eq!(rooms::gate_of(&w, deep), Some(700.0));
+    assert_eq!(rooms::gate_of(&w, deep).map(f64::round), Some(700.0));
     assert!(combat::kinds_of(&w, deep).iter().any(|k| k.0 == "tallier"));
     assert!(ladder::ERRANDS
         .iter()
