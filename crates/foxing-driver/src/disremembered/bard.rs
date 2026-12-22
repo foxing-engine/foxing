@@ -1161,9 +1161,19 @@ pub fn register(world: &mut World) {
         Box::new(|w: &mut World, ctx, args: &Args| {
             super::me(w, ctx)?;
             let t = listener(w, &ctx.actor, "ballad", args.str("creature").unwrap_or("").trim(), args.str("text").unwrap_or(""))?;
-            let Some(deed) = deeds(w).into_iter().filter(|d| !d.fall).find(|d| {
+            // (Watches 160 and 161, three seats: a ballad of "the footpad in the
+            // Hollow Way" recorded as "the hollow felled in the Undertow": a room's
+            // name read as the thing felled.) What fell is looked for in the words
+            // with the deeds' rooms' names taken out of them.
+            let all_deeds = deeds(w);
+            let mut placeless = t.text.to_lowercase();
+            for d in &all_deeds {
+                let room = d.room.to_lowercase();
+                placeless = placeless.replace(room.trim_start_matches("the "), " ");
+            }
+            let Some(deed) = all_deeds.into_iter().filter(|d| !d.fall).find(|d| {
                 has_word(&t.text, &d.by)
-                    && (has_word(&t.text, &d.what) || d.name.as_deref().is_some_and(|n| has_word(&t.text, n)))
+                    && (has_word(&placeless, &d.what) || d.name.as_deref().is_some_and(|n| has_word(&t.text, n)))
             }) else {
                 return Err(CommandError::precondition(format!(
                     "{} waits for the deed, and none comes. A ballad names who did it and what fell, and the world must still have it by heart: `deeds` lists what has been done today. Nothing is spent.",

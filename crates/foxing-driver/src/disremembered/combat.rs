@@ -6441,7 +6441,7 @@ let tricked = trick.is_some();
                     let on_door = super::grid::door_here(w, f.citizen).0;
                     return Ok(noted(Outcome::new(format!(
                         "You are not at a door, and `retreat` leaves by one: you fall back toward the {door} door. {said}{answer}{}",
-                        if on_door { " You are on the door's cell now: `retreat` again leaves, for one parting blow if you are still in its reach (twenty seconds of silence leaves for none)." } else { " `retreat` again steps on toward it." }
+                        if on_door && through_the_gate(w, &ctx.actor) { " You are on the door's cell now: `retreat` again leaves, for one parting blow if you are still in its reach." } else if on_door { " You are on the door's cell now: `retreat` again leaves, for one parting blow if you are still in its reach (twenty seconds of silence leaves for none)." } else { " `retreat` again steps on toward it." }
                     ), json!({"stepped": true}))));
                 }
             }

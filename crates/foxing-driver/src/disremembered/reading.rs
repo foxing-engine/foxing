@@ -453,7 +453,9 @@ fn fight_named(text_words: &[String], fights: &[(String, f64)]) -> Option<(Strin
     // did not count as naming the fight.) A possessive names its kind.
     let joined = format!(" {} ", text_words.join(" "))
         .replace('\u{2019}', "'")
-        .replace("'s ", " ");
+        .replace("'s ", " ")
+        // (Watch 161: a story of a footpad "in the Hollow Way" was "of the hollow".)
+        .replace(" hollow way ", " ");
     fights
         .iter()
         .filter(|(kind, _)| {
