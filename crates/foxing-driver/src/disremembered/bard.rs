@@ -1551,7 +1551,7 @@ pub fn register(world: &mut World) {
                     format!("You flyte {name}, and it gives as good as it has, which is less than you gave ({mine} to {its}). The field is yours: chunk-{} worth {xp:.0} XP ({}, as you stand). Yours came to {mine}: {mine_how}. It bears no grudge; it is already improving its line.", chunk.0, {
                         // (Watch 156: "1 for a win by a hair, up to 1 for a rout".)
                         let (hair, rout) = (super::memory::sized(w, &ctx.actor, 6.0, true).round(), super::memory::sized(w, &ctx.actor, 18.0, true).round());
-                        if hair == rout { format!("a flyting won pays {hair:.0} at your level, by a hair or a rout") } else { format!("{hair:.0} for a win by a hair, up to {rout:.0} for a rout") }
+                        if hair == rout { "sized to your level, by a hair or a rout".to_string() } else { format!("{hair:.0} for a win by a hair, up to {rout:.0} for a rout") }
                     }),
                     json!({"against": name, "won": true, "mine": mine, "theirs": its, "earned": chunk.0}),
                 ));

@@ -621,6 +621,14 @@ fn way_by(world: &World, actor: &str, to: EntityId, quiet: bool) -> Option<Vec<S
                 if seen.contains_key(&room)
                     || ward_bars(world, actor, room)
                     || (quiet && room != to && super::combat::hunter_in(world, room).is_some())
+                    // (Watch 157: an errand's way east over the bog, "a fifth of
+                    // your hit points", and one into a flooded room at 3 HP: both
+                    // told on arrival.) Not by the bog, nor by water, where there
+                    // is another way.
+                    || (quiet
+                        && room != to
+                        && (plain_str(world, room, super::ROOM, "key") == Some(super::trail::BOG)
+                            || super::tide::flooded(world, room)))
                     || super::rooms::gate_of(world, room).is_some_and(|g| g > level)
                     || (room != to
                         && super::combat::sized_up_hunt(world, f.citizen, f.window, room)

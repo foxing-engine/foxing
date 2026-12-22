@@ -354,8 +354,20 @@ pub fn asks_here(world: &World, actor: &str) -> serde_json::Map<String, serde_js
             .iter()
             .find(|(id, _)| Some(*id) == fought)
             .or_else(|| list.iter().all(|x| x.1 == list[0].1).then(|| &list[0]));
-        if let Some((_, said)) = one {
-            out.insert(kind, (*said).into());
+        match one {
+            Some((_, said)) => {
+                out.insert(kind, (*said).into());
+            }
+            // (Watch 157, a phone: the card's own sheet, `story proofreader "`,
+            // with two there that ask differently, said nothing.) Each, by its word.
+            None => {
+                let each = list
+                    .iter()
+                    .map(|(id, said)| format!("{}: {said}", super::mind::tag(world, *id)))
+                    .collect::<Vec<_>>()
+                    .join("; the ");
+                out.insert(kind, format!("by which you tell: the {each}").into());
+            }
         }
     }
     out

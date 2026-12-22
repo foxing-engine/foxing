@@ -25825,3 +25825,87 @@ fn a_thing_fought_by_telling_asks_for_its_next_telling() {
     assert!(reading::ASKS.iter().any(|a| a.0 == "question"));
     assert!((reading::ASKED_TIMES - 1.5).abs() < 1e-9);
 }
+
+/// D187 a, and what Watches 155 to 157 met at an errand's door: in the errand's
+/// own room its line is one the room has offered already, and the errand's reason
+/// (and its place in the card's table) was lost to "one line is offered once".
+#[test]
+fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a fight with a wisp",
+        60.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "wisp", 5.0, 1.0, &curves()).unwrap();
+    let proof = courthouse_room(&w, "proof-room").unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(proof),
+        },
+    )
+    .unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] = json!({"key": "mezzanine", "at": w.now().0});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    // In its room the held errand is the card's first, and says it is held.
+    let top = tutorial::ideas(&w, "dave").remove(0);
+    assert_eq!(top.0, "story proofreader \"");
+    assert!(
+        top.1.contains("What level 50 is for") && top.1.ends_with(ladder::HELD_SAYS),
+        "{}",
+        top.1
+    );
+    // A command later it is held still.
+    tutorial::after(&mut w, "dave", "look", &json!({}));
+    assert_eq!(tutorial::state(&w, "dave")["held"]["key"], "mezzanine");
+    // A room away the card is the step back to it, and at the door the errand again.
+    call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["south"]),
+    )
+    .unwrap();
+    tutorial::after(&mut w, "dave", "travel", &json!({}));
+    let top = tutorial::ideas(&w, "dave").remove(0);
+    assert!(
+        top.0 == "travel north" && top.1.contains("an errand of The Mezzanine"),
+        "{top:?}"
+    );
+    call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["north"]),
+    )
+    .unwrap();
+    tutorial::after(&mut w, "dave", "travel", &json!({}));
+    assert_eq!(tutorial::ideas(&w, "dave")[0].0, "story proofreader \"");
+    // `next` shows it; `next` again sets it down, and the card takes up another.
+    call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
+    let turned = call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
+    assert!(
+        !turned.summary.contains("The Mezzanine"),
+        "{}",
+        turned.summary
+    );
+    let st = tutorial::state(&w, "dave");
+    assert!(
+        st["held"].is_null() && st["heldoff"]["mezzanine"].is_i64(),
+        "{st}"
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}

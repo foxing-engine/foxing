@@ -720,7 +720,7 @@ pub fn noun_read(world: &mut World, name: &str, room_key: &str) {
 }
 
 /// Write the state, with the step as the page shows it folded in.
-fn write(world: &mut World, name: &str, mut st: Value) -> Result<(), CommandError> {
+pub(crate) fn write(world: &mut World, name: &str, mut st: Value) -> Result<(), CommandError> {
     let Some(f) = find_citizen(world, name) else {
         return Ok(());
     };
@@ -1915,7 +1915,18 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 let now_ms = world.now().0;
                 let off = move |k: &str| until[k].as_i64().is_some_and(|t| t > now_ms);
                 if let Some(idea) = super::ladder::card(world, name, held.as_deref(), &off) {
-                    out.push(idea);
+                    // (Watch 157, found by a probe after three seats met it: in the
+                    // errand's own room its line, `story proofreader "` or `attack
+                    // hollow`, is the line the room has already offered, and "one
+                    // line is offered once" kept the room's reason and lost the
+                    // errand's, and with it the errand's place in the table. So a
+                    // listener two rooms off led, the name walked out, and the
+                    // errand led it back: "travel west", "travel east".) Where the
+                    // room has the line, the errand's reason goes on it.
+                    match out.iter_mut().find(|(l, _)| *l == idea.0) {
+                        Some(same) => same.1 = format!("{} {}", same.1, idea.1),
+                        None => out.push(idea),
+                    }
                 }
             }
         }
@@ -3098,6 +3109,35 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 !begins_fight
             });
         }
+        // (Watches 155 to 157, every card seat: "travel kitchen", "travel hall";
+        // "travel south" to a listener through three sighs and "travel north" out
+        // again; a hurt name walked east to a longsight.) A step that is not the
+        // errand's and not the way to safety is not the card's if it goes where
+        // something hunts, or back into the room walked out of two minutes ago.
+        if let Some(r) = super::rooms::room_of(world, f.citizen) {
+            let exits = super::rooms::exits_of(world, r);
+            let now_ms = world.now().0;
+            let unsheltered = !combat::sheltered(world, f.citizen);
+            out.retain(|(l, y)| {
+                let Some(dir) = l.strip_prefix("travel ").filter(|d| !d.starts_with('"')) else {
+                    return true;
+                };
+                if y.contains("What level ")
+                    || y.contains("hunts here")
+                    || y.contains("no room to mend in")
+                    || y.contains("You are back")
+                {
+                    return true;
+                }
+                let Some(to) = exits.get(dir.trim_end_matches(" anyway")) else {
+                    return true;
+                };
+                let hunted = unsheltered && combat::hunter_in(world, *to).is_some();
+                let about_turn = super::atlas::left_at(world, f.citizen, *to)
+                    .is_some_and(|t| now_ms - t < 120_000);
+                !(hunted || about_turn)
+            });
+        }
         let stands_in = super::rooms::room_of(world, f.citizen)
             .and_then(|r| plain_str(world, r, ROOM, "name"))
             .unwrap_or("")
@@ -3285,10 +3325,10 @@ const ORDER: &[Row] = &[
     // challenge, a rest when badly hurt (both 0) and what hunts in the room, which
     // is made first among the fight's own lines.
     (5, "the errand the card holds", |s| {
-        s.why.starts_with("What level ") && s.why.ends_with(super::ladder::HELD_SAYS)
+        s.why.contains("What level ") && s.why.ends_with(super::ladder::HELD_SAYS)
     }),
     (32, "a door's errand: the next step of its walk", |s| {
-        s.why.starts_with("What level ")
+        s.why.contains("What level ")
     }),
     (33, "a teller's listener, the audience board's first", |s| {
         s.why.starts_with("The audience board's first")
@@ -3487,13 +3527,26 @@ fn fits(world: &World, f: &super::Found, line: &str) -> bool {
             engaged
                 || room.is_some_and(|r| {
                     let word = arg.to_lowercase();
-                    combat::creatures_in(world, r).iter().any(|c| {
-                        !super::mind::shaken(world, c.0)
-                            && match super::mind::name(world, c.0) {
-                                Some(n) => n.to_lowercase().split(' ').next() == Some(&word),
-                                None => c.1.to_lowercase() == word,
-                            }
-                    })
+                    let aimed: Vec<_> = combat::creatures_in(world, r)
+                        .into_iter()
+                        .filter(|c| {
+                            !super::mind::shaken(world, c.0)
+                                && match super::mind::name(world, c.0) {
+                                    Some(n) => n.to_lowercase().split(' ').next() == Some(&word),
+                                    None => c.1.to_lowercase() == word,
+                                }
+                        })
+                        .collect();
+                    // (Watch 157, two seats: the card's `attack revenant`, three
+                    // times, "Not yours as you stand… Nothing was struck".) The
+                    // world's own test, on each it could pick.
+                    !aimed.is_empty()
+                        && !(combat::heavy_rolls()
+                            && aimed.iter().any(|c| {
+                                let (rounds, stand) =
+                                    combat::size_up(world, f.citizen, f.window, c.0);
+                                rounds > stand + 1.0
+                            }))
                 })
         }
         // Words are for someone who is here.
@@ -3877,7 +3930,7 @@ pub fn register(world: &mut World) {
                         st["passed"][l] = json!(t);
                         // D187 a: a held errand turned from is set down for twenty
                         // minutes, and the card takes up another.
-                        if listed.iter().any(|i| &i.0 == l && i.1.starts_with("What level ")) {
+                        if listed.iter().any(|i| &i.0 == l && i.1.contains("What level ")) {
                             if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                                 st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                                 st["held"] = Value::Null;

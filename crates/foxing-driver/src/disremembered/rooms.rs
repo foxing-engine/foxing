@@ -3006,7 +3006,16 @@ pub fn describe_as(
                                 .as_str()
                                 .and_then(super::combat::def_by_name)
                                 .filter(|d| d.xp > xp * 1.15)
-                                .map(|d| format!(" of its kind's {:.0} (what things here are worth runs at about {:.0} in 100 of the book's figure just now)", d.xp, super::economy::rate(world, "worth") * 100.0))
+                                .map(|d| {
+                                    // (Watch 157: "worth 21 of its kind's 28… about 97
+                                    // in 100": the rate did not account for it.)
+                                    let rate = super::economy::rate(world, "worth");
+                                    if rate < 0.9 {
+                                        format!(" of its kind's {:.0} (worth runs at about {:.0} in 100 of the book's figure just now, and no two of a kind hold quite the same)", d.xp, rate * 100.0)
+                                    } else {
+                                        format!(" of its kind's {:.0} (no two of a kind hold quite the same: a quarter either way)", d.xp)
+                                    }
+                                })
                                 .unwrap_or_default();
                             format!(", worth {xp:.0}{of_kind}{to_me}{}{holds}", if first { String::new() } else { cuts_said(world, actor, c) })
                         }
