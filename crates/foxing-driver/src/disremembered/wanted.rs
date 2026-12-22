@@ -103,7 +103,8 @@ pub fn held_for(world: &World, actor: &str) -> Vec<(String, f64)> {
         .filter_map(|j| {
             let held = j["held"].as_f64().filter(|h| *h > 0.05)?;
             // D143 a: at the size it will come at for this name.
-            let held = super::memory::sized_told(world, actor, held, false);
+            let held = super::memory::sized_told(world, actor, held, false)
+                .max(super::exchange::WANTED_REST_LEAST);
             Some((j["name"].as_str().unwrap_or("a creature").to_string(), held))
         })
         .collect()
@@ -255,7 +256,9 @@ fn settle(
     let said = if about && held >= 0.5 {
         match super::find_citizen(world, &from) {
             Some(f) => {
-                let held = super::memory::sized_told(world, &from, held, false);
+                // D188 c: the rest of a wanted story is never under 2.
+                let held = super::memory::sized_told(world, &from, held, false)
+                    .max(super::exchange::WANTED_REST_LEAST);
                 let c = super::memory::earn_chunk(
                     world,
                     &from,

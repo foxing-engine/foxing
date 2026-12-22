@@ -644,9 +644,11 @@ pub(super) fn pay(
         0.8,
         1.2,
     ) * super::economy::rate(world, "pay")
-        * times
         * known)
         .round();
+    // D188 c: the form's multiple is of the sized telling; what the listener
+    // keeps is of the telling's own worth, as it was.
+    let face_times = (paid * times).round();
     let window = mind::window_of(world, t.creature)
         .ok_or_else(|| internal("a named creature has a window"))?;
     let kept = super::memory::earn_chunk(
@@ -654,12 +656,12 @@ pub(super) fn pay(
         actor,
         window,
         &format!("a {form}: \"{}\"", super::exchange::gist(&t.text)),
-        paid / 2.0,
+        face_times / 2.0,
         0.6,
         &curves,
     )?;
     mind::disown(world, kept)?;
-    let paid = super::memory::sized_told(world, actor, paid, false);
+    let paid = super::memory::sized_told_times(world, actor, paid, false, times);
     super::memory::told_as(world, actor, form);
     if !form.starts_with("retelling") {
         super::repertoire::last_told(world, actor, &t.text);

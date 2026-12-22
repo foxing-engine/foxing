@@ -456,12 +456,35 @@ pub fn pay_range(world: &World, actor: Option<&str>, wanted: bool) -> (u64, u64)
         * actor.map_or(1.0, |a| {
             super::memory::climb(world, a) * super::memory::tale_rung(world, a)
         });
-    let by = if wanted { times } else { 1.0 };
-    (
-        (12.0 * per * by).round().max(1.0) as u64,
-        (60.0 * per * by).round().max(1.0) as u64,
-    )
+    let _ = per;
+    // D188 c: the figure the name would get: the telling sized (a whole point at
+    // the least) and then its rung; a wanted one's rest sized and runged the
+    // same, and the wanted one's floor.
+    let (raw, _) = telling_now(world);
+    let rung = actor.map_or(1.0, |a| super::memory::tale_rung(world, a));
+    let size = |face: f64| -> f64 {
+        let face = face.round().max(1.0);
+        actor.map_or(face, |a| super::memory::sized(world, a, face, false)) * rung
+    };
+    let one = |words: f64| -> f64 {
+        let plain = size(words * raw);
+        if wanted {
+            (plain.max(WANTED_LEAST) + size(words * raw * (times - 1.0)).max(WANTED_REST_LEAST))
+                .round()
+        } else {
+            plain.round().max(1.0)
+        }
+    };
+    (one(12.0) as u64, one(60.0) as u64)
 }
+
+/// D188 c (David, 12-22): a wanted story to a listener whose hour is open (its
+/// meter at double, which is once a listener an hour) pays 3 at the least, as a
+/// kill of the name's own size does (D181 b): where the doubling comes at once,
+/// 3; where a reading is to come, the telling's own pay at once and 2 at the
+/// least with the verdict.
+pub const WANTED_LEAST: f64 = 3.0;
+pub const WANTED_REST_LEAST: f64 = 2.0;
 
 impl Meter {
     /// How long until this meter reads otherwise; nothing for double, which stands.
@@ -1216,6 +1239,8 @@ pub fn register(world: &mut World, curves: Curves) {
             let face = paid;
             let climb_line = super::memory::climb_note(w, &ctx.actor);
             let paid = super::memory::sized_told(w, &ctx.actor, paid, false);
+            // D188 c: the wanted one, at double, is never under 3.
+            let paid = if wanted && !reading { paid.max(WANTED_LEAST) } else { paid };
             super::memory::told_as(w, &ctx.actor, "story");
             super::repertoire::last_told(w, &ctx.actor, &text);
             let earned = super::memory::earn_chunk(w, &ctx.actor, f.window, &format!("telling {name} a story"), paid, vivid, &curves)?;

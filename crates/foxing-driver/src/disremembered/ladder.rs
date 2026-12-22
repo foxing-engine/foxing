@@ -236,6 +236,24 @@ pub const TELLS: &[(&str, &str, &str)] = &[
     ("trail-hollow-way", "flyting", "win a flyting"),
     ("wing-wrack", "5", "tell five things that pay, this visit"),
     ("ossuary", "12", "tell twelve things that pay, this visit"),
+    // D188 c (David, 12-22: "d188:c"): seven more, for the doors from 300 to 700
+    // (Watch 158: "a teller levels by the blade": none stood past 250). A form
+    // with a count is that many of it told, this visit.
+    (
+        "gallery",
+        "retelling",
+        "retell a piece you keep to a named creature",
+    ),
+    ("wing-sump", "jest*3", "tell three jests, this visit"),
+    (
+        "wing-vault",
+        "20",
+        "tell twenty things that pay, this visit",
+    ),
+    ("wing-court", "ballad*3", "sing three ballads, this visit"),
+    ("deep-reserve", "eulogy*2", "speak two eulogies, this visit"),
+    ("oubliette", "flyting*2", "win two flytings, this visit"),
+    ("tally-deep", "40", "tell forty things that pay, this visit"),
 ];
 
 fn tell_level(door: &str) -> f64 {
@@ -275,11 +293,31 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
     let level = super::memory::level(world, f.window).round();
     let told = super::memory::tales_this_visit(world, actor);
     let curves = Curves::from_env();
+    // How many of this form this visit, kept beside the errands done.
+    let session = plain_num(world, f.citizen, CITIZEN, "session_at").unwrap_or(0.0);
+    let of_form = if form.is_empty() {
+        0
+    } else {
+        let mut map = done_map(world, f.citizen);
+        let key = format!("n/{form}");
+        let had = map
+            .get(&key)
+            .and_then(|v| v.as_array())
+            .filter(|a| a.first().and_then(|s| s.as_f64()) == Some(session))
+            .and_then(|a| a.get(1).and_then(|n| n.as_u64()))
+            .unwrap_or(0);
+        map.insert(key, json!([session, had + 1]));
+        let mut changes = BTreeMap::new();
+        changes.insert("ladder".to_string(), Field::Plain(Value::Object(map)));
+        let _ = super::set_citizen_fields(world, actor, f.citizen, changes);
+        had + 1
+    };
     for t in TELLS {
         let key = format!("{}/t", t.0);
-        let met = match t.1.parse::<u64>() {
-            Ok(n) => told >= n,
-            Err(_) => t.1 == form,
+        let met = match (t.1.parse::<u64>(), t.1.split_once('*')) {
+            (Ok(n), _) => told >= n,
+            (_, Some((of, n))) => of == form && of_form >= n.parse::<u64>().unwrap_or(u64::MAX),
+            _ => t.1 == form,
         };
         if !met || tell_level(t.0) > level || done(world, f.citizen, &key) {
             continue;
@@ -299,7 +337,6 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
         {
             continue;
         }
-        let session = plain_num(world, f.citizen, CITIZEN, "session_at").unwrap_or(0.0);
         let mut map = done_map(world, f.citizen);
         map.insert(key, json!(session));
         let mut changes = BTreeMap::new();

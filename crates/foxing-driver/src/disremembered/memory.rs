@@ -205,24 +205,29 @@ pub fn tale_rung(world: &World, actor: &str) -> f64 {
 /// A thing told, at the size this name is paid for it: its face, sized by the
 /// name's level, times the teller's rung (and the Clocktower's rate where `flat`).
 pub fn sized_told(world: &World, actor: &str, face: f64, flat: bool) -> f64 {
+    sized_told_times(world, actor, face, flat, 1.0)
+}
+
+/// D188 c (David, 12-22: "d188:c"): what multiplies a telling (the teller's rung,
+/// a ballad's half again, a piece that is practiced) multiplies it AFTER its face
+/// is sized to the name's level. (Watches 149 to 161: past level 100 a face sized
+/// came to under 1 and was paid as 1, and a multiple of the face made no
+/// difference: a ballad "half again" paid 1, a Chronicler's "2 times" paid 1.)
+/// The sized face is a whole point at the least, as it was; the multiples are
+/// then of that, to a tenth.
+pub fn sized_told_times(world: &World, actor: &str, face: f64, flat: bool, times: f64) -> f64 {
     if super::find_citizen(world, actor).is_none() {
+        return face * times;
+    }
+    if face <= 0.0 {
         return face;
     }
-    let by = climb(world, actor)
-        * tale_rung(world, actor)
-        * if flat {
-            super::economy::rate(world, "pay")
-        } else {
-            1.0
-        };
-    if face <= 0.0 || (by - 1.0).abs() < 0.001 {
-        return face;
+    let base = sized(world, actor, face, flat);
+    let by = tale_rung(world, actor) * times;
+    if (by - 1.0).abs() < 0.001 {
+        return base;
     }
-    if face.fract() == 0.0 && face >= 1.0 {
-        (face * by).round().max(1.0)
-    } else {
-        ((face * by * 10.0).round() / 10.0).max(0.1)
-    }
+    ((base * by * 10.0).round() / 10.0).max(0.1)
 }
 
 /// Counts a thing told that paid, and says so where it puts the name on a rung
