@@ -25907,5 +25907,18 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
         st["held"].is_null() && st["heldoff"]["mezzanine"].is_i64(),
         "{st}"
     );
+    // A listener the card leads with is held, and marked on its lines.
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] = json!({"key": "aud:Wimble", "at": w.now().0});
+    st["heldoff"] = json!({});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    assert!(tutorial::ideas(&w, "dave").iter().all(|(l, y)| {
+        (l == "story Wimble \"")
+            == y.ends_with("The card holds this listener until it is told; `next` sets it down.")
+            || y.contains("Wimble")
+    }));
+    // With no line that is the way to Wimble or the telling, the hold is let go.
+    tutorial::after(&mut w, "dave", "look", &json!({}));
+    assert_ne!(tutorial::state(&w, "dave")["held"]["key"], "aud:Wimble");
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }

@@ -870,14 +870,38 @@ const HELD_LET_GO_MS: i64 = 5 * 60_000;
 /// The words a held listener's card ends with.
 const AUD_HELD_SAYS: &str = "The card holds this listener until it is told; `next` sets it down.";
 
-/// "Wimble", of "The audience board's first: Wimble in The Kept House, …".
+/// "Wimble", of "The audience board's first: Wimble in The Kept House, …", or of
+/// "3 steps. Wimble the housekeeper is there and wants a story about …".
 fn aud_of(why: &str) -> Option<String> {
-    let at = why.find("The audience board's first: ")?;
-    let rest = &why[at + "The audience board's first: ".len()..];
-    rest.split(" in ")
-        .next()
-        .map(|n| n.trim().to_string())
-        .filter(|n| !n.is_empty())
+    let name = if let Some(at) = why.find("The audience board's first: ") {
+        why[at + "The audience board's first: ".len()..]
+            .split(" in ")
+            .next()
+    } else if let Some(end) = why.find(" is there and wants a story about ") {
+        why[..end]
+            .rsplit(". ")
+            .next()
+            .and_then(|s| s.split(" the ").next())
+    } else {
+        None
+    };
+    name.map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty() && !n.contains(' '))
+}
+
+/// The words a held fight of the hunting board's ends with.
+const HUNT_HELD_SAYS: &str = "The card holds this fight until it is fought; `next` sets it down.";
+
+/// "longsight", of "The hunting board (`hunt` lists three): a longsight in …".
+fn hunt_of(why: &str) -> Option<String> {
+    let at = why.find("The hunting board (`hunt` lists three): a")?;
+    why[at..]
+        .split("): ")
+        .nth(1)?
+        .split_whitespace()
+        .nth(1)
+        .map(|k| k.trim_end_matches(':').to_string())
+        .filter(|k| !k.is_empty())
 }
 
 /// D187 a: the key of the errand the card holds, while its twenty minutes run.
@@ -923,32 +947,54 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         }
         // A listener the card leads with is held while the board still names it
         // first; no errand is taken up over it. (A held errand stands as before.)
-        let top = ideas(world, name).into_iter().next();
-        let aud_now = top
+        let all = ideas(world, name);
+        let top = all.first().cloned();
+        let goal_of = |l: &str, y: &str| -> Option<String> {
+            if let Some(n) = aud_of(y) {
+                return Some(format!("aud:{n}"));
+            }
+            if let Some(k) = hunt_of(y) {
+                return Some(format!("hunt:{k}"));
+            }
+            let _ = l;
+            None
+        };
+        // What the card leads with now, if it is a listener or a fight of the
+        // board's, and not one set down.
+        let lead_now = top
             .as_ref()
-            .and_then(|(_, y)| aud_of(y))
-            .map(|n| format!("aud:{n}"))
+            .and_then(|(l, y)| goal_of(l, y))
             .filter(|k| !off(k));
-        let aud_still = held
+        // A held listener or fight stands while any line is still the way to it or
+        // the doing of it.
+        let goal_still = held
             .as_deref()
-            .filter(|h| h.starts_with("aud:"))
+            .filter(|h| h.starts_with("aud:") || h.starts_with("hunt:"))
             .filter(|h| {
-                super::audience::card(world, name)
-                    .and_then(|c| aud_of(&c.1))
-                    .is_some_and(|n| format!("aud:{n}") == **h)
+                all.iter().any(|(l, y)| {
+                    goal_of(l, y).as_deref() == Some(*h)
+                        || h.strip_prefix("aud:")
+                            .is_some_and(|who| *l == format!("story {who} \""))
+                        || h.strip_prefix("hunt:")
+                            .is_some_and(|kind| *l == format!("attack {kind}"))
+                })
             })
             .map(str::to_string);
-        let now_is = match (aud_still, held.as_deref()) {
+        let is_goal = |h: &str| h.starts_with("aud:") || h.starts_with("hunt:");
+        let now_is = match (goal_still, held.as_deref()) {
             (Some(h), _) => Some(h),
-            (None, Some(h)) if !h.starts_with("aud:") => {
+            (None, Some(h)) if !is_goal(h) => {
                 super::ladder::pick(world, name, Some(h), &off).map(super::ladder::key)
             }
-            _ => aud_now
+            _ => lead_now
                 .or_else(|| super::ladder::pick(world, name, None, &off).map(super::ladder::key)),
         };
         if now_is != held || (held.is_none() && !st["held"].is_null()) {
             if let Some(h) = &held {
-                if !h.starts_with("aud:") && !super::ladder::done(world, f.citizen, h) {
+                if !h.starts_with("aud:")
+                    && !h.starts_with("hunt:")
+                    && !super::ladder::done(world, f.citizen, h)
+                {
                     st["heldoff"][h.as_str()] = json!(t + HELD_LET_GO_MS);
                 }
             }
@@ -1943,17 +1989,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             && super::memory::tales_this_visit(world, name) >= 3
             && combat::engaged_with(world, f.citizen).is_none()
         {
-            if let Some(mut idea) = super::audience::card(world, name) {
+            if let Some(idea) = super::audience::card(world, name) {
                 // (Watch 158, a teller: walked to Wimble, Pettifer and Dunnock, and
                 // each dropped at the door for an errand taken up on the way.) A
                 // listener the card is walking to is held as an errand is.
-                if let Some(who) = aud_of(&idea.1) {
-                    if held_key(&st, world.now().0).as_deref()
-                        == Some(format!("aud:{who}").as_str())
-                    {
-                        idea.1 = format!("{} {AUD_HELD_SAYS}", idea.1);
-                    }
-                }
                 match out.iter_mut().find(|(l, _)| *l == idea.0) {
                     Some(same) => same.1 = format!("{} {}", same.1, idea.1),
                     None => out.push(idea),
@@ -3156,6 +3195,47 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // "2 rooms are called that… Nothing was walked"; and `where "The Shallows"`
         // to a name standing in the Shallows.) Whatever made the line, a walk by a
         // name that two rooms have is not the card's, nor the way to where one is.
+        // (Watch 159, two seats: listeners dropped a step short for an errand, a held
+        // one dropped at his own door; a longsight walked to and "a picnicker, 4
+        // steps" offered on arrival, five times.) What the card holds, a listener
+        // or a fight of the board's, is marked on every line that is the way to it
+        // or the doing of it, and the table puts a held thing first.
+        if let Some(h) = held_key(&st, world.now().0) {
+            if let Some(who) = h.strip_prefix("aud:") {
+                let telling = format!("story {who} \"");
+                for (l, y) in out.iter_mut() {
+                    if (*l == telling || aud_of(y).as_deref() == Some(who))
+                        && !y.ends_with(AUD_HELD_SAYS)
+                    {
+                        y.push(' ');
+                        y.push_str(AUD_HELD_SAYS);
+                    }
+                }
+            } else if let Some(kind) = h.strip_prefix("hunt:") {
+                let blow = format!("attack {kind}");
+                // Where the walk ends and the room itself offers no blow at it (a
+                // kind that does not hunt), the blow is the card's.
+                if !hurt
+                    && !out.iter().any(|(l, _)| *l == blow)
+                    && fits(world, &f, &blow)
+                    && super::rooms::room_of(world, f.citizen)
+                        .is_some_and(|r| combat::creatures_in(world, r).iter().any(|c| c.1 == kind))
+                {
+                    out.push((
+                        blow.clone(),
+                        format!("The fight the hunting board sent you to: a {kind}, here. `look` sizes it as you stand."),
+                    ));
+                }
+                for (l, y) in out.iter_mut() {
+                    if (*l == blow || hunt_of(y).as_deref() == Some(kind))
+                        && !y.ends_with(HUNT_HELD_SAYS)
+                    {
+                        y.push(' ');
+                        y.push_str(HUNT_HELD_SAYS);
+                    }
+                }
+            }
+        }
         // (Watches 155 and 156: under 70% of its health a name gets no errand, and
         // was offered a telling fight and a door with hunters behind it.) What the
         // card offers a hurt name out of a fight is what does not hurt: no fight
@@ -3394,6 +3474,7 @@ const ORDER: &[Row] = &[
     (5, "the errand the card holds", |s| {
         (s.why.contains("What level ") && s.why.ends_with(super::ladder::HELD_SAYS))
             || s.why.ends_with(AUD_HELD_SAYS)
+            || s.why.ends_with(HUNT_HELD_SAYS)
     }),
     (32, "a door's errand: the next step of its walk", |s| {
         s.why.contains("What level ")
@@ -3690,7 +3771,9 @@ fn written(line: &str) -> String {
             // (Watch 62: the story form, "Name a thing creatures leave".)
             "<a thing creatures leave, by its name: `look` lists what it takes>"
         } else if line.starts_with("tell ") {
-            "<what it asks of you: `look` says what>"
+            // (Watches 158 and 159: this, of `tell <another name>`, where `look`
+            // says nothing of the kind.)
+            "<a word for them, in your own words>"
         } else {
             "<your own words, a dozen or more>"
         };
@@ -4017,7 +4100,7 @@ pub fn register(world: &mut World) {
                         st["passed"][l] = json!(t);
                         // D187 a: a held errand turned from is set down for twenty
                         // minutes, and the card takes up another.
-                        if listed.iter().any(|i| &i.0 == l && (i.1.contains("What level ") || i.1.ends_with(AUD_HELD_SAYS))) {
+                        if listed.iter().any(|i| &i.0 == l && (i.1.contains("What level ") || i.1.ends_with(AUD_HELD_SAYS) || i.1.ends_with(HUNT_HELD_SAYS))) {
                             if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                                 st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                                 st["held"] = Value::Null;
