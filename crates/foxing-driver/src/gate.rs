@@ -1111,10 +1111,12 @@ fn pass_whole(
                         .is_some_and(|v| set.contains(&v.to_lowercase().as_str()))
                 })
         };
-        if !compiled && in_fight && all_in(&["retreat"]) {
+        // D189 (David, 12-22: "let's make fight and retreat messages free"; Watches
+        // 160 to 162, the gate: the hour's messages gone in the middle of a fight
+        // and nothing to send for thirty-six minutes). A message of fight moves in
+        // a fight already begun is checked at nothing, as a lone `retreat` was.
+        if !compiled && in_fight && all_in(FIGHT_MOVES) {
             Some(0.0)
-        } else if !compiled && in_fight && all_in(FIGHT_MOVES) {
-            Some(budget.fail_cost)
         } else {
             None
         }
@@ -1415,9 +1417,10 @@ fn pass_whole(
         // D170 a: Watches 124 to 132, an hour's sixty messages gone in nineteen
         // minutes, in twenty-six, forty-eight in thirty-six: answering what a
         // creature shows is a move a message.
-        budget.charge_cost(actor, now, budget.fail_cost - 1.0);
+        // D189 (David, 12-22): and costs nothing (D170 a had it at a quarter).
+        budget.charge_cost(actor, now, -1.0);
         report.fact(
-            "Every statement in this message was a move in a fight already begun, so this message cost a quarter, not a whole message",
+            "Every statement in this message was a move in a fight already begun, so this message cost nothing",
             "budget",
         );
     }

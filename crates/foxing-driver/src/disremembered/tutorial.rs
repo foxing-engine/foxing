@@ -897,6 +897,28 @@ fn aud_of(why: &str) -> Option<String> {
 fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::ladder::HeldNow {
     use super::ladder::HeldNow;
     let here = super::rooms::room_of(world, f.citizen);
+    // A walk to a room for what is in it (a sheet, a slip, a delivery, a listener
+    // the room offers): held to the door, and then the room has the card.
+    if let Some(room) = held.strip_prefix("room:") {
+        let stands = here.and_then(|r| plain_str(world, r, ROOM, "name")) == Some(room);
+        let line = format!("travel \"{room}\"");
+        return if stands {
+            HeldNow::Gone("you are there".into())
+        } else if fits(world, f, &line) {
+            let st = state(world, name);
+            HeldNow::Do(
+                line,
+                format!(
+                    "{} {ROOM_HELD_SAYS}",
+                    st["held"]["why"]
+                        .as_str()
+                        .unwrap_or("The walk the card took up.")
+                ),
+            )
+        } else {
+            HeldNow::Gone(format!("the way to {room} is not yours just now"))
+        };
+    }
     if let Some(who) = held.strip_prefix("aud:") {
         let Some((creature, _)) = super::mind::find_named(world, who) else {
             return HeldNow::Gone(format!("{who} is not to be found"));
@@ -973,6 +995,13 @@ fn is_goal(why: &str) -> bool {
     why.contains("What level ") || aud_of(why).is_some() || hunt_of(why).is_some()
 }
 
+/// The words a held walk's card ends with.
+const ROOM_HELD_SAYS: &str = "The card holds this walk until you are there; `next` sets it down.";
+
+/// How long, on arriving where a held walk led, the room's own offers have the
+/// card to themselves (no errand, listener or board fight is put over them).
+const ARRIVED_MS: i64 = 120_000;
+
 /// The words a held fight of the hunting board's ends with.
 const HUNT_HELD_SAYS: &str = "The card holds this fight until it is fought; `next` sets it down.";
 
@@ -1037,15 +1066,27 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
                 held_now(world, name, &f, &h),
                 super::ladder::HeldNow::Gone(_)
             );
+            if gone {
+                if let Some(room) = h.strip_prefix("room:") {
+                    if super::rooms::room_of(world, f.citizen)
+                        .and_then(|r| plain_str(world, r, ROOM, "name"))
+                        == Some(room)
+                    {
+                        st["arrived"] = json!({"room": room, "at": t});
+                    }
+                }
+            }
             if told || felled || gone {
                 // (Watch 161, four seats: "say when it is dropped".) Let go of
                 // unpaid, untold and unfought, the card says why.
                 if let (false, false, super::ladder::HeldNow::Gone(why)) =
                     (told, felled, held_now(world, name, &f, &h))
                 {
-                    if h.starts_with("aud:")
-                        || h.starts_with("hunt:")
-                        || !super::ladder::done(world, f.citizen, &h)
+                    if why != "you are there"
+                        && (h.starts_with("aud:")
+                            || h.starts_with("hunt:")
+                            || h.starts_with("room:")
+                            || !super::ladder::done(world, f.citizen, &h))
                     {
                         combat::narrate(
                             world,
@@ -1059,6 +1100,7 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
                 if gone
                     && !h.starts_with("aud:")
                     && !h.starts_with("hunt:")
+                    && !h.starts_with("room:")
                     && !super::ladder::done(world, f.citizen, &h)
                 {
                     st["heldoff"][h.as_str()] = json!(t + HELD_LET_GO_MS);
@@ -1080,19 +1122,27 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         if st["held"].is_null() {
             let until = st["heldoff"].clone();
             let off = move |k: &str| until[k].as_i64().is_some_and(|u| u > t);
-            let key = ideas(world, name).into_iter().next().and_then(|(_, y)| {
-                if let Some(n) = aud_of(&y) {
+            let top = ideas(world, name).into_iter().next();
+            let key = top.as_ref().and_then(|(l, y)| {
+                if let Some(n) = aud_of(y) {
                     Some(format!("aud:{n}"))
-                } else if let Some(k) = hunt_of(&y) {
+                } else if let Some(k) = hunt_of(y) {
                     Some(format!("hunt:{k}"))
                 } else if y.contains("What level ") {
                     super::ladder::pick(world, name, None, &off).map(super::ladder::key)
                 } else {
-                    None
+                    // Any other walk to a room by its name.
+                    l.strip_prefix("travel \"")
+                        .and_then(|r| r.strip_suffix('"'))
+                        .map(|room| format!("room:{room}"))
                 }
             });
             if let Some(k) = key.filter(|k| !off(k)) {
-                st["held"] = json!({"key": k, "at": t});
+                st["held"] = if k.starts_with("room:") {
+                    json!({"key": k, "at": t, "why": top.map(|(_, y)| y).unwrap_or_default()})
+                } else {
+                    json!({"key": k, "at": t})
+                };
                 let _ = write(world, name, st.clone());
             }
         }
@@ -3391,7 +3441,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .or_else(|| l.strip_prefix("where \""))
                 .and_then(|r| r.strip_suffix('"'));
             match named {
-                Some(n) if l.starts_with("where ") => n != stands_in,
+                // (Watch 162: `travel "The Audit Room"`, "5 steps", in the Audit Room.)
+                Some(n) if n == stands_in => false,
                 Some(n) => {
                     world
                         .store
@@ -3425,6 +3476,30 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     None
                 }
                 HeldNow::Do(_, _) => {
+                    // (Watch 162, two seats: hurt and holding, the card led with a
+                    // flyting, a `tell`, "read moss".) Where nothing hunts, the
+                    // mending is the card's first while a hold waits on it.
+                    let quiet = super::rooms::room_of(world, f.citizen)
+                        .is_some_and(|r| combat::hunter_in(world, r).is_none());
+                    if quiet {
+                        let rest = out
+                            .iter()
+                            .position(|(l, _)| l == "rest")
+                            .map(|i| out.remove(i));
+                        let at = out
+                            .iter()
+                            .take_while(|(l, y)| matches!(tier(l, y), 0 | 30))
+                            .count();
+                        out.insert(
+                            at,
+                            rest.unwrap_or_else(|| {
+                                (
+                                    "rest".to_string(),
+                                    "You are hurt, and nothing hunts here: time mends it, and this says how long.".to_string(),
+                                )
+                            }),
+                        );
+                    }
                     Some("you are hurt, and it leads again when you are mended".to_string())
                 }
                 HeldNow::Wait(why) => Some(why),
@@ -3433,6 +3508,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             if let (Some(why), Some(first)) = (waits, out.first_mut()) {
                 first.1 = format!("{} (The card still holds what it took up: {why}.)", first.1);
             }
+        } else if st["arrived"]["at"]
+            .as_i64()
+            .is_some_and(|at| world.now().0 - at < ARRIVED_MS)
+            && st["arrived"]["room"].as_str() == Some(stands_in.as_str())
+            && out.iter().any(|(_, y)| !is_goal(y))
+        {
+            // (Watch 162, a phone, its worst: walked to a sheet, and to a listener
+            // the room offered, and on arrival the button walked out to an errand.)
+            // Where a held walk has just ended, what the room offers leads.
+            out.retain(|(_, y)| !is_goal(y));
         }
     } else if let Some(creature) =
         combat::engaged_with(world, f.citizen).filter(|_| super::grid::on())
@@ -4218,7 +4303,7 @@ pub fn register(world: &mut World) {
                         st["passed"][l] = json!(t);
                         // D187 a: a held errand turned from is set down for twenty
                         // minutes, and the card takes up another.
-                        if listed.iter().any(|i| &i.0 == l && (i.1.ends_with(super::ladder::HELD_SAYS) || i.1.ends_with(AUD_HELD_SAYS) || i.1.ends_with(HUNT_HELD_SAYS))) {
+                        if listed.iter().any(|i| &i.0 == l && (i.1.ends_with(super::ladder::HELD_SAYS) || i.1.ends_with(AUD_HELD_SAYS) || i.1.ends_with(HUNT_HELD_SAYS) || i.1.ends_with(ROOM_HELD_SAYS))) {
                             if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                                 st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                                 st["held"] = Value::Null;

@@ -26029,3 +26029,53 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     );
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
+
+/// A walk to a room by its name is held to its door, and the room then has the
+/// card to itself for a while (Watch 162: walked to a sheet, and the button
+/// walked out to an errand).
+#[test]
+fn a_held_walk_ends_at_its_door_and_the_room_has_the_card() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a long walk",
+        60.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "wisp", 5.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let here = rooms::room_of(&w, f.citizen).unwrap();
+    let here_name = plain_str(&w, here, ROOM, "name").unwrap().to_string();
+    ok(&mut w, "dave", "travel", json!(["west"]));
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] =
+        json!({"key": format!("room:{here_name}"), "at": w.now().0, "why": "A sheet lies there."});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    let cards = tutorial::ideas(&w, "dave");
+    let line = format!("travel \"{here_name}\"");
+    let at = cards.iter().position(|(l, _)| *l == line);
+    assert!(
+        at.is_some_and(|i| i <= 1) && cards[at.unwrap()].1.starts_with("A sheet lies there."),
+        "{cards:?}"
+    );
+    // There: the hold ends, and no errand, listener or board fight is on the card.
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    tutorial::after(&mut w, "dave", "travel", &json!({}));
+    let st = tutorial::state(&w, "dave");
+    assert_eq!(st["arrived"]["room"], here_name, "{st}");
+    assert!(
+        tutorial::ideas(&w, "dave")
+            .iter()
+            .all(|(_, y)| !y.contains("What level ")),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}

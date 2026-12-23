@@ -250,8 +250,19 @@ pub const TELLS: &[(&str, &str, &str)] = &[
         "20",
         "tell twenty things that pay, this visit",
     ),
-    ("wing-court", "ballad*3", "sing three ballads, this visit"),
-    ("deep-reserve", "eulogy*2", "speak two eulogies, this visit"),
+    // (Watch 162: three ballads and two eulogies stood here, "OPEN" and a dead
+    // end: a listener hears one ballad and one eulogy of a name a day, and a
+    // name at 400 has sung to every one in reach.)
+    (
+        "wing-court",
+        "30",
+        "tell thirty things that pay, this visit",
+    ),
+    (
+        "deep-reserve",
+        "retelling*3",
+        "retell pieces you keep three times, this visit",
+    ),
     ("oubliette", "flyting*2", "win two flytings, this visit"),
     ("tally-deep", "40", "tell forty things that pay, this visit"),
 ];
@@ -736,6 +747,27 @@ fn whole(world: &World, citizen: EntityId) -> bool {
     super::combat::hp(world, citizen) >= super::combat::max_hp(world, citizen) - 0.5
 }
 
+/// ": 2 of 3 so far", of a teller's errand that counts.
+fn counted(world: &World, citizen: EntityId, actor: &str, spec: &str) -> String {
+    let session = plain_num(world, citizen, CITIZEN, "session_at").unwrap_or(0.0);
+    if let Ok(n) = spec.parse::<u64>() {
+        return format!(
+            ": {} of {n} so far",
+            super::memory::tales_this_visit(world, actor).min(n)
+        );
+    }
+    let Some((form, n)) = spec.split_once('*') else {
+        return String::new();
+    };
+    let had = done_map(world, citizen)
+        .get(&format!("n/{form}"))
+        .and_then(|v| v.as_array())
+        .filter(|a| a.first().and_then(|s| s.as_f64()) == Some(session))
+        .and_then(|a| a.get(1).and_then(|c| c.as_u64()))
+        .unwrap_or(0);
+    format!(": {had} of {n} so far")
+}
+
 /// What a held thing is to the card now: the line that is its next step or the
 /// doing of it, with the reason; or why it waits; or why it is let go.
 pub enum HeldNow {
@@ -949,7 +981,13 @@ pub fn register(world: &mut World) {
                     "OPEN to you" => open += 1,
                     _ => {}
                 }
-                tells.push(format!("{:>4.0}  {}: {}, {:.0} XP ({state})", l, room_named(w, t.0), t.2, tell_prize(t.0)));
+                // (Watch 162: "'this visit' shows no count".)
+                let so_far = if state == "OPEN to you" {
+                    counted(w, f.citizen, &ctx.actor, t.1)
+                } else {
+                    String::new()
+                };
+                tells.push(format!("{:>4.0}  {}: {}, {:.0} XP ({state}{so_far})", l, room_named(w, t.0), t.2, tell_prize(t.0)));
             }
             // (Watch 149, the gate: a read of 38 lines is cut, and the teller's
             // errands were under the cut.) `ladder tell` is the teller's alone.

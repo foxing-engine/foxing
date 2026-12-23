@@ -1413,6 +1413,14 @@ pub fn register(world: &mut World) {
                     let tally = format!("won:{loser}");
                     let paid_win = count_did(w, &winner, &tally) < PAID_WINS_A_NAME;
                     let flyting_xp = super::memory::sized_told(w, &winner, FLYTING_XP, true);
+                    // (Watches 159 to 162, four seats: "win a flyting, 6 XP (OPEN to
+                    // you)" unpaid on a win over another name: only a win over a
+                    // creature was counted.) A win is a win for the teller's errand.
+                    if paid_win {
+                        super::memory::told_as(w, &winner, "flyting");
+                    } else {
+                        super::ladder::on_told(w, &winner, "flyting");
+                    }
                     let chunk = if paid_win {
                         did(w, &winner, &tally);
                         find_citizen(w, &winner)
