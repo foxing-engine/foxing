@@ -4258,6 +4258,13 @@ pub fn register(world: &mut World) {
                     out.summary = format!(
                         "{head}\n{hunts} {exits} (A first look, kept short. `look here` reads this room whole: what lies in it, who is here, what the day and the season are doing. `help` lists the verbs, and `tell docent \"…\"` asks anything.)"
                     );
+                    // (Watches 165 to 168, three gate seats, one drowned: the short
+                    // look said nothing of water in a flooded room.)
+                    if let Some(r) = room_of(w, f.citizen) {
+                        if super::tide::flooded(w, r) {
+                            out.summary.push_str(" YOU ARE UNDER WATER HERE: after thirty seconds it takes a hit point every ten seconds, more each minute, and nothing mends in it.");
+                        }
+                    }
                     out.result["first"] = json!(true);
                     super::tutorial::SHORT_FIRST.with(|s| s.set(true));
                 }

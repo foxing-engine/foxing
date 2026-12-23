@@ -1748,6 +1748,40 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
             if why.is_empty() { String::new() } else { format!(": \"{why}\"") }
         );
     }
+    // (Watches 167 and 168, five seats: at 1 to 4 hit points among hunters the card
+    // said "read tube"; a hunter on the name and the card said `travel`, which a
+    // fight refuses; between two hunting sighs, `deeds`.) In a fight no walk is on
+    // the card; and where something has seen the name, or hunts the room and the
+    // name is hurt, the card is the fight or the way out and nothing else.
+    if engaged {
+        out.retain(|(l, _)| !l.starts_with("travel"));
+    } else {
+        let seen = combat::hunted(world, f.citizen);
+        let hunts_here = here.is_some_and(|r| combat::hunter_in(world, r).is_some())
+            && !combat::sheltered(world, f.citizen);
+        let hurt_now = combat::hp(world, f.citizen) < combat::max_hp(world, f.citizen) * 0.5;
+        if seen || (hunts_here && hurt_now) {
+            out.retain(|(l, _)| {
+                matches!(
+                    l.split(' ').next().unwrap_or(""),
+                    "attack" | "retreat" | "travel" | "step" | "look" | "story" | "tell"
+                )
+            });
+            if seen && !out.iter().any(|(l, _)| l == "retreat") {
+                let at = out
+                    .iter()
+                    .take_while(|(l, _)| l.starts_with("attack"))
+                    .count();
+                out.insert(
+                    at.min(1),
+                    (
+                        "retreat".to_string(),
+                        "Something here has seen you and strikes within seconds. This leaves before it lands, for no blow, by a door you do not choose.".to_string(),
+                    ),
+                );
+            }
+        }
+    }
     let under = super::tide::under(world, f.citizen);
     let bleeding = super::plain_num(world, f.citizen, super::BODY, "bleed_until")
         .map(|u| u as i64 - t)

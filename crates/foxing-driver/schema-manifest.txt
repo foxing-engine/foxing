@@ -89,6 +89,7 @@ disremembered.citizen.named_at
 disremembered.citizen.origin
 disremembered.citizen.paged_at
 disremembered.citizen.brief
+disremembered.citizen.piece_said
 disremembered.citizen.post
 disremembered.citizen.post_at
 disremembered.citizen.post_owed

@@ -4430,10 +4430,15 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let (plo2, phi2) = exchange::pay_range(&w, Some("dave"), false);
     assert!(plo2 <= plo && phi2 <= phi, "{plo2} {phi2} {plo} {phi}");
     let (plo, phi) = (plo2, phi2);
+    let prange = if plo == phi {
+        format!("{plo}")
+    } else {
+        format!("{plo} to {phi}")
+    };
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(
         wants.summary.contains(&format!(
-            "[from you: plain, once: {plo} to {phi}, and double again at {turns} (60m)]"
+            "[from you: plain, once: {prange}, and double again at {turns} (60m)]"
         )),
         "{}",
         wants.summary
@@ -4453,7 +4458,7 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary.contains(&format!(
-            "(From you: plain, once: {plo} to {phi}, and double again at "
+            "(From you: plain, once: {prange}, and double again at "
         )),
         "{}",
         look.summary
@@ -4461,7 +4466,7 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let waiting = ok(&mut w, "dave", "waiting", json!([]));
     assert!(
         waiting.summary.contains(&format!(
-            "(from you: plain, once: {plo} to {phi}, and double again at "
+            "(from you: plain, once: {prange}, and double again at "
         )),
         "{}",
         waiting.summary

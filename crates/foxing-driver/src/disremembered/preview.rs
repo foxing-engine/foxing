@@ -1463,9 +1463,26 @@ pub fn run_checked(
                 actor: actor.to_string(),
                 kind: ActorKind::Citizen,
             };
+            // (Watch 168, the gate: "ok runs hunt" after a walk that did not go,
+            // where the world runs only reads; "ok strikes the hermit", and the
+            // world struck the mudskipper.) The copy keeps the batch's own rule,
+            // and says which creature the blow went to there.
+            let mut stayed: Option<Value> = None;
             for l in lines.iter_mut() {
                 if l["verb"] == "ASK" {
                     continue;
+                }
+                if let Some(k) = &stayed {
+                    let v = l["verb"].as_str().unwrap_or("").to_lowercase();
+                    if !crate::gate::READ_VERBS.contains(&v.as_str()) {
+                        if l["ok"] == true {
+                            refused += 1;
+                        }
+                        l["ok"] = json!(false);
+                        l["what"] = json!(format!("REHEARSED: would not run. The travel at statement {k} does not arrive on the copy, and only reads run after it"));
+                        l["rehearsed"] = json!(true);
+                        continue;
+                    }
                 }
                 let Some(st) = statements.iter().find(|s| {
                     json!(s.index) == l["statement"] && s.r#type.as_deref() == Some("DO")
@@ -1485,6 +1502,23 @@ pub fn run_checked(
                     &bare,
                 ));
                 let ran = copy.call(&ctx, &verb, &args);
+                if verb.eq_ignore_ascii_case("travel")
+                    && stayed.is_none()
+                    && match &ran {
+                        Ok(o) => o.summary.contains("Still to go: "),
+                        Err(e) => !e.to_string().contains("does not leave a fight"),
+                    }
+                {
+                    stayed = Some(l["statement"].clone());
+                }
+                if let (true, Ok(o)) =
+                    (verb.eq_ignore_ascii_case("attack") && l["ok"] == true, &ran)
+                {
+                    if let Some(c) = o.result["creature"].as_str() {
+                        l["what"] = json!(format!("REHEARSED on a copy of the world: the blow goes to the {c} there (the dice are not the copy's to tell)"));
+                        l["rehearsed"] = json!(true);
+                    }
+                }
                 // (Watch 167, the gate: five of seventeen dry runs said NO to a
                 // walk or a blow that then ran.) The copy is the world: where it
                 // ran a line the estimate refused, the line is ok, and says both.

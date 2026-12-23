@@ -519,10 +519,14 @@ impl Meter {
             }
             Meter::Plain(ms) => {
                 let (lo, hi) = pay_range(world, Some(actor), false);
-                format!(
-                    "from you: plain, once: {lo} to {hi}, and double again at {}",
-                    when(ms)
-                )
+                if lo == hi {
+                    format!("from you: plain, once: {lo}, and double again at {}", when(ms))
+                } else {
+                    format!(
+                        "from you: plain, once: {lo} to {hi}, and double again at {}",
+                        when(ms)
+                    )
+                }
             }
             Meter::Nothing(ms) => format!("from you: nothing until {}", when(ms)),
             Meter::Full(ms) => format!(

@@ -733,7 +733,7 @@ fn shoved_since_last_message(world: &World, actor: &str) -> Option<String> {
 /// begun, costs a quarter.
 const FIGHT_MOVES: &[&str] = &["attack", "step", "retreat"];
 
-const READ_VERBS: &[&str] = &[
+pub(crate) const READ_VERBS: &[&str] = &[
     "next",
     "audience",
     "pieces",
