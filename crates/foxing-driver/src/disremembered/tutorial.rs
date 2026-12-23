@@ -1598,6 +1598,40 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     last_rules(world, name, out)
 }
 
+/// D191 a: whether a walk's reason says it pays at least 1 XP a step. Read from
+/// the reason's own figures: the steps ("4 steps"), and the pay (an errand's "N
+/// XP, whole"; a listener's "double: A to B", "double: A in all" or "plain,
+/// once: A"), the most it says. Nothing where the reason gives no such figures: a
+/// walk the card cannot size is left on it.
+pub(crate) fn worth_the_walk(why: &str) -> Option<bool> {
+    let num = |t: &str| {
+        t.trim_matches(|c: char| !c.is_ascii_digit() && c != '.')
+            .parse::<f64>()
+            .ok()
+    };
+    let before = |marker: &str| {
+        why.find(marker)
+            .and_then(|i| why[..i].split_whitespace().last())
+            .and_then(num)
+    };
+    let after = |marker: &str| {
+        why.find(marker).map(|i| {
+            let rest = &why[i + marker.len()..];
+            let mut words = rest.split_whitespace();
+            let a = words.next().and_then(num);
+            match (words.next(), words.next().and_then(num)) {
+                (Some("to"), Some(b)) => Some(b),
+                _ => a,
+            }
+        })?
+    };
+    let steps = before(" step")?;
+    let pay = before(" XP, whole")
+        .or_else(|| after("double: "))
+        .or_else(|| after("plain, once: "))?;
+    Some(steps < 2.0 || pay >= steps)
+}
+
 /// How long a line the world refused, or a read it has just answered, is kept off
 /// the card in the room it was sent in.
 const TRIED_MS: i64 = 180_000;
@@ -1786,6 +1820,21 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                 );
             }
         }
+    }
+    // D191 a (David, 12-23: "d191:a"; Watches 165 to 170, seven seats: the card
+    // held a level-50 errand at level 200 and led with listeners worth 3 XP four to
+    // seven steps off, "even facing hunters"). The table's order stands (D159 a);
+    // the card takes up a walk to an errand or a listener only where it pays the
+    // name at least 1 XP a step, and none while something hunts the room stood in.
+    {
+        let hunts_here = here.is_some_and(|r| combat::hunter_in(world, r).is_some())
+            && !combat::sheltered(world, f.citizen);
+        out.retain(|(l, y)| {
+            if !l.starts_with("travel") || !is_goal(y) {
+                return true;
+            }
+            !hunts_here && worth_the_walk(y) != Some(false)
+        });
     }
     let under = super::tide::under(world, f.citizen);
     let bleeding = super::plain_num(world, f.citizen, super::BODY, "bleed_until")

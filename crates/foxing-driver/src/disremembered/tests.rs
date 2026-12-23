@@ -456,6 +456,34 @@ fn death_is_a_concussion_and_a_walk_back() {
     assert_eq!(fight(&mut w2, "dave").summary, out.summary);
 }
 
+/// D191 a (David, 12-23): the card takes up a walk to an errand or a listener only
+/// where it pays the name at least 1 XP a step.
+#[test]
+fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
+    use super::tutorial::worth_the_walk;
+    // A level-50 errand nine steps off, for 4 XP: not worth it.
+    assert_eq!(
+        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a visit (`ladder` lists every door's). The way, by doors that are yours: `travel east`, `travel south` (9 steps)."),
+        Some(false)
+    );
+    // The same errand two doors off pays its steps.
+    assert_eq!(
+        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a visit. The way: `travel east`, `travel south` (2 steps)."),
+        Some(true)
+    );
+    // A listener worth 3 at the most, seven steps off; and one worth 12, four off.
+    assert_eq!(
+        worth_the_walk("Corran wants a story of yours [from you: double: 3 in all, by its words], 7 steps off in the Sanderling Shore."),
+        Some(false)
+    );
+    assert_eq!(
+        worth_the_walk("4 steps. Lorrin the mothwing is there and wants a story: one it wants is paid twice (from you: double: 3 to 12 in all, by its words)."),
+        Some(true)
+    );
+    // A walk the card cannot size is left on it.
+    assert_eq!(worth_the_walk("A sheet waits in the Specimen Hall."), None);
+}
+
 /// Watch 164: the dry run said "ok runs retreat" with nothing to retreat from, and
 /// "ok strikes" what the world then refused. A line the estimate calls ok is run on
 /// a copy of the world that is thrown away, and what the copy refuses is said.
