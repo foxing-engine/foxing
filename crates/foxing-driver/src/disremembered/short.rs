@@ -99,7 +99,6 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
 const WORDS: &[(&[&str], &str)] = &[
     (&["chunk", "chunks"], "CHUNK: one memory you hold. Your level is the sum of what your chunks are worth, and they fade (`chunks` lists them)."),
     (&["sized"], "SIZED: what you earn is scaled by your level, and comes smaller the higher you stand (`help level`)."),
-    (&["rung"], "RUNG: a rank that a count earns (things told, kinds felled); a teller's rung does not fade."),
     (&["flyting", "flyted"], "FLYTING: a duel of insults in one line each; the better line takes a memory from the other (`help flyting`)."),
     (&["vividity", "vivid"], "VIVIDITY: how hard-won a memory was, from 0 to 1."),
     (&["shaken"], "SHAKEN: after a fall fewer of your strikes land, for a few minutes (`rest` says how many)."),

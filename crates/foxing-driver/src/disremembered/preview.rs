@@ -1502,6 +1502,45 @@ pub fn run_checked(
                     &bare,
                 ));
                 let ran = copy.call(&ctx, &verb, &args);
+                // (Watch 169, the gate: eleven of fifty wrong. A ballad and two
+                // eulogies "REFUSED" that the world then took and paid: the copy
+                // has the last six hundred events and a deed may be older; a
+                // `step away` refused on the copy's own dice.) What the day's
+                // record or the dice decide, a copy cannot tell, and says so.
+                if matches!(
+                    verb.to_lowercase().as_str(),
+                    "story"
+                        | "ballad"
+                        | "jest"
+                        | "eulogy"
+                        | "retell"
+                        | "beseech"
+                        | "flyting"
+                        | "step"
+                ) {
+                    if l["ok"] == true {
+                        if let Err(e) = &ran {
+                            let said = e.to_string();
+                            let short: String = said.split_inclusive(". ").take(1).collect();
+                            l["what"] = json!(format!(
+                                "{} (A copy of the world refused it, and a copy cannot tell this one: it goes by the day's record or the dice. What it said: {})",
+                                l["what"].as_str().unwrap_or(""),
+                                short.trim()
+                            ));
+                        }
+                    }
+                    continue;
+                }
+                if let (true, Ok(o)) = (verb.eq_ignore_ascii_case("travel"), &ran) {
+                    if let Some(i) = o.summary.find("Still to go: ") {
+                        let rest: String = o.summary[i..].split_inclusive(". ").take(1).collect();
+                        l["ok"] = json!(true);
+                        l["what"] = json!(format!("REHEARSED on a copy of the world: the walk sets out and STOPS SHORT there. {}", rest.trim()));
+                        l["rehearsed"] = json!(true);
+                        stayed = Some(l["statement"].clone());
+                        continue;
+                    }
+                }
                 if verb.eq_ignore_ascii_case("travel")
                     && stayed.is_none()
                     && match &ran {

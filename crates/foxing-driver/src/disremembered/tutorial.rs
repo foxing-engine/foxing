@@ -1756,7 +1756,12 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
     if engaged {
         out.retain(|(l, _)| !l.starts_with("travel"));
     } else {
-        let seen = combat::hunted(world, f.citizen);
+        // (Watch 169, two seats: "Something here has seen you and strikes within
+        // seconds" in a room a name had dug, and beside "not you yet: a new name
+        // is left alone".) Seen, and not in its first hour, and a hunter here.
+        let seen = combat::hunted(world, f.citizen)
+            && !combat::sheltered(world, f.citizen)
+            && here.is_some_and(|r| combat::hunter_in(world, r).is_some());
         let hunts_here = here.is_some_and(|r| combat::hunter_in(world, r).is_some())
             && !combat::sheltered(world, f.citizen);
         let hurt_now = combat::hp(world, f.citizen) < combat::max_hp(world, f.citizen) * 0.5;
@@ -1806,6 +1811,14 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                 })
                 .collect();
             dry.sort();
+            // (Watch 169, the gate, drowning at 13 of 40: a walk of eight steps to
+            // dig, "with the water warning after".) Where no door beside the name
+            // is dry, the water is the first thing the first card says.
+            if dry.is_empty() {
+                if let Some(first) = out.first_mut() {
+                    first.1 = format!("YOU ARE UNDER WATER, and so is every room beside this one: it takes hit points every ten seconds. Walk for the nearest dry room (`look` and `map` say which). {}", first.1);
+                }
+            }
             if let Some((hunted, via, to)) = dry.into_iter().next() {
                 let line = format!("travel {via}");
                 out.retain(|(l, _)| *l != line);
