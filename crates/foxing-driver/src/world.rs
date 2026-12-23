@@ -897,6 +897,65 @@ impl World {
         }
     }
 
+    /// A REHEARSAL: this world as it stands now, on a log of its own in memory, so
+    /// that a line can be run for real and nothing of it kept. (Watch 164, the gate:
+    /// the dry run said "ok strikes hollow" and the world refused the strike; "ok
+    /// runs retreat" with nothing to retreat from. An estimate written beside the
+    /// commands drifts from them; the commands themselves do not.) The store and
+    /// the pending jobs are copied, the last six hundred events go with them (what
+    /// a command looks back over), the clock is stopped at now, and the dice are
+    /// this world's as they stand, so what is rolled there says nothing of what
+    /// will be rolled here: a rehearsal says whether a line would be REFUSED.
+    pub fn rehearsal(&self) -> World {
+        let mut log = foxing_log::Tail::new(MemoryLog::new());
+        for e in self.recent_events(600) {
+            let _ = log.append(
+                &self.id,
+                foxing_log::NewEvent {
+                    at: e.at,
+                    kind: e.kind.clone(),
+                    actor: e.actor.clone(),
+                    cause: None,
+                    payload: e.payload.clone(),
+                },
+            );
+        }
+        World {
+            id: self.id.clone(),
+            store: self.store.clone(),
+            log: Box::new(log),
+            units: false,
+            from_checkpoint: None,
+            writes: Arc::default(),
+            folds: Default::default(),
+            registry: self.registry.clone(),
+            started: self.started,
+            fixed_now: Some(self.now()),
+            rng: self.rng,
+            jobs: self.jobs.clone(),
+            job_handlers: self.job_handlers.clone(),
+            presence: self.presence.clone(),
+            spoke: self.spoke.clone(),
+            doors: self.doors.clone(),
+            greetings: self.greetings.clone(),
+            notices: Vec::new(),
+            log_failures: 0,
+            log_failing_since: None,
+            failures: self.failures.clone(),
+            sweepers: self.sweepers.clone(),
+            arrival_hooks: self.arrival_hooks.clone(),
+            move_hooks: self.move_hooks.clone(),
+            ops_log: None,
+            lab_nets: self.lab_nets.clone(),
+            client_ip: self.client_ip.clone(),
+            seen_nets: self.seen_nets.clone(),
+            crawlers: self.crawlers.clone(),
+            initialized_at: self.initialized_at.clone(),
+            last_forget_minute: self.last_forget_minute,
+            came_from: self.came_from.clone(),
+        }
+    }
+
     pub fn recent_events(&self, n: usize) -> Vec<Arc<Event>> {
         // S1: shared out of the log's kept tail, not read and not copied: a command
         // asks this a dozen times, and each was a round trip to the database and

@@ -35,7 +35,7 @@ pub struct Job {
 pub type JobHandler = Box<dyn Fn(&mut World, &Job) -> Result<(), String> + Send + Sync>;
 
 /// The pending jobs, keyed by `(due, id)` so the earliest comes first.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Jobs {
     pending: BTreeMap<(Timestamp, JobId), Job>,
 }

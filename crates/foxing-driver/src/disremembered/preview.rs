@@ -1452,6 +1452,56 @@ pub fn run_checked(
         let what = super::facts::fill(&what).into_owned();
         lines.push(json!({"statement": st.index, "verb": verb, "ok": ok, "what": what}));
     }
+    // THE REHEARSAL (Watch 164). Where the header passes and the name is here,
+    // each line the estimate calls ok is run for real, in order, on a copy of the
+    // world that is thrown away: what the world would refuse there, it would
+    // refuse here, and the line says so in the world's own words.
+    if header.is_empty() && lines.iter().any(|l| l["ok"] == true && l["verb"] != "ASK") {
+        if let Some(_me) = super::find_citizen(world, actor) {
+            let mut copy = world.rehearsal();
+            let ctx = CallContext {
+                actor: actor.to_string(),
+                kind: ActorKind::Citizen,
+            };
+            for l in lines.iter_mut() {
+                if l["verb"] == "ASK" {
+                    continue;
+                }
+                let Some(st) = statements.iter().find(|s| {
+                    json!(s.index) == l["statement"] && s.r#type.as_deref() == Some("DO")
+                }) else {
+                    continue;
+                };
+                let verb = st.verb.clone().unwrap_or_default();
+                let bare: Vec<bool> = st
+                    .args
+                    .iter()
+                    .map(|a| a.get("kind").and_then(Value::as_str) == Some("ref"))
+                    .collect();
+                let args = Value::Array(super::called::unmerge(
+                    &copy,
+                    &verb,
+                    crate::gate::compile_arguments(&st.args),
+                    &bare,
+                ));
+                let ran = copy.call(&ctx, &verb, &args);
+                if l["ok"] != true {
+                    continue;
+                }
+                if let Err(e) = ran {
+                    let said = e.to_string();
+                    let short: String = said.split_inclusive(". ").take(2).collect();
+                    l["ok"] = json!(false);
+                    l["what"] = json!(format!(
+                        "REHEARSED on a copy of the world as it stands, and REFUSED: {}",
+                        short.trim()
+                    ));
+                    l["rehearsed"] = json!(true);
+                    refused += 1;
+                }
+            }
+        }
+    }
     let dos = lines.len();
     let cost = if dos == 0 {
         "no statements; nothing to send"
@@ -1470,7 +1520,7 @@ pub fn run_checked(
         "statements": lines,
         "refusals": refused,
         "cost": cost,
-        "note": "an estimate against the world as it is now, not a promise; nothing was written"
+        "note": "an estimate against the world as it is now, and each line it calls ok was then run on a copy of the world that was thrown away: a line the copy refused is marked REHEARSED. The dice are not the copy's to tell: a rehearsal says what would be refused, not what a blow would do. Nothing was written"
     })
 }
 

@@ -1691,6 +1691,8 @@
   const unfolded = (t) => (t || "").replace(/[\u2063\u2064]/g, "");
   /* David, 12-14: "on the phone, we should opt for clickable interfaces when possible, and be very concise in most descriptions". The world's replies carry their rules in parentheses, and a phone read them through a few lines of screen. On a phone an aside of seventy letters or more is folded behind the row's "more" (a tap opens it); one that names a cost or a fall is left standing, a price being said before the act; and a line it names in backticks is on the dock as a button all the same. */
   function foldAsides(text) {
+    /* (Watch 164: "the one thing needed is buried"; David, 12-23.) A reply that opens IN SHORT is that line, and the rest behind "the rest", on any screen. */
+    { const m = /^IN SHORT: [^\n]*\n/.exec(text || ""); if (m) { const rest = text.slice(m[0].length); if ((rest.match(/\S+/g) || []).length >= 60 && !rest.includes(FOLD_A)) return m[0] + FOLD_A + rest + FOLD_Z; } }
     if (!text || !document.body.classList.contains("thumb")) return text;
     const fold = (t) => t.replace(/( ?)\(([^()\n\u2063\u2064]{70,})\)/g, (whole, sp, inner) => /\b(costs?|spends?|spent|falls?|fell|loses?|lost|takes?|pays?|paid|worth|anyway)\b/i.test(inner) ? whole : FOLD_A + sp + "(" + inner + ")" + FOLD_Z);
     if (!text.includes(FOLD_A)) return longs(fold(text));

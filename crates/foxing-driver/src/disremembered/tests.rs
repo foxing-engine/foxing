@@ -456,6 +456,61 @@ fn death_is_a_concussion_and_a_walk_back() {
     assert_eq!(fight(&mut w2, "dave").summary, out.summary);
 }
 
+/// Watch 164: the dry run said "ok runs retreat" with nothing to retreat from, and
+/// "ok strikes" what the world then refused. A line the estimate calls ok is run on
+/// a copy of the world that is thrown away, and what the copy refuses is said.
+#[test]
+fn the_dry_run_rehearses_on_a_copy_and_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let checker = crate::gate::checker();
+    let r = checker.check(
+        "FROM: dave\nTO: test\nINTENT: REQUEST\nREF: d-1\n\n[DO] dave MUST retreat.\n[DO] dave MUST travel to the east.\n",
+    );
+    assert_eq!(r.verdict, "PASS", "{:?}", r.findings);
+    let head = w.log.head(&w.id).unwrap();
+    let here = rooms::room_of(&w, find_citizen(&w, "dave").unwrap().citizen);
+    let p = preview::run(&w, "dave", false, &r.message);
+    let first = &p["statements"][0];
+    assert_eq!(first["ok"], json!(false), "{p}");
+    // The walk after it ran on the copy, and the world itself did not move.
+    assert_eq!(p["statements"][1]["ok"], json!(true), "{p}");
+    assert_eq!(w.log.head(&w.id).unwrap(), head);
+    assert_eq!(
+        rooms::room_of(&w, find_citizen(&w, "dave").unwrap().citizen),
+        here
+    );
+    // A copy runs a line for real: a walk on it arrives.
+    let mut copy = w.rehearsal();
+    ok(&mut copy, "dave", "travel", json!(["east"]));
+    assert_ne!(
+        rooms::room_of(&copy, find_citizen(&copy, "dave").unwrap().citizen),
+        here
+    );
+}
+
+/// Watch 164: a long reply opens with one line of what happened, from the result;
+/// and a word of the world's is said once to a name.
+#[test]
+fn a_long_reply_has_one_line_first_and_a_word_is_said_once() {
+    let long = "word ".repeat(80);
+    let h = super::short::headline(
+        "story",
+        &json!({"name": "Lorrin", "xp": 4.0, "wanted": true}),
+        &long,
+    )
+    .unwrap();
+    assert!(h.starts_with("Told to Lorrin, and paid 4.0 XP now."), "{h}");
+    assert!(super::short::headline("story", &json!({"xp": 4.0}), "short").is_none());
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let g = super::short::gloss(&mut w, "dave", "It is sized by your level.").unwrap();
+    assert!(g.contains("SIZED"), "{g}");
+    assert!(super::short::gloss(&mut w, "dave", "It is sized again.").is_none());
+}
+
 /// Watch 164, the clarity hunt's first theme: a card line the world refuses stayed
 /// on the card (`attack` at 8 hp, three times; `where Pettifer`, again and again).
 /// THE LAST RULE: what the world has just refused in this room is off the card for

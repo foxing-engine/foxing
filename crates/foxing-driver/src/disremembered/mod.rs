@@ -76,6 +76,7 @@ pub mod rooms;
 pub mod secret;
 pub mod session;
 pub mod shop;
+pub mod short;
 pub mod slips;
 pub mod speech;
 pub mod stacks;

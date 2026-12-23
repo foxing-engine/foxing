@@ -2268,6 +2268,17 @@ fn run_request(
                 if READ_VERBS.contains(&verb.to_lowercase().as_str()) {
                     report.reads.push(report.lines.len());
                 }
+                // IN SHORT, and a word met for the first time (short.rs).
+                if matches!(kind, ActorKind::Citizen) {
+                    if let Some(h) =
+                        crate::disremembered::short::headline(&verb, &out.result, &summary)
+                    {
+                        summary = format!("IN SHORT: {h}\n{summary}");
+                    }
+                    if let Some(g) = crate::disremembered::short::gloss(world, actor, &summary) {
+                        summary = format!("{summary}\n{g}");
+                    }
+                }
                 report.quote_capped(summary, &world.id.0, cap);
             }
             Err(e) => {
