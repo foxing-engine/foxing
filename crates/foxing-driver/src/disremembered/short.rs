@@ -52,15 +52,14 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
             let xp = num("xp")?;
             // (Watch 165, three seats: "1.3 XP" where an errand paid 6 more.)
             Some(format!(
-                "You felled the {}: {xp:.1} XP for the kill{}.{}",
+                "You felled the {}: {xp:.1} XP for the kill.{}",
                 text("creature"),
-                num("hp")
-                    .map(|h| format!(", and you have {h:.0} hit points"))
-                    .unwrap_or_default(),
+                // (Watch 167: said of two kills and left out of two: an errand's
+                // pay is not always in the kill's own words.)
                 if summary.contains("That was an errand of") {
                     " AN ERRAND WAS PAID TOO: its pay is said below."
                 } else {
-                    ""
+                    " What else it paid, if anything, is said below."
                 }
             ))
         }
@@ -82,7 +81,7 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
                     .map(|t| format!("; the parting blow took {t:.0}"))
                     .unwrap_or_default(),
                 num("hp")
-                    .map(|h| format!("; you have {h:.0} hit points"))
+                    .map(|h| format!("; you have {:.0} hit points", h.ceil()))
                     .unwrap_or_default(),
                 if summary.contains("seen you") {
                     " SOMETHING THERE HAS SEEN YOU."
@@ -102,11 +101,8 @@ const WORDS: &[(&[&str], &str)] = &[
     (&["sized"], "SIZED: what you earn is scaled by your level, and comes smaller the higher you stand (`help level`)."),
     (&["rung"], "RUNG: a rank that a count earns (things told, kinds felled); a teller's rung does not fade."),
     (&["flyting", "flyted"], "FLYTING: a duel of insults in one line each; the better line takes a memory from the other (`help flyting`)."),
-    (&["errand", "errands"], "ERRAND: a task a door of the world sets, paid whole, once a visit (`ladder` lists them)."),
     (&["vividity", "vivid"], "VIVIDITY: how hard-won a memory was, from 0 to 1."),
     (&["shaken"], "SHAKEN: after a fall fewer of your strikes land, for a few minutes (`rest` says how many)."),
-    (&["cell", "cells"], "CELL: one square of a room's grid, A1 to G4; a blow lands only within the creature's reach (`help cell`)."),
-    (&["disremembered", "disremembers"], "DISREMEMBERED: a room forgets a name ten minutes after its last word, and the name's clock stops until it acts again."),
 ];
 
 /// One line for the first of the world's words in this reply that this name has

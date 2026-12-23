@@ -542,7 +542,11 @@ async fn run(socket: WebSocket, s: Shared) {
                                     w.begin_unit();
                                     crate::disremembered::combat::QUIET_ROUND.with(|c| c.set(true));
                                     // (Watch 166: the passage has answered it already.)
-                                    let round = if crate::disremembered::combat::ROUND_DONE.with(|c| c.get()) {
+                                    // (Watch 167, a keyboard, its worst: a line the
+                                    // world refused in a fight, `give` three times,
+                                    // 54 to 53 to 52, and nothing printed: the rule
+                                    // says a refused line draws nothing.)
+                                    let round = if v["ok"] != true || crate::disremembered::combat::ROUND_DONE.with(|c| c.get()) {
                                         Ok(None)
                                     } else {
                                         crate::disremembered::gate_round(

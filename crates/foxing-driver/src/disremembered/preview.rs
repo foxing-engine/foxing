@@ -1456,7 +1456,7 @@ pub fn run_checked(
     // each line the estimate calls ok is run for real, in order, on a copy of the
     // world that is thrown away: what the world would refuse there, it would
     // refuse here, and the line says so in the world's own words.
-    if header.is_empty() && lines.iter().any(|l| l["ok"] == true && l["verb"] != "ASK") {
+    if header.is_empty() && lines.iter().any(|l| l["verb"] != "ASK") {
         if let Some(_me) = super::find_citizen(world, actor) {
             let mut copy = world.rehearsal();
             let ctx = CallContext {
@@ -1485,7 +1485,19 @@ pub fn run_checked(
                     &bare,
                 ));
                 let ran = copy.call(&ctx, &verb, &args);
+                // (Watch 167, the gate: five of seventeen dry runs said NO to a
+                // walk or a blow that then ran.) The copy is the world: where it
+                // ran a line the estimate refused, the line is ok, and says both.
                 if l["ok"] != true {
+                    if ran.is_ok() {
+                        let old = l["what"].as_str().unwrap_or("").to_string();
+                        l["ok"] = json!(true);
+                        l["what"] = json!(format!(
+                            "REHEARSED on a copy of the world as it stands, and it RAN there. (The estimate alone had said: {old})"
+                        ));
+                        l["rehearsed"] = json!(true);
+                        refused = refused.saturating_sub(1);
+                    }
                     continue;
                 }
                 if let Err(e) = ran {

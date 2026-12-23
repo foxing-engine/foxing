@@ -473,9 +473,11 @@ pub fn pay_range(world: &World, actor: Option<&str>, wanted: bool) -> (u64, u64)
             // floor of 3 was put on the part paid at once, and the pay puts 2 on
             // the rest.) As it is paid: its own pay at once, the rest never under
             // 2, and 3 in all at the least.
+            // (Watches 165 to 167, four seats: "4 in all" paid 1.5 and 2.0: a
+            // half was rounded up. The quote is what is paid, or under it.)
             (plain + size(words * raw * (times - 1.0)).max(WANTED_REST_LEAST))
                 .max(WANTED_LEAST)
-                .round()
+                .floor()
         } else {
             plain.round().max(1.0)
         }
