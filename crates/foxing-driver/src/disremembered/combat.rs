@@ -1656,8 +1656,8 @@ pub const READS: &[&str] = &[
 thread_local! {
     /// A round whose words go into the reply that asked for it, and are not told again.
     pub static QUIET_ROUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// D190 (David, 12-22): `retreat` leaves the room. Set by a walk that turns its
-    /// back on a fight (`travel <where> anyway`), which does its own leaving.
+    /// D190 (David, 12-22): `retreat` leaves the room. Set by the tests that fight
+    /// on in the room they fought in, and by nothing in the world.
     pub static STAND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 

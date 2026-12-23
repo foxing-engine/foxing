@@ -126,7 +126,7 @@ fn ok(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
 }
 
 /// D190: `retreat` leaves the room by a door the dice choose. A test that goes on in
-/// the room it fought in breaks off as a walk that turns its back does: standing.
+/// the room it fought in breaks off standing.
 fn stood<T>(f: impl FnOnce() -> T) -> T {
     combat::STAND.with(|c| c.set(true));
     let out = f();
@@ -498,7 +498,10 @@ fn you_cannot_travel_mid_fight_and_retreat_costs_a_hit() {
         json!(["west"]),
     )
     .unwrap_err();
-    assert!(err.to_string().contains("`retreat` gets you out"), "{err}");
+    assert!(
+        err.to_string().contains("`retreat` is the one way out"),
+        "{err}"
+    );
     let before = combat::hp(&w, f.citizen);
     // D190 (David, 12-22: "change retreat to leave the room through a random exit";
     // "purely random: risk, reward"): the fight is left and the room with it, by a
@@ -22175,8 +22178,8 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
     assert!(combat::hp(&w, dave) < hp_before);
     assert!(combat::engaged_with(&w, dave).is_none());
     assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "cistern"));
-    // Watch 45: stopped by a hunter that has since struck, the same word still
-    // carries: the walk turns its back (the parting blow) and goes on.
+    // D190: stopped by a hunter that has since struck, the word carries no walk
+    // out of the fight (it did, Watch 45): `retreat` is the one way out.
     admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
     admin(&mut w, "dave", "earn", json!(["wisp", 400, 0.9]));
     if call(
@@ -22199,19 +22202,20 @@ fn a_walk_said_with_anyway_goes_through_a_hunted_room_at_a_blow_each() {
         .unwrap_err()
         .to_string();
         assert!(
-            e.contains("does not leave a fight") && e.contains("anyway"),
+            e.contains("does not leave a fight") && e.contains("one way out"),
             "{e}"
         );
-        call(
+        let e = call(
             &mut w,
             "dave",
             ActorKind::Citizen,
             "travel",
             json!(["south", "anyway"]),
         )
-        .unwrap();
-        assert!(combat::engaged_with(&w, dave).is_none());
-        assert_eq!(rooms::room_of(&w, dave), rooms::room_by_key(&w, "fogbank"));
+        .unwrap_err()
+        .to_string();
+        assert!(e.contains("does not leave a fight"), "{e}");
+        assert!(combat::engaged_with(&w, dave).is_some());
     }
 }
 

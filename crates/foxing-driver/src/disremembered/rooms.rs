@@ -4330,40 +4330,13 @@ pub fn register(world: &mut World) {
         Box::new(|w: &mut World, ctx, args| {
             let f = me(w, ctx)?;
             super::combat::back(w, f.citizen);
-            // Watch 45: a walk stopped where a hunter noticed could not go on with
-            // `anyway` once the hunter had struck ("you are fighting"), though the stop
-            // itself had said the word would carry. Said with `anyway` in a fight, a
-            // walk turns its back first: the parting blow a retreat costs, and on.
-            let said_it = ["exit", "word"].iter().any(|k| {
-                args.str(k).is_some_and(|v| {
-                    let v = v.trim().trim_matches('"').to_lowercase();
-                    v == "anyway" || v.ends_with(" anyway")
-                })
-            });
-            if said_it && super::combat::engaged_with(w, f.citizen).is_some() {
-                let was = room_of(w, f.citizen);
-                // D190: the walk named is the leaving; `retreat` picks no door here.
-                super::combat::STAND.with(|c| c.set(true));
-                let out = w.call(ctx, "retreat", &json!(["anyway"]));
-                super::combat::STAND.with(|c| c.set(false));
-                let out = out?;
-                if room_of(w, f.citizen) != was || super::combat::engaged_with(w, f.citizen).is_some() {
-                    return Ok(out);
-                }
-                // Only the blow and what is left: the retreat's own advice ("it hunts
-                // this room... walk now") was said to a walker already two rooms off.
-                // (Watch 85: this line comes after the walk's own, so its "You have
-                // 39/49" stood under the walk's "You have 30 of 49". The blow is said
-                // and the count left to the walk.)
-                let said = match out.summary.find("You have ") {
-                    Some(i) => out.summary[..i].trim_end().to_string(),
-                    None => out.summary.split(". ").next().unwrap_or("").to_string() + ".",
-                };
-                super::combat::narrate(w, &ctx.actor, format!("You turned your back on the fight to walk on. {said}"));
-            }
+            // D190 (David, 12-22: `travel <where> anyway` leaves no fight): it turned
+            // its back for the parting blow and walked the door NAMED (Watch 45),
+            // which made a chosen door cost what `retreat`'s blind one does.
+            // `retreat` is the one way out of a fight.
             if let Some(foe) = super::combat::engaged_with(w, f.citizen) {
                 return Err(foxing_registry::CommandError::precondition(format!(
-                    "You are fighting {}, and `travel` does not leave a fight. `retreat` gets you out for one parting blow; `travel <where> anyway` turns your back and walks on, for the same blow. Or finish it.",
+                    "You are fighting {}, and `travel` does not leave a fight. `retreat` is the one way out, for one parting blow, and by a door you do not choose (`anyway` does not carry a walk out of a fight). Or finish it.",
                     // ("the Lisbeth the hollow")
                     if super::mind::name(w, foe).is_some() { super::mind::display(w, foe) } else { format!("the {}", super::mind::display(w, foe)) }
                 )));
