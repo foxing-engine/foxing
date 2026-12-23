@@ -1115,7 +1115,12 @@ fn pass_whole(
         // 160 to 162, the gate: the hour's messages gone in the middle of a fight
         // and nothing to send for thirty-six minutes). A message of fight moves in
         // a fight already begun is checked at nothing, as a lone `retreat` was.
-        if !compiled && in_fight && all_in(FIGHT_MOVES) {
+        // D190 (David, 12-22): `retreat` leaves the room, and is as free to a name
+        // hunted and not yet struck (Watch 163, the gate: stranded thirty-seven
+        // minutes with under a message left, every way out "costs 1.00").
+        let hunted = crate::disremembered::find_citizen(world, actor)
+            .is_some_and(|f| crate::disremembered::combat::hunted(world, f.citizen));
+        if !compiled && (in_fight && all_in(FIGHT_MOVES) || hunted && all_in(&["retreat"])) {
             Some(0.0)
         } else {
             None
@@ -1181,6 +1186,9 @@ fn pass_whole(
     let fight_on = crate::disremembered::find_citizen(world, actor)
         .is_some_and(|f| crate::disremembered::combat::engaged_with(world, f.citizen).is_some())
         && crate::disremembered::combat::by_turns(world, actor);
+    let hunted_on = !fight_on
+        && crate::disremembered::find_citizen(world, actor)
+            .is_some_and(|f| crate::disremembered::combat::hunted(world, f.citizen));
     let before_charge = budget.remaining(actor, now);
     if !compiled && !(reads_only && passed) {
         budget.charge(actor, now, passed);
@@ -1407,12 +1415,19 @@ fn pass_whole(
         && !reads_only
         && passed
         && intent == "REQUEST"
-        && fight_on
+        && (fight_on || hunted_on)
         && !outcomes.is_empty()
         && outcomes
             .iter()
             .filter(|o| !READ_VERBS.contains(&o.verb.to_lowercase().as_str()))
-            .all(|o| FIGHT_MOVES.contains(&o.verb.to_lowercase().as_str()))
+            .all(|o| {
+                let v = o.verb.to_lowercase();
+                if fight_on {
+                    FIGHT_MOVES.contains(&v.as_str())
+                } else {
+                    v == "retreat"
+                }
+            })
     {
         // D170 a: Watches 124 to 132, an hour's sixty messages gone in nineteen
         // minutes, in twenty-six, forty-eight in thirty-six: answering what a
@@ -1420,7 +1435,11 @@ fn pass_whole(
         // D189 (David, 12-22): and costs nothing (D170 a had it at a quarter).
         budget.charge_cost(actor, now, -1.0);
         report.fact(
-            "Every statement in this message was a move in a fight already begun, so this message cost nothing",
+            if fight_on {
+                "Every statement in this message was a move in a fight already begun, so this message cost nothing"
+            } else {
+                "This message was a retreat from what hunted the name, so this message cost nothing"
+            },
             "budget",
         );
     }
@@ -2545,6 +2564,46 @@ mod tests {
 
     fn msg(from: &str, intent: &str, body: &str) -> String {
         format!("FROM: {from}\nTO: disremembered\nINTENT: {intent}\nREF: {from}-test-1\n\n{body}\n")
+    }
+
+    /// D190 (David, 12-22): `retreat` leaves the room, and a name hunted and not
+    /// yet struck sends it for nothing with under a message left. (Watch 163, the
+    /// gate: stranded thirty-seven minutes, every way out "costs 1.00".)
+    #[test]
+    fn a_hunted_name_with_under_a_message_left_retreats_for_nothing() {
+        let mut w = world();
+        let checker = checker();
+        let mut budget = HourBudget::new(60.0, 0.25);
+        disremembered::grown(&mut w, "lantern-7");
+        let text = msg(
+            "lantern-7",
+            "REQUEST",
+            "[DO] lantern-7 MUST travel to the east.\n[DO] lantern-7 MUST travel north anyway.",
+        );
+        let p = send(&mut w, &checker, &mut budget, "lantern-7", &text);
+        assert!(p.acted, "{}", p.reply);
+        let me = disremembered::find_citizen(&w, "lantern-7")
+            .unwrap()
+            .citizen;
+        assert!(disremembered::combat::hunted(&w, me), "{}", p.reply);
+        let room = disremembered::rooms::room_of(&w, me);
+        let now = w.now();
+        let left = budget.remaining("lantern-7", now);
+        budget.charge_cost("lantern-7", now, left - 0.5);
+        let text = msg("lantern-7", "REQUEST", "[DO] lantern-7 MUST retreat.");
+        let p = send(&mut w, &checker, &mut budget, "lantern-7", &text);
+        assert!(p.acted, "{}", p.reply);
+        assert_ne!(disremembered::rooms::room_of(&w, me), room, "{}", p.reply);
+        assert!(
+            p.reply.contains("so this message cost nothing"),
+            "{}",
+            p.reply
+        );
+        assert!(
+            (budget.remaining("lantern-7", w.now()) - 0.5).abs() < 1e-9,
+            "{}",
+            p.reply
+        );
     }
 
     #[test]

@@ -13,8 +13,8 @@
 //! - **A sweeping blow** takes a row or a column, shown a blow ahead with its cells:
 //!   the answer is to step out of them.
 //! - **Cover** (step 4): one cell of a room halves a blow from afar on whoever
-//!   stands in it. And `retreat` leaves by a door's cell only (D162 a): from deeper
-//!   in, it is a step toward the nearest door.
+//!   stands in it. (`retreat` left by a door's cell only, D162 a, until D190:
+//!   it leaves from any cell now, by a door the dice choose.)
 //!
 //! A cell is kept on the body and on the creature, `{room, at}`, and is only good
 //! for the room it names: nothing is written until a fight gives a reason to.
@@ -1152,7 +1152,7 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves from a door's cell. Cover at {}: a blow from afar is halved there.",
+        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves by one the dice choose, from any cell. Cover at {}: a blow from afar is halved there.",
         name(me),
         foe.unwrap_or_default(),
         name(cover(room))

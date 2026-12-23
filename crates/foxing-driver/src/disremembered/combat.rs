@@ -1656,6 +1656,9 @@ pub const READS: &[&str] = &[
 thread_local! {
     /// A round whose words go into the reply that asked for it, and are not told again.
     pub static QUIET_ROUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// D190 (David, 12-22): `retreat` leaves the room. Set by a walk that turns its
+    /// back on a fight (`travel <where> anyway`), which does its own leaving.
+    pub static STAND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// One round of the creature against the citizen, narrated: `None` when the fight is
@@ -2406,6 +2409,38 @@ pub fn register_mend(world: &mut World) {
 }
 
 /// The creature a citizen is engaged with, if it still exists.
+/// Whether something has noticed this name and is closing: hunted, and no blow yet.
+pub fn hunted(world: &World, citizen: EntityId) -> bool {
+    let id = citizen.0;
+    world.jobs.has(JOB_AMBUSH, |p| p["citizen"] == id)
+}
+
+/// D190 (David, 12-22: "change retreat to leave the room through a random exit";
+/// "purely random: risk, reward"). The doors of the room are tried in an order the
+/// dice set, and the first that opens is walked. The door's word, the room it led
+/// to and the walk's own reply; nothing where no door opens.
+fn flee(
+    world: &mut World,
+    ctx: &foxing_registry::CallContext,
+    citizen: EntityId,
+) -> Option<(String, String, String)> {
+    let from = super::rooms::room_of(world, citizen)?;
+    let mut doors: Vec<String> = super::rooms::exits_of(world, from).into_keys().collect();
+    while !doors.is_empty() {
+        let via = doors.remove(world.roll(doors.len() as u32) as usize);
+        let Ok(out) = world.call(ctx, "travel", &json!([format!("{via} anyway")])) else {
+            continue;
+        };
+        if let Some(to) = super::rooms::room_of(world, citizen).filter(|r| *r != from) {
+            let name = plain_str(world, to, super::ROOM, "name")
+                .unwrap_or("?")
+                .to_string();
+            return Some((via, name, out.summary));
+        }
+    }
+    None
+}
+
 pub fn engaged_with(world: &World, citizen: EntityId) -> Option<EntityId> {
     let id = plain_num(world, citizen, BODY, "engaged")? as u64;
     world.store.entity(EntityId(id)).map(|e| e.id)
@@ -6336,14 +6371,14 @@ let tricked = trick.is_some();
     );
 
     world.register(
-        CommandSpec::new("disremembered.retreat", "Break off the fight. The creature gets one free strike as you go. A creature mends on the world's clock, whole from nothing in twenty minutes, faster than you (the Conclave's officers sooner); venom follows you out. Nothing mends in a fight but what a made thing of the second tier gives back (`recipes`); out of it you mend wherever you stand, and so does it. The reply says when each of you is whole and in rounds what a second stand would take, now and then.")
-            .param("way", ParamType::String, false, "not needed: `retreat` breaks off where you stand, and `travel` walks"),
+        CommandSpec::new("disremembered.retreat", "Break off the fight and leave the room, by a door the dice choose and you do not: it may be a worse room. The creature gets one free strike as you go, where it can reach you (a `step` out of its reach first makes the leaving free). Hunted and not yet struck, it leaves the same way for no blow. A creature mends on the world's clock, whole from nothing in twenty minutes, faster than you (the Conclave's officers sooner); venom follows you out. Nothing mends in a fight but what a made thing of the second tier gives back (`recipes`); out of it you mend wherever you stand, and so does it.")
+            .param("way", ParamType::String, false, "not needed: `retreat` picks its own door; `retreat anyway` goes though the parting blow could fell you"),
         Box::new(|w: &mut World, ctx, args| {
             // R253: `retreat south` was refused whole at the gate. A way is heard and
             // not walked: the reply says so.
             let way_note = match args.str("way").map(str::trim).filter(|s| !s.is_empty()) {
                 Some(way) if way.eq_ignore_ascii_case("anyway") => String::new(),
-                Some(way) => format!(" (`retreat` only breaks off, where you stand; `travel {way}` is the walking.)"),
+                Some(way) => format!(" (`retreat` does not choose its door: the word `{way}` was heard and not used.)"),
                 None => String::new(),
             };
             let noted = |mut o: Outcome| {
@@ -6356,9 +6391,18 @@ let tricked = trick.is_some();
                 // leaves before it lands.
                 let me_id = f.citizen.0;
                 if w.jobs.has(JOB_AMBUSH, |p| p["citizen"] == me_id) {
-                    return Err(CommandError::precondition(
-                        "It has not reached you yet; `travel` leaves before it does, and there is nothing to retreat from until it lands.",
-                    ));
+                    // D190: a name hunted and not yet struck leaves as a fight is
+                    // left, by a door it does not choose, and no blow follows it.
+                    return Ok(noted(match flee(w, ctx, f.citizen) {
+                        Some((via, to, walk)) => Outcome::new(
+                            format!("It has not reached you yet, and you do not wait: you run for a door and do not choose it. It is the {via} one, to {to}. {walk}"),
+                            json!({"retreated": true, "taken": 0, "fled": via, "room": to}),
+                        ),
+                        None => Outcome::new(
+                            "It has not reached you yet, and no door here opens to you: you stand where you stood.",
+                            json!({"retreated": false}),
+                        ),
+                    }));
                 }
                 // (Watch 55: said in the same reply as "so you stepped back from
                 // wispwor", it read as a contradiction. A fight just stepped back from
@@ -6386,65 +6430,22 @@ let tricked = trick.is_some();
                 mend(w, creature).map_err(internal)?;
                 set_engaged(w, &ctx.actor, f.citizen, None).map_err(internal)?;
                 end_fight(w, f.citizen).map_err(internal)?;
-                return Ok(noted(Outcome::new(
+                let jar_said = (
                     format!("You {} as you turn. The {cname} strikes at where the {} says you are, and you are not there. {}; you are away with {:.0}/{:.0}.", if jname.contains("veil") { format!("shake out {jname}") } else { format!("open {jname}") }, if jname.contains("veil") { "dust" } else { "fog" }, if jar_left > 1.5 { "It is good for one more" } else { "It is spent" }, hp_said(w, f.citizen), max_hp(w, f.citizen)),
                     json!({"retreated": true, "jar": true, "taken": 0, "hp": hp(w, f.citizen)}),
-                )));
+                );
+                let fled = if STAND.with(|c| c.get()) { None } else { flee(w, ctx, f.citizen) };
+                let said = match fled {
+                    Some((via, to, walk)) => format!("{} You run for a door and do not choose it: the {via} one, to {to}. {walk}", jar_said.0),
+                    None => jar_said.0,
+                };
+                return Ok(noted(Outcome::new(said, jar_said.1)));
             }
             // R272: a retreat at low health killed with no warning of the parting
             // blow's size. Said once, before the back is turned; `retreat anyway` turns.
-            // D162 a (David, 12-15): `retreat` leaves by a door's cell. From deeper
-            // in the room it is a step toward the nearest door, by the rule of steps.
-            let curves_retreat = super::Curves::from_env();
-            if super::grid::on() {
-                let (at_door, nearest) = super::grid::door_here(w, f.citizen);
-                if let (false, Some((door, cell))) = (at_door, nearest) {
-                    // (Watch 131, a duelist at 2: "`retreat` from F1… You step from F1
-                    // to G1. STILL IN ITS REACH… hits you for 8", a fall: "say before
-                    // `retreat` whether it leaves or steps".) A step toward the door
-                    // that a blow could follow and end is asked for, as the turn at the
-                    // door is.
-                    let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("").to_string();
-                    let (least, most) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
-                    let have = hp(w, f.citizen);
-                    // (Watch 133, a phone: held once in four: this measured from the door's
-                    // own cell, not from the cell the step lands on.)
-                    let lands = super::grid::next_toward(w, f.citizen, cell);
-                    let followed = super::grid::dist(lands, super::grid::of_creature(w, creature)) <= super::grid::reach(&kind);
-                    let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
-                    // (Watch 132, two seats: "the guard did not stop the first retreat…
-                    // told only after", at 14 of 45 and at the gate.) Any such step is
-                    // said before it is taken, not only one that could fell.
-                    if by_turns(w, &ctx.actor) && followed && !anyway {
-                        return Err(CommandError::precondition(format!(
-                            "You are not at a door, so `retreat` here is a STEP toward the {door} door (to {}), not a leaving, and the {cname} can reach that cell: its answer is a blow of {least:.0} to {most:.0}, and you have {:.0}.{} Nothing was done. `retreat anyway` steps all the same; a `step` to a cell out of its reach draws no blow{}",
-                            super::grid::name(lands),
-                            have.ceil(),
-                            if have <= most { " That could fell you." } else { "" },
-                            // (Watch 133, the gate: "I waited 25s at the gate and
-                            // `step` still showed it beside you": no clock runs there.)
-                            if through_the_gate(w, &ctx.actor) { "." } else { "; saying nothing for twenty seconds steps you out of the fight, free." }
-                        )));
-                    }
-                    let said = super::grid::step_to(w, &ctx.actor, f.citizen, cell)
-                        .map_err(CommandError::precondition)?;
-                    // D169 b: that step is a move, and is answered as any step is.
-                    let mut answer = String::new();
-                    if by_turns(w, &ctx.actor) {
-                        QUIET_ROUND.with(|c| c.set(true));
-                        let round = round(w, &curves_retreat, creature, f.citizen, &ctx.actor);
-                        QUIET_ROUND.with(|c| c.set(false));
-                        if let Ok(Some((_, a))) = round {
-                            answer = format!(" {a}");
-                        }
-                    }
-                    let on_door = super::grid::door_here(w, f.citizen).0;
-                    return Ok(noted(Outcome::new(format!(
-                        "You are not at a door, and `retreat` leaves by one: you fall back toward the {door} door. {said}{answer}{}",
-                        if on_door && through_the_gate(w, &ctx.actor) { " You are on the door's cell now: `retreat` again leaves, for one parting blow if you are still in its reach." } else if on_door { " You are on the door's cell now: `retreat` again leaves, for one parting blow if you are still in its reach (twenty seconds of silence leaves for none)." } else { " `retreat` again steps on toward it." }
-                    ), json!({"stepped": true}))));
-                }
-            }
+            // D190 (David, 12-22) sets D162 a's door cells aside for the leaving:
+            // `retreat` is one parting blow where the creature can reach, and out
+            // by a door the dice choose, from any cell.
             let (least, reach) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
             let have = hp(w, f.citizen);
             let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
@@ -6457,7 +6458,7 @@ let tricked = trick.is_some();
             };
             if have <= reach && !anyway && !out_of_reach {
                 return Err(CommandError::precondition(format!(
-                    "Turning your back costs one whole blow, and the {cname}'s is {:.0} to {:.0}; you have {:.0}. That could fell you. `retreat anyway` turns all the same; a swing might end it first (`attack`); a jar of fog covers a retreat.",
+                    "Turning your back costs one whole blow, and the {cname}'s is {:.0} to {:.0}; you have {:.0}. That could fell you. `retreat anyway` turns all the same, and leaves by a door you do not choose; a `step` out of its reach first makes the leaving free; a swing might end it first (`attack`); a jar of fog covers a retreat.",
                     least, reach, have.ceil()
                 )));
             }
@@ -6608,7 +6609,16 @@ let tricked = trick.is_some();
             } else {
                 format!("it catches you once for {taken:.0}{}", strike_notes())
             };
-            Ok(noted(Outcome::new(format!("You back away from the {cname}; {caught}. You have {:.0}/{:.0}.{still}{mended}{venom}{second}", hp_said(w, f.citizen), max_hp(w, f.citizen)), json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left}))))
+            // D190: out by a door the dice choose. What the room would do next and
+            // what a second stand would take are said only to a name still in it.
+            let fled = if STAND.with(|c| c.get()) { None } else { flee(w, ctx, f.citizen) };
+            match fled {
+                Some((via, to, walk)) => Ok(noted(Outcome::new(
+                    format!("You back away from the {cname}; {caught}. You run for a door and do not choose it: the {via} one, to {to}.{venom} {walk}"),
+                    json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left, "fled": via, "room": to}),
+                ))),
+                None => Ok(noted(Outcome::new(format!("You back away from the {cname}; {caught}. You have {:.0}/{:.0}.{still}{mended}{venom}{second}", hp_said(w, f.citizen), max_hp(w, f.citizen)), json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left})))),
+            }
         }),
     );
 

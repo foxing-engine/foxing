@@ -1506,13 +1506,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if let Some((line, why, true)) = told.clone() {
         out.push((
             line,
-            format!("You are in a fight. {why} `retreat` leaves by a door's cell (from deeper in the room it is a step toward the door, and says so first), for one parting blow where it can reach you."),
+            format!("You are in a fight. {why} `retreat` leaves the room by a door you do not choose, for one parting blow where it can reach you."),
         ));
     } else if let Some(s) = combat::sized_up_fight(world, f.citizen, f.window) {
         out.push((
             "attack".into(),
             format!(
-                "You are in a fight. {s}. `retreat` leaves by a door's cell (from deeper in the room it is a step toward the door, and says so first), for one parting blow where it can reach you.{}{}",
+                "You are in a fight. {s}. `retreat` leaves the room by a door you do not choose, for one parting blow where it can reach you.{}{}",
                 // (Watch 62: `attack`, "a coin would call it", at 6 of 41.)
                 match combat::engaged_with(world, f.citizen)
                     .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
@@ -2895,59 +2895,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 }
             })
             .unwrap_or_default();
-        let to_door = if super::grid::on() {
-            match super::grid::door_here(world, f.citizen) {
-                (false, Some((door, cell))) => {
-                    let n = super::grid::dist(super::grid::of_citizen(world, f.citizen), cell);
-                    format!(" You are {n} step{} from the {door} door's cell, and it leaves by a door: each `retreat` on the way is a step, answered like any step, and the one at the door leaves.", if n == 1 { "" } else { "s" })
-                }
-                _ => String::new(),
-            }
-        } else {
-            String::new()
-        };
-        // (Watch 155, three seats: the card's `retreat`, "retreat here is a STEP…
-        // Nothing was done", and the card's `retreat` again.) Where the world would
-        // ask first (not at a door, and the step's cell in its reach), the card's
-        // line is the one that is done, and its blow is in the words.
-        let asked_first = super::grid::on()
-            && combat::by_turns(world, name)
-            && matches!(super::grid::door_here(world, f.citizen), (false, Some(_)))
-            && foe.is_some_and(|c| {
-                let (_, nearest) = super::grid::door_here(world, f.citizen);
-                nearest.is_some_and(|(_, cell)| {
-                    let lands = super::grid::next_toward(world, f.citizen, cell);
-                    let kind = plain_str(world, c, super::CREATURE, "name").unwrap_or("");
-                    super::grid::dist(lands, super::grid::of_creature(world, c))
-                        <= super::grid::reach(kind)
-                })
-            });
-        // (Watch 160, a phone: the card's `retreat anyway` three times and a
-        // `retreat`, "STILL IN ITS REACH", 27 to 4 of 44.) Where the way out is more
-        // than a step, each answered, the card says the sum before the word.
-        let sum_first = if asked_first {
-            let steps = match super::grid::door_here(world, f.citizen) {
-                (false, Some((_, cell))) => {
-                    super::grid::dist(super::grid::of_citizen(world, f.citizen), cell)
-                }
-                _ => 1,
-            };
-            let most = foe
-                .and_then(|c| combat::next_blow(world, f.citizen, c))
-                .map_or(0.0, |b| b.1);
-            if steps >= 2 {
-                format!(
-                    "THE WAY OUT IS {steps} STEPS, each one answered: up to about {:.0} in all, and you have {:.0}. ",
-                    most * steps as f64,
-                    hp.ceil()
-                )
-            } else {
-                String::new()
-            }
-        } else {
-            String::new()
-        };
-        let retreat = (if asked_first { "retreat anyway" } else { "retreat" }.to_string(), format!("{sum_first}This breaks the fight off, for one parting blow where it can reach you{blow}.{to_door}{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { if combat::waits_long(world, name) { " Say nothing for three minutes and you step back out of it for nothing." } else { " Say nothing for twenty seconds and you step back out of it for nothing." } }));
+        // D190 (David, 12-22): `retreat` leaves the room from any cell, by a door the
+        // dice choose. The steps to a door are no longer counted or asked for.
+        let retreat = ("retreat".to_string(), format!("This leaves the fight and the room, by a door you do not choose, for one parting blow where it can reach you{blow}.{} Nothing mends in a fight.", if combat::through_the_gate(world, name) { "" } else { if combat::waits_long(world, name) { " Say nothing for three minutes and you step back out of it for nothing." } else { " Say nothing for twenty seconds and you step back out of it for nothing." } }));
         // The first word in a fight is the blow, unless the fight as it stands is
         // not this name's: then it is the way out.
         // (Watch 62, the Shallows: the door said "not yours as you stand", of three

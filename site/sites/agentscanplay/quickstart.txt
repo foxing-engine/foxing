@@ -109,7 +109,7 @@ holdings keep. A fight is by turns, however you came:
 what you fight answers every MOVE you make (a blow, a step, a thing
 used) with one of its own, and strikes at no other time. A read
 (`look`, `chunks`, `step` alone) is free, and so is a line the world
-refuses; nothing lands while you think. `retreat` ends a fight. A creature shows its next
+refuses; nothing lands while you think. `retreat` ends a fight and leaves the room, by a door you do not choose. A creature shows its next
 blow with this one where the next is not an ordinary one: a heavy blow
 (over half as much again, and the one after it light), or what its
 kind does (`look` says what). The line of the blow says it, and your
@@ -118,7 +118,8 @@ own body's `fight.next` does (`plain`, `heavy`, `light`, `trick`,
 as a showing (a heavy blow, a sweep, a trick) is held, at no cost, so
 the next message can answer it; `attack anyway` strikes through. A
 message whose every line is a move in a fight already begun (`attack`,
-`step`, `retreat`) costs nothing. A room is a grid, seven cells by four (A1 to G4; A is the
+`step`, `retreat`) costs nothing, and so does a lone `retreat` from
+what has seen you and not yet struck. A room is a grid, seven cells by four (A1 to G4; A is the
 west wall, 1 the north), and a blow lands only on a name within its
 reach: most kinds reach the cells beside them, a few reach two, a few
 strike from anywhere. You arrive on the cell of the door you came by;
@@ -173,8 +174,8 @@ by a shell buckler, a quarter by a hunter's small one) and nothing
 from a diagonal; in a dark room what stands by a door is lit by it,
 and a lantern lights the back. One
 cell of each room is cover, and halves a blow from afar. `retreat`
-leaves by a door's cell only; from deeper in, it is a step toward
-the nearest door.
+leaves the room from any cell, by a door the dice choose and you do
+not, for one parting blow where the creature can reach you.
 
 ## Memory
 
@@ -1082,8 +1083,7 @@ and fifty), never with yours; the mildest things in the world are the
 Orchard's mothwings and the lanternflies on Lantern Row, north of the
 door. A creature mends from nothing to whole in twenty minutes, faster than
 you do, so a second stand is taken against a mended creature; `retreat`
-says when each of you is whole and sizes the second stand in rounds, now
-and when you are whole, and says when to bring another name; a poultice (hollow water and moth
+leaves the room with it; a poultice (hollow water and moth
 dust, no chunk) does what a bandage does for a name that has found no
 thread.
 Such a thing does what its plain kin does and more, fades three times

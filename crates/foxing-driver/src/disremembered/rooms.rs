@@ -4342,7 +4342,11 @@ pub fn register(world: &mut World) {
             });
             if said_it && super::combat::engaged_with(w, f.citizen).is_some() {
                 let was = room_of(w, f.citizen);
-                let out = w.call(ctx, "retreat", &json!(["anyway"]))?;
+                // D190: the walk named is the leaving; `retreat` picks no door here.
+                super::combat::STAND.with(|c| c.set(true));
+                let out = w.call(ctx, "retreat", &json!(["anyway"]));
+                super::combat::STAND.with(|c| c.set(false));
+                let out = out?;
                 if room_of(w, f.citizen) != was || super::combat::engaged_with(w, f.citizen).is_some() {
                     return Ok(out);
                 }

@@ -125,6 +125,15 @@ fn ok(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
     }
 }
 
+/// D190: `retreat` leaves the room by a door the dice choose. A test that goes on in
+/// the room it fought in breaks off as a walk that turns its back does: standing.
+fn stood<T>(f: impl FnOnce() -> T) -> T {
+    combat::STAND.with(|c| c.set(true));
+    let out = f();
+    combat::STAND.with(|c| c.set(false));
+    out
+}
+
 fn admin(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
     call(w, actor, ActorKind::Admin, verb, args.clone())
         .unwrap_or_else(|e| panic!("{verb} {args}: {e}"))
@@ -447,6 +456,27 @@ fn death_is_a_concussion_and_a_walk_back() {
     assert_eq!(fight(&mut w2, "dave").summary, out.summary);
 }
 
+/// D190: a name hunted and not yet struck leaves as a fight is left, by a door it
+/// does not choose, and no blow follows it out.
+#[test]
+fn a_hunted_name_retreats_for_no_blow_by_a_door_it_does_not_choose() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(1_000_000));
+    let f = login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    ok(&mut w, "dave", "travel", json!(["north"]));
+    assert!(combat::hunted(&w, f.citizen));
+    assert!(combat::engaged_with(&w, f.citizen).is_none());
+    let shallows = rooms::room_of(&w, f.citizen);
+    let before = combat::hp(&w, f.citizen);
+    let out = ok(&mut w, "dave", "retreat", json!([]));
+    assert_ne!(rooms::room_of(&w, f.citizen), shallows, "{}", out.summary);
+    assert!(combat::hp(&w, f.citizen) >= before, "{}", out.summary);
+    assert_eq!(out.result["taken"], json!(0), "{}", out.summary);
+    assert!(out.result["fled"].is_string(), "{}", out.summary);
+}
+
 #[test]
 fn you_cannot_travel_mid_fight_and_retreat_costs_a_hit() {
     let dir = tempfile::tempdir().unwrap();
@@ -470,10 +500,22 @@ fn you_cannot_travel_mid_fight_and_retreat_costs_a_hit() {
     .unwrap_err();
     assert!(err.to_string().contains("`retreat` gets you out"), "{err}");
     let before = combat::hp(&w, f.citizen);
+    // D190 (David, 12-22: "change retreat to leave the room through a random exit";
+    // "purely random: risk, reward"): the fight is left and the room with it, by a
+    // door the reply names.
+    let fog = rooms::room_of(&w, f.citizen);
     let out = ok(&mut w, "dave", "retreat", json!([]));
     assert!(combat::hp(&w, f.citizen) < before, "{}", out.summary);
     assert!(combat::engaged_with(&w, f.citizen).is_none());
-    ok(&mut w, "dave", "travel", json!(["west"]));
+    assert_ne!(rooms::room_of(&w, f.citizen), fog, "{}", out.summary);
+    let via = out.result["fled"].as_str().expect("the door it left by");
+    assert!(
+        out.summary
+            .contains(&format!("do not choose it: the {via} one")),
+        "{}",
+        out.summary
+    );
+    ok(&mut w, "dave", "travel", json!(["The Threshold"]));
     // Healing is on the citizen's clock. PTO is absence (#3, twice over: a paused
     // clock that kept earning banked every chunk, and a pause taken around every
     // action did the same): the clock stops when the room disremembers you, ten
@@ -812,7 +854,7 @@ fn the_world_moves_on_its_own() {
         "no blow from the clock"
     );
     assert!(narrative(&w, head_calm).is_empty());
-    ok(&mut w, "dave", "retreat", json!([]));
+    stood(|| ok(&mut w, "dave", "retreat", json!([])));
     combat::end_leave(&mut w, "dave", f.citizen);
 
     // Engage a wisp and wait: it strikes on its own every 12 s or so (six to
@@ -842,7 +884,7 @@ fn the_world_moves_on_its_own() {
     );
 
     // Retreat ends the chain.
-    ok(&mut w, "dave", "retreat", json!([]));
+    stood(|| ok(&mut w, "dave", "retreat", json!([])));
     assert!(!w
         .jobs
         .has(combat::JOB_STRIKE, |p| p["citizen"] == f.citizen.0));
@@ -1934,7 +1976,7 @@ fn a_quiet_citizen_is_disremembered_by_the_room_and_returns_as_an_arrival() {
         combat::engaged_with(&w, dave).is_some(),
         "the hollow should have ambushed dave"
     );
-    ok(&mut w, "tyler", "retreat", json!([]));
+    stood(|| ok(&mut w, "tyler", "retreat", json!([])));
     w.fixed_now = Some(t0.plus(Duration::seconds(11 * 60)));
     ok(&mut w, "tyler", "look", json!([])); // tyler stays active
     let hp_before = w
@@ -2784,7 +2826,7 @@ fn twins_are_written_with_ids_and_either_can_be_named() {
             < 8.0
     );
     // Keepers are listed once each, however many gifts.
-    ok(&mut w, "dave", "retreat", json!([]));
+    stood(|| ok(&mut w, "dave", "retreat", json!([])));
     for _ in 0..3 {
         let c = admin(&mut w, "dave", "earn", json!(["wisp", 30, 0.5]));
         let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
@@ -2846,7 +2888,7 @@ fn names_match_in_any_case_and_a_kind_never_means_a_named_creature() {
             < 8.0
     );
     // (Jitter may have let that one blow finish the wisp; then there is no fight to leave.)
-    let _ = call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([]));
+    let _ = stood(|| call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([])));
     // With no target at all, the default is never the named one either.
     let out = ok(&mut w, "dave", "attack", json!([]));
     assert_eq!(out.result["creature"], "wisp");
@@ -2859,7 +2901,7 @@ fn names_match_in_any_case_and_a_kind_never_means_a_named_creature() {
             >= 8.0,
         "the named one is still untouched"
     );
-    let _ = call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([]));
+    let _ = stood(|| call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([])));
     assert!(ok(&mut w, "dave", "tell", json!([&name, "hi"])).result["answered"] == true);
     // Fell the unnamed wisp; then a kind, or no target, never means the named one.
     for _ in 0..12 {
@@ -2890,7 +2932,7 @@ fn names_match_in_any_case_and_a_kind_never_means_a_named_creature() {
         "wisp"
     );
     // (The named wisp may have gone down in that blow; then there is no fight to leave.)
-    let _ = call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([]));
+    let _ = stood(|| call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([])));
     // A named creature is found anywhere by its name, with its room.
     let (found, room) = mind::find_named(&w, &name.to_ascii_uppercase()).unwrap();
     assert_eq!(found, a);
@@ -5891,7 +5933,7 @@ fn the_lower_stacks_lie_under_the_archive_and_their_creatures_have_tricks() {
     )
     .unwrap();
     combat::set_engaged(&mut w, "dave", f.citizen, Some(lamprey)).unwrap();
-    let out = ok(&mut w, "dave", "retreat", json!([]));
+    let out = stood(|| ok(&mut w, "dave", "retreat", json!([])));
     assert!(
         out.summary
             .contains("It mends on the world's clock, whole in")
@@ -7957,7 +7999,7 @@ fn a_creature_learns_from_its_kills_from_irritating_to_painful() {
         "{}",
         out.summary
     );
-    ok(&mut w, "dave", "retreat", json!([]));
+    stood(|| ok(&mut w, "dave", "retreat", json!([])));
     super::combat::set_creature_hp(&mut w, wisp, 2.0).unwrap();
     let l = play_until(&mut w, "leech");
     assert!(l.contains("it mends by what it took"), "{l}");
@@ -8077,7 +8119,7 @@ fn nothing_mends_in_a_fight_or_while_bleeding() {
         out.summary
     );
     // Retreat: it starts again.
-    ok(&mut w, "dave", "retreat", json!([]));
+    stood(|| ok(&mut w, "dave", "retreat", json!([])));
     let at = combat::hp(&w, dave);
     w.fixed_now = Some(t0.plus(Duration::seconds(180)));
     assert!(combat::hp(&w, dave) > at + 1.0, "mending after retreat");
@@ -13520,7 +13562,7 @@ fn a_boot_from_a_checkpoint_is_the_boot_from_the_whole_log() {
         );
         ok(w, "dave", "tell", json!(["tyler", "a word for you"]));
         let _ = call(w, "sphinx", ActorKind::Citizen, "attack", json!(["wisp"]));
-        let _ = call(w, "sphinx", ActorKind::Citizen, "retreat", json!([]));
+        let _ = stood(|| call(w, "sphinx", ActorKind::Citizen, "retreat", json!([])));
         ok(w, "tyler", "look", json!([]));
         let _ = call(w, "tyler", ActorKind::Citizen, "travel", json!(["north"]));
         let _ = call(w, "tyler", ActorKind::Citizen, "travel", json!(["south"]));
@@ -14178,7 +14220,7 @@ fn the_starfish_keeps_its_strength_in_its_arms() {
     assert_eq!(mind::name(&w, star), Some(called));
     assert_eq!(starfish::arms(&w, star), 4);
     // Left alone, nothing mends by the minute; at twenty an arm is back.
-    let back = ok(&mut w, "dave", "retreat", json!([]));
+    let back = stood(|| ok(&mut w, "dave", "retreat", json!([])));
     assert!(
         back.summary.contains("an arm grows back every twenty"),
         "{}",
@@ -22514,7 +22556,7 @@ fn by_a_light_the_first_blow_of_a_fight_does_not_miss() {
             "fight {i}: {}",
             second.summary
         );
-        ok(&mut w, "dave", "retreat", json!(["anyway"]));
+        stood(|| ok(&mut w, "dave", "retreat", json!(["anyway"])));
         combat::commit_hp(&mut w, dave, whole).unwrap();
     }
 }
@@ -22800,7 +22842,8 @@ fn the_card_offers_nothing_the_world_then_refuses() {
                 for i in 0..40 {
                     // As the name stands on arriving: whole, and in no fight.
                     if combat::engaged_with(&w, citizen).is_some() {
-                        let _ = call(&mut w, who, ActorKind::Citizen, "retreat", json!([]));
+                        let _ =
+                            stood(|| call(&mut w, who, ActorKind::Citizen, "retreat", json!([])));
                     }
                     let max = combat::max_hp(&w, citizen);
                     combat::commit_hp(&mut w, citizen, max).unwrap();
@@ -24815,9 +24858,9 @@ fn a_creature_shows_its_next_blow_and_strikes_as_it_showed() {
 
 /// L1b (David, 12-15), D160 b to D165 a: a room is a grid of five cells by three; a
 /// blow wants reach, a step is one to each of a creature's blows, and `retreat`
-/// leaves by a door's cell.
+/// leaves from any cell (D190; by a door's cell only, before).
 #[test]
-fn a_room_is_a_grid_a_blow_wants_reach_and_retreat_wants_a_door() {
+fn a_room_is_a_grid_a_blow_wants_reach_and_retreat_leaves_from_any_cell() {
     use super::grid;
     let t0 = Timestamp(1_000_000);
     let mut w = open(tempfile::tempdir().unwrap().path(), t0);
@@ -24894,33 +24937,13 @@ fn a_room_is_a_grid_a_blow_wants_reach_and_retreat_wants_a_door() {
     combat::creature_strikes(&mut w, foe, me).unwrap();
     let _ = combat::hit_said(0.0);
     ok(&mut w, "dave", "step", json!([grid::name(here)]));
-    // `retreat` from off a door is a step toward one; from the door's cell it leaves.
-    let mut left = false;
-    for _ in 0..8 {
+    // D190: `retreat` leaves the fight and the room from any cell, door's or not.
+    if combat::engaged_with(&w, me).is_some() {
         combat::commit_hp(&mut w, me, whole).unwrap();
-        if combat::engaged_with(&w, me).is_none() {
-            left = true;
-            break;
-        }
-        let at_door = grid::door_here(&w, me).0;
-        match call(&mut w, "dave", ActorKind::Citizen, "retreat", json!([])) {
-            Ok(out) if !at_door => {
-                assert!(
-                    out.summary.contains("you fall back toward the"),
-                    "{}",
-                    out.summary
-                );
-                assert!(combat::engaged_with(&w, me).is_some());
-            }
-            Ok(_) => {}
-            Err(e) => assert!(e.to_string().contains("stepped since its last blow"), "{e}"),
-        }
-        if let Some(c) = combat::engaged_with(&w, me) {
-            combat::creature_strikes(&mut w, c, me).unwrap();
-            let _ = combat::hit_said(0.0);
-        }
+        let out = ok(&mut w, "dave", "retreat", json!([]));
+        assert!(combat::engaged_with(&w, me).is_none(), "{}", out.summary);
+        assert_ne!(rooms::room_of(&w, me), Some(fog), "{}", out.summary);
     }
-    assert!(left, "a retreat by the door ends the fight");
     grid::ON_IN_TESTS.with(|c| c.set(false));
 }
 
