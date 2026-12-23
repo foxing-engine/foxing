@@ -26070,7 +26070,9 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     tutorial::write(&mut w, "dave", st).unwrap();
     assert!(tutorial::ideas(&w, "dave").iter().all(|(l, y)| {
         (l == "story Wimble \"")
-            == y.ends_with("The card holds this listener until it is told; `next` sets it down.")
+            == y.ends_with(
+                "The card holds this listener until it is told; `next another` sets it down.",
+            )
             || y.contains("Wimble")
     }));
     // With no line that is the way to Wimble or the telling, the hold is let go.
@@ -26103,8 +26105,9 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     )
     .unwrap();
     combat::HEAVY_IN_TESTS.with(|c| c.set(true));
-    let held_fight = "The card holds this fight until it is fought; `next` sets it down.";
-    let held_listener = "The card holds this listener until it is told; `next` sets it down.";
+    let held_fight = "The card holds this fight until it is fought; `next another` sets it down.";
+    let held_listener =
+        "The card holds this listener until it is told; `next another` sets it down.";
     // A fight of the board's, held, in its own room: the blow is the card's.
     let mut st = tutorial::state(&w, "dave");
     st["held"] = json!({"key": "hunt:ragpicker", "at": w.now().0});

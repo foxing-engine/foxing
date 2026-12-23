@@ -868,7 +868,8 @@ pub fn greet(world: &mut World, name: &str) {
 const HELD_LET_GO_MS: i64 = 5 * 60_000;
 
 /// The words a held listener's card ends with.
-const AUD_HELD_SAYS: &str = "The card holds this listener until it is told; `next` sets it down.";
+const AUD_HELD_SAYS: &str =
+    "The card holds this listener until it is told; `next another` sets it down.";
 
 /// "Wimble", of "The audience board's first: Wimble in The Kept House, …", or of
 /// "3 steps. Wimble the housekeeper is there and wants a story about …".
@@ -1079,14 +1080,16 @@ fn is_goal(why: &str) -> bool {
 }
 
 /// The words a held walk's card ends with.
-const ROOM_HELD_SAYS: &str = "The card holds this walk until you are there; `next` sets it down.";
+const ROOM_HELD_SAYS: &str =
+    "The card holds this walk until you are there; `next another` sets it down.";
 
 /// How long, on arriving where a held walk led, the room's own offers have the
 /// card to themselves (no errand, listener or board fight is put over them).
 const ARRIVED_MS: i64 = 120_000;
 
 /// The words a held fight of the hunting board's ends with.
-const HUNT_HELD_SAYS: &str = "The card holds this fight until it is fought; `next` sets it down.";
+const HUNT_HELD_SAYS: &str =
+    "The card holds this fight until it is fought; `next another` sets it down.";
 
 /// "longsight", of "The hunting board (`hunt` lists three): a longsight in …".
 fn hunt_of(why: &str) -> Option<String> {
@@ -1598,6 +1601,8 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
 /// How long a line the world refused, or a read it has just answered, is kept off
 /// the card in the room it was sent in.
 const TRIED_MS: i64 = 180_000;
+/// A `where` that has been answered says the same from the next room: ten minutes.
+const WHERE_MS: i64 = 600_000;
 
 /// A card's line as it is compared with a line sent: lower case, no quotes.
 fn card_key(line: &str) -> String {
@@ -1640,9 +1645,7 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
     let t = world.now().0;
     let mut st = state(world, name);
     let mut tried = st["tried"].as_object().cloned().unwrap_or_default();
-    tried.retain(|_, v| {
-        v["at"].as_i64().is_some_and(|a| t - a < TRIED_MS) && v["room"] == json!(room)
-    });
+    tried.retain(|_, v| v["at"].as_i64().is_some_and(|a| t - a < WHERE_MS));
     let key = card_key(line);
     let n = tried.get(&key).and_then(|v| v["n"].as_u64()).unwrap_or(0) + 1;
     let why = refused
@@ -1700,9 +1703,25 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
         out.retain(|(l, _)| {
             let key = card_key(l);
             let open = l.trim_end().ends_with('"') && l.matches('"').count() % 2 == 1;
+            // (Watch 165, the duelist, her worst: a bare `attack` refused before a
+            // fight set `attack` aside for the whole of it, and the card said only
+            // `retreat`.) A fight's own moves are never set aside in a fight.
+            if engaged
+                && matches!(
+                    key.split(' ').next().unwrap_or(""),
+                    "attack" | "step" | "retreat"
+                )
+            {
+                return true;
+            }
+            // (Watch 165: `where Pettifer`, answered "no way there", led six times
+            // more, each from another room.)
+            let wide = key.starts_with("where ");
             let hit = tried.iter().find(|(k, v)| {
-                v["at"].as_i64().is_some_and(|a| t - a < TRIED_MS)
-                    && v["room"] == json!(room)
+                v["at"]
+                    .as_i64()
+                    .is_some_and(|a| t - a < if wide { WHERE_MS } else { TRIED_MS })
+                    && (wide || v["room"] == json!(room))
                     && if open {
                         // A line still to be written is set aside at the second refusal.
                         v["refused"] == true && k.starts_with(&key) && v["n"].as_u64() >= Some(2)
@@ -1735,6 +1754,39 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
         .filter(|left| *left > 0);
     if under {
         out.retain(|(l, _)| l != "rest");
+        // (Watch 165, the duelist under water: the card's first line was a walk of
+        // seven steps to dig a room, the water in its last words.) Under water and
+        // out of a fight the card's first line is a door out of it.
+        if let (false, Some(r)) = (engaged, here) {
+            let mut dry: Vec<(bool, String, String)> = super::rooms::exits_of(world, r)
+                .into_iter()
+                .filter(|(_, to)| !super::tide::flooded(world, *to))
+                .map(|(via, to)| {
+                    (
+                        combat::hunter_in(world, to).is_some(),
+                        via,
+                        plain_str(world, to, ROOM, "name")
+                            .unwrap_or("?")
+                            .to_string(),
+                    )
+                })
+                .collect();
+            dry.sort();
+            if let Some((hunted, via, to)) = dry.into_iter().next() {
+                let line = format!("travel {via}");
+                out.retain(|(l, _)| *l != line);
+                out.insert(
+                    0,
+                    (
+                        line,
+                        format!(
+                            "YOU ARE UNDER WATER: after thirty seconds it takes hit points, more each minute, and nothing mends in it. This door leads out of the water, to {to}{}.",
+                            if hunted { ", where something hunts" } else { "" }
+                        ),
+                    ),
+                );
+            }
+        }
         // (Watch 164, a phone: landed under water beside a hunter, and the card
         // said `attack` and nothing of the water.)
         if let Some(first) = out.first_mut() {

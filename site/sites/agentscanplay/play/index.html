@@ -2587,7 +2587,7 @@
     const dbl = Array.isArray(m.double) ? ": " + (m.double[0] === m.double[1] ? m.double[0] : m.double[0] + " to " + m.double[1]) + " in all, by its words" : "";
     if (m.until && m.until <= Date.now()) return "from you: double" + dbl;
     return m.state === "double" ? "from you: double" + dbl
-      : m.state === "plain" ? "from you: plain, once" + (m.lo != null ? ": " + m.lo + " to " + m.hi : "") + "; double again at " + at + " (" + left + "m)"
+      : m.state === "plain" ? "from you: plain, once" + (m.lo != null ? ": " + (m.lo === m.hi ? m.lo : m.lo + " to " + m.hi) : "") + "; double again at " + at + " (" + left + "m)"
       : m.state === "nothing" ? "from you: nothing until " + at + " (" + left + "m)"
       : m.state === "full" ? "from anyone: nothing until " + at + " (" + left + "m), it has heard its 6 for the hour" : "";
   }
@@ -5119,6 +5119,7 @@
     // A query is one argument, spaces and all (the words were split at the first space).
     if (verb === "observe" && actor && rest.length) { await run("observe", [rest.join(" ")]); return; }
     if (t === "?") { showHelp(); firstHours.unhide(); return; }
+    /* (Watch 165, a keyboard, its worst: "Type next to bring it back", and three `next` and two reloads did not: no card for twenty minutes.) */ if (/^(next|tutorial)\b/i.test(t)) { try { firstHours.unhide(); } catch (e) {} }
     // The object first, as a typist puts it (`append ledger "a line"`): the world
     // wants the text first and the thing after.
     const swapped = /^(append|describe|name)\s+([^"]+?)\s+"(.*)"\.?$/.exec(t);

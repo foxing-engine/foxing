@@ -4848,7 +4848,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     hit_said(taken),
                     match &trick {
                         Some(t) => format!(" {t}"),
-                        None => " Attack it, or retreat.".to_string(),
+                        None => " Attack it (`step closer` first where it is not beside you), or `retreat`.".to_string(),
                     }
                 ),
             );
@@ -6631,7 +6631,7 @@ let tricked = trick.is_some();
                 // what its next blow would be and where to step from it.)
                 Some((via, to, walk)) => Ok(noted(Outcome::new(
                     format!("You back away from the {cname}; {}. You run for a door and do not choose it: the {via} one, to {to}. That fight is over.{venom} {walk}", caught.split(';').next().unwrap_or(&caught)),
-                    json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left, "fled": via, "room": to}),
+                    json!({"died": false, "hp": hp(w, f.citizen), "taken": taken, "venom_left": venom_left, "fled": via, "room": to}),
                 ))),
                 None => Ok(noted(Outcome::new(format!("You back away from the {cname}; {caught}. You have {:.0}/{:.0}.{still}{mended}{venom}{second}", hp_said(w, f.citizen), max_hp(w, f.citizen)), json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left})))),
             }

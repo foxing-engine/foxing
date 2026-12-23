@@ -36,16 +36,32 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
             } else {
                 ""
             };
+            let rest = if summary.contains("Not the one it wanted") {
+                " It was not the story it wanted."
+            } else {
+                rest
+            };
+            if result["killed"] == true {
+                return Some(format!(
+                    "Your telling felled it, and paid {paid:.1} XP. More is said below."
+                ));
+            }
             Some(format!("Told to {who}, and paid {paid:.1} XP now.{rest}"))
         }
         "attack" if result["killed"] == true => {
             let xp = num("xp")?;
+            // (Watch 165, three seats: "1.3 XP" where an errand paid 6 more.)
             Some(format!(
-                "You felled the {}: {xp:.1} XP{}.",
+                "You felled the {}: {xp:.1} XP for the kill{}.{}",
                 text("creature"),
                 num("hp")
                     .map(|h| format!(", and you have {h:.0} hit points"))
-                    .unwrap_or_default()
+                    .unwrap_or_default(),
+                if summary.contains("errand of") {
+                    " AN ERRAND WAS PAID TOO: its pay is said below."
+                } else {
+                    ""
+                }
             ))
         }
         "flyting" => {
@@ -57,9 +73,22 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
         }
         "retreat" => {
             let via = result["fled"].as_str()?;
+            // (Watch 165, three seats: the line left out the blow and what waited.)
             Some(format!(
-                "Out of the fight and the room, by the {via} door, to {}.",
-                text("room")
+                "Out of the fight and the room, by the {via} door, to {}{}{}.{}",
+                text("room"),
+                num("taken")
+                    .filter(|t| *t > 0.0)
+                    .map(|t| format!("; the parting blow took {t:.0}"))
+                    .unwrap_or_default(),
+                num("hp")
+                    .map(|h| format!("; you have {h:.0} hit points"))
+                    .unwrap_or_default(),
+                if summary.contains("seen you") {
+                    " SOMETHING THERE HAS SEEN YOU."
+                } else {
+                    ""
+                }
             ))
         }
         _ => None,
