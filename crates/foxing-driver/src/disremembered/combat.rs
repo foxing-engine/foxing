@@ -1775,7 +1775,20 @@ pub fn gate_round(
     {
         return Ok(None);
     }
-    round(world, curves, creature, f.citizen, actor).map(|r| r.map(|(_, said)| said))
+    let out = round(world, curves, creature, f.citizen, actor).map(|r| r.map(|(_, said)| said));
+    if matches!(out, Ok(Some(_))) {
+        ROUND_DONE.with(|c| c.set(true));
+    }
+    out
+}
+
+thread_local! {
+    /// Whether a move's answer has been struck in this passage. (Watch 166, a
+    /// phone: one tap of "Turn the key" in a fight, and two blows, the second the
+    /// heavy one just shown. The gate's passage answered the move and the session
+    /// answered it again: every move in a fight that was not a blow, a step or a
+    /// retreat drew two at a keyboard and on a phone.)
+    pub static ROUND_DONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// The step back after silence, set from a name's last word: twenty seconds, to the

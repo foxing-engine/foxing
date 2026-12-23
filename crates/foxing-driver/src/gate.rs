@@ -2065,7 +2065,7 @@ fn run_request(
             let verb = st.verb.clone().unwrap_or_default();
             if !AFTER_DEATH.contains(&verb.as_str()) {
                 report.fact(
-                    format!("Statement {} did not run: the travel at statement {k} did not go, and only reads run after it", st.index),
+                    format!("Statement {} did not run: the travel at statement {k} did not arrive (refused, or stopped short), and only reads run after it", st.index),
                     "gate",
                 );
                 continue;
@@ -2256,6 +2256,17 @@ fn run_request(
                     } else {
                         turned.push(lead);
                     }
+                }
+                // (Watch 166, the gate: a walk in a batch stopped short, and the
+                // `attack` lines after it struck what stood in the wrong room,
+                // twice; one such message walked into a fall of 72 XP.) A walk that
+                // stops short of where it was sent is a travel that did not arrive:
+                // what follows was written for another room, and only reads run.
+                if verb.eq_ignore_ascii_case("travel")
+                    && stayed_at.is_none()
+                    && summary.contains("Still to go: ")
+                {
+                    stayed_at = Some(n);
                 }
                 if verb.eq_ignore_ascii_case("attack")
                     && summary.contains("Its next blow could be your last")

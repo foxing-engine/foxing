@@ -518,6 +518,7 @@ async fn run(socket: WebSocket, s: Shared) {
                                 let Ok(mut budget) = s.hour_budget.lock() else { continue };
                                 w.begin_unit();
                                 crate::disremembered::tutorial::UNSENT.with(|u| u.set(auto));
+                                crate::disremembered::combat::ROUND_DONE.with(|c| c.set(false));
                                 let p = crate::net::compiled_passage(&mut w, &s, &mut budget, &name, kind, crate::gate::Via::Session, &command, &args);
                                 crate::disremembered::tutorial::UNSENT.with(|u| u.set(false));
                                 w.end_unit();
@@ -540,12 +541,17 @@ async fn run(socket: WebSocket, s: Shared) {
                                 if !auto {
                                     w.begin_unit();
                                     crate::disremembered::combat::QUIET_ROUND.with(|c| c.set(true));
-                                    let round = crate::disremembered::gate_round(
-                                        &mut w,
-                                        &crate::disremembered::Curves::from_env(),
-                                        &name,
-                                        command.as_str(),
-                                    );
+                                    // (Watch 166: the passage has answered it already.)
+                                    let round = if crate::disremembered::combat::ROUND_DONE.with(|c| c.get()) {
+                                        Ok(None)
+                                    } else {
+                                        crate::disremembered::gate_round(
+                                            &mut w,
+                                            &crate::disremembered::Curves::from_env(),
+                                            &name,
+                                            command.as_str(),
+                                        )
+                                    };
                                     crate::disremembered::combat::QUIET_ROUND.with(|c| c.set(false));
                                     w.end_unit();
                                     if let Ok(Some(said)) = round {

@@ -31,7 +31,7 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
             };
             let rest = if result["missed"] == true {
                 " It was not the story it wanted."
-            } else if result["wanted"] == true || result["wanted_early"] == true {
+            } else if summary.contains("the rest of a wanted story's pay follows") {
                 " If it is the story it wanted, the rest of a wanted story's pay follows within a minute or so."
             } else {
                 ""
@@ -57,7 +57,7 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
                 num("hp")
                     .map(|h| format!(", and you have {h:.0} hit points"))
                     .unwrap_or_default(),
-                if summary.contains("errand of") {
+                if summary.contains("That was an errand of") {
                     " AN ERRAND WAS PAID TOO: its pay is said below."
                 } else {
                     ""
