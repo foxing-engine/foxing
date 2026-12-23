@@ -1,0 +1,737 @@
+# Clarity: every unclear moment logged in Watch 164
+
+Watch 164 (12-23, 06:46 to 07:36 UTC, on R586) was a clarity hunt: four seats wrote one line for every moment the game was not clear, as it happened, with the words quoted. 671 lines were logged (FALSE 66, DISAGREE 98, STALE 62, LOST 27, NUMBER 99, WORD 188, LONG 38, CLIPPED 30, OTHER 63). Repeats of one fault are in the count: a fault seen by three seats in five rooms is fifteen lines. The themes below are Claude's reading of the four reports; the appendix is every line as the testers wrote it, and a tester's quote is a tester's and may be clipped.
+
+Ratings: Fun 6.0, Clarity 3.25, Fairness 4.75, Surface 5.25, Polish 4.75, Recommend 4.25, Overall 4.75. The seats were told to hunt for faults, so these are not comparable with a Watch played freely.
+
+## The themes, worst first
+
+**1. The card offers a line the world will not take, and keeps offering it.** The largest single cause on both keyboard seats and the phone. `attack` at 8 hp refused three times ("send attack anyway") with the card unchanged; `solve` after "the slip will not hear you again for 9m 24s"; `where Pettifer` with "you remember no way there from here", again and again; `where "The Ossuary"` reprinting its directions, five presses; `travel wicket` to a door that asks a word the card never names; the hunting board's `travel south` where there is no south; `attack` after another name had killed the thing. The proofreader's cure: before a card is shown, ask the world whether its line would run, and show the cure where it would not.
+
+**2. The card changes between the reading and the tap.** "travel north" (to flee) became "attack sigh" four seconds later and the press attacked; "travel east" became "attack" (4 hp); the phone never once saw "changed:". 
+
+**3. The card says a room is safe, or says nothing, and it is not.** "Nothing hunts here: time mends it", and a drowned struck; walked into three hunting sighs unwarned; a board fight's `travel south` went under water with only the fight in its reason; walked into coin-toss fights with no odds; "Up is the Cistern Stair, where what you have lost mends", and on arrival "this is no room to mend in"; after a gardener's kill "nothing mends for 8m" while the card said `rest` for seven minutes.
+
+**4. What the hold says of itself is false.** "`next` sets it down": one `next` keeps it, the second drops it with no word, and twice two did not drop it. "Holds this fight until it is fought", dropped unfought for an errand. A held listener walked to, and a carry offered instead. "The card lets go of what it held: the way is not yours just now", four times, of a thing the name never chose. Five A-B-A backtracks (the four-times-round loop did not recur).
+
+**5. `retreat` by a random door (new): what is left over.** The reply still advises on the fight just left ("step away (to E3) and it finds no one"; "the drowned has seen you" of the room left), and its "step away" button then answers "You are fighting nothing". The landing says where you are and not whether it is safe: one landed under water beside a hunting axolotl, and the card said "attack axolotl" and nothing of drowning. The phone shows no Retreat button to a name hunted and not yet struck. "A step out of its reach first makes the leaving free" is false against a kind that reaches two cells, and of one that closes when you step. Hunted, `retreat` with a read beside it cost a message (alone it is free; in a fight the pair is free). The card never led with `retreat`, even at 8 hp. A parting blow "for 4" took 5.
+
+**6. The manual and the help pages state rules that are no longer so.** "A name that goes quiet under water is carried up to the Wrack Line unhurt" (it drowned: 17 XP and a fall); `help attack` "at a keyboard on its own every few seconds" (fights are by turns); `help bestiary`'s hunter ranks (5/10/18/28 against 6 and 14 in play); `help cell` "you strike only what is beside you" (an open hourhand was struck from four columns off); `help step`; `help rest` "step out of the room first"; "only reads run after a fall", and `level`, `step`, `next` did not run; `time` said to give the rates and gives none; "say nothing for three minutes and you step back" where it was twenty seconds.
+
+**7. The dry run says ok to what the world then refuses.** "ok strikes hollow", refused live for a message; "ok runs retreat" with nothing to retreat from. `ASK` costs a message and no page says so. An `attack` at a creature another name had just killed began a new fight, said at the foot of the reply.
+
+**8. Numbers with no size, no unit, or two values.** "double: 3 to 3 in all, by its words" (every seat; a range of one number, and it paid 3.0 and 3.3); "about 7 to you" (of what?); a carry "pays about 21 XP to a name at level 0" and paid 1; "walk 7 steps?" then "You walk 8 steps"; level shown as 112.5 / 112 / 112.36 / 113 on one screen; a heavy blow "up to 11" / "8-11" / "9 to 11"; "one strike in four lands now", six seconds later "4 strikes in 10"; ideas "1 of 4" then "2 of 5"; "2 hunt on the way, 4 to 8 in all" (three struck, 2 in all); `help meter`'s "about 9 at once and 17 in all" against a pay of 1.5 and 2; vividity 0.80 / 0.50 / 0.00 with no sense to it; "12.0 XP" sized near level 12; "here 32s".
+
+**9. Words never explained where first met.** The newcomer logged 98. The page's own: "Compose CLEAR", "Observe", "half_life 1.04", "drop 1.00", atk. The world's: chunk, sized, whole, rung, Kept, "stand higher", flyting, "has the field", "face is flyted", Conclave, Hellbox, "says your name back wrong" (a threat with no stated cost), "takes a liking to you in 19s" (means it attacks), "(2 left)" for hit points and "Nothing left" for loot, "(yours, unless something joins in)".
+
+**10. The one thing needed is buried.** A story's reply runs 350 to 600 words, with "successful" and "not close" in one reply; a long walk prints a room paragraph a step with "Shaken from the fall" in each; the gate seat read 18 to 39 lines to find the line it needed; sentences printed twice in one reply (the dust devil's shove, the Pedlar's frame). The newcomer's first change: the result first in one plain line, the rest folded.
+
+**11. A price or a requirement told after.** What a wanted story must have ("thirty different words", "a question in it", "a number in it") and how a flyting is scored, told after the loss; typed `remember … here` gave the level price after; the proofreader's repeated-word blow runs the whole fight, learned from a 9; a flyting offered with no price to a name with 0.75 of a message.
+
+**12. The phone.** The kill and a trick's warning folded under "more"; a puzzle's text wholly off screen; the "anyway" chip clipped and the second tap repeating the warning; `[from you: double: 3 to 3 in all, by its words]` unreadable; the memory picker with no tile big enough, no close, and the typing box pushed off screen (keyboard too); `where Lysander` prints its answer again where the walk is a separate dashed button; raw labels (`solve "<a word>"`).
+
+**13. Small and plain wrong.** "fell to a the dark in the Kelp Stacks" (and it was water); "two hollows are here now" over three; `attack pale sigh` refused where `look` had called it pale; "goes though the parting blow" (`help retreat`); a walk's exit named for the walker; "The card is put away. ? brings it back", and ? opens help; "Come again tomorrow" to a passing name forgotten in an hour; a flyting box with no count that refuses at 123 characters.
+
+**What held true (the seats' own words):** every shown heavy blow and sweep, and every opening; "this message was a retreat from what hunted the name, so this message cost nothing" at 0.75 left; the tapped creature struck, 5 of 5; the refusal's quarter, free reads, free fight moves; a price shown before digging; the type-sheet puzzles.
+
+## Appendix: every line, by kind
+
+Each line: the minute, the seat, then the room | what had just been sent | the words | what it was taken to mean | what was true.
+
+### FALSE (66)
+
+- 06:46 (Gnsiskinz) | Threshold | check 'retreat' (no fight) | "3. ok  runs retreat" | a lone retreat would run | live retreat refused "You are not fighting anything" (cost 0.25)
+- 06:49 (Gnsiskinz) | Shallows->Undertow | retreat | "You back away from the hollow; it catches you once for 4." then "You are hurt (9 of 36)" | lost 4 from 14, so 10 | 9 of 36: a point unaccounted (cost 1 hp)
+- 06:49 (Gnsiskinz) | Cistern Stair | refused retreat, then step away | "a `step` out of its reach first makes the leaving free" | step then retreat would cost nothing | step answered by creature closing: "The dust devil is at C3, beside you: it reaches the cells beside it."
+- 06:50 (Gnsiskinz) | Midden | 'step away' then 'retreat' (same message) | "a `step` out of its reach first makes the leaving free" | leaving free after the step | ragpicker closed to C3 and retreat refused again "Turning your back costs one whole blow"
+- 06:50 (Gnsiskinz) | Bramble Hold | look lorrin | "`worth` is the memory for felling one that holds nothing" | a worth figure shown | no worth in the line "(10/10, hits 2–4, holding 91, its old name back)"
+- 06:51 (Gnsiskinz) | Sighing Meadow | attack pale sigh | "No such creature here. Here: sigh." | pale sigh (listed by look as 'pale sigh') exists | only one left so its adjective was dropped; refused (cost 0.25)
+- 06:52 (Gnsiskinz) | help | help bestiary | "Beater at five kinds, Tracker at ten, Stalker at eighteen, Huntsman at twenty-eight" | Beater at 5 | world said Beater at 6 kinds ("That is 6 kinds... you are a Beater now"); at 5 it said "a Beater has 6 kinds"
+- 06:52 (Gnsiskinz) | help | help attack | "at a keyboard on its own every few seconds" | a clock fight at keyboard | fights are by turns everywhere
+- 06:55 (Gnsiskinz) | Clocktower | step F3, attack | "You close with it, from F3 to B2." | attack in a begun fight strikes only what is beside me | one attack carried me 4 columns and struck (help cell: "once in a fight you strike only what is beside you, and `step closer` closes a cell")
+- 06:56 (Gnsiskinz) | Cistern | attack (refused) | "step out of its reach first and it costs none" | one step frees retreat | drowned reaches 2: one step cannot clear it
+- 06:56 (Gnsiskinz) | Shallows | check 'travel dive','attack hollow' | "2. ok  strikes hollow" | the attack would go through | refused: "You have 3... Nothing was struck." (message cost 1)
+- 06:57 (Gnsiskinz) | Undertow | check 'retreat' (nothing fighting/hunting) | "1. ok  runs retreat" | it would run | refused live
+- 07:00 (Gnsiskinz) | Orchard Wall | time | chunks: "The Clocktower nudges both figures on the hour (`time`)" / quickstart "`time` gives the rates and the last reading" | time shows the rates | time shows none
+- 07:04 (Gnsiskinz) | Sanderling Shore | next, next | "The card holds this listener until it is told; `next` sets it down." | the next `next` drops it | a second `next` repeated the same held card; only the third moved on
+- 07:17 (Gnsiskinz) | Threshold | level, step, next after the fall | "Statement 1 did not run... only reads run after a fall." | level/step/next are reads | refused to run all three
+- 07:17 (Gnsiskinz) | (quickstart) | went quiet under water | "A name that goes quiet under water is carried up to the Wrack Line unhurt." | quiet = safe | drowned: "The water has all of you now... you have lost 17 XP" (cost 17 XP, 2nd fall)
+- 06:50 (Pnlinnetz) | Hollow Way | attack | reply: "Its next blow could be your last (it hits 8–11)" but card at same moment: "you fall in about 2 more of its (close: a coin...)" | card says two more; reply says next could kill | card still says attack
+- 06:50 (Pnlinnetz) | Hollow Way | do it (attack) | card says "do it: attack" but reply "Nothing was struck. To strike all the same, send attack anyway" | the card offers a line the world refuses, and does not change to 'attack anyway' or retreat | stuck on card
+- 06:53 (Pnlinnetz) | Hollow Way | next | "The card holds this errand until it is paid; next sets it down." | first next did not set it down; second did, silently |
+- 06:54 (Pnlinnetz) | Picnic | attack | "anything you do here but a killing strike draws one, rest and retreat among them" then same reply "step away ... finds no one" (and it did) | the warning is false: a step did not draw one | stepped safely
+- 07:00 (Pnlinnetz) | Wishing Well | lore | card said "This says where the rest are said to be" fine; "the four nearest you first ... 7 steps" | ok
+- 07:02 (Pnlinnetz) | Cistern->Stair | travel up | card A: "Up is The Cistern Stair, where nothing hunts just now, and where what you have lost mends." then, on arrival, card B: "You are hurt (26 of 45), and this is no room to mend in ... Up is Lantern Row, where nothing hunts: rest there." | two consecutive cards contradict each other | cost: an extra walk
+- 07:04 (Pnlinnetz) | Lantern Row | next | "The card holds this walk until you are there; next sets it down." one next did not | |
+- 07:06 (Pnlinnetz) | Lookout | (card) | "You have read the slip pinned here and not answered it." | I never read the slip in the Lookout | false
+- 07:09 (Pnlinnetz) | Errata | story erratum | "It had asked for a long one, thirty different words or more" | never told before the telling |
+- 07:10 (Pnlinnetz) | Meadow | (after sigh) | "The card holds this fight until it is fought" -> card dropped the picnicker for the Clocktower without it fought, no word why |
+- 07:14 (Pnlinnetz) | Lookout | solve 7 | card "You have read the slip ... not answered it" + "write it" while reply "will not hear you again for 9m 24s" | card offers a thing shut for 10 min; no other button | pressed ×
+- 07:14 (Pnlinnetz) | Lookout | next, next another | 'next' prints "travel west: ... dust devil ..." while @card still "solve …" | next and card disagree |
+- 07:14 (Pnlinnetz) | Lookout | click ? | "The card is put away. ? brings it back." | header '?' opens the full-page help/quickstart, not the card |
+- 07:19 (Pnlinnetz) | Wishing Well | travel wicket | card "a gardener in The Long Afternoon, 1 step off... holds this fight until it is fought" but the door asks a password | card sends me at a locked door, never says | STUCK
+- 07:19 (Pnlinnetz) | Long Afternoon | attack (kill) | "the gardener's bite will not close: nothing mends for 8m 0s, or until you have stood out of its reach for two of its turns running (a step away, twice)." + card "rest :: Time is what mends it" | the card says rest mends; reply says nothing mends; the creature is dead so 'its turns' cannot happen |
+- 07:20 (Pnlinnetz) | Long Afternoon | rest | card: "Time is what mends it, wherever nothing hunts and you are not fighting" vs reply "nothing mends for 7m 51s ... Watch-fire closes it at once" | card never offers the Watch-fire | minutes lost
+- 07:21 (Pnlinnetz) | Wishing Well | travel wicket | "You are hurt (17 of 53): rest mends it, where nothing hunts you." while bleeding (6+ min left) | reply false |
+- 07:22 (Pnlinnetz) | Meadow | card | "Picnic... where what you have lost mends" while bleeding | false |
+- 07:31 (Pnlinnetz) | Shore | next next | "The card holds this walk until you are there; next sets it down." | two nexts did not set it down |
+- 07:31 (Pnlinnetz) | Shore | where Pettifer | card "This goes to where Pettifer is (or says where...)" holds a walk to a place with no known way; card stays | dead end |
+- 07:32 (Pnlinnetz) | Shore | next next | "next sets it down" - both nexts showed 'idea 2 of 3' same card | |
+- 06:50 (Pndunlinzo) | Threshold | travel west | "You are new to the Threshold, and it is new to you" | I started here | false
+- 06:51 (Pndunlinzo) | Bramble Hold | travel Lamp Table | "4 steps on ... It would stop the walk in the Unfiled Archive" after "a door above your level stops a walk the first time" | card said walk, said nothing of the door | card sends me to a place it cannot take me
+- 06:53 (Pndunlinzo) | Fogbank | ladder | "ladder" says "Each door has two errands" / "fell a lanternfly in Lantern Row" listed under "The Cistern Stair" | odd | looks like wrong door name
+- 06:57 (Pndunlinzo) | Lantern Row | level | help said "level alone is a read: it says yours now" -> shows full chunks list | | heavy
+- 07:01 (Pndunlinzo) | Hollow Way | next | next does not offer rest when I am 37% of health; card claimed hurt-first elsewhere | |
+- 07:04 (Pndunlinzo) | Hush | retreat | "it draws back: its next blow is a heavy one (up to 11), and the one after it light. ... step away (to A4) and it finds no one. You run for a door" | I should step to A4? | I had already retreated; the advice is dead
+- 07:06 (Pndunlinzo) | Hush | where Pettifer | card promised "This goes to where Pettifer is (or says where, if you know no way)" | it goes or tells me where | said "you remember no way there"; dead end
+- 07:17 (Pndunlinzo) | Cistern | kill | "rest :: You are hurt, and nothing hunts here" in the Cistern where drowned hunt (they return) | safe? | room said "the drowned hunts whoever stays"
+- 07:16 (Pndunlinzo) | Cistern | describe | "Dig your own." | I have no room | I already dug one; line never said "stand in your room"
+- 07:18 (Pndunlinzo) | Cistern | rest card | "nothing hunts here" | safe to rest | false: drowned came in within 42s, struck; cost 5 hp
+- 07:18 (Pndunlinzo) | Cistern | retreat | "... F3 is clear of it: step away and it finds no one. You run for a door" (advice about a fight I've left) | | second time
+- 07:20 (Pndunlinzo) | Depot | craft | "Which memory? the memory the thing costs to make. Tap one." | one memory pays | no single memory is enough (biggest 15.2 < 41.3); price never shown before
+- 07:20 (Pndunlinzo) | Depot | screen | "You could make a tin lamp now" | yes | needs 41.3 of memories, never said
+- 07:24 (Pndunlinzo) | Wishing Well | card | "2 hunt on the way ... 4 to 8 in all" | 2 blows, 4-8 | 3 sighs struck, total 2; both figures wrong
+- 07:27 (Pndunlinzo) | Proof Room | story proofreader | "It had asked for a number in it (three, forty, 7), and that is what you gave it" | I gave a number | my telling had no number (only "once")
+- 06:52 (Pnsanderlingz) | Returns Cage | story | "The telling lands on the sleek shusher for 5" though card said "a short one, twenty words or fewer now ... lands half again" | my 25-word (two joined) telling was not short; no line said I missed the want | nothing told
+- 06:53 (Pnsanderlingz) | Mezzanine | retreat | "The Mezzanine, as you left it (look has the page)" | I have been here | walked through it once on the way to Lamp Table (never looked)
+- 06:56 (Pnsanderlingz) | Specimen Hall | tap "walk 2 steps to Specimen Hall?" | "You walk 3 steps to the Specimen Hall." | button/card said 2 steps | 3
+- 06:56 (Pnsanderlingz) | Specimen Hall | tap read sheet (offered as a button) | shows the hall card text again, not a sheet | the sheet | sheets are in the cabinets
+- 07:00 (Pnsanderlingz) | (help ?) | tap ? | "its button does it, and the arrow beside it offers something else" | an arrow | it is ↻ (a circle); ▾ elsewhere
+- 07:00 (Pnsanderlingz) | (help ?) | tap ? | "click a figure, a thing, a door: its own verbs" on ON A PHONE sheet | | tap
+- 07:02 (Pnsanderlingz) | Shallows | (reading after two refused taps) | "No word from you for twenty seconds, so you stepped back from hollow" ... earlier card "Say nothing for three minutes and you step back" | 3 min | 20 s; and my two taps ~11s ago were words
+- 07:13 (Pnsanderlingz) | Picnic | swing | card "the picnicker falls in about 1 more of your blows" while "your strikes do half" asleep | 1 | at half damage (5) 7 hp needs 2
+- 07:19 (Pnsanderlingz) | Mudroom | hunting board then tap the offered button "travel south" | "There is no exit 'south'. Exits: east (The Threshold), aerie..." + 80 exits | the hunt board's walk button | first step was east; button broken (BIG)
+- 07:23 (Pnsanderlingz) | Sighing Meadow | Retreat (button "any door") | "it catches you once for 2 ... it clears its throat: next it means to say your name back wrong ... step away (to E3) and it finds no one. You run for a door" | advice to step | I was leaving; the step could not be taken
+- 07:24 (Pnsanderlingz) | Hollow Way | tapped dock reply "step away" (offered after retreat, shots 333/337) | "You are fighting nothing to step away from: step B2 names a cell." | a button that would do something | button left over from the fight I had fled; BROKEN
+- 07:24 (Pnsanderlingz) | Picnic That Waited | arrived at the hunting board fight | card had said "The card holds this fight until it is fought" | it would offer the picnicker | on arrival the card offered "flyting Pnlinnetz"
+- 07:29 (Pnsanderlingz) | Case Room | dock Read | row "Answer the sheet: the sheet is in the text above" | I can answer now | I had not read this sheet yet; nothing above
+- 07:30 (Pnsanderlingz) | Coffee Break Nook | tapped "walk 7 steps to Coffee Break Nook? tap to go" | "You walk 8 steps" | 7 | 8 (second time)
+
+### DISAGREE (98)
+
+- 06:46 (Gnsiskinz) | Threshold | help / help check | "`help <word>` for the world's own words: vividity, level, ... debt, two, or any memory's word" | that is the list | refusal lists 20 more (title, bare, holding, answers, fall, shaken, fight, cells, shove, anyway, revenge, item, fixture, folio, passing, want, word, light, season)
+- 06:46 (Gnsiskinz) | Fogbank | help cell | "`step B2` ... moves you one cell, free, once to each of the creature's blows" | a step costs nothing from the creature | "what you fight answers every MOVE you make (a blow, a step...)"
+- 06:47 (Gnsiskinz) | An Unnamed Digging | chunks | "vividity, 0 to 1, is how hard-won a memory was (a close fight, a story a creature wanted)" | slip answered at first try | moss slip is 0.80 vividity, higher than any wanted story (0.50)
+- 06:49 (Gnsiskinz) | Cistern Stair | step away | "every move you make here draws one (a step, a thing used, `retreat`...)" | a step would draw a blow | same reply: "Out of its reach: its next blow finds no one, and it closes a cell."
+- 06:49 (Gnsiskinz) | Cistern Stair | attack (missed) | "anything you do here but a killing strike draws one, `rest` and `retreat` among them" | rest is a move that draws a blow | help elsewhere: rest ends a lull / reads are free
+- 06:50 (Gnsiskinz) | Nook | ballad/story to Ysolde | "Once is a telling and twice is a habit. Come again tomorrow with another." | come back tomorrow | passing name is forgotten after an hour; wants says double again 07:51
+- 06:51 (Gnsiskinz) | Sighing Meadow | retreat + step (a read) | "this message cost one (reads alone are free)" | retreat from unstruck hunter is free (quickstart "so does a lone `retreat`") | adding one free read made it cost 1; in a fight retreat+step cost nothing (cost 1 message)
+- 06:52 (Gnsiskinz) | help | help step | "Free; in a fight, one step to each of the creature's blows." | step costs no turn | the creature answers a step
+- 06:55 (Gnsiskinz) | Stopped Clocktower | travel clock attack | "Something comes in from the Stopped Clocktower: a mothwing." / "The mothwing wanders in from the Orchard Wall" | where it came from | I am in the Stopped Clocktower; the second line says Orchard Wall
+- 06:56 (Gnsiskinz) | Undertow | retreat | "two hollows are here now" / "Here: nervous hollow, patient hollow, sullen hollow." | 2 or 3 | three
+- 06:56 (Gnsiskinz) | Threshold | rest after fall | "about one strike in four lands now, one in two in 1m 30s" / "Shaken from the fall: 4 strikes in 10 land" | same moment | 6s apart, two figures
+- 06:57 (Gnsiskinz) | Undertow | check 'keep' | dry run "Cost: one unit of sixty an hour" / in-world "`keep` makes the name yours, and costs nothing" | free? | dry run says one unit
+- 06:57 (Gnsiskinz) | Undertow | help | the cost line of every dry run omits the free lone retreat from a hunter | |
+- 07:00 (Gnsiskinz) | Sanderling Shore | help meter | "So a wanted story of thirty different words is about 9 at once and 17 in all." / "double: 3 to 3 in all" | a 30-word wanted story pays me 17 | mine paid 1.3 at once, 3 in all
+- 07:05 (Gnsiskinz) | Kept House | travel stoop | "`keep`, which is free the first time" | keep has a later price | elsewhere "costs nothing"; dry run "one unit"
+- 06:46 (Pnlinnetz) | Postern | (first screen) | "level 112.5" / "level 112" / "Level 112.36" (bar, picture, chunks) / welcome "is 113" | four levels | level is fading; rounding differs
+- 06:47 (Pnlinnetz) | Lost and Found | card | "What level 100 is for ... Lower Stacks" but the shelf mouse is in Lost and Found, two rooms past Lower Stacks | errand of one room done in another | ok
+- 06:48 (Pnlinnetz) | Shallows | card | "The hollows here hunt by night and not now ... its memory is worth half" vs card sending me to a hollow with no word of that | the card gives no warning |
+- 06:49 (Pnlinnetz) | Undertow | card | "tell Gnsiskinz …" line vs reason "A story told to a creature while another name stands by pays you both, and this says a word to Gnsiskinz." | which: story to creature or word to person? | card why this not the errand ladder is unsaid
+- 06:50 (Pnlinnetz) | Hollow Way | card | "close: a coin would call it as well" while "footpad falls in about 1 of your blows, you in 2" | odds are not a coin if I strike first and it has 6 hp | unclear
+- 06:50 (Pnlinnetz) | Hollow Way | attack | "heavy one (up to 11...)" vs "(it hits 8–11)" vs "(close: a coin would call it as well" | |
+- 06:50 (Pnlinnetz) | Hollow Way | attack refused | "footpad hits for 9 to 11" vs "(it hits 8–11)" vs "heavy one (up to 11)" | three ranges |
+- 06:53 (Pnlinnetz) | Hollow Way | next | "next sets it down" vs "next another turns to the next" | two nexts, two meanings |
+- 06:55 (Pnlinnetz) | Picnic | attack | "Next open to you: a footpad in the Hollow Way" — the errand I set down by next and just abandoned at half fight | next open is the one I dropped, ok
+- 06:57 (Pnlinnetz) | Meadow | card travel south | "What level 120 is for: an errand of The Cistern. Fell a drowned" (I am 134 and the hold was level 125) | unclear why the drowned now |
+- 07:00 (Pnlinnetz) | Picnic | next, next | "(idea 1 of 4" then "(idea 2 of 5" | the number of ideas changes between two presses |
+- 07:00 (Pnlinnetz) | Picnic | waiting | "your level, 139 now and about 3 at this hour tomorrow" then "henna ... worth 6 now and about 2 ... (left out it would be about 0)" | 3 vs 0 left out |
+- 07:01 (Pnlinnetz) | Overdue Desk | attack | "Next open to you: a footpad in the Hollow Way (ladder)." vs card next: "Fell a drowned in The Cistern" | reply says footpad, card says drowned |
+- 07:02 (Pnlinnetz) | Cistern | card in fight | "But 2 hunt here, and they strike together: sized as a room, this is not yours as you stand." vs arrival "come one after another" and card's own "(yours, unless something joins in" | opposite claims; button still says attack |
+- 07:02 (Pnlinnetz) | Stair | travel up | reply "You are hurt (26 of 45): rest mends it, where nothing hunts you" |
+- 07:04 (Pnlinnetz) | Lantern Row | next next | "idea 1 of 2" then "idea 2 of 5" | |
+- 07:05 (Pnlinnetz) | Undertow | - | errand reply "Next open to you: a footpad in the Hollow Way" card goes to a longsight |
+- 07:06 (Pnlinnetz) | Lookout | step D2 | card "only the cover at C2 stops it" / reply "it cannot strike into the cover from afar" vs `step` in Undertow "Cover at E2: a blow from afar is halved there." | stops vs halves |
+- 07:06 (Pnlinnetz) | Lookout | step hold | "where it can strike (the cover still takes half)" vs card "cannot strike into the cover from afar" | ok when beside: half. card 'two cells a turn' unexplained |
+- 07:06 (Pnlinnetz) | Lookout | rest | rest said "whole in 1m 35s" then card moved off rest at once | |
+- 07:08 (Pnlinnetz) | Proof Room | story | card: "new words land, repeated ones do not" vs reply: "marked 2 repeated words (heavy, watched) and struck 2 harder for them" | repeated words add damage | false
+- 07:08 (Pnlinnetz) | Threshold | travel | "The Pedlar is here: ... roped shut today ... buy and sell work here when the day turns. It goes in 29m 29s." then the same again "The Pedlar's frame is roped shut: ... buy and sell work again when the day turns (UTC)." | said twice; a visitor who trades nothing for 30 min | repeated, pointless
+- 07:08 (Pnlinnetz) | Midden | travel | errand "of The Shallows. Fell a ragpicker in The Midden" | errand named for one room, done in another |
+- 07:12 (Pnlinnetz) | Margin | waiting/room | waiting said "lower in 5h 12m" then room says "lower in 8h 8m" | refreshed by standing in it; fine |
+- 07:14 (Pnlinnetz) | Lookout | waiting vs next | waiting: "stories of yours that 3 creatures hold"; next: "4 named creatures know you" | 3 vs 4 (different things?) |
+- 07:27 (Pnlinnetz) | Picnic | card | "the better line has the field, and both of you a memory" (card) vs reply "the other one worth about 1 for having answered" | same, but field unexplained |
+- 07:32 (Pnlinnetz) | Shore | story | card "double: 3 to 3" got 1.3 + 2.0 = 3.3 | close |
+- 07:32 (Pnlinnetz) | Undertow | walk | card said "Look there first: it sizes up the fight" then attack without look |
+- 06:48 (Pndunlinzo) | Fogbank | attack wisp | "turned a quarter of that ... turned a point of that one" | said twice; 1 hit after quarter and a point? | two lines on one block
+- 06:48 (Pndunlinzo) | Fogbank | attack | "past level 20 or so the first of each kind is paid twice" (I am level 0) | did I get it twice or not? | cannot tell
+- 06:49 (Pndunlinzo) | Fogbank | travel north | "a hollow, which hunts by night and not now" vs Docent before "Past it the hollows hunt whoever stays, within seconds" | will they hunt now or not? | two lines disagree (by day/no hunt)
+- 06:49 (Pndunlinzo) | Fogbank | news | "within the day" vs welcome "its day is seven hours long" | 24h or one world day? | cannot tell
+- 06:50 (Pndunlinzo) | Threshold | travel west | "Nothing here is a fight for you" next to three mothhousekeepers with fight figures | | read twice
+- 06:51 (Pndunlinzo) | Bramble Hold | story | "The story is successful" then "Against that meaning, the story is not close" | did it pass or fail? | two different prizes, told in same breath
+- 06:52 (Pndunlinzo) | Lamp Table | travel | "Nothing here hunts" and "you fall in about 9 of its blows" | dangerous or not? | read twice
+- 06:52 (Pndunlinzo) | Back Bedroom | tell Dunnock | "Bring it to me the way you'd bring a torn hem, and I'll mend what I can" after "That is the end of the chain" | something more to do? | LLM flavor; could not tell if a want
+- 06:52 (Pndunlinzo) | Back Bedroom | story | "The story is successful" then "Against that meaning, the story is not close" (again) | same confusion twice
+- 06:52 (Pndunlinzo) | Back Bedroom | card | "Its hollows hunt by night and are asleep now: safer, and worth half. The hollows here hunt by night and not now: they strike only when struck, until dusk" | same thing twice | redundant
+- 06:53 (Pndunlinzo) | Shallows | attack | "you hit for 24 of 35" then card "hurt (25 of 36)" | changed | level-up max, unexplained
+- 06:55 (Pndunlinzo) | Italic Cabinet | read sheet | pay shown as "1 to you (12 before...)" | |
+- 06:56 (Pndunlinzo) | Shallows | attack | "it barely touched you ... at your level a hollow is no fight" vs card "you fall in about 7 more of its" | is it a fight? | 2 XP
+- 06:58 (Pndunlinzo) | Sanderling | level | top "Level 98.90" and bottom "is 99 now" | rounding |
+- 06:59 (Pndunlinzo) | Sanderling Shore | where revenant | "out, east, east, north, east, east (... north, into the Shallows ...)" | | fine
+- 06:59 (Pndunlinzo) | Stopped Clocktower | wait | "first blow is 12 seconds off or more" then "travel on before it lands" vs look "it finds you 12 to 18 seconds in" | |
+- 07:01 (Pndunlinzo) | Hollow Way | rest | "you have 15/41, and are whole in 3m 16s" vs brief world figure: whole from nothing in 5 minutes | fine
+- 07:02 (Pndunlinzo) | Hollow Way | screen | chip "level 115.6" vs picture "level 116" | two levels | rounding
+- 07:07 (Pndunlinzo) | Undertow | kill | "at level 122" vs ladder earlier etc | |
+- 07:13 (Pndunlinzo) | Sighing Meadow | travel | "not as you left it: three sighs are gone; three sighs are here now" | anything changed? | nothing
+- 07:21 (Pndunlinzo) | Lookout | step | card "only the cover at C2 stops it" vs step "Cover at C2: a blow from afar is halved there." | stops or halves? | brief/world: halves
+- 07:22 (Pndunlinzo) | Lookout | next | "idea 1 of 4" then "idea 2 of 3" | same list | count changed; first next did not set the hold down though card says "next sets it down"
+- 07:23 (Pndunlinzo) | Stopped Clocktower | attack | "attack walks you up to the creature" for others, but once seen "you strike what is beside you ... Nothing was struck" | attack fails on first try |
+- 07:25 (Pndunlinzo) | Picnic | card | "No flyting just now: a name in its first hour is let alone" just after I flyted Pnsanderlingz (who is a name in first hour) | | read thrice
+- 07:26 (Pndunlinzo) | Stile | flyting | card "both of you a memory" vs result line "the other one worth about 1" | same | fine
+- 07:31 (Pndunlinzo) | Depot | remember | "what the room wants next, which is to halve no sooner than every 2 hours" (before) then "every 8 hours: 4h 36m more" | goalpost moved | next tier; room word "Kept" also means a name kept
+- 06:47 (Pnsanderlingz) | Fogbank | chunks | "halves every 29m 36s (at half that speed for 59m 46s more" | halves every 29m or every 59m? | first hour halves half as fast, so 59m; two figures side by side
+- 06:47 (Pnsanderlingz) | Midden | tap Retreat | "it catches you once for 2; your small buckler turned a quarter of that." vs hp chip 28 -> 27 "▼1" | 2 dmg | lost 1 (regen or rounding, not said)
+- 06:48 (Pnsanderlingz) | Threshold | do it | "nothing here is a fight for you. A mothhousekeeper keeps to itself unless struck; struck, it would take about 165 of your blows and fells you in about 5" | a fight or not? | not explained
+- 06:48 (Pnsanderlingz) | Bramble Hold | do it | card: "[from you: double: 3 to 14...]" (on the way) vs "3 to 12 in all" (on arrival) | how much it pays | changed silently
+- 06:48 (Pnsanderlingz) | Back Bedroom | do it (walk) | after "The Back Bedroom" text: "Wimble the housekeeper looks up at you as you come into the Kept House" ... "as you come into the Landing" | where am I now? | Back Bedroom
+- 06:49 (Pnsanderlingz) | Lamp Table | story | "The telling lands on the lampmoth for 7 ... (22 left)" then "It had asked for a light in it... the telling landed half again" printed after, under a "(Said once...)" paragraph | order scrambled |
+- 06:49 (Pnsanderlingz) | Errata Desk | Retreat | "The Errata Desk, not as you left it" | I never left it | first visit
+- 06:50 (Pnsanderlingz) | Errata Desk | write it | sheet "0 of 12 different words" while "IT WANTS a long one, thirty different words or more" | the counter is the target; it isn't | thirty needed for half again
+- 06:51 (Pnsanderlingz) | Errata Desk | tap lean erratum | card "It wants a number in it" vs sheet (lean erratum) "IT WANTS a long one, thirty different words or more" | one want | two errata want different things; card doesn't say which
+- 06:52 (Pnsanderlingz) | (wants sheet) | | "past The Mezzanine's door, for level 50 or so" under Lorrin "tap to walk there, 6 steps" | can I walk there at 40? | it stops once; not said
+- 06:53 (Pnsanderlingz) | Returns Cage | step away | "cannot reach you (reaches the cells beside it; you stand at F3, it at D2) and closes to E3" then "you strike while its next is ordinary" | E3 is beside F3, fine but read twice |
+- 06:53 (Pnsanderlingz) | Mezzanine | retreat | "this is the blow it showed you" and it was the trick (show me out) but I was not shown out; I chose to leave | |
+- 06:54 (Pnsanderlingz) | Mezzanine | where newtling | "mildest first" and "newtlings live in the Reading Pool ... into the Wrack Line, is for level 150 or so" | mild = near | through level-150 doors
+- 06:54 (Pnsanderlingz) | Unfiled Archive | down | "nothing here is a fight for you" yet 4 attack buttons (inklings, bookworm) | | fights allowed
+- 06:55 (Pnsanderlingz) | Lantern Row | south | "Nothing here is a fight for you" then two "⚔ lanternfly" attack buttons and "A mothcopyist keeps to itself" | |
+- 06:56 (Pnsanderlingz) | You tab | You | "halves every 5.2h ... vivid 50%" vs chunks' "vividity 0 to 1" and "halves every 29m 36s" | one scale 0-1 the other percent |
+- 06:56 (Pnsanderlingz) | Lantern Row | card | "travel "The Specimen Hall" :: 2 steps. The LetterForm Archive: 8 sheets" | two names for one place? |
+- 06:59 (Pnsanderlingz) | Proof Room | retreat card | "Say nothing for three minutes and you step back out of it for nothing" vs keyboard rule twenty seconds | phone 3 min | ?
+- 07:00 (Pnsanderlingz) | Proof Room | News | chip "hp 16/36" vs card "You are hurt (15 of 36)" | same number | two
+- 07:00 (Pnsanderlingz) | Proof Room | This visit | "1 story told" (I told ~20 tellings) "2 said, 3 heard" | |
+- 07:01 (Pnsanderlingz) | Proof Room | Map | "19 rooms remembered" (was 21 at 06:56) | lost 2 rooms? "halves every 4 h" | not said
+- 07:02 (Pnsanderlingz) | Shallows | after kill | card "this is no room to mend in: what hunts here comes back" vs room "hunt by night and not now" (dusk 3h) | hunting now? | not till dusk
+- 07:05 (Pnsanderlingz) | Midden | kill ragpicker | "Next open to you: a longsight in the Lookout (ladder)" vs card "What level 75 is for: ... Fell a sigh in The Sighing Meadow" | which is next | two
+- 07:06 (Pnsanderlingz) | Lookout | kill longsight | "Next open to you: a lanternfly in Lantern Row (ladder)" vs card "Fell an erratum ... The Errata Desk" | which next | again two
+- 07:12 (Pnsanderlingz) | Hush | The board | "139. Pnsanderlingz ... stories 1 errands 2" | I did 16 errands, many tellings | counts something else; not said
+- 07:20 (Pnsanderlingz) | Cistern | after drowned | card "A silverfish is not in your hunter's book ... Sized up: a drowned falls in about 4 of your blows" | sizing the silverfish | sizes a drowned
+- 07:23 (Pnsanderlingz) | Hollow Way | retreat landing | card "attack" a footpad | the card says fight | the footpads "strike only when struck" and shave memories; nothing made me
+- 07:29 (Pnsanderlingz) | Case Room | walked there for the sheet | card "travel The Coffee Break Nook" | it would offer read sheet | card left the unread sheet and sent me 7 steps away
+- 07:32 (Pnsanderlingz) | Reading Pool | kill newtling | "Next open to you: a picnicker in the Picnic That Waited (ladder)" vs card "a mudskipper in The Swollen Drawers" | which next | two again
+
+### STALE (62)
+
+- 06:48 (Gnsiskinz) | Shallows | attack hollow | "The card lets go of what it held: the way to the Specimen Hall is not yours just now." | a new drop | same line already said at 06:48:11 (no cost)
+- 06:51 (Gnsiskinz) | Sighing Meadow | attack | "The card lets go of what it held: the way to the Specimen Hall is not yours just now." | new | third time I've read that drop
+- 06:55 (Gnsiskinz) | Stopped Clocktower | attack hourhand | "The card lets go of what it held: the way to the Specimen Hall is not yours just now." | 4th time |
+- 06:56 (Gnsiskinz) | Undertow | retreat | "Meanwhile... The drowned has seen you. Its first blow is 12 seconds off or more" | a drowned here has seen me | no drowned in the Undertow; it's from the room I left
+- 07:04 (Gnsiskinz) | Sanderling Shore | next | "`where Pettifer`: You carry a word from Corran" (07:00) then "`travel out`: Wimble wants a story of yours ... The card holds this listener" | the carry would be held | card swapped to Wimble with no word why (I carry the word still)
+- 06:49 (Pnlinnetz) | Undertow | clicked write it 7s after reading | "tell Gnsiskinz …" card vanished and became 'travel "The Margin Office"' with no word why | name left? never said | no write
+- 06:49 (Pnlinnetz) | Undertow | (nothing) | card 'travel "The Margin Office" 5 steps' became 'travel surface ... level 125' 6s later, no line of mine | which is the next thing? | card flips by itself
+- 06:57 (Pnlinnetz) | Picnic | (waited, resting) | card 'rest' replaced by 'read basket' then 'travel south ... drowned' | I was still resting (rest said 4m 3s at 06:55) | card moved on before whole, sent me into 3 hunting sighs
+- 06:58 (Pnlinnetz) | Meadow | click do it | card read "travel north" (flee); 4s later same button was "attack sigh" and my press attacked | button changed under me, no word | cost me a fight I meant to leave; corrects V5 LOOP1: did not go north
+- 07:00 (Pnlinnetz) | Picnic | card | "What level 100 is for: ... Fell a bookworm" at level 139 | a level-100 errand served late, 8 steps for 5 XP |
+- 07:00 (Pnlinnetz) | Picnic | card | 'read basket' card changed to 'travel south' before I could press; basket never offered again | |
+- 07:00 (Pnlinnetz) | Wishing Well | do it x4 | hunting walk "travel east..4 steps" dropped after 1 step; card offered "read bucket", "slips", "lore", then the bookworm errand again | the card does not keep a walk to a hunt |
+- 07:00 (Pnlinnetz) | Wishing Well | card | "The card holds this errand until it is paid; next sets it down." the errand I set down 40s ago came back held | 'next sets it down' does not last |
+- 07:03 (Pnlinnetz) | Lantern Row | (resting) | "it leads again when you are mended" then moved to 'travel "The Margin Office"' before whole, not back to the errand | what "what it took up" was is never named |
+- 07:05 (Pnlinnetz) | Wrack Line | card | "What level 75 is for: an errand of The Stile. Fell a longsight in The Lookout: 4 XP" at level 171, 9 steps | why this and not a near one; longsight strikes from anywhere, coin fight when last shown |
+- 07:06 (Pnlinnetz) | Lookout | do it (attack) | card "attack :: You are in a fight... falls in about 2 more of your blows" after Pnsanderlingz had killed it | reply "There is nothing here to fight" | cost one press
+- 07:06 (Pnlinnetz) | Lookout | card | 'solve … write it' replaced 7s later by 'travel west ... level 50 ... hollow' before I could write | |
+- 07:06 (Pnlinnetz) | Lookout | card | "What level 50 is for: an errand of The Shallows ... 4 XP" at level 175; route walks straight back over the 9 rooms just walked | filler, not why |
+- 07:07 (Pnlinnetz) | Shallows | card | 'What level 50 is for: an errand of The Mezzanine' at level 180; the card works down the ladder from 120,125,150 to 75 and 50 | why this one is unsaid |
+- 07:13 (Pnlinnetz) | Lookout | card | "You have read the slip pinned here and not answered it." | read at 07:06, ok |
+- 07:15 (Pnlinnetz) | Stair | card | footpad errand (set down at 06:53 with 'next') returns at 07:15 held | 'sets it down' is temporary; never said |
+- 07:17 (Pnlinnetz) | Hush | (waiting) | card "You are hurt (36 of 53)" unchanged for 80s while resting (rest said whole in 1m34s) | the number does not refresh |
+- 07:18 (Pnlinnetz) | Hush | do it x2 | 'where "The Ossuary"' stays after its thing is done (about 60s, cleared by waiting) | loop |
+- 07:18 (Pnlinnetz) | Hollow Way | travel west | hunting-board walk to a gardener dropped after 1 of 3 steps for 'attack footpad' | the card never said it was let go |
+- 07:21 (Pnlinnetz) | Long Afternoon | card | after lore it returned to 'rest' (false) with no '↻ something else' button | dead end while bleeding |
+- 07:21 (Pnlinnetz) | Wishing Well | waiting | "Fulwell (07:48 UTC)" — the card at 06:46 said Fulwell could be paid 'double' | ok |
+- 07:22 (Pnlinnetz) | Picnic | tell Gnsiskinz | card still "tell Gnsiskinz …" after I told them; reason unchanged | stays
+- 07:31 (Pnlinnetz) | Shore | do it | card walked me to Corran for a story ("Corran ... wants a story") but on arrival offered a carry to Wimble, never the story | listener dropped |
+- 07:32 (Pnlinnetz) | Undertow | kill | "where Pettifer" returns as card with no way there, second time |
+- 06:49 (Pndunlinzo) | Fogbank | waiting | card flipped from "Specimen Hall" to "attack wisp" by itself | why? | unexplained
+- 06:51 (Pndunlinzo) | Bramble Hold | story | card now "You carry a word from Lorrin" | I never said yes to carrying | the story did not ask me
+- 06:51 (Pndunlinzo) | Orchard Wall | card | 'travel "The Bramble Hold"' | sends me back 6 steps to where I just left | a second leg; fine but feels like a loop
+- 06:51 (Pndunlinzo) | Bramble Hold | where Lysander | card still reads "where Lysander" after I did it | it should now walk | stale; the walk is only in the reply text
+- 06:52 (Pndunlinzo) | Shallows | travel | card now sends me 6 steps away without any fight or look | why walk 7 steps then leave? |
+- 06:53 (Pndunlinzo) | Shallows | do it | card read "travel east ... rest there", a few seconds later "attack" | I expected to walk east | the button attacked a new hollow. COST 4 hp
+- 06:53 (Pndunlinzo) | Fogbank | card ↻ | "something else" button | a new idea | same card again: button does nothing
+- 06:54 (Pndunlinzo) | Fogbank | next | "(idea 2 of 4; next another turns to the next.)" shows the same rest idea | | 'next' gave the same
+- 06:54 (Pndunlinzo) | Fogbank | waiting | DO row shows "retreat" button though no fight | ? | offered but pointless
+- 06:56 (Pndunlinzo) | Midden | kill | card jumped from errand to "Corran wants a story of yours ... 4 steps off" | why this now? | card says what, not why
+- 06:57 (Pndunlinzo) | Cistern Stair | travel down | card "travel up ... Corran ... 4 steps" while I'm in a fight room | card should mention the devil |
+- 06:57 (Pndunlinzo) | Cistern Stair | fight | card "travel up ... Corran" immediately after kill; before I rested | |
+- 06:59 (Pndunlinzo) | Stopped Clocktower | wait/look | card "where Pettifer" while an hourhand is about to strike me | should say attack or retreat | stale card
+- 07:00 (Pndunlinzo) | Stopped Clocktower | kill | card returns to "where Pettifer" then "read clock" | |
+- 07:00 (Pndunlinzo) | Stopped Clocktower | hunt | carry to Pettifer dropped from the card after the fight; "read clock" then "slips" | carry gone? | not said (I still carry the word)
+- 07:01 (Pndunlinzo) | Hollow Way | retreat | card "where Pettifer" while at 13/41 in a footpad room | expected "rest" | told nothing about hurt
+- 07:06 (Pndunlinzo) | Hush | waiting | card changed three times by itself in 2 minutes: rest -> where Pettifer -> where "The Undertow" -> travel south (10 steps) | which one do I follow? | no reason said why it moved
+- 07:14 (Pndunlinzo) | Picnic | screen | "rest" and "where" buttons greyed | ? | unexplained
+- 07:14 (Pndunlinzo) | Picnic | waiting | "you are 78 short of it (Ossuary)" | I never tried to go there | irrelevant
+- 07:16 (Pndunlinzo) | Cistern | kill | card flipped to "attack silverfish" for the hunter's book | fine but reward tiny (2 XP) and a risk (shaves memory) |
+- 07:25 (Pndunlinzo) | overlay | ? | "The first-steps card above the transcript walks you through a first hour" | | the card is long past first steps
+- 06:49 (Pnsanderlingz) | Back Bedroom | do it twice (where Lysander) | card stays "NEXT where Lysander" after the answer; tapping again prints the same text | card should walk me there | a separate dashed button "travel The Lamp Table" is needed (BIG)
+- 06:49 (Pnsanderlingz) | Errata Desk | tap Retreat | card still "story lampmoth …" same reason, after I just fled a lampmoth | card sends me back into the fight |
+- 06:53 (Pnsanderlingz) | Mezzanine | do it (rest) | card stays "rest" after rest; tapping does nothing but say it again | a button that "rests" | waiting is automatic
+- 06:54 (Pnsanderlingz) | Mezzanine | study folio | card still "study folio" after the page is shown; tapping repeats | |
+- 07:00 (Pnsanderlingz) | Proof Room | (18/36, 50%) | card swaps from "rest" to "study folio" while still hurt | said it leads again when mended |
+- 07:02 (Pnsanderlingz) | Shallows | after step back | card still "attack :: You are in a fight" and dock shows no Attack scarred button | still fighting | I was out
+- 07:04 (Pnsanderlingz) | Watch-fire | | strip/card "You are hurt (19 of 37)" for a full minute while You tab says "37/37 whole" | still hurt | whole
+- 07:12 (Pnsanderlingz) | Hush | | strip "You are hurt (27 of 43)" vs chip "hp 32/43" | | stale
+- 07:13 (Pnsanderlingz) | Picnic | ↻ once | card swapped my errand (picnicker) for a 9-step shelf mouse and holds it | "something else" meant look, not drop | it dropped the held errand
+- 07:20 (Pnsanderlingz) | Cistern | do it (read echo) | card still "read echo ... (Offered once a room.)" after I read it, and the ↻ button is gone | done | stays
+- 07:25 (Pnsanderlingz) | Picnic That Waited | tapped dock picnicker (shot 348) | log "the picnicker you struck came apart under Pndunlinzo's hand" while card says "You are in a fight ... attack" | still fighting | it was already dead
+- 07:25 (Pnsanderlingz) | Picnic | card flyting Pndunlinzo, write it | card: "Pndunlinzo ... here with you" ; reply: "who is elsewhere and is told" | she is here | she had left
+
+### LOST (27)
+
+- 06:48 (Gnsiskinz) | Midden | travel... attack ragpicker | "The card lets go of what it held: the way to the Specimen Hall is not yours just now." | the card dropped its walk because... | no reason given (level? another goal?)
+- 06:51 (Gnsiskinz) | Sighing Meadow | travel west attack | "The card lets go of what it held: the way to the Orchard Wall is not yours just now." | I never held a walk there knowingly |
+- 06:50 (Pnlinnetz) | Hollow Way | do it x2 | card "attack" / reply "Nothing was struck" | pressing the card's button does nothing, forever | STUCK loop (3rd refusal)
+- 06:58 (Pnlinnetz) | Picnic | travel north | "3 steps, 2 to you (hunt lists three)" | meaning unknown |
+- 07:13 (Pnlinnetz) | Lookout | attack | card "solve … write it" + "Where a reader might look first: read signpost at the Stile" | the only button writes an answer I don't have; no '↻ something else' on it; reading means leaving | guessed
+- 07:21 (Pnlinnetz) | Long Afternoon | next x4 | "(The one idea from where you stand just now...)" rest; bleeding so rest does nothing for 6m48s | card has nothing else; no ↻ button | STUCK
+- 06:50 (Pndunlinzo) | Bramble Hold | click write it | the box filled with: story Lorrin " | nothing said "type your story here and press Send" | the card stays identical after the tap
+- 07:11 (Pndunlinzo) | Mudroom | dig | "dig wants 2 things after it: dig <exit> <chunk>. help dig shows a worked line." | a door word and a chunk? | 'chunk' = memory; never said what it costs
+- 07:19 (Pndunlinzo) | Depot | make tin lamp | "Which memory?" tiles replace the typing line; no close or cancel | stuck until I tap one; typing box gone | had to tap a memory
+- 07:19 (Pndunlinzo) | Depot | tap a memory | box filled 'craft tin-lamp anise' waiting for Enter, not said | picking it would make it | had to press Send; typing more appended to it
+- 06:47 (Pnsanderlingz) | Fogbank | do it (travel north) | card "attack" (no name) | attack what? | a wisp (only in the reason)
+- 06:47 (Pnsanderlingz) | Midden | tap Retreat | "The card holds this listener until it is told; next sets it down." | holds? sets down? I never asked for a listener | ?
+- 06:48 (Pnsanderlingz) | Bramble Hold | send story | card "travel The Back Bedroom" "You carry a word from Lorrin for Dunnock" | I never accepted a carry; did telling accept it? | unclear
+- 06:48 (Pnsanderlingz) | Back Bedroom | tell | card "where Lysander" reads like a question | a button that asks where, not goes |
+- 06:49 (Pnsanderlingz) | Back Bedroom | travel Lamp Table | "Mezzanine is for names of about level 50, and yours is 26... It would stop the walk in the Unfiled Archive... You have not moved." | is it dangerous? what hunts? | refusal did not say what is there
+- 06:49 (Pnsanderlingz) | Lamp Table | tell | card "story lampmoth …" "Tell it of a fight you still remember" | a fight by typing; I am at a phone; how many hits to kill | not said
+- 06:51 (Pnsanderlingz) | Returns Cage | retreat | "you fall in about 6 of its blows. You remember: lampmoth, wisp." | how many of MY tellings to fell it | not said
+- 06:52 (Pnsanderlingz) | (wants sheet) | | sheet covers whole screen, no close button | tap Room |
+- 06:53 (Pnsanderlingz) | Returns Cage | 12/33 hp | no card or line says I am losing or how many tellings it needs | would die in 2-3 turns |
+- 06:54 (Pnsanderlingz) | Mezzanine | where newtling | no travel button after the answer (where Lysander had one) | tap to go | nothing to tap
+- 07:01 (Pnsanderlingz) | Proof Room | Map | floor "up 1 ← you" "ground" ; no way to switch floors; "Tap a room to walk there" | the Fogbank is not on screen | walk by doors
+- 07:04 (Pnsanderlingz) | Watch-fire | ↻ | five cards cycle (lore, travel west, Mudroom, slips, read fire) | which one matters | no sign
+- 07:08 (Pnsanderlingz) | Cistern Stair | walk in, hunted | no Retreat button before first blow (shot 224); only doors | where is retreat | must pick a door
+- 07:13 (Pnsanderlingz) | Picnic | card | at 12/43 "close: a coin would call it" card still says attack | should it say retreat | no
+- 07:26 (Pnsanderlingz) | Picnic | What do they want > tap to walk 4 steps > Go | "stop: something here has noticed you. Said with anyway ... travel \"The Orchard Wall\" anyway" | 4-step walk | stopped after 1; the confirm row gave no warning; continuing needs a typed command
+- 07:32 (Pnsanderlingz) | Kelp Stacks | card "travel south" (hunting board mudskipper) | card reason names only the fight | a safe walk | walked me under water: "After half a minute of it you are hurt ... Nothing mends"; no warning on the card
+- 07:32 (Pnsanderlingz) | Binder's Tidepool | Retreat from a mudskipper that was not hunting me | "You run for a door and do not choose it: the south one ... The axolotl has seen you ... under water" | a way to safety | dumped into a hunted underwater room; card then says "attack axolotl" and never mentions drowning
+
+### NUMBER (99)
+
+- 06:46 (Gnsiskinz) | Fogbank | chunks | "juniper wisp 9.00 of 9.00 vividity 0.00" | vividity = my share of blood (it hit me for 5) | shows 0.00
+- 06:57 (Gnsiskinz) | Orchard Wall | carry to Fulwell | "The carry is 6 steps and pays about 22 XP to a name at level 0" | ~1-2 at my level | "a memory, oat, worth 1 XP" (I was second carrier)
+- 07:00 (Gnsiskinz) | Orchard Wall | time | "stories carry further this hour; ... things are cheap; memory keeps; a wound given this hour stays given" | rates changed by how much? | no number anywhere I could read
+- 07:00 (Gnsiskinz) | Sanderling Shore | wants | "double: 3 to 3 in all, by its words" | a range | the two ends are equal
+- 06:46 (Pnlinnetz) | Postern | (login card) | "from you: double: 3 to 3 in all, by its words" | a range that is one number; double of what? | unreadable
+- 06:46 (Pnlinnetz) | Orchard Wall | wall | "a fall would take about 15 XP" | XP vs level? | not sized
+- 06:47 (Pnlinnetz) | Orchard Wall | story Fulwell | "double: 3 to 3 in all" then got "laurel, worth 1.0 XP" | card promised 3, paid 1.0 (rest maybe follows) | pending
+- 06:47 (Pnlinnetz) | Orchard Wall | story Fulwell | "I hold 58 now." | 58 what | probably XP held toward something
+- 06:47 (Pnlinnetz) | Orchard Wall | story Fulwell | "keeps half of what the story came to before your level sized your part, 4.5" | is 4.5 the whole or the half? | unreadable
+- 06:47 (Pnlinnetz) | Orchard Wall | (wait) | "a memory, lichen, worth 2.0 XP" total 3.0 | matched '3'; but total ("1.0"+"2.0") never summed | ok
+- 06:48 (Pnlinnetz) | any | travel | "it would take about 78 of your blows and fells you in about 7" on creatures I'm not fighting, every room | noise |
+- 06:50 (Pnlinnetz) | Hollow Way | travel | "the memories you hold now are worth 0 to 11 each" | a tenth of that |
+- 06:51 (Pnlinnetz) | Hollow Way | rest card | "You are hurt, and nothing hunts here: time mends it, and this says how long." | says how long but gives no time | must press
+- 06:51 (Pnlinnetz) | Hollow Way | rest | "You are hit for 8 (plus 0–2)" / "you hit for 8 (plus 0–2)" | damage range | ok
+- 06:54 (Pnlinnetz) | Picnic | travel west | "a picnicker falls in about 7 of your blows ... you fall in about 6 ... close: a coin" | the card sends me into a coin toss without saying so | card reason silent
+- 06:55 (Pnlinnetz) | Picnic | attack | "a memory, hemp-3, worth 3.0 XP" + "6 XP more" | ok
+- 06:58 (Pnlinnetz) | Picnic | travel north | "something drifts in within about 35s" then "nothing to fight here just now" / "a mothwing ... 3 steps, 2 to you" | '2 to you' unreadable |
+- 07:00 (Pnlinnetz) | Picnic | next | "about 7 to you; about 6 of your blows fell it and 6 of its fell you" | '7 to you' = ?XP? no unit; and a coin fight offered without warning word |
+- 07:01 (Pnlinnetz) | Cistern | travel down | card sends me to 2 drowned: "close: a coin would call it as well" ; card reason says nothing of 2 of them or odds | |
+- 07:04 (Pnlinnetz) | Wrack Line | (errand) | "level 150 for: 8 XP" | 7 steps for 8 XP; is that worth it? no size given |
+- 07:05 (Pnlinnetz) | Kelp | attack | "bay, worth 3.0 XP (your level sizes it to 1.0, and a fight of your own size... pays 3 at the least)" | 1 or 3 | paid 3
+- 07:05 (Pnlinnetz) | Lookout | arrival | "close: a coin would call it as well" for a level-75 errand at level 171 paying 4 XP; card says none of it | risk 31 XP for 4 |
+- 07:07 (Pnlinnetz) | Shallows | attack | "a memory, peony, worth 0.8 XP" + "4 XP more" for a 9-step walk | |
+- 07:08 (Pnlinnetz) | Proof Room | travel north | "you fall in about 8 of its blows" but no count of how many stories it takes; "a blade lands a quarter" | cannot size the fight |
+- 07:11 (Pnlinnetz) | Meadow | attack | 'the sigh says your name back, wrong: "ztennilnP." It seems pleased.' | said after death; cost? none |
+- 07:10 (Pnlinnetz) | Meadow | card | "What level 200 is for" card at level ~200 sends to hourhand in the Clocktower; 'level 200 or so, and yours is 199: short of it' 1 min earlier |
+- 07:16 (Pnlinnetz) | Hollow Way | kill | "oak-2 (hourhand) is a tenth lighter, 0.3 XP gone up the bank with it." | ok; says memory lost |
+- 07:18 (Pnlinnetz) | Hush | card | "about 6 to you, twice over as the first of its kind; about 6 of your blows fell it and 7 of its fell you." | '6 to you' what |
+- 07:19 (Pnlinnetz) | Long Afternoon | card | "The fight the hunting board sent you to: a gardener, here. look sizes it as you stand." | card refuses to give odds itself; odds are coin |
+- 07:22 (Pnlinnetz) | Picnic | flyting | "the better line has the field and a memory worth about 1 to you as you stand, the other one worth about 1." | winner and loser both 'about 1'; who judges unsaid; 'has the field' |
+- 07:31 (Pnlinnetz) | Shore | arrival | "pays about 21 XP to a name at level 0, and less the higher its carrier stands" | what does it pay ME? unsaid |
+- 07:31 (Pnlinnetz) | Shore | carry | "pays about 21 XP to a name at level 0" got "1 XP" each leg | size never told for my level |
+- 06:48 (Pndunlinzo) | Threshold | Begin | "here 32s" | how long I have been here? | unexplained
+- 06:48 (Pndunlinzo) | Fogbank | attack | "12.0 XP" | a lot? | nothing to size it until chunks
+- 06:48 (Pndunlinzo) | Fogbank | attack | "Your body is whole at 31 now ... 30 and one more for every ten levels" | I am level 12 now? | fine after reading
+- 06:48 (Pndunlinzo) | Fogbank | chunks | "11.98 of 12.00 vividity 0.10 halves every 44m 24s (at half that speed ...)" | does it halve every 44 or 88 minutes now? | cannot tell
+- 06:48 (Pndunlinzo) | Fogbank | chunks | "attack is two, plus six tenths of the square root of level, rounded down" | math | a bus driver cannot; nothing says what attack does
+- 06:49 (Pndunlinzo) | Fogbank | read slip | "a memory worth 4 to you as you stand (15 before the Clocktower's rate and your level size it: help level)" | 4 or 15? | read twice
+- 06:49 (Pndunlinzo) | Fogbank | waiting | "your level, 19 now and about 2 at this hour tomorrow" | I lose 90% in a day | clear but alarming; "(2 of that is suede, kept for you: next)" unreadable
+- 06:49 (Pndunlinzo) | Fogbank | attack | "at level 18 a memory comes at 24 parts in 100" after first wisp paid 12 | why 4 now? | sized by level; not clear; help level needed
+- 06:50 (Pndunlinzo) | Fogbank | card | "[from you: double: 3 to 6 in all, by its words]" | ? | total gibberish
+- 06:50 (Pndunlinzo) | Fogbank | where | "yours is 26: short of it" vs card "24 short of it" (level 26) | consistent | fine
+- 06:51 (Pndunlinzo) | Bramble Hold | story | "keeps half of what the story came to before your level sized your part, 4.5" / "I hold 91/96 now" | 96 what? | unexplained
+- 06:51 (Pndunlinzo) | Bramble Hold | story | "your rung pays 1 times; at 5 told you are a Talebearer" | rung? | unexplained
+- 06:51 (Pndunlinzo) | Bramble Hold/Orchard Wall | tell Fulwell | "pays about 22 XP to a name at level 0" got "a memory, basalt, worth 3 XP" | I expected more | quote is for level 0, I am 31; cannot compute
+- 06:51 (Pndunlinzo) | Bramble Hold | carry | "leg 3 of the chain; each leg past the second pays a quarter more" | | unclear against what I got
+- 06:52 (Pndunlinzo) | Lamp Table | story | "Lysander keeps 3.0 of it" / "a memory, clay, worth 1.0 XP" / "I hold 80 now" | | three numbers, none explained
+- 06:52 (Pndunlinzo) | Back Bedroom | tell Dunnock | "(9 steps carried, leg 4 of a chain) ... copper, worth 5 XP" and "4 XP more, whole and not sized to your level" | "whole" meaning | unclear
+- 06:53 (Pndunlinzo) | Fogbank | retreat | "if it went wrong, a fall would take about 6 XP" | of 66? | fine-ish
+- 06:54 (Pndunlinzo) | Fogbank | waiting | "from you: double: 3 to 3 in all" | range? | 3 to 3 is not a range
+- 06:54 (Pndunlinzo) | Fogbank | waiting | "(double now, for the fog that learned a word had picked it up…)" | ? | gibberish
+- 06:54 (Pndunlinzo) | Fogbank | waiting | "level, 66 now and about 2 at this hour tomorrow" + "2 of that is suede, kept for you" | | read twice
+- 06:54 (Pndunlinzo) | Fogbank | screen | "what next · 2 of 4" | 4 ideas? fine |
+- 06:55 (Pndunlinzo) | Bramble Hold | story | promised "double: 3 to 3" got 1.0 + 2.0 | = 3 fine, "keeps 3.0" "hold 97" | two unexplained numbers
+- 06:55 (Pndunlinzo) | Specimen Hall | travel | "1 to you as you stand (12 before the Clocktower's rate and your level size it: help level)" | 1? 12? | two figures
+- 06:55 (Pndunlinzo) | Specimen Hall | travel | "5 steps" card, walk listed 7 doors (out, east, north, north, names, specimens...) | | count wrong?
+- 06:56 (Pndunlinzo) | Midden | kill | "worth 6.0 XP (... where your level sizes it to 3.0; it is your third kind)" | ok |
+- 06:57 (Pndunlinzo) | Cistern Stair | travel down | "Sized up... the dust devil hunts ... not you yet: a new name is left alone until ... level 100" + "13 more does it" | fine
+- 06:57 (Pndunlinzo) | Sanderling Shore | travel | "The carry is 2 steps and pays about 15 XP to a name at level 0" | what do I get at 96? | never says
+- 06:58 (Pndunlinzo) | Bramble Hold | travel | "From you: plain, once: 1 to 1, and double again at 07:55 UTC (57m)" | ? | gibberish
+- 06:59 (Pndunlinzo) | Sanderling Shore | waiting | "your level, 101 now and about 2 at this hour tomorrow" | ? | dramatic loss
+- 07:01 (Pndunlinzo) | Hollow Way | retreat | footpad "shaves a tenth off one memory ... (a chunk: chunks lists them)" | cost | ok-ish
+- 07:01 (Pndunlinzo) | Hollow Way | slips | "worth 1 to you as you stand (15 before ... )" now "the Reader's Round, worth 5 to you (100 before ...)" | | two figures again
+- 07:06 (Pndunlinzo) | Hush | card | "The Undertow is for level 120 or so, and you are 5 short of it" at level 115.9 | 4.1 short? | rounds up
+- 07:07 (Pndunlinzo) | Lost and Found | attack | "vividity 0.00, halves every 31m 4s" | |
+- 07:11 (Pndunlinzo) | Mudroom | help dig | "born with that memory's half-life and fades unless visited" | how long? | no figure
+- 07:12 (Pndunlinzo) | Mudroom | dig | "Your level was 134.9 and is 133.0" then "Your level fell 1.9" 134.9-133 = 1.9 | cost told after the spend (help said spent) |
+- 07:14 (Pndunlinzo) | Picnic | waiting | "your level, 172 now and about 6 at this hour tomorrow" | I lose 97% overnight | alarming; "what an evening wins back" unclear
+- 07:16 (Pndunlinzo) | Cistern | bestiary | "Your standing adds 5 to the kills an hour that are paid in full (a fixed figure... it is not a count that runs down)" | | read twice
+- 07:19 (Pndunlinzo) | Depot | remember | "each memory left here adds its own halving time" | how much does each add? | not shown before
+- 07:21 (Pndunlinzo) | Overdue Desk | kill | "(kill 20 of the 25 an hour that pay in full)" | what is 20 | first time said, no explanation
+- 07:22 (Pndunlinzo) | Lookout | solve | "a memory, dock, worth 1 XP" after walking 4 steps, promised "15 before ... " | | tiny
+- 07:24 (Pndunlinzo) | Wishing Well | echo | "you again from 07:25 UTC tomorrow" | | UTC again
+- 07:25 (Pndunlinzo) | Picnic | kill | "3 more in 20" / "yours is 65 in the hundred" | | ratios
+- 06:46 (Pnsanderlingz) | Threshold | tap Hunt | "(the first blow of a fight lands a point lighter): in your hand, your blows land a little more often (one more in twenty)" | read twice; whose blow is lighter, and twenty what | buckler lightens the creature's first blow (guess)
+- 06:46 (Pnsanderlingz) | Fogbank | tap patient wisp | "yours is 25 in the hundred, Gnsiskinz's 75" and "vividity 0.00, halves every 29m 36s" | 0.00 vividity reads as worthless | unknown
+- 06:47 (Pnsanderlingz) | Fogbank | travel north | "for names of about level 50, and yours is 3" then level jumps 9.0 | 3 was true at send |
+- 06:48 (Pnsanderlingz) | Bramble Hold | do it | "Your body is whole at 31 now, where it was 30" | good | fine but long
+- 06:48 (Pnsanderlingz) | Bramble Hold | send story | "a memory, silver, worth 4.0 XP" vs card "[from you: double: 3 to 12 in all]" vs "Lorrin ... keeps half of what the story came to before your level sized your part, 5.5" | 4.0 or 5.5? "double" of what? | unclear
+- 06:48 (Pnsanderlingz) | Bramble Hold | send story | "I hold 88 now." | 88 what? | XP?
+- 06:49 (Pnsanderlingz) | Lamp Table | story | "a telling lands for 7 (22 left)" hp 29 vs figure 28-32 |
+- 06:51 (Pnsanderlingz) | Returns Cage | What is waiting | "your level, 40 now and about 3 at this hour tomorrow, left alone (2 of that is vetch, kept for you: next)" | 40 becomes 3? and "vetch worth 8 now and about 2" | read twice
+- 06:51 (Pnsanderlingz) | Returns Cage | waiting | "from you: double: 3 to 4 in all" | 3 to 4 XP? | ??
+- 06:52 (Pnsanderlingz) | (wants sheet) | What do they want | "a wanted story pays double; ... [from you: double: 3 to 4 in all, by its words]" | double of what? 3-4 is small | XP
+- 06:52 (Pnsanderlingz) | Returns Cage | send 20-word story | "Of the shusher, before you go on: one hit in three shows you to another room." | warned only after the fight began (P2) |
+- 06:53 (Pnsanderlingz) | Returns Cage | three tellings | lands 2 each of 20 left while it hits 5; "new words land, repeated ones do not" | why 2? (my words used before) | no line says "repeated N words"
+- 06:56 (Pnsanderlingz) | Lantern Row | hunting board | "about 10 to you, twice over as the first of its kind" | 10 or 20? |
+- 06:56 (Pnsanderlingz) | Specimen Hall | read card | "memory, 1 to you as you stand (12 before the Clocktower's rate and your level size it: help level)" | 1 what? | 1 XP; not worth the walk
+- 06:57 (Pnsanderlingz) | Unfiled Archive | kill | "first rung of 4 on the hunter's ladder" vs brief ladder Beater/Tracker/Stalker/Huntsman; ok |
+- 06:59 (Pnsanderlingz) | Proof Room | What is waiting | "from you: double: 3 to 3 in all, by its words" | 3 to 3? | broken range
+- 06:59 (Pnsanderlingz) | Proof Room | waiting | "your level, 66 now and about 3 at this hour tomorrow, left alone (2 of that is vetch, kept for you: next)" | ... |
+- 06:59 (Pnsanderlingz) | Proof Room | hunting board | "a bookworm ... about 2 to you" vs first fight 6 | |
+- 07:12 (Pnsanderlingz) | Hush | slips | "worth 1 to you as you stand"; "4 to you as you stand more" | garbled |
+- 07:14 (Pnsanderlingz) | Wishing Well | What I have learned | "A reader's standing: 0, no title yet... Browser at 3: ... counted from the last day... for three days" | 0 or 3? three days or a day? | unclear
+- 07:18 (Pnsanderlingz) | Mudroom | Dig a room | "the room lasts as long as the memory would have" | how long is that? | not given
+- 07:18 (Pnsanderlingz) | Mudroom | dig | "Left alone it is half forgotten every 39 minutes" and "lasts as long as the memory would have" | when is it gone? | never says when it disappears
+- 07:26 (Pnsanderlingz) | Picnic | More > What do they want | every row "[from you: double: 3 to 3 in all, by its words]" | what it pays | unreadable; double of what?
+- 07:27 (Pnsanderlingz) | Orchard Wall | story sheet | "Now, from you: double: 3 to 3 in all, by its words" then paid "worth 1.0 XP" and "rest of the double follows in a minute" | what it pays | 1.0 now
+- 07:27 (Pnsanderlingz) | Specimen Hall | card italic | "1 to you as you stand (12 before the Clocktower's rate and your level size it: help level)" | pays 1 | 12? 1? what Clocktower
+
+### WORD (188)
+
+- 06:50 (Gnsiskinz) | Bramble Hold | look lorrin | "its old name back" | ? | never explained
+- 06:51 (Gnsiskinz) | Sighing Meadow | attack sigh | "next it means to say your name back wrong" | a harmless insult? | never said what it costs
+- 07:00 (Gnsiskinz) | Sanderling Shore | help meter | "2 tellings in all today, as `wants` says at its head" | ? | wants head says "A wanted story pays double"
+- 07:04 (Gnsiskinz) | Sanderling Shore | next another | "You have read 0 of 11 things that teach a making." | ? | "a making" unexplained
+- 06:46 (Pnlinnetz) | Postern | login | "1 of 8 doors left here" | doors remaining to be dug? or 1 exit left | unsure
+- 06:46 (Pnlinnetz) | Orchard Wall | click write it | "keep that telling as a piece" / "ballad for Fulwell" / "remember → Fulwell" | offered before any telling; 'piece','ballad','remember' unknown | not explained
+- 06:47 (Pnlinnetz) | Orchard Wall | story Fulwell | "(I keep one, and a story that says it is paid more): you said moth, which it could have been, and is not." | a hidden word riddle; sentence unreadable | unknown
+- 06:47 (Pnlinnetz) | Orchard Wall | card | "What level 100 is for: an errand of The Lower Stacks." | I am 112, why this now over anything; 'What level 100 is for' reads like a heading | card does not say why
+- 06:47 (Pnlinnetz) | Lantern Row | travel row | "you fall in about 21 of its (yours, unless something joins in; ..." | "(yours, unless...)" | means the fight is yours; unreadable
+- 06:48 (Pnlinnetz) | Lost and Found | attack shelf mouse | "next it means to say your name back wrong" | a threat of unknown cost; nothing says what it does | no effect seen
+- 06:48 (Pnlinnetz) | Lost and Found | step away | "rest" button offered in a fight | cannot rest in a fight? | untested
+- 06:48 (Pnlinnetz) | Lost and Found | attack | "Nothing is left behind this time: a fight of 2 rounds ..." | 'rounds', 'thing left behind' | ok
+- 06:48 (Pnlinnetz) | Lost and Found | (card) | "What level 120 is for: an errand of The Cistern. Fell a hollow in The Undertow" | errand of the Cistern, hollow in Undertow | two rooms named for one errand
+- 06:48 (Pnlinnetz) | Undertow | step | "A1 to B2 ... Doors: down F4, west A2, surface A1; ... Cover at E2" | cells; ok but 'cover' halves only afar | n/a
+- 06:49 (Pnlinnetz) | Undertow | typed words | "The world does not run gnsiskinz." | odd phrase = not a command |
+- 06:49 (Pnlinnetz) | Undertow | card | "Kept and can stand higher" | what is 'Kept', 'stand higher' | rung?
+- 06:49 (Pnlinnetz) | Shallows | travel | "a hollow is gone; hollow water is here now" | 'hollow water' = loot? | item
+- 06:50 (Pnlinnetz) | Bog | travel east | "the bog has noticed: it takes a liking to you in 19s (a fifth of your hit points, it may keep one thing you carry...)" | 'takes a liking' = attacks/traps; card never warned | walked on in time
+- 06:50 (Pnlinnetz) | Hollow Way | attack | "a jar of fog covers a retreat (recipes says what one is made of)" | unknown item, useless mid-fight |
+- 06:51 (Pnlinnetz) | Hollow Way | (stepped back) | "The memory of wisp is gone; you could not have said when." | a memory faded |
+- 06:54 (Pnlinnetz) | Picnic | travel west | "its bite puts your arm to sleep ... for most of a minute" | a clock in a fight by turns: minute or my turns? | unclear
+- 07:00 (Pnlinnetz) | Picnic | waiting | "2 of that is henna, kept for you: next" | 'kept for you: next' truncated meaning |
+- 07:00 (Pnlinnetz) | Wishing Well | slips | "A right answer is a memory worth 1 to you as you stand (15 before the Clocktower's rate and your level size it: help level)" | two numbers, unreadable |
+- 07:01 (Pnlinnetz) | Cistern Stair | travel down | "a drowned in the Cistern, 1 step, 3 to you" | '3 to you' again |
+- 07:03 (Pnlinnetz) | Lantern Row | wait | "The memory of bookworm is gone; you could not have said when." | |
+- 07:06 (Pnlinnetz) | Lookout | card | "step hold" / "This holds your cell for a turn and lets it come" | ok after reading |
+- 07:06 (Pnlinnetz) | Lookout | - | "75 in the hundred of it" | odd phrase for 75% |
+- 07:08 (Pnlinnetz) | Proof Room | card | "(fought by telling, not the blade: story proofreader \"…\")" | need: naming what you fought - 'a fight you remember' | card doesn't say that the story must name it
+- 07:08 (Pnlinnetz) | Proof Room | story | "The proofreader wants a question in it next: a telling that gives it lands half again." | a '?' sentence? an asked question? 'gives it' what | tried a question
+- 07:08 (Pnlinnetz) | Proof Room | story | "In the Reading Rooms it strikes only in answer: to a telling, or to a blade. Take the time the words want" | odd phrasing |
+- 07:08 (Pnlinnetz) | Threshold | travel | "Clerks' Sabbath" | unknown |
+- 07:11 (Pnlinnetz) | Clocktower | travel clock | "so send word for a second ringer before you take the rope" | tail of bell text, unrelated to my errand |
+- 07:12 (Pnlinnetz) | Margin | travel | "then west (Mudroom), then pnlinnetz, to the Margin Office" | exit named 'pnlinnetz' = my name |
+- 07:14 (Pnlinnetz) | Lookout | × | "The card is put away. ? brings it back." | which '?' — header ? button vs key |
+- 07:14 (Pnlinnetz) | Lookout | next | "4 named creatures know you ... repute ... deeds lists what there is to sing" + "(A road you have not walked: tutorial hunt.)" | unrelated words for a 'next' |
+- 07:19 (Pnlinnetz) | Wishing Well | travel wicket | "Not go. Not stay. The word for the thing between, and the well knows it. ... the room's owner may tell you." | riddle, what kind of answer? |
+- 07:22 (Pnlinnetz) | Picnic | card | "flyting Gnsiskinz … a flyting at Gnsiskinz is a match of one line each" | what a flyting is judged on, stakes: unsaid |
+- 07:30 (Pnlinnetz) | Wishing Well | arrival | "The echo has paid you today: ... It pays you again from 07:25 UTC tomorrow" | ok |
+- 06:46 (Pndunlinzo) | door | name | "a kept name" / "a passing name can collide with a live one" | ? | I never learned what kept/passing/live names are
+- 06:47 (Pndunlinzo) | Threshold | first screen | "chunks" (a button under DO) | a piece of something? | nothing on screen explains it
+- 06:47 (Pndunlinzo) | Threshold | first screen | "atk 2" | strength? | never said
+- 06:48 (Pndunlinzo) | Threshold | Begin | "Compose CLEAR" / "Observe" (tabs) | ? | unexplained
+- 06:48 (Pndunlinzo) | Threshold | Begin | "the hour strikes in 12m" | a clock? does it hurt? | unexplained
+- 06:48 (Pndunlinzo) | Threshold | Begin | "take Idony" "take Jocelin" "take a ripe hour" | things on floor | 18 chips, no word on whether to take them
+- 06:48 (Pndunlinzo) | Threshold | Begin | "a wisp is the easiest thing in the world to fell" | fell = fall down? | means kill
+- 06:48 (Pndunlinzo) | Threshold | Begin | "satchel 2" "small b…" "short s…" | names clipped in the boxes | cut off
+- 06:48 (Pndunlinzo) | Fogbank | travel | "you fall in about 10 of its (yours, unless something joins in)" | you win? | means the fight is yours; read twice
+- 06:48 (Pndunlinzo) | Fogbank | travel | "A reference slip is pinned to a post ... (read slip)" / "the library pays for" | a paper with a question? | no library explained
+- 06:48 (Pndunlinzo) | Fogbank | travel | "look wisp has one's figures; look them, everyone's." | ? | read 3 times, still unsure
+- 06:48 (Pndunlinzo) | Fogbank | travel | "A stranger in the Fogbank: the air moves once, and then goes on as it was." | something is here? | unexplained
+- 06:48 (Pndunlinzo) | Fogbank | attack wisp | "buckler ... turns a quarter of a close blow from square before you" | a shield helps if facing? | "square", "buckler", "close blow" unexplained
+- 06:48 (Pndunlinzo) | Fogbank | attack wisp | "hits you for 1: 30 → 29 of 30" then badge "▼1 fighting" | ok | fine
+- 06:48 (Pndunlinzo) | Fogbank | attack wisp | "flyting Gnsiskinz" (button) | ? | never explained; seems to be about another player
+- 06:48 (Pndunlinzo) | Fogbank | attack wisp | "rest" button offered in a fight | heal mid-fight? | unexplained
+- 06:48 (Pndunlinzo) | Fogbank | attack wisp | "You close with it, from A2 to E3" | grid cells | no grid drawn on the picture, no A-G labels
+- 06:48 (Pndunlinzo) | Fogbank | attack | "a memory, suede" | suede is leather; a color? | unexplained
+- 06:48 (Pndunlinzo) | Fogbank | attack | "Conclave's statute on kills (statutes)" | a law? | never explained
+- 06:48 (Pndunlinzo) | Fogbank | attack | "vividity 0.10" | brightness? low = bad? | explained only as "0.5 or more cost you"
+- 06:48 (Pndunlinzo) | Fogbank | attack | "wisp ember ... (take wisp ember picks it up)" | what for? | unexplained
+- 06:48 (Pndunlinzo) | Fogbank | chunks | "when you spend one" / "shelve <it>, remember <it> <creature>" / "the palace" / "The Clocktower" | ? | none explained
+- 06:49 (Pndunlinzo) | Fogbank | travel north | "Milder roads: the Fogbank, the Orchard, Lantern Row." | where are they? | no directions
+- 06:49 (Pndunlinzo) | Fogbank | travel north | "a memory, thyme, worth 3 XP" | memories have colour/spice names | unexplained
+- 06:49 (Pndunlinzo) | Fogbank | news | "The Tallyman came through", "Gurney told Hobart", "tales in the room", "an hour ripened and fell" | ? | noise
+- 06:49 (Pndunlinzo) | Fogbank | solve | "one memory digs you one" / "You keep no room" | a memory is money? | never said what digging costs (which memory)
+- 06:49 (Pndunlinzo) | Fogbank | solve | "The card holds this walk until you are there; next sets it down." | I must? | unclear: 'holds' and 'sets it down'
+- 06:49 (Pndunlinzo) | Fogbank | solve | "slips says where the rest are" | ok | fine
+- 06:49 (Pndunlinzo) | Fogbank | card turn | "The LetterForm Archive: 8 sheets you have not read, each a word hidden in how it is set" | puzzle pages? | unexplained: "how it is set"
+- 06:49 (Pndunlinzo) | Fogbank | waiting | "Hellbox", "the Archive", "reader's ladder Browser is at 3", "put by", "kept for you", "your window" | ? | five new terms in one paragraph
+- 06:49 (Pndunlinzo) | Fogbank | attack | "wisp ember (blunt)" | dull? | unexplained
+- 06:50 (Pndunlinzo) | Fogbank | attack | "3 of them in your book now" | what book? (bestiary) | only the word bestiary
+- 06:50 (Pndunlinzo) | Fogbank | card | "one good fight, a wanted story or a carry from here" | carry what? | unexplained
+- 06:50 (Pndunlinzo) | Fogbank | help level | "a flyting, a plea, a ballad, a carried word, the Clocktower's pay rate" | ? | unexplained
+- 06:50 (Pndunlinzo) | Fogbank | help level | "every door has two errands that pay whole, ladder" | ladder = command? | unexplained
+- 06:50 (Pndunlinzo) | Threshold | travel west | "the stone takes a moment to settle" / "shaken (one strike in four landing at first, your usual again in five minutes or more)" | ? | unclear
+- 06:50 (Pndunlinzo) | Bramble Hold | travel | "out (Mudroom)" / "pnbramblingq (Bramble Hold)" | doors are names of people | 'out' is the exit; unexplained why door is called by a player name
+- 06:50 (Pndunlinzo) | Bramble Hold | travel | "Lorrin wants word carried to Fulwell ... travel out, then east, then north, then lane..." | an errand | two jobs at once
+- 06:51 (Pndunlinzo) | Bramble Hold | story | "under its other words it keeps a meaning (its third word, and not one to be guessed)" | ? | gibberish
+- 06:51 (Pndunlinzo) | Bramble Hold | story | "piece <a name>", "retell", "repertoire", "tales here", "applaud Gnsiskinz" | | many new words
+- 06:52 (Pndunlinzo) | Lamp Table | travel | "a lampmoth is fought by telling, not by the blade, which lands a quarter on it (story lampmoth \"…\", of a fight you remember, naming what you fought)" | fight with a story? | read three times
+- 06:52 (Pndunlinzo) | Lamp Table | carry | "leg 4 of the chain", "four legs at most" earlier | is this the last? | unclear
+- 06:52 (Pndunlinzo) | Back Bedroom | tell Dunnock | "That was the teller's errand of the Mezzanine (a door for level 50)" | what is a teller's errand? | I did not know I was on one
+- 06:52 (Pndunlinzo) | Back Bedroom | tell Dunnock | "Dunnock is one of the six who board here" / "the rest of its answer finds you ... messages keeps it" | ? | noise
+- 06:52 (Pndunlinzo) | Shallows | travel | "dive (Undertow ...)" , "Remembered here: Pnverify, Gnredstartz. The Shallows counts you. It is not sure what it is counting toward." | ? | flavor read as info
+- 06:53 (Pndunlinzo) | Shallows | attack hollow | "your small buckler turned a point of that one" | blocked 1? | unclear
+- 06:53 (Pndunlinzo) | Shallows | attack | "The card lets go of what it held: the way to the Specimen Hall is not yours just now." | gone forever? | unclear
+- 06:53 (Pndunlinzo) | Shallows | attack | "81 in the hundred, Gnsiskinz's 19" | percent | I never saw him fight
+- 06:53 (Pndunlinzo) | Fogbank | retreat | "on a new name's leave" (in look) | leave? permission? | means protection
+- 06:53 (Pndunlinzo) | Fogbank | rest | "(The card still holds what it took up: you are hurt, and it leads again when you are mended.)" | ? | gibberish
+- 06:53 (Pndunlinzo) | Fogbank | ladder | "a jest", "a eulogy", "a flyting", "a ballad of a name's deeds" | | unexplained
+- 06:54 (Pndunlinzo) | Fogbank | waiting | "Lysander (07:53 UTC)" | UTC? I am in another zone | a bus driver does not know UTC
+- 06:54 (Pndunlinzo) | Fogbank | screen | "✦ make tin lamp" "You could make a tin lamp now, of the ringed things." | | what for unexplained
+- 06:55 (Pndunlinzo) | Specimen Hall | travel | "A sheet solved ... its hidden word found", "fount", "cabinet", "eighth, with the fount whole" | ? | fount never explained
+- 06:55 (Pndunlinzo) | Shallows | travel | "What level 50 is for: an errand" | ? | unclear
+- 06:55 (Pndunlinzo) | Shallows | card | "travel south, travel south (2 steps)" | fine |
+- 06:56 (Pndunlinzo) | Shallows | step | "Cover at C2: a blow from afar is halved there." | cover where I stand | grid cells not labeled on picture
+- 06:56 (Pndunlinzo) | Midden | travel | "keys, the second verse, the way home" | ? | flavor
+- 06:56 (Pndunlinzo) | Fogbank | travel | "halt (Midden Sidings)" | ? | exit word unexplained
+- 06:57 (Pndunlinzo) | Lantern Row | travel | "wispgazer", "watwisp", "mothster" | creatures born of two kinds | not said
+- 06:57 (Pndunlinzo) | Cistern Stair | attack | "it shoves" trick said three times in one reply | | repeated
+- 06:57 (Pndunlinzo) | Cistern Stair | kill | "a twist of dust behind (ashen)" | |
+- 06:57 (Pndunlinzo) | Sanderling Shore | travel | "sandpit" door leading to "Sanderling Shore" | | door word unrelated to place
+- 06:58 (Pndunlinzo) | Sanderling Shore | story | "The glowworm brightens when Pndunlinzo looks at it" | flavor |
+- 06:59 (Pndunlinzo) | Stopped Clocktower | travel | "something drifts in within about 13s. Meanwhile: a longsight in the Lookout, 4 steps, 18 to you (hunt lists three)." | | "18 to you" unexplained
+- 06:59 (Pndunlinzo) | Stopped Clocktower | travel | "A bell hangs in the works on two ropes, hung for two ringers (take rope...)" "exergue (Mint Stair" | |
+- 07:00 (Pndunlinzo) | Stopped Clocktower | step | "The Clocktower strikes... drop 1.00 · half_life 1.04 · mend 1.03 · pay 0.97 · price 1.03 · respawn 1.00 · worth 0.97" | ? | raw code names shown to a player
+- 07:00 (Pndunlinzo) | Stopped Clocktower | step | "a wound given this hour stays given" | my wounds won't heal? | scary and unclear
+- 07:00 (Pndunlinzo) | Stopped Clocktower | attack | "You close with it, from E2 to F3" on an attack | the attack moves me | did not ask to move
+- 07:00 (Pndunlinzo) | Stopped Clocktower | kill | "The Conclave's statute pays you 5 more kills an hour in full" | what is the Conclave | unexplained
+- 07:00 (Pndunlinzo) | Stopped Clocktower | hunt | "about 1 of your blows fell it and 9 of its fell you" | ok | grammar
+- 07:01 (Pndunlinzo) | Sighing Meadow | attack | "it says your name back wrong" / "it clears its throat: next it means to say your name back wrong" | a harm? | what it costs never said
+- 07:02 (Pndunlinzo) | Hollow Way | screen | footpads have a red dark tag icon over them | | unexplained
+- 07:04 (Pndunlinzo) | Hollow Way | attack | "caught asleep ... asleep" after it fought back | it is asleep while hitting me? | read twice
+- 07:06 (Pndunlinzo) | Lookout | travel | "Pnlinnetz the Prattler and Tracker (through the gate)" | ? | titles unexplained; 'through the gate'?
+- 07:06 (Pndunlinzo) | Lookout | travel | "A post by the path has a lock in it, and a key standing in the lock (take key; read lock)" | |
+- 07:07 (Pndunlinzo) | Undertow | kill | "a memory, speedwell-2" | a duplicate name? | looks like a code label
+- 07:09 (Pndunlinzo) | Undertow | waiting | "The Pedlar has come in from the road and stands in the Threshold, for half an hour." | a shop? | no why
+- 07:10 (Pndunlinzo) | Sanderling | story | "a memory, chalk-2" "clover-2" | | numbered names look like a bug
+- 07:10 (Pndunlinzo) | Sanderling | story | "It puts me in mind of one I am losing: \"A lantern nobody remembers lighting hung in the prompt…\"" | ? | 'in the prompt' strange
+- 07:11 (Pndunlinzo) | Mudroom | help dig | "A kept name's verb: a passing name sends keep first", "half-life", "seed rooms" | ? | jargon
+- 07:12 (Pndunlinzo) | Mudroom | dig | "You dig depot with the memory of shelf mouse" (I typed oxlip) | same thing? | two names for one memory
+- 07:12 (Pndunlinzo) | Depot | look | "Your room is Bare. It would rise with a description (describe), or a memory..." "Bare" as a rank | | unexplained
+- 07:13 (Pndunlinzo) | Wishing Well | travel | "echo, which takes a story only in two voices" "one name begins it, another ends it within the hour" | co-op | ok, but never told how to invite
+- 07:14 (Pndunlinzo) | Picnic | kill | "the teller's errand of the Wrack Line (a door for level 150), to tell five things that pay" completed on a kill | why did a kill complete telling? | unexplained (counted teller's errand met)
+- 07:14 (Pndunlinzo) | Sighing Meadow | kill | "the sigh says your name back, wrong: \"oznilnudnP.\" It seems pleased." | did it cost me anything? | never says
+- 07:15 (Pndunlinzo) | Orchard Wall | tell | "one of twenty plain nouns this world is fond of ... I do not list them" | guess from nothing? | unwinnable feel
+- 07:16 (Pndunlinzo) | Cistern | silverfish | "the shears take a sliver" for a silverfish | what shears? | wrong flavor for a silverfish trick text
+- 07:18 (Pndunlinzo) | Cistern | wait | "The session closed. Reconnecting." third time | |
+- 07:18 (Pndunlinzo) | Cistern Stair | retreat | "The card lets go of what it held: its room is under the tide just now." | | gibberish
+- 07:19 (Pndunlinzo) | Depot | look | "or something standing in it (a lamp, a visitor book: recipes)" | recipes command? |
+- 07:20 (Pndunlinzo) | Threshold | travel | "the shop does not trade on the Clerks' Sabbath" | | unexplained
+- 07:21 (Pndunlinzo) | Overdue Desk | card | "where \"The Ossuary\" ... a thing to climb for" | a goal? | 8 steps to a place I cannot do
+- 07:22 (Pndunlinzo) | Lookout | next | "(idea 2 of 3; next another turns to the next.)" | garbled grammar | 'next another'
+- 07:23 (Pndunlinzo) | Stopped Clocktower | stepped back | "What hunts here lets you be until you move or strike, twenty minutes at most." | | read twice
+- 07:25 (Pndunlinzo) | Picnic | card | "flyting Pnsanderlingz ... a flyting at Pnsanderlingz is a match of one line each" | insult contest? | 'flyting' finally defined here, after being on a button since 06:48
+- 07:25 (Pndunlinzo) | Picnic | flyting | "It stands ten minutes for their answer; the better line has the field" | who judges? | not said
+- 07:25 (Pndunlinzo) | Sighing | flyting | "the field is theirs" | ? | 'field' unexplained
+- 06:46 (Pnsanderlingz) | Threshold | Begin | "chunks 0" and "level 0.0" | two scores, no idea which matters | chunks never explained on screen
+- 06:46 (Pnsanderlingz) | Fogbank | do it (travel Fogbank) | "Flyting Gnsiskinz" | a button to do something to another player; no idea what | not explained on screen
+- 06:46 (Pnsanderlingz) | Fogbank | tap patient wisp | "A small buckler on your arm turns a quarter of a close blow from square before you." | read three times | NOT understood
+- 06:47 (Pnsanderlingz) | Fogbank | do it (chunks) | "shelve <it>, remember <it> <creature>" | commands with blanks, a thumb cannot type them | dashed chips; unclear if tappable
+- 06:47 (Pnsanderlingz) | Fogbank | chunks | "Shelved in the palace it takes about five times as long" | what palace | not explained
+- 06:47 (Pnsanderlingz) | Fogbank | do it | "Give a memory" button | give to whom, do I lose level | not explained
+- 06:47 (Pnsanderlingz) | Midden | tap Retreat | "Lorrin wants a story of yours [from you: double: 3 to 14 in all, by its words]" | nonsense | unknown
+- 06:47 (Pnsanderlingz) | Midden | retreat | "A heap of everything anyone ... 41 things ... The Midden makes a space for you the size of you, and no larger." | decoration or rule? | flavour
+- 06:48 (Pnsanderlingz) | Mudroom | do it (travel west) | "(From you: double: 3 to 14 in all, by its words.)" | ??? | NOT
+- 06:48 (Pnsanderlingz) | Mudroom | do it | card "travel pnbramblingq" but reason "in The Bramble Hold" | a door named after a player = the Bramble Hold | true
+- 06:48 (Pnsanderlingz) | Mudroom | do it | "☰all 81 doors" | 81 doors | unexplained
+- 06:48 (Pnsanderlingz) | Bramble Hold | send story | "under its other words it keeps a meaning (its third word, and not one to be guessed)" | nonsense | NOT understood
+- 06:48 (Pnsanderlingz) | Back Bedroom | do it (tell) | "(7 steps carried, leg 3 of a chain)" | how long is a chain? | earlier said "third leg ... one more follows it"
+- 06:49 (Pnsanderlingz) | Lamp Table | walk | "you fall in about 8 of its blows. You remember: wisp." | remember wisp? | ??
+- 06:49 (Pnsanderlingz) | Lamp Table | tell | "new words land, repeated ones do not" | land? | damage
+- 06:49 (Pnsanderlingz) | Lamp Table | write it | "IT WANTS by which you tell: the hunched: a light in it ...; the twitchy: a name in it ...; the ragged: a light" | which moth is "hunched/twitchy/ragged"? buttons said quick/ragged; only "lampmoth" now |
+- 06:49 (Pnsanderlingz) | Errata Desk | | "an erratum is fought by telling" "The errata and lampmoths keep" | erratum? |
+- 06:50 (Pnsanderlingz) | Errata Desk | after kill | "⚔︎bent erratum ✎" | sword+pencil on one button: attack or write? |
+- 06:51 (Pnsanderlingz) | Returns Cage | retreat | "it is not in reach of the door as you go" | creature not in reach of a door? | meant creature can't reach you
+- 06:51 (Pnsanderlingz) | Returns Cage | waiting | "8 sheets of the Archive's eight you have not read, and they keep" | 8 of 8? | garbled
+- 06:51 (Pnsanderlingz) | Returns Cage | waiting | "On the reader's ladder Browser is at 3, and you stand at 0" | 3 what? |
+- 06:53 (Pnsanderlingz) | Returns Cage | tell | "Tell at sleek shusher / next: its trick" | what is the trick? | (throws me out; only said once in the long reply)
+- 06:53 (Pnsanderlingz) | Mezzanine | rest | "you hit for 5 (plus 0–2)" ; earlier wisp hit 3 | |
+- 06:54 (Pnsanderlingz) | Mezzanine | ↻ | "what it teaches is a making only readers have" | a making? | something to craft
+- 06:54 (Pnsanderlingz) | Unfiled Archive | travel | "The card still holds what it took up: you are hurt, and it leads again when you are mended." | what it took up? | NOT understood
+- 06:55 (Pnsanderlingz) | Namery Halt | pigeon | "Nothing left." | nothing left of what? loot |
+- 06:56 (Pnsanderlingz) | You tab | You | "YOUR WINDOW", "mending" chip, "feed a creature to sixty" | what window; sixty what | unexplained
+- 06:56 (Pnsanderlingz) | Satchel | Satchel | "things fade slowly, and one under a third remembered is swept in time" | read thrice |
+- 06:56 (Pnsanderlingz) | Lantern Row | hunting board | "1. a ragpicker... (travel south, travel east, travel south)" no tap for the whole walk; only "travel east" reply button | offered "travel east" though the first step is travel south | FALSE button
+- 06:56 (Pnsanderlingz) | Specimen Hall | walk | "the eighth, with the fount whole, 7 to you as you stand more" | garbled | ??
+- 06:56 (Pnsanderlingz) | Specimen Hall | walk | "fount", "Case Room", "turned sorts" | print jargon |
+- 06:56 (Pnsanderlingz) | Unfiled Archive | attack bookworm | "The card lets go of what it held: the way to the Italic Cabinet is not yours just now." | lost a permission? | the card just dropped the walk
+- 06:57 (Pnsanderlingz) | Unfiled Archive | kill inkling | "That was the teller's errand of the Mezzanine (a door for level 50), to tell a named creature the story it wants: 4 XP more, whole and not sized ..." | I killed an inkling, not told a story; errand of a room? | paid late, on a kill
+- 06:57 (Pnsanderlingz) | Unfiled Archive | kill | "The Conclave's statute pays you 5 more kills an hour in full." | Conclave? statute? kill cap? | never heard of a cap
+- 07:00 (Pnsanderlingz) | Proof Room | hour | "The Conclave ... divides at half past: next at 00:30 UTC ... the Clerks' Sabbath" ; "What the last strike set is public at /v0/economy" | gibberish to a barista |
+- 07:00 (Pnsanderlingz) | Proof Room | hour | "World running · your clock running." | what clock |
+- 07:02 (Pnsanderlingz) | Shallows | tap mottled hollow mid-fight | "You are in a fight with the hollow, and it still stands: turn on the hollow and both are on you" | "the hollow" used for both | which is which
+- 07:02 (Pnsanderlingz) | Shallows | step back | "stepped back from hollow" (which hollow) and "It has 5 of 19 and mends" | |
+- 07:03 (Pnsanderlingz) | Watch-fire | ↻ | "What level 50 is for: an errand of The Shallows. Fell a ragpicker in The Midden" | of the Shallows but in the Midden | "errand of <next door>"
+- 07:06 (Pnsanderlingz) | Bog | travel east | "You are on a tussock, and the bog has noticed: it takes a liking to you in 19s." | it will like me? | takes 1/5 hp after 20s, not said
+- 07:07 (Pnsanderlingz) | Proof Room | walk | "You are in another room, and the grace..." | fine |
+- 07:08 (Pnsanderlingz) | Overdue Desk | | "What level 50 is for: an errand of The Cistern Stair" when I am 115 | |
+- 07:10 (Pnsanderlingz) | (settings) | settings | "show the CLEAR", "agent tools (Compose, Observe)", "fold the transcript" vs "fold long replies", "leave" | unexplained |
+- 07:11 (Pnsanderlingz) | Hollow Way | footpad | "it steps round you as it strikes, to put a wall at your back ... 3 cells beside you are clear of it now" | read twice |
+- 07:11 (Pnsanderlingz) | Hollow Way | footpad dies | "The memory is yours, as large as the share of it your own blows took, and never under a quarter." after saying Pndunlinzo's share earns nothing | |
+- 07:12 (Pnsanderlingz) | Hush | audience | "win a flyting (6 XP); speak a eulogy..." | flyting, eulogy, jest, ballad: how? |
+- 07:18 (Pnsanderlingz) | Mudroom | Dig a room | "(A passing name digs nothing; a kept one does.)" | am I a kept name? | unstated
+- 07:18 (Pnsanderlingz) | Coffee Break Nook | travel break | "Your room is Bare. It would rise with a description (describe), or a memory, enough that it halves no sooner than every two hours" | Bare? rise? | jargon
+- 07:25 (Pnsanderlingz) | Picnic That Waited | flyting Pnlinnetz | "the better line has the field and a memory worth about 1 to you as you stand, the other one worth about 1" | winner gets more | both "about 1"; "has the field" is jargon
+- 07:27 (Pnsanderlingz) | Orchard Wall | story Fulwell | "Of my word (I keep one, and a story that says it is paid more): you said orchard, which it could have been, and is not. I hold 57 now." | a hint | no idea: "could have been and is not", 57 what?
+- 07:27 (Pnsanderlingz) | Orchard Wall | You tab | "halves every 60m (half speed, 53m more) · vivid 19%" | | half speed of what
+- 07:30 (Pnsanderlingz) | Coffee Break Nook | card remember wormwood | "which added to the room's own is enough: the least you hold that is." | | sentence cannot be parsed
+
+### LONG (38)
+
+- 06:46 (Pnlinnetz) | Orchard Wall | chunks | (68 chunks run together) | wanted which are going | one wall of text
+- 06:47 (Pnlinnetz) | Orchard Wall | story Fulwell | one story reply ~350 words (talebearer, errand, piece, answer) | wanted: what did I get | buried
+- 06:48 (Pnlinnetz) | Lost and Found | attack (kill) | "a memory, saffron, worth 1.0 XP (by the Conclave's statute on kills (`statutes`) a name is paid in full for 30 kills an hour: the statute's 20, and 10 more for your standing..." | had to read ~120 words to see I got 1 XP + 5 | statute not relevant to my 1 XP
+- 06:49 (Pnlinnetz) | Undertow | card | "(No flyting just now: a name in its first hour is let alone, a name answers one challenge at a time, and one face is flyted once in half an hour.)" | about something not offered; 'flyting', 'face' unknown |
+- 06:50 (Pnlinnetz) | Hollow Way | attack refused | the way out (step out of reach first) is buried; but earlier "no step from here clears it" | contradiction |
+- 07:15 (Pnlinnetz) | Cistern Stair | attack | the shove trick said twice in one reply: "Of the dust devil, before you go on: it shoves..." and "(This one has a trick that can end the fight ... it shoves: ...)" | duplicate |
+- 07:19 (Pnlinnetz) | Long Afternoon | attack | "vetch-2, worth 6.0 XP (the first gardener ... 6.0 ... (kill 25 of the 30 an hour that pay in full)" | three clauses of numbers |
+- 07:24 (Pnlinnetz) | Picnic | chunks | ~100 memories in one unbroken paragraph | cannot find what's fading |
+- 07:26 (Pnlinnetz) | Picnic | (idle) | a dozen flyting lines between other names fill my page | mine buried |
+- 06:48 (Pndunlinzo) | Fogbank | travel | room reply is a solid paragraph (exits, creatures, hollows far bank, slip, quote, stranger, "air moves once") | the thing I needed was "attack wisp" in the Docent line at the bottom | had to read it all
+- 06:48 (Pndunlinzo) | Fogbank | attack | "You remember it: a memory, suede, worth 12.0 XP (...)...(...)" | what I won | buried in two brackets about rules I don't need
+- 06:48 (Pndunlinzo) | Fogbank | chunks | fold "Vividity, 0 to 1..." | long | paragraph of rates
+- 06:48 (Pndunlinzo) | Fogbank | chunks | Docent step 5: "Under the door's level this reads the door and does not go in; ... stops a name under its level once, to say who it is for. Reading that is the step (travel north anyway is what goes in)..." | huh? go north or not? | read three times
+- 06:49 (Pndunlinzo) | Fogbank | news | news is one solid paragraph of falls, duets, tallyman, heap, stories | the first Fallen line | had to hunt
+- 06:49 (Pndunlinzo) | Fogbank | waiting | one paragraph of 9 sentences | what to do tomorrow | buried
+- 06:50 (Pndunlinzo) | Fogbank | help level | one paragraph: what level is, sizing 6/(6+level), told things, figures... | how do I get to level 50 fastest | not found
+- 06:50 (Pndunlinzo) | Bramble Hold | travel | room reply: description, exits, creatures, Lorrin wants a story, a carry, chain of 7 commands, floor, cherished memory | what do I do now | the card was the only readable thing
+- 06:51 (Pndunlinzo) | Bramble Hold | story | ~600 words of reply after one story (pay, listeners, rung, piece, hint, second prize, "not close") | did it work? | the one line "The story is successful" is in the 6th block
+- 06:53 (Pndunlinzo) | Shallows | attack | kill reply: share of co-op, first kind double, errand, "Next open to you: a lanternfly", water drop | what I got | long
+- 06:53 (Pndunlinzo) | Fogbank | ladder | 50 lines of errands 50..900 | what can I do now | buried; "OPEN to you" list
+- 06:57 (Pndunlinzo) | Lantern Row | level | 'level' prints "(chunks)" then 33 memories in one solid block, then "Your level was last said as 66 ... 82 now" at the very bottom | wanted one number | 82; NOTE: "level" alone "says yours now" but dumps everything
+- 06:58 (Pndunlinzo) | Sanderling | level | wanted to know if I was at 100; 40 lines; answer at bottom "99" while header says 98.90 | |
+- 07:01 (Pndunlinzo) | Hollow Way | retreat | long room text | where am I, am I safe? | safe line buried: "they strike only when struck"
+- 07:01 (Pndunlinzo) | Hollow Way | messages | "Words for you, the last 12 of 23, newest first" full text of each story reply | find a carry word | wall
+- 07:07 (Pndunlinzo) | Cistern Stair | travel | stop notice + room, 3 blows described in one paragraph | why I stopped | at the top
+- 07:13 (Pndunlinzo) | Gnnuthatchs | two stories | four paragraphs per story, repeated boilerplate ("That was your first to it, told on its faintest hint..." every time) | | wade through
+- 07:25 (Pndunlinzo) | overlay | ? button | "FOR AN AGENT: THE GATE'S QUICKSTART" then pages of DO statements | | noise for a person; never mentions flyting/vividity/level
+- 07:27 (Pndunlinzo) | Kept House | messages | "Words for you, the last 12 of 20" (was "of 23" at 07:01) | count went down | 20 < 23?
+- 06:46 (Pnsanderlingz) | Fogbank | do it | "Said once: nothing strikes a new name first... " + "▸ more…" "▸ more" | the reply is folded into a 3-line window between a huge button dock and picture | had to scroll; the room text is hidden
+- 06:46 (Pnsanderlingz) | Fogbank | tap patient wisp | "You hit the patient wisp for 3." then "▸ more" | hit it for 3 and fight goes on | the wisp DIED; "comes apart" was folded away under more
+- 06:47 (Pnsanderlingz) | Fogbank | do it | "your small buckler, square to it, turned a quarter of that (from a diagonal it turns nothing); your small buckler turned a point of that one." | one blow, two reductions? read thrice | unclear
+- 06:48 (Pnsanderlingz) | Bramble Hold | send story | a ~350-word reply: kept half, 5.5, five days, hour, rung, piece, second prize | one thing wanted: did it pay, how much (silver 4.0 XP) | buried
+- 06:48 (Pnsanderlingz) | Bramble Hold | (waiting) | 150-word verdict: "successful" then "not close: a likeness on the surface" about a second prize | did my story succeed or fail? | both, two different prizes
+- 06:49 (Pnsanderlingz) | Lamp Table | walk | one reply lists exits, 4 creatures, 2 wants with "(From you: double: 3 to 6 in all, by its words.)" twice | find: where is Lysander's listen button |
+- 06:49 (Pnsanderlingz) | Lamp Table | tell | "▸ more…(Said once: you hold level 34. Until level 100 a new name is not struck first..." | good rule but folded |
+- 06:51 (Pnsanderlingz) | Returns Cage | waiting | 200-word single paragraph | the one reason to return is buried |
+- 07:00 (Pnsanderlingz) | Proof Room | This visit | session report repeats the whole 'waiting' paragraph | |
+- 07:14 (Pnsanderlingz) | Wishing Well | What I have learned | 4 long entries + rules in one block | |
+
+### CLIPPED (30)
+
+- 06:47 (Gnsiskinz) | Mudroom | read doors all | "omitted 46 lines ... a narrower read of it comes whole" | the slip says read doors all has them all | list cut at 38 lines; no narrower read named (cost nothing)
+- 07:17 (Gnsiskinz) | Threshold | after fall | "(1 earlier line is in `messages`.)" | it's in messages | messages (4 of 4) holds no water line
+- 07:26 (Gnsiskinz) | Picnic | messages | (Pnlinnetz's flyting and its "Answer inside 6m 28s") | a challenge is kept in messages | messages 11 of 11 holds only his hello, not the flyting
+- 06:46 (Pndunlinzo) | door | name | "a verb, then a thing: attack wi" | an example command | cut off mid-word in the box
+- 06:47 (Pndunlinzo) | Threshold | first screen | "North, under the lanterns: things…" | the rest is what the north door is for | cut off
+- 06:48 (Pndunlinzo) | Threshold | Begin | "a wisp is the easiest thing in th…" (card) | the world to fell | card reason cut at two lines (full text is below in the log)
+- 06:50 (Pndunlinzo) | Bramble Hold | travel | "a story about \"Our chapel bell rang on a windless night with no hand\", like the one it has mostly forgotten" | what kind of answer | unclear: retell that line? make up?
+- 07:19 (Pndunlinzo) | Depot | make tin lamp | tiles "the errand o…", "carrying Lys…", "the teller's…", "a slip answe…" | which memory? | cut off; many identical
+- 06:46 (Pnsanderlingz) | Threshold | Begin | status bar chip "satchel" runs off the right edge; "Take a censor's" button cut off | more buttons to the side, no sign how many | swipe row
+- 06:47 (Pnsanderlingz) | Fogbank | after travel north | picture cut to a thin strip under title bar; card reason cut mid-word "(your…" | | card reason folded, picture cropped
+- 06:47 (Pnsanderlingz) | Fogbank | do it (attack) | status chip "hp 28/30 ▼2 fightin" cut at right edge | | "fighting"
+- 06:47 (Pnsanderlingz) | Fogbank | do it | the reply's first line "You close with it, from D3 to C2..." scrolled off above | only tail visible |
+- 06:48 (Pnsanderlingz) | Bramble Hold | write it | "It wants a story about "My map showed one street too many, so I walked down it", like…" | sheet cuts the rest (what to write, pay) | the "12 words" rule is off screen
+- 06:48 (Pnsanderlingz) | Bramble Hold | write it | pills "I fought a wisp, and…" "I stood in the Bramb" | suggested openers cut; do I get to write that? | ?
+- 06:48 (Pnsanderlingz) | Bramble Hold | do it | picture title "The Bramble Hold · cherished · rem…" ; "hp 31/31 ▲" chip cut | cut |
+- 06:53 (Pnsanderlingz) | Returns Cage | fight | dock button "Tell at sleek shusher / next: its trick": sword icon cut off the left edge, pencil outside right edge (shot 075) | |
+- 06:54 (Pnsanderlingz) | Mezzanine | tap study folio | writing sheet text starts "…HE FOLIO OF WAYS OUT." (beginning cut) | scroll? |
+- 06:56 (Pnsanderlingz) | Satchel | Satchel | item names "small b…" "short s…" | cut |
+- 06:56 (Pnsanderlingz) | Map | Map | "...Wheel or pinch to zoom, drag to pan." half hidden under panel edge; room names "Lampligh…" "Kept" cut | |
+- 07:00 (Pnsanderlingz) | Proof Room | Recipes | "a fixture (a…" clipped; "word+word" recipes "typed: craft tin-lamp word+word" on a phone | can't type |
+- 07:02 (Pnsanderlingz) | Shallows | tap mottled hollow twice | second tap repeats the same warning; the only way through is a dashed "attack mottled hollow anyway" chip cut off under the pager (shot 177) | second tap confirms | it does not
+- 07:03 (Pnsanderlingz) | You tab | You | "+1 at level 1…" | cut |
+- 07:09 (Pnsanderlingz) | Undertow | fight | chip "▼2 figh" cut; dock sword icon cut off left edge of "Attack nervous hollow"; "Give a" cut | |
+- 07:12 (Pnsanderlingz) | Hush | The board | board rows wrap into number soup (shot 260): "1. Pnpipitzz 119.60 now 275.58 shelf / 0.00 earned..." | cannot read which number is whose |
+- 07:21 (Pnsanderlingz) | Cistern | whole page | strip "For you, now: ... Meanwhile: a mothwing in The Orchard of Unripe" cut | |
+- 07:23 (Pnsanderlingz) | Sighing Meadow | attack sigh (shot 328/329) | "You hit the lean sigh for 9. ▸ more" | a plain hit | the folded part holds the retreat rule, the blow taken and the trick warning "step away (to D3)" (card repeated it)
+- 07:26 (Pnsanderlingz) | Picnic | What do they want (shot 362) | "it lives in The Bramble Hol…" and button text "— tap to walk there" | | cut, stray dash
+- 07:28 (Pnsanderlingz) | Blackletter Press | read sheet (shot 395) | "Read the wrong ones, in order." then "1 / 3" | the puzzle is on screen | the puzzle lines are all off screen behind the dock; only the instruction shows
+- 07:30 (Pnsanderlingz) | Case Room | read sheet (shot 407) | "the compositor has marked one column with a small v" then "1 / 5" | the sheet is on screen | the whole puzzle is off screen; card shows a walk away instead
+- 07:33 (Pnsanderlingz) | Swollen Drawers | travel north (shot 436) | sticky "For you, now:" strip lies over the log, and the reply is 8 pages ("1 / 8") | one short reply | two copies of the same sentence, one over the other
+
+### OTHER (63)
+
+- 06:46 (Gnsiskinz) | Fogbank | attack (to finish patient wisp at 1 hp) | "You turn on the chalky wisp and hit it for 4" then below "Meanwhile... the wisp you struck came apart under Pnsanderlingz's hand" | thought I hit patient | new fight, cost 1 message; told at the bottom only
+- 06:49 (Gnsiskinz) | Cistern Stair | attack dust devil | "it shoves: a blow of its may put you through a door..." printed twice in one reply | once | twice
+- 06:52 (Gnsiskinz) | help | help rest | "never while something fights you (step out of the room first)" | step leaves a room | only retreat leaves
+- 06:52 (Gnsiskinz) | help | help retreat | "`retreat anyway` goes though the parting blow could fell you" | "goes even though" | typo
+- 06:57 (Gnsiskinz) | Orchard Wall | ASK (3 questions) | "this message cost one (reads alone are free)" | a question is a read and free | cost 1, never told before
+- 06:57 (Gnsiskinz) | - | ASK 'What is my level' | "Question 3 matched no question pattern" | level question | only "what is the level of <Name>" compiles
+- 07:14 (Gnsiskinz) | Kelp Stacks | (idle after a kill) | "Under water: it takes 3... The water has all of you now... you have lost 17 XP" | a quiet room with nothing hunting is safe | the tide drowned me; room said only "Nothing here hunts... The floor is wet and the water is on its way back: you can hear it in the next room." (cost 17 XP, a fall, 46 hp)
+- 07:17 (Gnsiskinz) | Threshold | deeds | "Gnsiskinz fell to a the dark in the Kelp Stacks" | ? | broken grammar, and it was water, not dark
+- 06:46 (Pnlinnetz) | Postern | login | "Your level was 217 and is 113" said twice (welcome and 'Said once') | repeated text | same figure twice
+- 06:48 (Pnlinnetz) | Lost and Found | do it (attack) | "(2 left) hits you for 4" | 2 left = 2 hp left of the mouse; reads like 2 mice | hp
+- 06:49 (Pnlinnetz) | Undertow | attack | "(Of the 2 hollows here that was the limping hollow; attack nervous hollow picks another.)" then "You hit ... (11 left)" | ok |
+- 06:49 (Pnlinnetz) | Undertow | kill | "Nothing left." | means no loot? reads as 0 hp |
+- 06:50 (Pnlinnetz) | Hollow Way | card | card sends me to a footpad that takes memories, at half-worth by day, and reason says nothing of it | cost told only in the room text | trick below
+- 06:50 (Pnlinnetz) | Hollow Way | attack | "A wall is at your back and no step from here clears it: strike, or leave." | card said 'attack'; heavy blow could not be stepped, the only choices strike/retreat | ok
+- 06:51 (Pnlinnetz) | Hollow Way | (20s silence) | "No word from you for twenty seconds, so you stepped back from footpad, free of charge" | the fight ended while I was writing a note; unannounced beforehand in-fight (brief said) | free, saved me
+- 06:51 (Pnlinnetz) | Hollow Way | rest | card "rest" stays after I have rested; 'do it' just repeats rest; nothing says wait nothing more to press | stale/filler |
+- 06:55 (Pnlinnetz) | Picnic | attack | "It leaves rag thread behind: take rag thread picks it up." | unknown what thread is for; card never says take it |
+- 06:57 (Pnlinnetz) | Meadow | arrival | "Their first blows are 12 seconds off or more: attack first, or travel on" | a clock the card did not warn of |
+- 07:00 (Pnlinnetz) | Wishing Well | card | 'something else' button absent on one card ("× | do it") then back | inconsistent |
+- 07:04 (Pnlinnetz) | Lantern Row | next | that word says I took under a tenth; I took 19 of 25 hp | FALSE? (it mended)
+- 07:06 (Pnlinnetz) | Lookout | keys | "The session closed. Reconnecting." | page dropped me mid-typing |
+- 07:09 (Pnlinnetz) | Errata | story erratum | "Of the erratum, before you go on: its bite ... four more bites of 2, 8 hit points in all, that a bandage does not close and that follow you out of the room." | warning printed after my move was taken |
+- 07:12 (Pnlinnetz) | Orchard | card | 'rest' card dropped while still hurt (30/51) for slip/solve/Ossuary |
+- 07:17 (Pnlinnetz) | Hush | card | 'where "The Ossuary"' repeated - already asked at 07:12, same card again, "This says the way" | filler |
+- 07:19 (Pnlinnetz) | Hollow Way | card | keeps saying "attack" for a second/third half-worth footpad that shaves my memories; reason never weighs that cost | filler |
+- 07:19 (Pnlinnetz) | Wishing Well | click do it (2nd) | pressing 'travel wicket' again printed nothing at all | dead press |
+- 07:19 (Pnlinnetz) | Long Afternoon | travel wicket "linger" | my guess "linger" opened the door first try ("The door of the Long Afternoon hears the word") | riddle accepted; why unsure |
+- 07:22 (Pnlinnetz) | Picnic | write it | "A flyting's line is 3 to 120 characters." | no counter while writing; my 123 refused |
+- 07:23 (Pnlinnetz) | Picnic | click do it | 'where "The Ossuary"' press printed nothing (card swapped as I pressed) | silent press |
+- 07:30 (Pnlinnetz) | Lookout | card | 'solve … write it' again for the slip I already got wrong; answer needs a sign two rooms away | card ignores that I can't know it |
+- 07:30 (Pnlinnetz) | Lookout | ↻ x5 | the card cycles only 'solve / where Ossuary / Margin Office'; the 3 listeners waiting (double now) never offered |
+- 07:32 (Pnlinnetz) | Shore | story | "I will set it beside a face in a window, while I still have that. I hold 78 now." | unintelligible |
+- 07:32 (Pnlinnetz) | Undertow | arrival | "Your flyting of Gnsiskinz lapsed unanswered 0s ago" | '0s ago' |
+- 06:53 (Pndunlinzo) | Shallows | attack | "The session closed. Reconnecting." | am I logged out? | nothing said more
+- 06:53 (Pndunlinzo) | Fogbank | rest | "You rest, which is waiting" | | odd wording
+- 06:56 (Pndunlinzo) | Shallows | step | picture: small red/dark tag beside each hollow | ? | unexplained icon
+- 07:03 (Pndunlinzo) | Hollow Way | attack | "The session closed. Reconnecting." mid-fight, twice now | logged out? | came back by itself
+- 07:04 (Pndunlinzo) | Hollow Way | third attack | "You close with it" | I thought the fight was over; 'attack' started on the second footpad | no warning
+- 07:07 (Pndunlinzo) | Cistern Stair | attack hollow | "No such creature here... (Did you mean Sallow? A creature with a name is struck only by that name.)" | | odd suggestion
+- 07:13 (Pndunlinzo) | Gnnuthatchs | story | second prize "Against that meaning, the story is not close" on every single story (7 of 7) | pointless to me |
+- 07:14 (Pndunlinzo) | Picnic | card | "Fulwell wants a story ... 4 steps off" - "travel south" goes into the Sighing Meadow where 3 sighs hunt | card did not warn | walked into a fight
+- 07:19 (Pndunlinzo) | Depot | make tin lamp | the memory picker pushes the typing box off screen | how to type/cancel? | no close button seen
+- 07:25 (Pndunlinzo) | Lookout/Picnic | flyting result | "It was the better line; the field is theirs" | who judged and why? | never said
+- 07:26 (Pndunlinzo) | Stile | flyting | scoring rules told only AFTER the answer (their name worth 3) | would have used their name | lost by 1, COST
+- 07:27 (Pndunlinzo) | Proof Room | travel | "It asked for a number" never shown before | | asked nothing that I saw
+- 07:28 (Pndunlinzo) | Proof Room | story | "marked 1 repeated word (blows) and struck 1 harder" | repeated across different tellings? | yes, "blows" was in an earlier telling; rule not stated as across tellings
+- 06:51 (Pnsanderlingz) | Errata Desk | first story at erratum | "Of the erratum, before you go on: its bite works for a minute after: four more bites of 2, 8 hit points in all" | venom warned after the fight had already started (P2) | told after
+- 06:51 (Pnsanderlingz) | Returns Cage | next | "next another turns to the next. (idea 1 of 6)" | "next another" |
+- 06:52 (Pnsanderlingz) | (wants sheet) | | buttons "— tap to walk there, 2 steps" begin with a stray dash | label broken? |
+- 06:56 (Pnsanderlingz) | Lantern Row | do it | button changes to "walk 2 steps to Specimen Hall? tap to go" | first tap did nothing | earlier walks of 7-9 steps did not ask
+- 06:58 (Pnsanderlingz) | Proof Room | tell | "struck 1 harder ... 1 repeated word (drifted)" ; sheet "do not say a thing twice" | within one story? | across my earlier tellings; not said
+- 06:58 (Pnsanderlingz) | Proof Room | tell | "a proofreader hits 4-6 and a point more for each word of four letters or more that you repeat, in a telling or across the fight, ten at most" | per-story only (sheet: "do not say a thing twice") | across the whole fight; told only after it hit for 9 (cost 3 hp)
+- 06:59 (Pnsanderlingz) | Proof Room | list-like telling | "too few small words in it ... reads as a list" sheet counter "39 of 12 different words ... 5 of 39" | counter "39 of 12" reads odd; threshold not stated |
+- 07:01 (Pnsanderlingz) | Shallows | do it (travel north) | "The session closed. Reconnecting." ... "The session is back." then the whole room text printed twice | |
+- 07:10 (Pnsanderlingz) | (panels) | tap panels | checkbox list then "On a phone these live under the five tabs ... the ticks are for a wide screen" | useless on phone | "Scene (the mod's picture)" jargon
+- 07:10 (Pnsanderlingz) | Threshold | walk | "The Pedlar is here: ... roped shut today ... The Pedlar's frame is roped shut: it keeps the Souvenir Shop's days..." | said twice in one paragraph | dup
+- 07:12 (Pnsanderlingz) | Hush | card | walked me east to rest at 27/43 and before I was whole says "travel west" back to the Hollow Way | | loop (card held errand)
+- 07:18 (Pnsanderlingz) | Mudroom | dig | "remember <a memory's word> here" typed command; "That makes a room last" | how by thumb |
+- 07:24 (Pnsanderlingz) | Hollow Way | card ↻ | "travel The Undertow anyway ... 19 to 31 in all, of the 41 you have" for hollows "asleep now: safer, and worth half" | a suggestion | it recommends paying most of my health for half-value fights
+- 07:25 (Pnsanderlingz) | Picnic | being flyted | "Pndunlinzo flytes you: ..." then again "Pndunlinzo flytes Pnsanderlingz: ..." ; answer by typing flyting Pndunlinzo "<your answer>" | two lines sent? | one line printed twice; the answer instruction is a typed command
+- 07:25 (Pnsanderlingz) | Picnic | dock button label | "flyting Pndunlinzo \"<your answer>\"" | a broken template | it opens the writing sheet; the label is raw command syntax
+- 07:28 (Pnsanderlingz) | Italic Cabinet | read sheet (shot 386) | reply button "solve \"<a word>\"" | | raw template again; dock "Cabinet of Capital" cut
+- 07:31 (Pnsanderlingz) | Coffee Break Nook | ↻ three times | Undertow, rowan, Undertow | more things on offer | only two cards alternate
