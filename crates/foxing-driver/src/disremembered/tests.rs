@@ -456,6 +456,32 @@ fn death_is_a_concussion_and_a_walk_back() {
     assert_eq!(fight(&mut w2, "dave").summary, out.summary);
 }
 
+/// Watch 163: a held thing's way was worked again in each room, and turned back on
+/// itself ("travel down", then "travel up", four times round). The way the card
+/// keeps is the way while the name stands on it, and is not read once it is off it.
+#[test]
+fn a_way_kept_for_a_held_thing_is_the_way_while_the_name_is_on_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(1_000_000));
+    let f = login(&mut w, "dave", "test", PASS).unwrap();
+    let here = rooms::room_of(&w, f.citizen).unwrap();
+    let to = rooms::room_by_key(&w, "cistern").unwrap();
+    let (exit, next) = rooms::exits_of(&w, here).into_iter().next().unwrap();
+    let mut st = super::tutorial::state(&w, "dave");
+    st["held"] = json!({"key": "x", "at": w.now().0, "path": {
+        "at": here.0, "to": to.0, "next": next.0, "steps": [exit.clone(), "down"]
+    }});
+    super::tutorial::write(&mut w, "dave", st).unwrap();
+    assert_eq!(
+        super::ladder::way_to(&w, "dave", to),
+        Some(vec![exit.clone(), "down".to_string()])
+    );
+    // Another room's way is not this one's.
+    assert!(super::tutorial::kept_way(&w, "dave", Some(here)).is_none());
+    ok(&mut w, "dave", "travel", json!([exit]));
+    assert!(super::tutorial::kept_way(&w, "dave", Some(to)).is_none());
+}
+
 /// D190: a name hunted and not yet struck leaves as a fight is left, by a door it
 /// does not choose, and no blow follows it out.
 #[test]

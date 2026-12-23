@@ -323,12 +323,28 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
         let _ = super::set_citizen_fields(world, actor, f.citizen, changes);
         had + 1
     };
+    let _ = of_form;
+    // (Watch 163, a teller: "retell three times (OPEN to you: 9 of 3 so far)",
+    // unpaid until one more retelling; "5 of 5" and "20 of 20" likewise. A counted
+    // errand was looked at as the thing was told, before its pay had lifted the
+    // level to the errand's door, and one of a form only at a telling of that
+    // form.) Each is met by the count kept, whatever is being told now, and the
+    // card's hook looks again when the command is done.
+    let counts = done_map(world, f.citizen);
+    let had = |of: &str| {
+        counts
+            .get(&format!("n/{of}"))
+            .and_then(|v| v.as_array())
+            .filter(|a| a.first().and_then(|s| s.as_f64()) == Some(session))
+            .and_then(|a| a.get(1).and_then(|n| n.as_u64()))
+            .unwrap_or(0)
+    };
     for t in TELLS {
         let key = format!("{}/t", t.0);
         let met = match (t.1.parse::<u64>(), t.1.split_once('*')) {
             (Ok(n), _) => told >= n,
-            (_, Some((of, n))) => of == form && of_form >= n.parse::<u64>().unwrap_or(u64::MAX),
-            _ => t.1 == form,
+            (_, Some((of, n))) => had(of) >= n.parse::<u64>().unwrap_or(u64::MAX),
+            _ => had(t.1) >= 1,
         };
         if !met || tell_level(t.0) > level || done(world, f.citizen, &key) {
             continue;
@@ -648,7 +664,11 @@ pub fn way_to(world: &World, actor: &str, to: EntityId) -> Option<Vec<String>> {
     // (Watch 154: an errand's walk through the Undertow, a blow taken there, the
     // card's way out, and round again, three times.) First by rooms nothing hunts
     // in at all; then, if there is no such way, by rooms that are the name's.
-    way_by(world, actor, to, true).or_else(|| way_by(world, actor, to, false))
+    // (Watch 163: a way worked again in each room turned back on itself. The way
+    // the card keeps for what it holds is the way, while the name is on it.)
+    super::tutorial::kept_way(world, actor, Some(to))
+        .or_else(|| way_by(world, actor, to, true))
+        .or_else(|| way_by(world, actor, to, false))
 }
 
 fn way_by(world: &World, actor: &str, to: EntityId, quiet: bool) -> Option<Vec<String>> {

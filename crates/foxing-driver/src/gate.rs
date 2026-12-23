@@ -1509,7 +1509,7 @@ fn pass_whole(
         // message holds twenty lines".) Said of a message of one line that cost one.
         if (before_charge - left - 1.0).abs() < 0.01 && outcomes.len() == 1 && !compiled {
             report.fact(
-                "A message holds up to twenty lines and costs one however many it holds."
+                "A message holds up to twenty lines and costs one however many it holds; each telling after its first costs one more."
                     .to_string(),
                 "budget",
             );

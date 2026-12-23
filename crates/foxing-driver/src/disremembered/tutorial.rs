@@ -889,6 +889,91 @@ fn aud_of(why: &str) -> Option<String> {
         .filter(|n| !n.is_empty() && !n.contains(' '))
 }
 
+thread_local! {
+    /// Set while a held thing's way is worked afresh: the way kept is not read.
+    static NO_KEPT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The way the card keeps for what it holds, from the room the name stands in.
+/// (Watch 163, three places: "travel down" in one room and "travel up" in the
+/// next, four times round. A held thing's way was worked again in each room, and
+/// two rooms' best ways can each run back through the other.) A way is worked
+/// once and walked; it is worked again only when the name steps off it or a step
+/// of it is refused.
+pub(crate) fn kept_way(
+    world: &World,
+    name: &str,
+    to: Option<super::EntityId>,
+) -> Option<Vec<String>> {
+    if NO_KEPT.with(|c| c.get()) {
+        return None;
+    }
+    let f = find_citizen(world, name)?;
+    let here = super::rooms::room_of(world, f.citizen)?;
+    let st = state(world, name);
+    let p = &st["held"]["path"];
+    if p["at"] != json!(here.0) || to.is_some_and(|r| p["to"] != json!(r.0)) {
+        return None;
+    }
+    let steps: Vec<String> = p["steps"]
+        .as_array()?
+        .iter()
+        .filter_map(|x| x.as_str().map(str::to_string))
+        .collect();
+    let first = steps.first()?;
+    super::rooms::exits_of(world, here)
+        .contains_key(first)
+        .then_some(steps)
+}
+
+/// The room a held thing is walked to and the whole way there, worked now.
+fn held_way(
+    world: &World,
+    name: &str,
+    f: &super::Found,
+    held: &str,
+) -> Option<(super::EntityId, Vec<String>)> {
+    let here = super::rooms::room_of(world, f.citizen)?;
+    if held.starts_with("room:") {
+        return None;
+    }
+    if let Some(who) = held.strip_prefix("aud:") {
+        let (creature, _) = super::mind::find_named(world, who)?;
+        let room = world.store.entity(creature).and_then(|c| c.parent)?;
+        let hl = super::Curves::from_env().active_half_life.0 as f64;
+        let (p, _) = super::atlas::best_way(world, f.citizen, here, room, hl)?;
+        return Some((room, p));
+    }
+    if let Some(kind) = held.strip_prefix("hunt:") {
+        let l = hunt_lead(world, name, kind)?;
+        return Some((l.room, l.way));
+    }
+    let e = super::ladder::all()
+        .into_iter()
+        .find(|e| super::ladder::key(e) == held)?;
+    let to = super::rooms::room_by_key(world, e.at)?;
+    super::ladder::way_to(world, name, to).map(|w| (to, w))
+}
+
+/// The hunting board's lead for a held kind: the room the card first walked
+/// toward while a way is kept to it, and else the board's first.
+fn hunt_lead(world: &World, name: &str, kind: &str) -> Option<super::hunter::Lead> {
+    let leads: Vec<super::hunter::Lead> = super::hunter::board(world, name)
+        .into_iter()
+        .filter(|l| l.kind == kind && !l.way.is_empty())
+        .collect();
+    let kept = leads
+        .iter()
+        .position(|l| kept_way(world, name, Some(l.room)).is_some())
+        .unwrap_or(0);
+    leads.into_iter().nth(kept).map(|mut l| {
+        if let Some(w) = kept_way(world, name, Some(l.room)) {
+            l.way = w;
+        }
+        l
+    })
+}
+
 /// D187 a, rebuilt (David, 12-22: "yes do the rebuild next"). What the card
 /// holds, now: an errand (the ladder says), a listener, or a fight of the
 /// hunting board's. Seven builds (R572 to R579) each mended one way a hold was
@@ -940,11 +1025,12 @@ fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::l
         }
         let hl = super::Curves::from_env().active_half_life.0 as f64;
         let way = match (here, room) {
-            (Some(h), Some(r)) => super::atlas::best_way(world, f.citizen, h, r, hl),
+            (Some(h), Some(r)) => kept_way(world, name, Some(r))
+                .or_else(|| super::atlas::best_way(world, f.citizen, h, r, hl).map(|w| w.0)),
             _ => None,
         };
         return match way {
-            Some((p, _)) if !p.is_empty() => HeldNow::Do(
+            Some(p) if !p.is_empty() => HeldNow::Do(
                 format!("travel {}", p[0]),
                 format!(
                     "{who} wants a story of yours [{said}], {} step{} off in {}. {AUD_HELD_SAYS}",
@@ -960,10 +1046,7 @@ fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::l
         };
     }
     if let Some(kind) = held.strip_prefix("hunt:") {
-        if let Some(l) = super::hunter::board(world, name)
-            .into_iter()
-            .find(|l| l.kind == kind && !l.way.is_empty())
-        {
+        if let Some(l) = hunt_lead(world, name, kind) {
             return HeldNow::Do(
                 format!("travel {}", l.way[0]),
                 format!(
@@ -1033,6 +1116,9 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     if verb == "tutorial" || verb == "next" || UNSENT.with(|u| u.get()) {
         return;
     }
+    // A counted teller's errand whose door the level has just reached is paid now,
+    // not at the next telling (Watch 163).
+    super::ladder::on_told(world, name, "");
     // D187 a, rebuilt: the hold, kept as each command is done. It is let go when
     // the held thing says it is gone (paid, told, felled, barred), when twenty
     // minutes have passed, or when `next` sets it down; and taken up when the
@@ -1113,6 +1199,45 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
             st["held"] = Value::Null;
             changed = true;
         }
+        if let Some(h) = st["held"]["key"].as_str().map(str::to_string) {
+            let here = super::rooms::room_of(world, f.citizen);
+            let p = st["held"]["path"].clone();
+            let steps: Vec<String> = p["steps"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let at_here = here.is_some_and(|r| p["at"] == json!(r.0));
+            let stepped = here.is_some_and(|r| p["next"] == json!(r.0));
+            let path = if at_here && verb != "travel" {
+                p.clone()
+            } else if stepped && steps.len() > 1 {
+                let next =
+                    here.and_then(|r| super::rooms::exits_of(world, r).get(&steps[1]).copied());
+                json!({"at": here.map(|r| r.0), "to": p["to"], "next": next.map(|r| r.0), "steps": steps[1..]})
+            } else if stepped {
+                Value::Null
+            } else {
+                // Off the way, or a step of it refused: worked again from here.
+                NO_KEPT.with(|c| c.set(true));
+                let way = held_way(world, name, &f, &h);
+                NO_KEPT.with(|c| c.set(false));
+                match (here, way) {
+                    (Some(r), Some((to, w))) if !w.is_empty() => {
+                        let next = super::rooms::exits_of(world, r).get(&w[0]).copied();
+                        json!({"at": r.0, "to": to.0, "next": next.map(|x| x.0), "steps": w})
+                    }
+                    _ => Value::Null,
+                }
+            };
+            if path != p {
+                st["held"]["path"] = path;
+                changed = true;
+            }
+        }
         if let Some(m) = st["heldoff"].as_object_mut() {
             m.retain(|_, v| v.as_i64().is_some_and(|u| u > t));
         }
@@ -1143,6 +1268,17 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
                 } else {
                     json!({"key": k, "at": t})
                 };
+                // The way is worked once, here, and kept.
+                if let (Some(r), Some((to, w))) = (
+                    super::rooms::room_of(world, f.citizen),
+                    held_way(world, name, &f, &k),
+                ) {
+                    if !w.is_empty() {
+                        let next = super::rooms::exits_of(world, r).get(&w[0]).copied();
+                        st["held"]["path"] =
+                            json!({"at": r.0, "to": to.0, "next": next.map(|x| x.0), "steps": w});
+                    }
+                }
                 let _ = write(world, name, st.clone());
             }
         }

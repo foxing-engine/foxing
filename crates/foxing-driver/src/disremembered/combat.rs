@@ -2409,6 +2409,18 @@ pub fn register_mend(world: &mut World) {
 }
 
 /// The creature a citizen is engaged with, if it still exists.
+/// The words that name THIS creature to `attack`: its kind, and with its mark
+/// ("faint revenant") where it has no name of its own. (Watch 163, a phone: a
+/// tapped faint revenant, "its next blow could fell you… `attack revenant
+/// anyway`", and that line struck the mild one beside it.)
+fn aim_word(world: &World, creature: EntityId) -> String {
+    let kind = plain_str(world, creature, CREATURE, "name").unwrap_or("creature");
+    if super::mind::name(world, creature).is_some() {
+        return kind.to_string();
+    }
+    super::mind::tagged(world, creature).trim().to_string()
+}
+
 /// Whether something has noticed this name and is closing: hunted, and no blow yet.
 pub fn hunted(world: &World, citizen: EntityId) -> bool {
     let id = citizen.0;
@@ -5246,7 +5258,8 @@ pub fn register(world: &mut World, curves: Curves) {
                         let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         let left = plain_str(w, was, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "You are in a fight with the {left}, and it still stands: turn on the {kind} and both are on you, a blow from each. Nothing was struck and nothing answers. `attack {kind} anyway` turns all the same; bare `attack` keeps to the {left}."
+                            "You are in a fight with the {left}, and it still stands: turn on the {kind} and both are on you, a blow from each. Nothing was struck and nothing answers. `attack {} anyway` turns all the same; bare `attack` keeps to the {left}.",
+                            aim_word(w, creature)
                         )));
                     }
                     // (The Night's Watch: `attack sly mothwing` in the middle of a fight
@@ -5438,7 +5451,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         return Err(CommandError::precondition(format!(
                             "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack{} anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and it waits while you decide. `retreat` costs one such blow where it can reach you (step out of its reach first and it costs none), and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing.",
                             have.ceil(), reach - 2.0, reach,
-                            if engaged_with(w, f.citizen).is_some() { String::new() } else { format!(" {cn}") }
+                            if engaged_with(w, f.citizen).is_some() { String::new() } else { format!(" {}", aim_word(w, creature)) }
                         )));
                     }
                 }
@@ -5459,7 +5472,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     if rounds > stand + 1.0 {
                         let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "Not yours as you stand: the {kind} falls in about {rounds:.0} of your blows, misses counted, and you fall in about {stand:.0} of its. Nothing was struck and nothing answers. `attack {kind} anyway` swings all the same (an opening, a step out of what it shows and its own misses can turn a fight the count calls lost)."
+                            "Not yours as you stand: the {kind} falls in about {rounds:.0} of your blows, misses counted, and you fall in about {stand:.0} of its. Nothing was struck and nothing answers. `attack {} anyway` swings all the same (an opening, a step out of what it shows and its own misses can turn a fight the count calls lost).",
+                            aim_word(w, creature)
                         )));
                     }
                 }

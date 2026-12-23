@@ -1774,6 +1774,10 @@ export default function install(m) {
     const win = m.observations && m.observations.window && m.observations.window.root;
     const chunks = (win && win.relations && win.relations.contents) || [];
     let level = 0; for (const c of chunks) { const ch = c.components["disremembered.chunk"]; if (ch && ch.value != null) level += m.timed(ch.value); }
+    // (Watches 155 to 163, every seat: "picture and pill disagree on level: level 110 / 123.7".
+    // The window shows a hundred memories; past that the pill adds what the world's own
+    // count has over them, and the picture did not.)
+    if (chunks.length >= 100 && window.__lvlAsk && window.__lvlAsk.extra > 0) level += window.__lvlAsk.extra;
     const y0 = 6, x0 = W - 122;
     // (R279, seen again 12-14 in the Souvenir Shop: the room's title and these figures sat
     // on the top shelf's jars, the band being only under the figures.) The band runs the
