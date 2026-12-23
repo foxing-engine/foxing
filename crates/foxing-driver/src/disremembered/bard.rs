@@ -1047,7 +1047,7 @@ pub fn register(world: &mut World) {
                     format!(
                         "{} felled {} in {} ({})",
                         d.by,
-                        d.name.clone().unwrap_or_else(|| mind::an(&d.what)),
+                        d.name.clone().unwrap_or_else(|| if d.what.starts_with("the ") { d.what.clone() } else { mind::an(&d.what) }),
                         d.room,
                         ago(w, d.at)
                     )
@@ -1061,7 +1061,7 @@ pub fn register(world: &mut World) {
                     format!(
                         "{} fell to {} in {} ({})",
                         d.by,
-                        d.name.clone().unwrap_or_else(|| mind::an(&d.what)),
+                        d.name.clone().unwrap_or_else(|| if d.what.starts_with("the ") { d.what.clone() } else { mind::an(&d.what) }),
                         d.room,
                         ago(w, d.at)
                     )

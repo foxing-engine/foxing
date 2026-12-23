@@ -456,6 +456,50 @@ fn death_is_a_concussion_and_a_walk_back() {
     assert_eq!(fight(&mut w2, "dave").summary, out.summary);
 }
 
+/// Watch 164, the clarity hunt's first theme: a card line the world refuses stayed
+/// on the card (`attack` at 8 hp, three times; `where Pettifer`, again and again).
+/// THE LAST RULE: what the world has just refused in this room is off the card for
+/// three minutes, and the card says what it set aside.
+#[test]
+fn a_line_the_world_refused_is_set_aside_from_the_card() {
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let dir = tempfile::tempdir().unwrap();
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(dir.path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let before = super::tutorial::ideas(&w, "dave");
+    let line = before.first().expect("a card").0.clone();
+    super::tutorial::sent(
+        &mut w,
+        "dave",
+        &line,
+        Some("It will not go. Come back later."),
+    );
+    super::tutorial::sent(
+        &mut w,
+        "dave",
+        &line,
+        Some("It will not go. Come back later."),
+    );
+    let after = super::tutorial::ideas(&w, "dave");
+    assert!(!after.iter().any(|(l, _)| *l == line), "{after:?}");
+    if let Some(first) = after.first() {
+        assert!(
+            first.1.contains("The world refused") && first.1.contains("It will not go"),
+            "{}",
+            first.1
+        );
+    }
+    // Three minutes on it may lead again.
+    w.fixed_now = Some(t0.plus(Duration::seconds(200)));
+    let later = super::tutorial::ideas(&w, "dave");
+    assert!(
+        !later.iter().any(|(_, y)| y.contains("The world refused")),
+        "{later:?}"
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
 /// Watch 163: a held thing's way was worked again in each room, and turned back on
 /// itself ("travel down", then "travel up", four times round). The way the card
 /// keeps is the way while the name stands on it, and is not read once it is off it.
@@ -4297,7 +4341,11 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
         dlo >= 1 && dhi > dlo && phi > plo && dhi >= phi,
         "{dlo} {dhi} {plo} {phi}"
     );
-    let double = format!("rom you: double: {dlo} to {dhi} in all, by its words");
+    let double = if dlo == dhi {
+        format!("rom you: double: {dlo} in all, by its words")
+    } else {
+        format!("rom you: double: {dlo} to {dhi} in all, by its words")
+    };
     assert!(looked.contains(&format!("[f{double}]")), "{looked}");
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(

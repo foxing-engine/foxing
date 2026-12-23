@@ -430,7 +430,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.bestiary",
-            "Your hunter's book: every kind you have felled and how many, what the count is worth against that kind (known at three, practiced at eight, mastered at twenty), what you know of it (its reach and its trick), and your standing as a hunter (Beater at five kinds, Tracker at ten, Stalker at eighteen, Huntsman at twenty-eight). A read: it costs nothing and nothing answers it.",
+            "Your hunter's book: every kind you have felled and how many, what the count is worth against that kind (known at three, practiced at eight, mastered at twenty), what you know of it (its reach and its trick), and your standing as a hunter (Beater at six kinds, Tracker at fourteen, Stalker at twenty-four, Huntsman at thirty-six). A read: it costs nothing and nothing answers it.",
         )
         .allowed(&[ActorKind::Citizen]),
         Box::new(|w: &mut World, ctx, _args: &Args| {

@@ -508,7 +508,12 @@ impl Meter {
         match *self {
             Meter::Double => {
                 let (lo, hi) = pay_range(world, Some(actor), true);
-                format!("from you: double: {lo} to {hi} in all, by its words")
+                // (Watch 164, every seat: "3 to 3 in all", a range of one number.)
+                if lo == hi {
+                    format!("from you: double: {lo} in all, by its words")
+                } else {
+                    format!("from you: double: {lo} to {hi} in all, by its words")
+                }
             }
             Meter::Plain(ms) => {
                 let (lo, hi) = pay_range(world, Some(actor), false);

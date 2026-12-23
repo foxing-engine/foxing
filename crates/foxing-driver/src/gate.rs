@@ -1120,7 +1120,19 @@ fn pass_whole(
         // minutes with under a message left, every way out "costs 1.00").
         let hunted = crate::disremembered::find_citizen(world, actor)
             .is_some_and(|f| crate::disremembered::combat::hunted(world, f.citizen));
-        if !compiled && (in_fight && all_in(FIGHT_MOVES) || hunted && all_in(&["retreat"])) {
+        // (Watch 164, the gate: hunted, `retreat` with a `step` beside it, "this
+        // message cost one"; alone it was free, and in a fight the pair is.)
+        let leaves = dos.iter().any(|s| {
+            s.verb
+                .as_deref()
+                .is_some_and(|v| v.eq_ignore_ascii_case("retreat"))
+        }) && dos.iter().all(|s| {
+            s.verb.as_deref().is_some_and(|v| {
+                let v = v.to_lowercase();
+                v == "retreat" || v == "step" || READ_VERBS.contains(&v.as_str())
+            })
+        });
+        if !compiled && (in_fight && all_in(FIGHT_MOVES) || hunted && leaves) {
             Some(0.0)
         } else {
             None
@@ -1425,7 +1437,7 @@ fn pass_whole(
                 if fight_on {
                     FIGHT_MOVES.contains(&v.as_str())
                 } else {
-                    v == "retreat"
+                    v == "retreat" || v == "step"
                 }
             })
     {
@@ -2121,6 +2133,21 @@ fn run_request(
             compile_arguments(&st.args),
             &bare,
         ));
+        // The line as the card would write it: the verb and what follows it.
+        let line_sent = format!(
+            "{} {}",
+            verb.to_lowercase(),
+            args.as_array()
+                .map(|a| a
+                    .iter()
+                    .map(|v| v
+                        .as_str()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| v.to_string()))
+                    .collect::<Vec<_>>()
+                    .join(" "))
+                .unwrap_or_default()
+        );
         // `travel` says the room it arrives in; a `look` right after it in the same
         // message is carried by it (the reply once quoted the room twice and the
         // checker warned on the pair).
@@ -2186,6 +2213,7 @@ fn run_request(
                         &verb.to_lowercase(),
                         &out.result,
                     );
+                    crate::disremembered::tutorial::sent(world, actor, &line_sent, None);
                 }
                 outcomes.push(StatementOutcome {
                     statement: n,
@@ -2246,6 +2274,14 @@ fn run_request(
                 // David, 11-21: "refused is free". A statement the world refused
                 // did nothing, and draws no blow (two fell partly to these).
                 refused_now = true;
+                if matches!(kind, ActorKind::Citizen) {
+                    crate::disremembered::tutorial::sent(
+                        world,
+                        actor,
+                        &line_sent,
+                        Some(&e.to_string()),
+                    );
+                }
                 // Not the fight's own refusal: `retreat` may be the next statement.
                 if verb.eq_ignore_ascii_case("travel")
                     && stayed_at.is_none()

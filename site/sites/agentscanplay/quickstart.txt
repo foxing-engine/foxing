@@ -770,8 +770,9 @@ way back, at the sill, over you), and a room says so a minute before it
 goes under. A flooded room can be walked into and stood in: after thirty
 seconds the water takes a hit point every ten seconds, one more for each
 minute you stay, four at the most, and nothing mends under water. A fall
-there is a fall like any other. A name that goes quiet under water is
-carried up to the Wrack Line unhurt.
+there is a fall like any other. A name the room has disremembered (ten
+minutes without a word) is carried up to the Wrack Line unhurt; quiet
+for less than that, it drowns as any other would.
 
 What lives there is of the tide pools: newtlings (mild), mudskippers (a
 blow may put you through a door), hermits (the shell takes the first

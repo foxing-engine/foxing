@@ -1348,7 +1348,7 @@ fn arrival(
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
             let said = format!(
-                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or `travel` on before it lands (after it, `retreat` is the way out; it answers every move you make with one of its own, and a read is free).",
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or leave before it lands: `travel` by a door you choose, or `retreat` by one you do not (after it lands `retreat` is the one way out; it answers every move you make with one of its own, and a read is free).",
                 if many { "have" } else { "has" },
                 ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
             )
@@ -4860,7 +4860,7 @@ pub fn register(world: &mut World, curves: Curves) {
     );
 
     world.register(
-        CommandSpec::new("disremembered.attack", "Fight a creature here, one round: you strike, it strikes back. Win and you remember it; the more of your blood that fight took, the more vivid the memory and the longer it lasts (a one-blow kill is barely remembered). While you stand with it, it keeps striking: at a keyboard on its own every few seconds; through the gate once for every statement you write. `retreat` ends that (it gets one blow as you turn). Some creatures ambush a name that is past its first hour, or that has reached level 100 inside it (the leave ends there for good). A new name's first grind: Lantern Row's lanternflies (5 hp, hits 1–3; north), the Orchard's mothwings (6 hp, hits 1–3; north, lane, orchard from the Threshold, or one step along the wall from the Postern) or the Fogbank's wisps (8 hp, hits 2–4; east); the Shallows' hollows between them hunt and hit 4–6. A creature's figures grow with what it holds, never with your level. Two of a kind in a room are told apart by a word (the pale wisp, the shy wisp), and the word picks one; alone, it is just the wisp.")
+        CommandSpec::new("disremembered.attack", "Fight a creature here, one round: you strike, it strikes back. Win and you remember it; the more of your blood that fight took, the more vivid the memory and the longer it lasts (a one-blow kill is barely remembered). While you stand with it, it answers every move you make (a blow, a step, a thing used) with one of its own, and strikes at no other time: nothing lands while you read or think. `retreat` ends that (it gets one blow as you turn). Some creatures ambush a name that is past its first hour, or that has reached level 100 inside it (the leave ends there for good). A new name's first grind: Lantern Row's lanternflies (5 hp, hits 1–3; north), the Orchard's mothwings (6 hp, hits 1–3; north, lane, orchard from the Threshold, or one step along the wall from the Postern) or the Fogbank's wisps (8 hp, hits 2–4; east); the Shallows' hollows between them hunt and hit 4–6. A creature's figures grow with what it holds, never with your level. Two of a kind in a room are told apart by a word (the pale wisp, the shy wisp), and the word picks one; alone, it is just the wisp.")
             .param("creature", ParamType::Entity, false, "a creature name from look; defaults to the one you are fighting, else an unnamed one here. A named creature is never struck by default."),
         Box::new(move |w: &mut World, ctx, args| {
             if let Some(f) = super::find_citizen(w, &ctx.actor) {
@@ -6385,8 +6385,8 @@ let tricked = trick.is_some();
     );
 
     world.register(
-        CommandSpec::new("disremembered.retreat", "Break off the fight and leave the room, by a door the dice choose and you do not: it may be a worse room. The creature gets one free strike as you go, where it can reach you (a `step` out of its reach first makes the leaving free). Hunted and not yet struck, it leaves the same way for no blow. A creature mends on the world's clock, whole from nothing in twenty minutes, faster than you (the Conclave's officers sooner); venom follows you out. Nothing mends in a fight but what a made thing of the second tier gives back (`recipes`); out of it you mend wherever you stand, and so does it.")
-            .param("way", ParamType::String, false, "not needed: `retreat` picks its own door; `retreat anyway` goes though the parting blow could fell you"),
+        CommandSpec::new("disremembered.retreat", "Break off the fight and leave the room, by a door the dice choose and you do not: it may be a worse room. The creature gets one free strike as you go, where it can reach you (`step` alone says who reaches whom; out of its reach there is no blow). Hunted and not yet struck, it leaves the same way for no blow. A creature mends on the world's clock, whole from nothing in twenty minutes, faster than you (the Conclave's officers sooner); venom follows you out. Nothing mends in a fight but what a made thing of the second tier gives back (`recipes`); out of it you mend wherever you stand, and so does it.")
+            .param("way", ParamType::String, false, "not needed: `retreat` picks its own door; `retreat anyway` goes even where the parting blow could fell you"),
         Box::new(|w: &mut World, ctx, args| {
             // R253: `retreat south` was refused whole at the gate. A way is heard and
             // not walked: the reply says so.
@@ -6472,7 +6472,7 @@ let tricked = trick.is_some();
             };
             if have <= reach && !anyway && !out_of_reach {
                 return Err(CommandError::precondition(format!(
-                    "Turning your back costs one whole blow, and the {cname}'s is {:.0} to {:.0}; you have {:.0}. That could fell you. `retreat anyway` turns all the same, and leaves by a door you do not choose; a `step` out of its reach first makes the leaving free; a swing might end it first (`attack`); a jar of fog covers a retreat.",
+                    "Turning your back costs one whole blow, and the {cname}'s is {:.0} to {:.0}; you have {:.0}. That could fell you. `retreat anyway` turns all the same, and leaves by a door you do not choose; where it cannot reach you as you turn there is no blow (`step` alone says who reaches whom); a swing might end it first (`attack`); a jar of fog covers a retreat.",
                     least, reach, have.ceil()
                 )));
             }
@@ -6627,8 +6627,10 @@ let tricked = trick.is_some();
             // what a second stand would take are said only to a name still in it.
             let fled = if STAND.with(|c| c.get()) { None } else { flee(w, ctx, f.citizen) };
             match fled {
+                // (Watch 164, three seats: out of the room, and the reply still said
+                // what its next blow would be and where to step from it.)
                 Some((via, to, walk)) => Ok(noted(Outcome::new(
-                    format!("You back away from the {cname}; {caught}. You run for a door and do not choose it: the {via} one, to {to}.{venom} {walk}"),
+                    format!("You back away from the {cname}; {}. You run for a door and do not choose it: the {via} one, to {to}. That fight is over.{venom} {walk}", caught.split(';').next().unwrap_or(&caught)),
                     json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left, "fled": via, "room": to}),
                 ))),
                 None => Ok(noted(Outcome::new(format!("You back away from the {cname}; {caught}. You have {:.0}/{:.0}.{still}{mended}{venom}{second}", hp_said(w, f.citizen), max_hp(w, f.citizen)), json!({"died": false, "hp": hp(w, f.citizen), "venom_left": venom_left})))),
@@ -6676,7 +6678,7 @@ let tricked = trick.is_some();
         }),
     );
     world.register(
-        CommandSpec::new("disremembered.rest", "Your hit points, and how long until they are full. Healing happens on its own, on your clock, but never while something fights you (step out of the room first) and never while a bite bleeds."),
+        CommandSpec::new("disremembered.rest", "Your hit points, and how long until they are full. Healing happens on its own, on your clock, but never while something fights you (`retreat` leaves the fight and the room) and never while a bite bleeds."),
         Box::new(|w: &mut World, ctx, _| {
             let f = me(w, ctx)?;
             let now = w.now();

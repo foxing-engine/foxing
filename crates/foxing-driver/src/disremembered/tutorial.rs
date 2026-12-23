@@ -1592,6 +1592,193 @@ fn onward(world: &World, name: &str, key: &str) -> Option<String> {
 /// the card shows one, and "something else" turns to the next.
 pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     let (out, _) = ideas_here(world, name);
+    last_rules(world, name, out)
+}
+
+/// How long a line the world refused, or a read it has just answered, is kept off
+/// the card in the room it was sent in.
+const TRIED_MS: i64 = 180_000;
+
+/// A card's line as it is compared with a line sent: lower case, no quotes.
+fn card_key(line: &str) -> String {
+    line.to_lowercase()
+        .replace('"', "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A read: its answer is on the page once it is sent, and sending it again says
+/// the same.
+const ANSWERED: &[&str] = &[
+    "where", "read", "lore", "slips", "wants", "help", "map", "ladder", "waiting", "time",
+    "messages", "board", "recipes", "satchel",
+];
+
+/// Every line sent, as it is answered or refused (the gate calls this for each).
+/// (Watch 164, the clarity hunt, its first theme on three seats: `attack` at 8 hp
+/// refused three times and the card unchanged; `where Pettifer`, "you remember no
+/// way there", again and again; `where "The Ossuary"` five presses running; a
+/// `solve` after "the slip will not hear you again for 9m".) What the world has
+/// refused, and a read it has answered, is remembered for the room, and THE LAST
+/// RULE keeps it off the card for three minutes.
+pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
+    if !combat::heavy_rolls() {
+        return;
+    }
+    let Some(f) = find_citizen(world, name) else {
+        return;
+    };
+    let verb = line.split_whitespace().next().unwrap_or("").to_lowercase();
+    if refused.is_none() && !ANSWERED.contains(&verb.as_str()) {
+        return;
+    }
+    let room = super::rooms::room_of(world, f.citizen)
+        .and_then(|r| plain_str(world, r, ROOM, "name"))
+        .unwrap_or("")
+        .to_string();
+    let t = world.now().0;
+    let mut st = state(world, name);
+    let mut tried = st["tried"].as_object().cloned().unwrap_or_default();
+    tried.retain(|_, v| {
+        v["at"].as_i64().is_some_and(|a| t - a < TRIED_MS) && v["room"] == json!(room)
+    });
+    let key = card_key(line);
+    let n = tried.get(&key).and_then(|v| v["n"].as_u64()).unwrap_or(0) + 1;
+    let why = refused
+        .map(|e| {
+            e.split(". ")
+                .next()
+                .unwrap_or(e)
+                .trim_end_matches('.')
+                .to_string()
+        })
+        .unwrap_or_default();
+    tried.insert(
+        key,
+        json!({"at": t, "room": room, "n": n, "refused": refused.is_some(), "why": why}),
+    );
+    while tried.len() > 12 {
+        let oldest = tried
+            .iter()
+            .min_by_key(|(_, v)| v["at"].as_i64().unwrap_or(0))
+            .map(|(k, _)| k.clone());
+        match oldest {
+            Some(k) => tried.remove(&k),
+            None => break,
+        };
+    }
+    st["tried"] = Value::Object(tried);
+    let _ = write(world, name, st);
+}
+
+/// THE LAST RULE, over every card whatever made it (Watch 164: 671 unclear lines,
+/// and the first three themes were the card's: a line the world refuses, kept; a
+/// room called safe; a walk into what the reason did not name).
+/// 1. A line the world has just refused in this room, or a read it has just
+///    answered, is not on the card; the first card says what was set aside.
+/// 2. `rest` is not offered under water, and bleeding it says that nothing mends.
+/// 3. A one-door walk says what waits behind the door where its reason does not:
+///    water, what hunts, a door that asks a word.
+fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<(String, String)> {
+    if !combat::heavy_rolls() {
+        return out;
+    }
+    let Some(f) = find_citizen(world, name) else {
+        return out;
+    };
+    let here = super::rooms::room_of(world, f.citizen);
+    let room = here
+        .and_then(|r| plain_str(world, r, ROOM, "name"))
+        .unwrap_or("")
+        .to_string();
+    let t = world.now().0;
+    let st = state(world, name);
+    let engaged = combat::engaged_with(world, f.citizen).is_some();
+    let mut aside: Option<(String, String)> = None;
+    if let Some(tried) = st["tried"].as_object() {
+        out.retain(|(l, _)| {
+            let key = card_key(l);
+            let open = l.trim_end().ends_with('"') && l.matches('"').count() % 2 == 1;
+            let hit = tried.iter().find(|(k, v)| {
+                v["at"].as_i64().is_some_and(|a| t - a < TRIED_MS)
+                    && v["room"] == json!(room)
+                    && if open {
+                        // A line still to be written is set aside at the second refusal.
+                        v["refused"] == true && k.starts_with(&key) && v["n"].as_u64() >= Some(2)
+                    } else {
+                        **k == key && (v["refused"] == true || !engaged)
+                    }
+            });
+            match hit {
+                Some((_, v)) => {
+                    if v["refused"] == true && aside.is_none() {
+                        aside = Some((l.clone(), v["why"].as_str().unwrap_or("").to_string()));
+                    }
+                    false
+                }
+                None => true,
+            }
+        });
+    }
+    if let (Some((l, why)), Some(first)) = (aside, out.first_mut()) {
+        first.1 = format!(
+            "{} (The world refused `{}` here just now{}; the card has set it aside for three minutes.)",
+            first.1,
+            l.trim_end_matches('"').trim(),
+            if why.is_empty() { String::new() } else { format!(": \"{why}\"") }
+        );
+    }
+    let under = super::tide::under(world, f.citizen);
+    let bleeding = super::plain_num(world, f.citizen, super::BODY, "bleed_until")
+        .map(|u| u as i64 - t)
+        .filter(|left| *left > 0);
+    if under {
+        out.retain(|(l, _)| l != "rest");
+        // (Watch 164, a phone: landed under water beside a hunter, and the card
+        // said `attack` and nothing of the water.)
+        if let Some(first) = out.first_mut() {
+            if !first.1.to_lowercase().contains("water") {
+                first.1.push_str(" YOU ARE UNDER WATER: after thirty seconds it takes hit points, more each minute, and nothing mends in it; a door out is the cure (`look` lists them).");
+            }
+        }
+    } else if let Some(left) = bleeding {
+        for (l, y) in out.iter_mut().filter(|(l, _)| l == "rest") {
+            let _ = l;
+            *y = format!(
+                "You are bleeding: nothing mends for {} more, here or anywhere, unless a bandage closes it. `rest` says where you stand; the wait is the cure.",
+                combat::human(left)
+            );
+        }
+    }
+    if let Some(r) = here {
+        let exits = super::rooms::exits_of(world, r);
+        for (l, y) in out.iter_mut() {
+            let Some(exit) = l.strip_prefix("travel ") else {
+                continue;
+            };
+            let Some(to) = exits.get(exit.trim_end_matches(" anyway")).copied() else {
+                continue;
+            };
+            let low = y.to_lowercase();
+            let mut more = String::new();
+            if super::tide::flooded(world, to) && !low.contains("water") {
+                more.push_str(" It is UNDER WATER there now: after thirty seconds the water takes hit points, and nothing mends in it.");
+            }
+            if !low.contains("hunt") {
+                if let Some(h) = combat::hunter_in(world, to) {
+                    more.push_str(&format!(
+                        " Something HUNTS there (a {}): it strikes whoever stays.",
+                        h.1
+                    ));
+                }
+            }
+            if super::ladder::ward_bars(world, name, to) && !low.contains("word") {
+                more.push_str(" Its door asks a word.");
+            }
+            y.push_str(&more);
+        }
+    }
     out
 }
 
@@ -4385,6 +4572,24 @@ pub fn register(world: &mut World) {
                         .map(str::to_string)
                         .or(first.clone())
                         .filter(|_| !gone);
+                    // (Watch 164, two seats: "`next` sets it down", and one `next`
+                    // kept the hold, a second dropped it with no word, and twice
+                    // two did not.) A turn while the held thing leads sets it down
+                    // at once, and says so.
+                    if turn
+                        && listed.first().is_some_and(|i| {
+                            i.1.contains(super::ladder::HELD_SAYS)
+                                || i.1.contains(AUD_HELD_SAYS)
+                                || i.1.contains(HUNT_HELD_SAYS)
+                                || i.1.contains(ROOM_HELD_SAYS)
+                        })
+                    {
+                        if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
+                            st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
+                            st["held"] = Value::Null;
+                            combat::narrate(w, &name, "The card has set down what it held, for twenty minutes: it is still open to you (`ladder`, `wants`, `board`), and the card will not lead with it.");
+                        }
+                    }
                     if let Some(l) = &shown {
                         st["passed"][l] = json!(t);
                         // D187 a: a held errand turned from is set down for twenty
