@@ -299,12 +299,8 @@ pub fn quoted(world: &World, actor: &str, face: f64, flat: bool) -> String {
         format!("{face:.0}")
     } else {
         format!(
-            "{kept:.0} to you as you stand ({face:.0} before {} your level size it: `help level`)",
-            if flat {
-                "the Clocktower's rate and"
-            } else {
-                ""
-            }
+            "{kept:.0} to you ({face:.0} before {}sizing)",
+            if flat { "the hour's rate and " } else { "" }
         )
     }
 }
@@ -635,7 +631,7 @@ fn rest_line(rows: &[Value]) -> Option<String> {
 /// The one line that says how fast the window fades, so nobody has to measure it.
 fn fade_rate(active_hl_ms: i64) -> String {
     format!(
-        "Vividity, 0 to 1, is how hard-won a memory was (a close fight, a story a creature wanted), and the vivid ones fade slower. How fast a memory fades: it halves every {} at its faintest (vividity 0) and every {} at its most vivid (1), and for its first hour in the window of the name that earned it, at half that speed. Shelved in the palace it takes about five times as long at first, and longer each time, which is what \"halves in\" counts from now. The Clocktower nudges both figures on the hour (`time`).",
+        "Vividity, 0 to 1, is how hard-won a memory was (a close fight, a wanted story): the vivid ones fade slower. How fast a memory fades: the faintest halves every {}, the most vivid every {}, and a new one at half that speed for its first hour. Shelved in the palace it takes about five times as long at first, and longer each time (\"halves in\" counts from now). The Clocktower nudges both figures on the hour (`time`).",
         super::combat::human((active_hl_ms as f64 * super::Curves::stretch(0.0)) as i64),
         super::combat::human((active_hl_ms as f64 * super::Curves::stretch(1.0)) as i64)
     )

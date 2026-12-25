@@ -698,16 +698,16 @@ fn weigh(
         )
     } else {
         format!(
-            "{name} has turned your story over (\"{gist}\"){after}, against the meaning it keeps under the others (a second prize, and nothing to do with whether it was the story it wanted): \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
+            "{name} has turned your story over (\"{gist}\"){after} for its SECOND PRIZE, the meaning it keeps under the others. This is apart from whether it was the story it wanted. \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
             ["Against that meaning, the story is not close.", "Against that meaning, the story is not close: a likeness on the surface.", "Against that meaning, the story is close: near what it keeps, and not about it."][score as usize],
             if free { "That was your first to it, told on its faintest hint, and it is weighed free" } else { "That was the story it weighed this hour" },
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
-                Some(m) => format!("; against its meaning it weighs your next in {m} minute{} (the second prize's own clock: what a story is paid is the meter in `wants` and the room), and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
+                Some(m) => format!("; for this prize it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),
                 // (Watch 64, a teller: "the next story you tell it is heard and weighed
                 // now", and the next was refused: the creature had heard its three for
                 // the hour from other tellers. The promise says its condition.)
-                None if free => ": the next story you tell it is heard and weighed too, if it has room this hour (a creature hears six stories an hour, from all its tellers together), and after that it weighs one an hour (its hint, asked again, says another side of what it keeps)".to_string(),
+                None if free => ": it will weigh your next as well, if it has room this hour, and after that one an hour (ask its hint again for another side)".to_string(),
                 None => "; it will weigh your next".to_string(),
             },
             mind::name(world, creature).unwrap_or(name.clone())

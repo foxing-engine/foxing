@@ -116,7 +116,7 @@ pub fn where_said(world: &World, me: &str) -> Option<String> {
 }
 
 /// What two names can do, in a line; the whole of it is `help company`.
-pub const TWO_SHORT: &str = "Together: a story told to a creature while one of them stands by pays you both; `flyting <Name> \"<a line>\"` reaches any of them, there or not; a twofold falls only to two. `tell <Name> \"<words>\"` reaches one anywhere and `where <Name>` is the way. `help company` has the rest, with what each pays you as you stand.";
+pub const TWO_SHORT: &str = "Together: a story told while one of them stands by pays you both, and a twofold falls only to two. `flyting <Name> \"<a line>\"` or `tell <Name> \"<words>\"` reaches one anywhere, and `where <Name>` is the way (`help company`).";
 
 /// What two names can do, at length.
 #[allow(dead_code)]

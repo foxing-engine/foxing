@@ -474,8 +474,8 @@ pub fn register(world: &mut World) {
             let r = rung(w, &ctx.actor);
             let standing = match (r, TITLES.get(r)) {
                 (0, Some((need, t))) => format!("No standing yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you is a rung nearer, and is paid twice over."),
-                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. Your standing adds {} to the kills an hour that are paid in full (a fixed figure, on top of the statute's; it is not a count that runs down).", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
-                (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. Your standing adds {} to the kills an hour that are paid in full (a fixed figure, on top of the statute's; it is not a count that runs down).", TITLES[r - 1].1, RUNG_KILLS * r),
+                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. Your standing adds {} to the kills an hour that are paid in full.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
+                (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. Your standing adds {} to the kills an hour that are paid in full.", TITLES[r - 1].1, RUNG_KILLS * r),
             };
             // (Watch 140, a phone: "no way by thumb to name a kind not yet in the
             // book", and three seats moved most by a first of a kind.) The book

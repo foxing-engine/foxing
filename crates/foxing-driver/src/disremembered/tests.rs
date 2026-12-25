@@ -549,13 +549,13 @@ fn the_rulebook_is_said_in_full_and_then_hushed() {
     assert_eq!(hush(&mut w, "dave", told), told);
     let third = hush(&mut w, "dave", told);
     assert_eq!(third, "You tell it. It paid 2.0 XP.", "{third}");
-    let seen = "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands: travel by a door you choose, or retreat by one you do not (after it lands retreat is the one way out; it answers every move you make with one of its own, and a read is free). Exits: south.";
+    let seen = "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands. `travel` picks the door, `retreat` does not. Once the first blow lands, only `retreat` leaves, and a read is free. Exits: south.";
     assert_eq!(hush(&mut w, "dave", seen), seen);
     assert_eq!(hush(&mut w, "dave", seen), seen);
     let cut = hush(&mut w, "dave", seen);
     assert_eq!(
         cut,
-        "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave (`travel`, or `retreat` by a door you do not choose). Exits: south.",
+        "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands. Exits: south.",
         "{cut}"
     );
     let twice = "It shoves: a blow of its may put you through a door you could have walked. It shoves: a blow of its may put you through a door you could have walked. Then it waits.";

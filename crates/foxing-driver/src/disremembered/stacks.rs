@@ -126,7 +126,7 @@ pub fn trick_said(t: Trick) -> &'static str {
         // shaves a tenth off a chunk" was read after, with "chunk" unexplained.)
         // (Watches 86 and 87: "a hand goes through your pockets" came unwarned,
         // nearly every round where two footpads stood, and once more as one fell.)
-        Trick::Clip => "it lifts as it strikes: one blow of its in two shaves a tenth off one memory of yours (a chunk: `chunks` lists them), which comes off your level, and it does so once more as it falls; where two stand, both do",
+        Trick::Clip => "it lifts as it strikes: one blow of its in two shaves a tenth off one memory of yours, and it lifts once more as it falls; where two stand, both do",
         Trick::Sweat => "it shakes a twentieth off every chunk",
         Trick::Pinch => "it clouds a chunk for a few minutes",
         Trick::Chatter => "it says your name back wrong",

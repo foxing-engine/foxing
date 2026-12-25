@@ -1153,7 +1153,7 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
             Some(_) => super::mind::display(world, creature),
             None => format!("The {}", super::mind::display(world, creature)),
         };
-        return format!("{who} answers every move you make (a blow, a step) with one of its own, and waits while you think: a read is free, and nothing lands between your lines. `retreat` ends that.");
+        return format!("{who} answers each move you make with one of its own, and waits while you think. A read is free. `retreat` ends it.");
     }
     if super::find_citizen(world, actor)
         .is_some_and(|f| in_reading_rooms(world, f.citizen) && !spared(world, f.citizen))
@@ -1348,7 +1348,7 @@ fn arrival(
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
             let said = format!(
-                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or leave before it lands: `travel` by a door you choose, or `retreat` by one you do not (after it lands `retreat` is the one way out; it answers every move you make with one of its own, and a read is free).",
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or leave before it lands. `travel` picks the door, `retreat` does not. Once the first blow lands, only `retreat` leaves, and a read is free.",
                 if many { "have" } else { "has" },
                 ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
             )
@@ -2621,7 +2621,7 @@ fn settle_body(world: &mut World, citizen: EntityId) -> Result<(), StoreError> {
                 world,
                 &actor,
                 format!(
-                    "(Your body is whole at {target:.0} now, where it was {was:.0}: a body is {:.0} and one more for every ten levels you hold, sized again whenever you are out of a fight.)",
+                    "(Your body is whole at {target:.0} now, where it was {was:.0}: it follows your level, {:.0} and one more for every ten levels.)",
                     super::MAX_HP
                 ),
             );
@@ -2908,7 +2908,7 @@ fn fall_said(world: &World, citizen: EntityId, window: EntityId, verdict: &str) 
             return format!("; if it went wrong, a fall would take about {owed:.0} XP");
         }
         format!(
-            "; a fall here would take about {owed:.0} XP of the {level:.0} you hold{}, and wake you at your door shaken (one strike in four landing at first, your usual again in five minutes or more)",
+            "; a fall here would take about {owed:.0} XP of the {level:.0} you hold{}, and wake you at your door shaken",
             if shelf >= 1.0 { ", shelf and all" } else { "" }
         )
     }

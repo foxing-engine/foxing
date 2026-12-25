@@ -165,11 +165,7 @@ const HUSH: &[(&str, u64, Later)] = &[
         1,
         Later::Say("(Your first to it: weighed free.)"),
     ),
-    (
-        "Struck, one fights like any other, a blow of its for every move you make",
-        1,
-        Later::Drop,
-    ),
+    ("Struck, one fights like any other", 1, Later::Drop),
     (
         "levels held, with no ceiling; it is sized out of a fight",
         1,
@@ -187,7 +183,7 @@ const HUSH: &[(&str, u64, Later)] = &[
         Later::Say("It is night and you carry no light: two of your blows in three land."),
     ),
     (
-        "Together: a story told to a creature while one of them stands by",
+        "Together: a story told while one of them stands by",
         1,
         Later::Drop,
     ),
@@ -208,17 +204,31 @@ const HUSH: &[(&str, u64, Later)] = &[
         Later::Drop,
     ),
     (
-        "answers every move you make (a blow, a step) with one of its own",
+        "answers each move you make with one of its own",
         2,
         Later::Drop,
     ),
     ("has one's figures", 2, Later::Drop),
     (
-        "seconds off or more: attack first",
+        "`travel` picks the door, `retreat` does not",
         2,
-        Later::Cut(
-            ": attack first",
-            ": attack first, or leave (`travel`, or `retreat` by a door you do not choose).",
+        Later::Drop,
+    ),
+    (
+        "Once the first blow lands, only `retreat` leaves",
+        2,
+        Later::Drop,
+    ),
+    (
+        "new slips are pinned and a new sheet is set in the Hellbox",
+        2,
+        Later::Drop,
+    ),
+    (
+        "a stooped figure in a librarian's coat",
+        2,
+        Later::Say(
+            "The Docent, Hollis Quire, is here, and answers what is asked (`tell docent \"…\"`).",
         ),
     ),
     (
@@ -228,7 +238,7 @@ const HUSH: &[(&str, u64, Later)] = &[
     ),
     ("The floor is bare", 1, Later::Drop),
     (
-        "The card has set down what it held, for twenty minutes",
+        "The card has set that down for twenty minutes",
         1,
         Later::Say("The card has set that down."),
     ),

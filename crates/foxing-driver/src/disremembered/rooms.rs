@@ -3397,7 +3397,7 @@ pub fn describe_as(
     if super::find_citizen(world, actor).is_some_and(|f| super::daynight::unlit(world, f.citizen)) {
         // (Watch 58: in the Lean Weeks a candle asks no memory, and the line sent a
         // newcomer to the lantern, which asks one worth seventeen.)
-        now.push(format!("It is night, and you have nothing to see by: two of your blows in three land here, where three in four would, and by a light carried the first blow of a fight never misses (a lantern, a tin lamp or a candle is one: `recipes {}`).", if super::almanac::on(world, super::almanac::LEAN_WEEKS) { "candle` says what the cheapest takes, and it asks no memory these weeks; `recipes lantern" } else { "lantern" }));
+        now.push(format!("It is night, and you have nothing to see by: two of your blows in three land here, where three in four would. Carry a light and your first blow never misses (`recipes {}`).", if super::almanac::on(world, super::almanac::LEAN_WEEKS) { "candle` says what the cheapest takes, and it asks no memory these weeks; `recipes lantern" } else { "lantern" }));
     } else if let Some(n) = super::daynight::lit_said(world, actor, room) {
         // (Two hunters of Watch 54 carried lanterns from the night before, were never
         // in the dark, and so were never told there was a dark to be in.)

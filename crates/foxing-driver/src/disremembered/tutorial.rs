@@ -765,13 +765,13 @@ pub fn question(st: &Value) -> String {
         .map(|p| format!("`tutorial {}`, {}", p.key, p.pitch))
         .collect();
     let lead = match (done.len(), offers.len()) {
-        (0, _) => "What did you come to do? There are four ways to live here, and I will walk you five steps down whichever you like".to_string(),
+        (0, _) => "What did you come to do? Four ways to live here, five steps down each".to_string(),
         (_, 0) => return "You have walked all four roads. `next` names one thing worth doing from where you stand.".to_string(),
         (_, 1) => "One road you have not walked".to_string(),
         (_, n) => format!("The {} roads you have not walked", if n == 2 { "two" } else { "three" }),
     };
     format!(
-        "{lead}: {}. Each ends on something real and pays a small memory. `tutorial skip` and I will say no more of it; `tutorial` brings it back.{}",
+        "{lead}: {}. Each pays a small memory. `tutorial skip` and I say no more; `tutorial` brings it back.{}",
         offers.join("; "),
         // Watch 43: a wanderer found `travel <a room's name>` at minute fifty.
         if done.is_empty() { " (Worth knowing from the first: a room's name in place of an exit walks the whole way there, `travel \"The Fogbank\"`, and `back` retraces your steps.)" } else { "" }
@@ -4748,7 +4748,7 @@ pub fn register(world: &mut World) {
                         if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                             st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                             st["held"] = Value::Null;
-                            combat::narrate(w, &name, "The card has set down what it held, for twenty minutes: it is still open to you (`ladder`, `wants`, `board`), and the card will not lead with it.");
+                            combat::narrate(w, &name, "The card has set that down for twenty minutes. It is still open to you (`ladder`, `wants`, `board`).");
                         }
                     }
                     if let Some(l) = &shown {
