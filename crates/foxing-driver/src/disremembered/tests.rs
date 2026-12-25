@@ -10406,7 +10406,8 @@ fn the_door_has_a_signpost_and_the_mudroom_boots_and_a_spade() {
     );
     let lane = ok(&mut w, "dave", "travel", json!(["lane"]));
     assert!(
-        lane.summary.contains("The way back is `out`, or `row`."),
+        lane.summary
+            .contains("The way back is `row` (`out` goes back too)."),
         "{}",
         lane.summary
     );
@@ -24534,7 +24535,7 @@ fn the_world_s_own_words_pass_its_own_checker_and_a_dry_walk_knows_its_doors() {
         said[0].starts_with(
             "false refused: the door of The Stile is for level 75 or so, and yours is 0"
         ) && said[0].contains("`travel north anyway` goes in")
-            && said[0].ends_with("would run from The Orchard of Unripe Hours"),
+            && said[0].ends_with("You would still stand in The Orchard of Unripe Hours, and of the lines after this one only reads would run"),
         "{said:?}"
     );
     assert_eq!(said[1], "true shows The Orchard of Unripe Hours");

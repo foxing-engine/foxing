@@ -447,9 +447,9 @@ pub fn run_checked(
                                 (
                                     false,
                                     if need > 0.0 {
-                                        format!("refused: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}; it stops a first step and says so, and `travel {dest} anyway` goes in. The lines after this one would run from {}", room_name_in(&dug_names, room))
+                                        format!("refused: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}; it stops a first step and says so, and `travel {dest} anyway` goes in. You would still stand in {}, and of the lines after this one only reads would run", room_name_in(&dug_names, room))
                                     } else {
-                                        format!("refused: {at_name} is hunted, and is not a room for you as you stand; the step is stopped once, and `travel {dest} anyway` goes in. The lines after this one would run from {}", room_name_in(&dug_names, room))
+                                        format!("refused: {at_name} is hunted, and is not a room for you as you stand; the step is stopped once, and `travel {dest} anyway` goes in. You would still stand in {}, and of the lines after this one only reads would run", room_name_in(&dug_names, room))
                                     },
                                 )
                             }

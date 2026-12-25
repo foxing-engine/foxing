@@ -367,6 +367,12 @@ pub fn returned(world: &mut World, actor: &str) -> Result<(), String> {
         }
         super::talk::greet(world, actor, room);
     }
+    // (Watches 173 and 174, three seats: "+344.2 since you came" on arriving,
+    // the whole level: a session's first level was read before what was kept for
+    // the name was put back in its window.) Read again, with the window whole.
+    if !paused {
+        super::session::level_now(world, actor)?;
+    }
     Ok(())
 }
 

@@ -582,6 +582,26 @@ async fn run(socket: WebSocket, s: Shared) {
                                     let cj = crate::net::passage_json(&c);
                                     if cj["result"]["idea"]["line"].is_string() {
                                         v["card"] = cj["result"]["idea"].clone();
+                                        // (Watches 172 and 173, a phone: the card cut
+                                        // at "a fall would take abou…", "the wisp falls
+                                        // in about 3 more of your…": the one figure it
+                                        // was for, off the end.) A phone's card is said
+                                        // short, as its replies are.
+                                        if lean {
+                                            if let Some(y) = v["card"]["why"].as_str() {
+                                                let y = crate::disremembered::lean::trim(y);
+                                                let y = y.strip_prefix("You are in a fight. ").unwrap_or(&y).to_string();
+                                                v["card"]["why"] = json!(y);
+                                            }
+                                        }
+                                    }
+                                }
+                                // (And the card the page asks for itself, the same.)
+                                if lean {
+                                    if let Some(y) = v["result"]["idea"]["why"].as_str() {
+                                        let y = crate::disremembered::lean::trim(y);
+                                        let y = y.strip_prefix("You are in a fight. ").unwrap_or(&y).to_string();
+                                        v["result"]["idea"]["why"] = json!(y);
                                     }
                                 }
                                 // A phone is sent what it sent for, short.

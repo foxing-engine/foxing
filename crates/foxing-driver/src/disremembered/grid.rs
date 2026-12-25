@@ -1163,7 +1163,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.step",
-            "Step one cell within the room (a room is seven cells by four, A1 to G4): to a cell, by a direction, `closer` to what you fight, `away` from it, or to the `door`. Free; in a fight, one step to each of the creature's blows. Alone, it says where everything stands.",
+            "Step one cell within the room (a room is seven cells by four, A1 to G4): to a cell, by a direction, `closer` to what you fight, `away` from it, or to the `door`. It costs no message; in a fight the creature answers it as it answers a blow (with a blow if you are still in its reach, by closing a cell if you are not). Alone, it says where everything stands.",
         )
         .param("cell", ParamType::String, false, "a cell (B2), a direction (north, southeast), `closer`, `away`, or `door`; nothing to be told where everything stands"),
         Box::new(move |w: &mut World, ctx, args: &Args| {

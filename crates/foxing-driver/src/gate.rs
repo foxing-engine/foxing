@@ -1416,10 +1416,20 @@ fn pass_whole(
             .iter()
             .filter(|o| !o.ok)
             .all(|o| o.result.to_string().contains("Held: the "));
+        // (Watch 174, the gate: the foot says a message costs "nothing where every
+        // statement is a move in a fight already begun", and an `attack` the world
+        // stopped there ("send `attack anyway`") cost a quarter. D189: a fight's
+        // moves are free; a stopped one is no dearer than one that lands.)
+        let fight_stopped = fight_on
+            && !compiled
+            && outcomes
+                .iter()
+                .filter(|o| !READ_VERBS.contains(&o.verb.to_lowercase().as_str()))
+                .all(|o| FIGHT_MOVES.contains(&o.verb.to_lowercase().as_str()));
         budget.charge_cost(
             actor,
             now,
-            if held_only {
+            if held_only || fight_stopped {
                 -1.0
             } else {
                 budget.fail_cost - 1.0
@@ -1428,6 +1438,8 @@ fn pass_whole(
         report.fact(
             if held_only {
                 "Every statement of this message that did not run was held at a showing, so this message cost nothing"
+            } else if fight_stopped {
+                "Every statement of this message was a read or a move in a fight already begun, so this message cost nothing"
             } else if outcomes.iter().any(|o| o.ok) {
                 "A read ran and the rest was refused: reads are free and a refusal costs a quarter, so this message cost a quarter"
             } else {

@@ -61,6 +61,19 @@ pub fn begin(world: &mut World, actor: &str) -> Result<(), String> {
     super::set_citizen_fields(world, actor, f.citizen, changes).map_err(|e| e.to_string())
 }
 
+/// The level a session begins at, read again once the name's window is whole.
+pub fn level_now(world: &mut World, actor: &str) -> Result<(), String> {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return Ok(());
+    };
+    let mut changes = BTreeMap::new();
+    changes.insert(
+        "session_level".into(),
+        Field::Plain(json!(super::memory::level(world, f.window))),
+    );
+    super::set_citizen_fields(world, actor, f.citizen, changes).map_err(|e| e.to_string())
+}
+
 fn ago(world: &World, at: i64) -> String {
     let ms = (world.now().0 - at).max(0);
     // (Watch 70, the gate: "the same line stayed 'just now' over several polls, so

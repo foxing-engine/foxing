@@ -3166,8 +3166,14 @@ pub fn sized_up(
         } else {
             format!(". You remember: {}", mine.join(", "))
         };
+        // (Watches 172 and 173, three seats: an erratum's bite "told only after my
+        // first telling", 8 hit points.) A trick is part of the price here as it is
+        // of a thing fought by the blade.
+        let trick = super::stacks::trick_of(world, c.0)
+            .map(|t| format!(". It has a trick: {}", super::stacks::trick_said(t)))
+            .unwrap_or_default();
         return Some(format!(
-            "Sized up, as you stand now: {who} is fought by telling, not by the blade, which lands a quarter on it (`story {} \"…\"`, of a fight you remember, naming what you fought); you fall in about {stand:.0} of its blows{clock}{mine}",
+            "Sized up, as you stand now: {who} is fought by telling, not by the blade, which lands a quarter on it (`story {} \"…\"`, of a fight you remember, naming what you fought); you fall in about {stand:.0} of its blows{clock}{mine}{trick}",
             c.1
         ));
     }
@@ -3222,8 +3228,33 @@ pub fn sized_up(
     } else {
         ends
     };
+    // (Watches 172 and 173, three seats: "silverfish sized as drowned": the room
+    // sized its hardest thing, and the silverfish beside it shaved a memory in the
+    // reply that first named its trick.) The other kinds here that have a trick,
+    // until the name's book knows them: two at most.
+    let mut others = String::new();
+    let mut kinds_said = vec![c.1.clone()];
+    for o in creatures_in(world, room) {
+        if kinds_said.len() > 2
+            || kinds_said.contains(&o.1)
+            || super::mind::name(world, o.0).is_some()
+        {
+            continue;
+        }
+        kinds_said.push(o.1.clone());
+        if super::hunter::felled(world, citizen, &o.1) >= super::hunter::KNOWN_AT {
+            continue;
+        }
+        if let Some(t) = super::stacks::trick_of(world, o.0) {
+            others.push_str(&format!(
+                "; and the {} here has a trick too: {}",
+                o.1,
+                super::stacks::trick_said(t)
+            ));
+        }
+    }
     Some(format!(
-        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict}{}){ends}",
+        "Sized up, as you stand now: {who} falls in about {rounds:.0} of your blows, misses counted{sword}; you fall in about {stand:.0} of its{clock} ({verdict}{}){ends}{others}",
         fall_said(world, citizen, window, verdict)
     ))
 }
@@ -6415,7 +6446,7 @@ let tricked = trick.is_some();
                         ));
                     } else {
                         lines.push(format!(
-                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here but a killing strike draws one, `rest` and `retreat` among them; a jar of fog covers a retreat (`recipes` says what one is made of).{}",
+                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here that leaves you in its reach draws one, `rest` and `retreat` among them (a step out of its reach draws none); a jar of fog covers a retreat (`recipes` says what one is made of).{}",
                             least,
                             most,
                             edge_clock(w, f.citizen, creature)

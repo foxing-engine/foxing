@@ -54,7 +54,7 @@ pub fn trim(text: &str) -> String {
     for d in DROPPED {
         s = s.replace(d, "");
     }
-    s = between(&s, " The way back is `out`, or `", "`.");
+    s = between(&s, " The way back is `", "` (`out` goes back too).");
     s = between(&s, " Here: ", "everyone's.)");
     s = between(
         &s,
@@ -183,7 +183,7 @@ mod tests {
 
     #[test]
     fn an_arrival_is_its_room_and_what_it_means() {
-        let arrive = "You walk by out (Mudroom), then east (Threshold), then dive, to the Undertow. The Undertow. A current.\nExits: west (Cistern). Here: sly hollow, wary hollow. (`look hollow` has one's figures; `look them`, everyone's.) No other citizen is here. The way back is `out`, or `surface`. (`look` has the rest of the page.)";
+        let arrive = "You walk by out (Mudroom), then east (Threshold), then dive, to the Undertow. The Undertow. A current.\nExits: west (Cistern). Here: sly hollow, wary hollow. (`look hollow` has one's figures; `look them`, everyone's.) No other citizen is here. The way back is `surface` (`out` goes back too). (`look` has the rest of the page.)";
         assert_eq!(
             trim(arrive),
             "You walk 3 steps to the Undertow. The Undertow. A current.\nExits: west (Cistern)."

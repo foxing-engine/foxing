@@ -212,6 +212,8 @@ pub struct Lead {
     pub kind: String,
     pub pay: f64,
     pub first: bool,
+    /// The first of its kind, and what it holds is enough for the doubling whole.
+    pub doubled: bool,
     pub asleep: bool,
     pub mine: f64,
     pub its: f64,
@@ -311,7 +313,11 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 room_name: room_name.clone(),
                 kind,
                 pay,
+                // (Watch 174: "about 13 to you (that is double, as the first of its
+                // kind)", and the kill paid 10, all the wisp held: said only where
+                // the doubling is whole.)
                 first,
+                doubled: first && sized * super::combat::FIRST_KIND_TIMES <= held + 0.05,
                 asleep,
                 mine,
                 its,
@@ -387,7 +393,7 @@ pub fn lead_said(l: &Lead) -> String {
             format!("in {}, {} step{} ({walk})", l.room_name, l.way.len(), if l.way.len() == 1 { "" } else { "s" })
         },
         l.pay,
-        if l.first { " (that is double, as the first of its kind)" } else { "" },
+        if l.doubled { " (that is double, as the first of its kind)" } else if l.first { " (all it holds, as the first of its kind)" } else { "" },
         if l.asleep { ", half as it sleeps now" } else { "" },
         l.mine,
         l.its,

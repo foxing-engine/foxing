@@ -3283,7 +3283,17 @@ pub fn describe_as(
             // (Watch 172: "it finds you 12 to 18 seconds in, unless you have gone; not
             // you yet": the head of the sentence said the opposite of its tail.) A
             // name that is let be is told so first, and no seconds.
-            if tail.starts_with("; not you") {
+            // (Watch 174, three times: `look` in a fight, "The hollow hunts whoever
+            // stays: it finds you 12 to 18 seconds in", of the hollow beside the
+            // name, "and no word of the fight".) In a fight, the fight is said.
+            let fought = super::find_citizen(world, actor)
+                .and_then(|f| super::combat::engaged_with(world, f.citizen))
+                .and_then(|c| plain_str(world, c, super::CREATURE, "name").map(str::to_string));
+            if let Some(kind) = fought {
+                now.push(format!(
+                    "YOU ARE IN A FIGHT with the {kind}: it answers each move you make. `step` says where it stands; `retreat` leaves."
+                ));
+            } else if tail.starts_with("; not you") {
                 now.push(format!(
                     "The {} hunt{} whoever stays{tail}.",
                     hunters.join(" and "),
@@ -4804,7 +4814,9 @@ pub fn register(world: &mut World) {
                     out.summary.push_str(&if via == "out" {
                         " The way back is `out`.".to_string()
                     } else {
-                        format!(" The way back is `out`, or `{via}`.")
+                        // (Watches 172 to 174, three seats: "The way back is out, or lane", and no
+                        // exit called out in the list under it.)
+                        format!(" The way back is `{via}` (`out` goes back too).")
                     });
                 }
             }

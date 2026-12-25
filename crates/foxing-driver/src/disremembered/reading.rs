@@ -249,7 +249,7 @@ pub fn told_idea(world: &World, f: &Found) -> Option<(String, String, bool)> {
     Some((
         format!("story {kind} \""),
         format!(
-            "The {kind} is fought by telling, not by the blade, which lands a quarter on it. Tell it of a fight you still remember, naming what you fought, [[story.least_words|words]] words or more. You remember: {} (the most vivid first; new words land, repeated ones do not).{}",
+            "The {kind} is fought by telling, not by the blade, which lands a quarter on it. Tell it of a fight you still remember, naming what you fought, [[story.least_words|words]] words or more. You remember: {} (the most vivid first, and a vivid memory lands harder; new words land, repeated ones do not).{}",
             names.join(", "),
             // (Watch 172, two seats: the rule was said after it had cost them.)
             if kind == PROOFREADER {

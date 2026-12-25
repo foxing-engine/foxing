@@ -115,7 +115,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "travel north",
-                why: "Under the door's level this reads the door and does not go in; at its level or over, it walks you in. From the Fogbank, the door north stops a name under its level once, to say who it is for. Reading that is the step (`travel north anyway` is what goes in). Past it the hollows hunt whoever stays, within seconds, and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
+                why: "If your level is lower than the door's, this only reads the door and you do not go in; if it is as high or higher, it walks you in. From the Fogbank, the door north stops a name under its level once, to say who it is for. Reading that is the step (`travel north anyway` is what goes in). Past it the hollows hunt whoever stays, within seconds, and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
                 // (Watch 56: a name that had gone through the door before this step was
                 // its own was told "travel north. From the Fogbank" at the Postern, on
                 // the Cistern Stair and three rooms under water, for the whole hour.
@@ -1287,10 +1287,13 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
                     // room, held through three fights and a hunt: "the card held
                     // a walk I never asked for". A room to dig is an offer, and
                     // is not held.)
-                    l.strip_prefix("travel \"")
-                        .and_then(|r| r.strip_suffix('"'))
-                        .filter(|_| !y.starts_with("You keep no room"))
-                        .map(|room| format!("room:{room}"))
+                    // (Watch 174, three seats, again: "The card holds this walk
+                    // until you are there", of walks to the Specimen Hall and the
+                    // Lab Bench: "I never asked; it was only offered".) A walk to a
+                    // room is held when the name has SENT it and been stopped short
+                    // (`sent`), and not for having been shown.
+                    let _ = (l, y);
+                    None::<String>
                 }
             });
             if let Some(k) = key.filter(|k| !off(k)) {
@@ -1744,6 +1747,20 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
                 st["heldoff"][held.as_str()] = json!(world.now().0 + PASSED_MS);
                 st["held"] = Value::Null;
                 let _ = write(world, name, st);
+            } else if held.is_empty() {
+                // A walk the name sent by a room's name and was stopped short on
+                // is held to its door: the card's next line is the rest of it.
+                let stands = super::rooms::room_of(world, f.citizen)
+                    .and_then(|r| plain_str(world, r, ROOM, "name"))
+                    .is_some_and(|n| n.eq_ignore_ascii_case(&to));
+                let key = format!("room:{to}");
+                let off = st["heldoff"][key.as_str()]
+                    .as_i64()
+                    .is_some_and(|u| u > world.now().0);
+                if !stands && !off && !to.is_empty() {
+                    st["held"] = json!({"key": key, "at": world.now().0, "why": format!("The walk to {to} that you set out on.")});
+                    let _ = write(world, name, st);
+                }
             }
         }
     }
@@ -1894,12 +1911,17 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                 )
             });
             if seen && !out.iter().any(|(l, _)| l == "retreat") {
+                // (Watch 174: "`retreat` at full health on most hunter arrivals,
+                // though `travel` by a named door was open".) The door the name
+                // chooses stands before the door the dice choose.
                 let at = out
                     .iter()
-                    .take_while(|(l, _)| l.starts_with("attack"))
+                    .take_while(|(l, y)| {
+                        l.starts_with("attack") || y.starts_with("Something hunts here")
+                    })
                     .count();
                 out.insert(
-                    at.min(1),
+                    at.min(2),
                     (
                         "retreat".to_string(),
                         "Something here has seen you and strikes within seconds. This leaves before it lands, for no blow, by a door you do not choose.".to_string(),
@@ -1917,6 +1939,13 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
         let hunts_here = here.is_some_and(|r| combat::hunter_in(world, r).is_some())
             && !combat::sheltered(world, f.citizen);
         out.retain(|(l, y)| walk_stays(l, y, hunts_here));
+        // (Watch 174, three seats: the walk to the Mudroom to dig a room, led with
+        // `anyway` through "28 to 36 in all, of the 38 you have", and offered at 13
+        // hit points with a hollow hunting.) A room to dig is no errand to bleed for:
+        // not through what hunts on the way, and not from a room that hunts.
+        out.retain(|(l, y)| {
+            !(y.contains("You keep no room") && (hunts_here || l.ends_with("anyway")))
+        });
     }
     let under = super::tide::under(world, f.citizen);
     let bleeding = super::plain_num(world, f.citizen, super::BODY, "bleed_until")
@@ -2514,7 +2543,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 let word = super::called::chunk_word(world, chunk);
                 out.push((
                     format!("dig {} {word} \"", free_door(world, name)),
-                    format!("This spends {word}, the least memory you hold (worth {worth:.1} of your level {level:.1}), and digs you a room here: you keep none, and one memory, spent whole, pays for it. The quoted part is what the room is called. The room stays while it is visited or tended, and is forgotten if left alone (the dig says how fast)."),
+                    format!("This spends {word}, the least memory you hold (worth {worth:.1} of your level {level:.1}), and digs you a room here: you keep none, and one memory, spent whole, pays for it. The quoted part is what the room is called. Left alone the room is half forgotten about every {}, the pace of the memory that digs it; a visit remembers it whole, and a memory given to it inside makes it last.", super::memory::halving_ms(world, chunk).map(combat::human).unwrap_or_else(|| "hour".to_string())),
                 ));
             }
         }
@@ -2990,6 +3019,14 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             let mut ways: Vec<(bool, bool, i64, String, String)> = super::rooms::exits_of(world, r)
                 .into_iter()
                 .filter(|(_, to)| combat::hunter_in(world, *to).is_none())
+                // (Watch 174, twice: "south ... where nothing hunts just now, and
+                // where what you have lost mends": the Bog, which took a fifth of
+                // the name in nineteen seconds.) A room that hurts whoever stays
+                // is no quiet door.
+                .filter(|(_, to)| {
+                    super::plain_str(world, *to, super::ROOM, "key") != Some(super::trail::BOG)
+                        && !super::tide::flooded(world, *to)
+                })
                 .filter_map(|(dir, to)| {
                     Some((
                         super::rooms::first_stop(
@@ -3519,7 +3556,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     (
                         "look".to_string(),
                         format!(
-                            "Its next blow could fell you (you have {hp_up:.0}), and every move here draws it: a strike, a step, `retreat`. A read draws nothing. Send this, then say nothing for {}: you step back out of the fight for nothing, with no parting blow.",
+                            "Its next blow could fell you (you have {hp_up:.0}), and every move that leaves you in its reach draws it: a strike, `retreat`, a step that does not clear it. A read draws nothing. Send this, then say nothing for {}: you step back out of the fight for nothing, with no parting blow.",
                             if combat::waits_long(world, name) { "three minutes" } else { "twenty seconds" }
                         ),
                     ),
@@ -4008,8 +4045,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     // (Watch 162, two seats: hurt and holding, the card led with a
                     // flyting, a `tell`, "read moss".) Where nothing hunts, the
                     // mending is the card's first while a hold waits on it.
-                    let quiet = super::rooms::room_of(world, f.citizen)
-                        .is_some_and(|r| combat::hunter_in(world, r).is_none());
+                    let quiet = super::rooms::room_of(world, f.citizen).is_some_and(|r| {
+                        combat::hunter_in(world, r).is_none()
+                            && super::plain_str(world, r, super::ROOM, "key")
+                                != Some(super::trail::BOG)
+                            && !super::tide::flooded(world, r)
+                    });
                     // (Watch 172, two seats: "↻ something else" four times, and
                     // "idea 2, 3, 5 of 5" were all `rest`, word for word.) A `rest`
                     // turned from is not put first again.
@@ -4161,7 +4202,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             Some((
                 "attack".to_string(),
-                format!("The {kind} has shown a hard blow, and it is nearly done: one strike of yours that lands fells it first."),
+                format!("The {kind} has shown its next blow, and it is nearly done: one strike of yours that lands fells it first."),
             ))
         } else if matches!(next.as_deref(), Some(combat::HEAVY) | Some(combat::TRICK)) {
             super::grid::dodge(world, f.citizen, creature).map(|c| {
@@ -4890,7 +4931,7 @@ pub fn register(world: &mut World) {
                             }
                             // (Watch 172: "what did I set down?")
                             let what = listed.first().map(|i| written(&i.0)).unwrap_or_default();
-                            combat::narrate(w, &name, format!("The card has set that down for twenty minutes (it was leading with `{what}`). It is still open to you (`ladder`, `wants`, `board`)."));
+                            combat::narrate(w, &name, format!("The card has set that down for twenty minutes, passed by or turned from (it was leading with `{what}`). It is still open to you (`ladder`, `wants`, `board`)."));
                         }
                     }
                     if let Some(l) = &shown {
