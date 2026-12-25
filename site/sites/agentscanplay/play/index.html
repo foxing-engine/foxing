@@ -1691,7 +1691,7 @@
   const unfolded = (t) => (t || "").replace(/[\u2063\u2064]/g, "");
   /* David, 12-14: "on the phone, we should opt for clickable interfaces when possible, and be very concise in most descriptions". The world's replies carry their rules in parentheses, and a phone read them through a few lines of screen. On a phone an aside of seventy letters or more is folded behind the row's "more" (a tap opens it); one that names a cost or a fall is left standing, a price being said before the act; and a line it names in backticks is on the dock as a button all the same. */
   function foldAsides(text) {
-    /* (Watches 164 to 166, three phones: hunted and not yet struck, no Retreat to tap.) */ if (/\b(has|have) seen you\b/.test(text || "")) { window.__huntedAt = Date.now(); try { setTimeout(() => { try { renderDock(); } catch (e) {} }, 50); } catch (e) {} }
+    /* (Watches 164 to 166, three phones: hunted and not yet struck, no Retreat to tap.) */ if (/\b(has|have) seen you\b/.test(text || "")) { window.__huntedAt = Date.now(); try { window.__huntedIn = String(subs.room.root.id); } catch (e) { window.__huntedIn = ""; } try { setTimeout(() => { try { renderDock(); } catch (e) {} }, 50); } catch (e) {} }
     /* (Watch 164: "the one thing needed is buried"; David, 12-23.) A reply that opens IN SHORT is that line, and the rest behind "the rest", on any screen. */
     { const m = /^IN SHORT: [^\n]*\n/.exec(text || ""); if (m) { const rest = text.slice(m[0].length); if ((rest.match(/\S+/g) || []).length >= 60 && !rest.includes(FOLD_A)) return m[0] + FOLD_A + rest + FOLD_Z; } }
     if (!text || !document.body.classList.contains("thumb")) return text;
@@ -4005,7 +4005,7 @@
     add("look", phone ? "look here" : "look", true);
     // Engaged: retreat first, as a button; it costs one parting blow and ends the fight.
     // (Watch 54: an opponent felled by another hand left Retreat and a fight's dock, and no doors, for nine minutes.)
-    if (foeNow) add("retreat", "retreat", true); else if (Date.now() - (window.__huntedAt || 0) < 30000) add("retreat", "retreat", true);
+    if (foeNow) add("retreat", "retreat", true); else if (Date.now() - (window.__huntedAt || 0) < 30000 && /* (Watch 176, a phone, three rooms: "Retreat" offered where nothing fought, after walking on from a room that had seen the name.) */ (() => { try { return !window.__huntedIn || window.__huntedIn === String(subs.room.root.id); } catch (e) { return true; } })()) add("retreat", "retreat", true);
     if (chunks.length) add("chunks", "chunks", true);
     if (hp != null && max && hp < max - 0.5) add("rest", "rest", true);
     const permitted = ((room.components || {})["disremembered.room"] || {}).permits || {};
@@ -4628,7 +4628,7 @@
     print(step && card && !text.includes(FOLD_A) ? text.slice(0, step.index) + (nextLine ? "Next: `" + nextLine[1] + "`.\" " : "") + FOLD_A + text.slice(step.index) + FOLD_Z : text, "tell");
     text = said;
     const words = /says to you|says, "|tells you|left word|as you arrive|^The Docent/.test(text);
-    if (/\b(has|have) seen you\b/.test(text)) window.__huntedAt = Date.now();
+    if (/\b(has|have) seen you\b/.test(text)) { window.__huntedAt = Date.now(); try { window.__huntedIn = String(subs.room.root.id); } catch (e) { window.__huntedIn = ""; } }
     const strike = /hits you|ambush|strikes|goes down/.test(text);
     if (words) {
       const box = $("inbox");
