@@ -2486,7 +2486,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 let word = super::called::chunk_word(world, chunk);
                 out.push((
                     format!("dig {} {word} \"", free_door(world, name)),
-                    format!("This spends {word}, the least memory you hold (worth {worth:.1} of your level {level:.1}), and digs you a room here: you keep none, and one memory, spent whole, pays for it. The quoted part is what the room is called; it stays after you go."),
+                    format!("This spends {word}, the least memory you hold (worth {worth:.1} of your level {level:.1}), and digs you a room here: you keep none, and one memory, spent whole, pays for it. The quoted part is what the room is called. The room stays while it is visited or tended, and is forgotten if left alone (the dig says how fast)."),
                 ));
             }
         }
@@ -3199,7 +3199,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         None if chunks_held(world, name) > 0 && here_name != "The Mudroom" && !passing => out
             .push((
             "travel \"The Mudroom\"".into(),
-            "You keep no room. In the Mudroom one memory digs you one, and it stays after you go."
+            "You keep no room. In the Mudroom one memory digs you one: a place of your own that others can visit."
                 .into(),
         )),
         _ => {}
@@ -3956,10 +3956,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             let waits = match now_is {
                 HeldNow::Do(l, y) if !hurt || l == "rest" => {
                     out.retain(|(x, _)| *x != l);
-                    let at = out
-                        .iter()
-                        .take_while(|(l, y)| matches!(tier(l, y), 0 | 30))
-                        .count();
+                    // (Watch 172, two seats: a word carried for a creature, and
+                    // the card walking back to a listener it held: "the card
+                    // ignores the carried word".) A word in hand, and what a fall
+                    // left owed, stand over a held thing as a challenge and a
+                    // hunter do.
+                    let at = out.iter().take_while(|(l, y)| tier(l, y) <= 30).count();
                     out.insert(at, (l, y));
                     None
                 }

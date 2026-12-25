@@ -1759,7 +1759,7 @@
     // Compact: the narrator's repeat of what was just printed is dropped.
     text = text == null ? "" : String(text);
     // A fall, a shove or a waking moves the name: what the strip said of the old room is put away.
-    if (cls !== "you" && /You go down|You wake at |shoves you |and the fight is over/.test(text) && window.__nowGone) window.__nowGone();
+    if (cls !== "you" && /You go down|You wake at |shoves you |and the fight is over|comes in from /.test(text) && window.__nowGone) window.__nowGone(); /* (Watch 172, a phone: "Nothing left to fight here" stood seventy seconds over two drowned that had come in.) */
     // Watch 47: a tapped button echoed as "take item-49213". A thing is echoed by its name.
     if (cls === "you" && /\bitem-\d+/.test(text)) {
       try {
@@ -4339,7 +4339,7 @@
       const b = document.createElement("b"); b.textContent = (label || "For you, now") + ": ";
       // (Watch 85: the strip showed raw backticks, and kept a fight's lines for ten minutes after a fall had moved the name to the Threshold. It is plain words, and it does not outlive what it was said of.)
       el.replaceChildren(b, document.createTextNode(String(text).replace(/`/g, ""))); el.hidden = false; el.classList.remove("open");
-      /* Watch 130, a phone: "Nothing to fight here just now" stood for three minutes over an hourhand four cells off. A line about an empty room is put away soon. */ clearTimeout(nowStrip.t); nowStrip.t = setTimeout(() => nowStrip(""), /Nothing to fight here just now/.test(String(text)) ? 25000 : 180000);
+      /* Watch 130, a phone: "Nothing to fight here just now" stood for three minutes over an hourhand four cells off. A line about an empty room is put away soon. */ clearTimeout(nowStrip.t); nowStrip.t = setTimeout(() => nowStrip(""), /Nothing (left )?to fight here/.test(String(text)) ? 25000 : 180000);
       requestAnimationFrame(() => { try { el.classList.toggle("cut", el.scrollHeight > el.clientHeight + 2); } catch (e) {} });
     }
     $("now-strip").addEventListener("click", () => $("now-strip").classList.toggle("open"));

@@ -448,6 +448,14 @@ pub fn telling_now(world: &World) -> (f64, f64) {
 /// of twelve different words to sixty: `(least, most)` in whole points, a wanted
 /// story's in all when `wanted`, a telling's alone when not.
 pub fn pay_range(world: &World, actor: Option<&str>, wanted: bool) -> (u64, u64) {
+    let (lo, hi) = pay_halves(world, actor, wanted);
+    (lo.floor() as u64, hi.floor() as u64)
+}
+
+/// The same range to the half point under what is paid. (Watch 172, two seats,
+/// eleven tellings: "double: 3 in all" paid 3.5. A quote may be under the pay,
+/// and half a point under was read as a wrong figure.)
+pub fn pay_halves(world: &World, actor: Option<&str>, wanted: bool) -> (f64, f64) {
     let (per, times) = telling_now(world);
     // D143 a: for a name, at the size its level leaves a memory.
     // D143 a and D179 b: for a name, at the size its level leaves a memory, times
@@ -475,14 +483,24 @@ pub fn pay_range(world: &World, actor: Option<&str>, wanted: bool) -> (u64, u64)
             // 2, and 3 in all at the least.
             // (Watches 165 to 167, four seats: "4 in all" paid 1.5 and 2.0: a
             // half was rounded up. The quote is what is paid, or under it.)
-            (plain + size(words * raw * (times - 1.0)).max(WANTED_REST_LEAST))
-                .max(WANTED_LEAST)
+            ((plain + size(words * raw * (times - 1.0)).max(WANTED_REST_LEAST)).max(WANTED_LEAST)
+                * 2.0)
                 .floor()
+                / 2.0
         } else {
             plain.round().max(1.0)
         }
     };
-    (one(12.0) as u64, one(60.0) as u64)
+    (one(12.0), one(60.0))
+}
+
+/// A half-point figure as it is said: "3", "3.5".
+fn half_said(x: f64) -> String {
+    if (x - x.floor()).abs() < 1e-9 {
+        format!("{x:.0}")
+    } else {
+        format!("{x:.1}")
+    }
 }
 
 /// D188 c (David, 12-22): a wanted story to a listener whose hour is open (its
@@ -509,7 +527,8 @@ impl Meter {
         let when = |ms: i64| format!("{} ({}m)", clock_in(world, ms), (ms + 59_999) / 60_000);
         match *self {
             Meter::Double => {
-                let (lo, hi) = pay_range(world, Some(actor), true);
+                let (lo, hi) = pay_halves(world, Some(actor), true);
+                let (lo, hi) = (half_said(lo), half_said(hi));
                 // (Watch 164, every seat: "3 to 3 in all", a range of one number.)
                 if lo == hi {
                     format!("from you: double: {lo} in all, by its words")

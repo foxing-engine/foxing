@@ -4153,7 +4153,7 @@ REF: s-1
     assert_eq!(rooms::went("back"), "You go back.");
     assert!(
         what[3].starts_with(&format!(
-            "true tells {name} the ragpicker a story: the one it wants, worth double"
+            "true tells {name} the ragpicker a story: it carries the words it listens for, so it should be taken for the one it wants, worth double"
         )),
         "{}",
         what[3]

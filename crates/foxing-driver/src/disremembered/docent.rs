@@ -1840,6 +1840,23 @@ fn by_heart(world: &World, question: &str) -> Option<(String, String)> {
             ));
         }
     }
+    // (Watch 172, two seats: asked what a second prize wants, the Docent said "a
+    // fixed award that pays once... no further condition", which is not so.)
+    if [
+        "second prize",
+        "hidden meaning",
+        "its meaning",
+        "a meaning",
+        "their meaning",
+    ]
+    .iter()
+    .any(|p| q.contains(p))
+    {
+        return Some((
+            "meaning".to_string(),
+            "A second prize is not the story a creature wants: under its want a named creature keeps a hidden meaning, and it weighs one story an hour from a name against that. It answers \"not close\", \"close\", or pays a second prize on top of the story's pay when the story is about the meaning. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, which is said plainer each time a story of yours falls short; `wants` marks the creatures that keep one, and `help meaning` says this again.".to_string(),
+        ));
+    }
     let mut best: Option<(usize, String, String)> = None;
     for spec in world.commands_for(foxing_registry::ActorKind::Citizen) {
         if what_now && spec.verb() == "next" {

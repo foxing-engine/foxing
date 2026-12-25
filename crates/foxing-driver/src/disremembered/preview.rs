@@ -836,7 +836,7 @@ pub fn run_checked(
                                         "tells {} a story{}{}",
                                         mind::display(world, c),
                                         if wanted {
-                                            ": the one it wants, worth double".to_string()
+                                            ": it carries the words it listens for, so it should be taken for the one it wants, worth double".to_string()
                                         } else if let Some(k) = listens {
                                             format!(", not the one it wants (it listens for {k})")
                                         } else {
@@ -1518,16 +1518,15 @@ pub fn run_checked(
                         | "flyting"
                         | "step"
                 ) {
-                    if l["ok"] == true {
-                        if let Err(e) = &ran {
-                            let said = e.to_string();
-                            let short: String = said.split_inclusive(". ").take(1).collect();
-                            l["what"] = json!(format!(
-                                "{} (A copy of the world refused it, and a copy cannot tell this one: it goes by the day's record or the dice. What it said: {})",
-                                l["what"].as_str().unwrap_or(""),
-                                short.trim()
-                            ));
-                        }
+                    // (Watch 172, the gate: "ok ... (A copy of the world refused
+                    // it ...)" read as a refusal to come, of a ballad and a eulogy
+                    // that ran and paid.) What a copy cannot tell, it does not
+                    // repeat.
+                    if l["ok"] == true && ran.is_err() {
+                        l["what"] = json!(format!(
+                            "{} (Not rehearsed: this one goes by the day's record or the dice, which a copy of the world does not have.)",
+                            l["what"].as_str().unwrap_or("")
+                        ));
                     }
                     continue;
                 }
