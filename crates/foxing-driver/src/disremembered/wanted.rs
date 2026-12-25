@@ -128,7 +128,7 @@ pub fn held_said(world: &World, actor: &str) -> Option<String> {
         ),
     };
     Some(format!(
-        "{who} {} still weighing {} of yours: {sum:.1} more is held on it, and follows within a minute or so if the story is about what it wanted (your level does not count it until then)",
+        "{who} {} still weighing {} of yours: {sum:.1} more is held on it, and follows within a few minutes if the story is about what it wanted (your level does not count it until then)",
         if held.len() == 1 { "is" } else { "are" },
         if held.len() == 1 { "a story" } else { "stories" }
     ))

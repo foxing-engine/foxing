@@ -18290,7 +18290,7 @@ fn the_docent_asks_which_road_and_walks_a_new_name_down_it() {
     let n = ok(&mut w, "dave", "next", json!([])).summary;
     assert!(
         // (Watch 48: after a road, plain `next` is the card's own line.)
-        n.starts_with('`') && n.ends_with("`next another` turns to the next.)"),
+        n.starts_with('`') && n.ends_with("`next another` shows the next one.)"),
         "{n}"
     );
     // The card does not come back asking, until it is asked for.
@@ -23404,7 +23404,7 @@ fn a_name_is_asked_to_keep_itself_and_a_fall_is_a_debt() {
     let first = ok(&mut w, "Gossamer", "look", json!(["here"])).summary;
     assert!(
         first.contains(
-            "(Said once: you hold level 40. Until level 100 a new name is not struck first"
+            "(Said once: you hold level 40. Until level 100, or the end of your first hour"
         ),
         "{first}"
     );
@@ -24750,7 +24750,7 @@ fn a_memory_comes_smaller_the_higher_a_name_stands() {
     // Said once a visit, with the first pay it sizes.
     let note = memory::climb_note(&mut w, "dave");
     assert!(
-        note.contains("at level 6 a memory comes at 50 parts in 100"),
+        note.contains("at level 6 a new memory comes at 50% of its size"),
         "{note}"
     );
     assert!(memory::climb_note(&mut w, "dave").is_empty());

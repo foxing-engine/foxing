@@ -253,7 +253,7 @@ pub fn told_idea(world: &World, f: &Found) -> Option<(String, String, bool)> {
             names.join(", "),
             // (Watch 172, two seats: the rule was said after it had cost them.)
             if kind == PROOFREADER {
-                " A proofreader strikes a point harder for each longer word you repeat."
+                " A proofreader strikes a point harder for each longer word you repeat, in one telling or across the whole fight."
             } else {
                 ""
             }

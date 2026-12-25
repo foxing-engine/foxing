@@ -1306,6 +1306,11 @@ fn arrival(
                         p["creature"] == c.0 && p["citizen"] == citizen.0
                     }))
                     && !super::mind::shaken(world, *c)
+                    // (Watch 173, the gate, three times: "The hollow has seen you.
+                    // Its first blow is 12 seconds off or more", in the reply in
+                    // which that hollow had struck: what a name is fighting has
+                    // no first blow to come.)
+                    && engaged_with(world, citizen) != Some(*c)
                     && !super::mind::keepers(world, *c).iter().any(|k| k == actor)
                     && !super::mind::told_by(world, *c, actor)
                     && !super::errand::did_for(world, *c, actor)
@@ -2468,7 +2473,21 @@ fn flee(
 
 pub fn engaged_with(world: &World, citizen: EntityId) -> Option<EntityId> {
     let id = plain_num(world, citizen, BODY, "engaged")? as u64;
-    world.store.entity(EntityId(id)).map(|e| e.id)
+    let c = world.store.entity(EntityId(id))?;
+    // (Watch 173, three seats, their worst: the card "stayed on `attack`" after
+    // the kill, "You are in a fight... falls in about 1 more of your blows", of a
+    // hollow that had come apart; and "has shown a hard blow, and it is nearly
+    // done" of one that was gone.) A fight is with what still stands, in the room
+    // the name stands in: what has fallen, or is elsewhere, is no fight.
+    let down = world
+        .store
+        .read_field(c.id, CREATURE, "hp", world.now())
+        .ok()
+        .and_then(|v| v.as_f64())
+        .is_some_and(|hp| hp <= 0.0);
+    let elsewhere =
+        c.parent.is_some() && world.store.entity(citizen).and_then(|e| e.parent) != c.parent;
+    (!down && !elsewhere).then_some(c.id)
 }
 
 /// How fast this body mends now: nothing in a fight, nothing while bleeding, else
@@ -2944,7 +2963,7 @@ pub fn sized_up_hunt(
     let verdict = if harm + worst < have {
         "yours, taken one after another"
     } else if !not_yours {
-        "close: a coin would call it as well"
+        "close: an even fight"
     } else {
         "not yours as you stand"
     };
@@ -3094,7 +3113,7 @@ pub fn sized_up(
     let verdict = if (rounds + spare) * each.0 + 1.0 < stand {
         "yours, unless something joins in"
     } else if rounds * each.0 <= stand + 1.0 {
-        "close: a coin would call it as well"
+        "close: an even fight"
     } else {
         "not yours as you stand"
     };
@@ -3107,7 +3126,10 @@ pub fn sized_up(
     // more than twenty blows is said as no fight, with what striking it costs.
     if rounds > 20.0 && !is_aggressive(world, c.0) && super::mind::name(world, c.0).is_none() {
         return Some(format!(
-            "Sized up, as you stand now: nothing here is a fight you would win. {} keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
+            // (Watch 173, four times: "nothing here is a fight you would win", over
+            // three lanternflies that fell in a blow each: the line sizes the
+            // hardest thing in the room and spoke for all of it.)
+            "Sized up, as you stand now: {} is more than you can fell yet, and keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
             {
                 let mut ch = who.chars();
                 ch.next().map(|f| f.to_uppercase().collect::<String>() + ch.as_str()).unwrap_or_default()
@@ -3267,7 +3289,7 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
     } else if (rounds + spare) * each.0 + 1.0 < stand {
         "yours, unless something joins in"
     } else if rounds * each.0 <= stand + 1.0 {
-        "close: a coin would call it as well"
+        "close: an even fight"
     } else {
         "not yours as you stand: `retreat`, then `travel` out at once"
     };
@@ -6134,7 +6156,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     if would + 0.05 < xp {
                         format!(" (the first {cname} you have felled: the first of each kind is paid twice over, once: {first_pay:.1}, where your level sizes it to {would:.1}; it is your {} kind)", super::namery::ordinal(kinds_felled.len() + 1))
                     } else {
-                        format!(" (the first {cname} you have felled, your {} kind: past level 20 or so the first of each kind is paid twice what your level sizes it to, once)", super::namery::ordinal(kinds_felled.len() + 1))
+                        // (Watches 172 and 173: "do I get double? I am level 0".)
+                        format!(" (the first {cname} you have felled, your {} kind: you were paid all it held. At a higher level, where a kill is sized down, the first of each kind pays double, once)", super::namery::ordinal(kinds_felled.len() + 1))
                     }
                 } else if floored {
                     if first_this_session(w, &ctx.actor, f.citizen, "least_said") {
@@ -6292,7 +6315,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, base_vividity, &curves)?;
                     let capped = if due > theirs_cap + 0.5 { format!(" (the share was {due:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
                     narrate(w, name, format!(
-                        "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took {:.0} in the hundred of it, so that share is yours, with a fifth over for the company: chunk-{} worth {theirs:.1} XP{capped}. It does not count toward your kills of the hour.",
+                        "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took {:.0}% of it, so that share is yours, with a fifth over for the company: chunk-{} worth {theirs:.1} XP{capped}. It does not count toward your kills of the hour.",
                         ctx.actor, pct(*h), c.0
                     ));
                     shared_with.push(json!({"name": name, "chunk": c.0, "xp": (theirs * 10.0).round() / 10.0}));

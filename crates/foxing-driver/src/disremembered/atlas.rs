@@ -1212,7 +1212,15 @@ pub fn best_way(
     let remembered = way(world, citizen, from, to, half_life_ms);
     // A dug room is signed too, by the Mudroom and its door: `wants` gave that
     // way and `where` and `travel` said there was none.
-    let signed = super::door::signed_way(world, from, to);
+    // (Watch 172: a creature's errand gave the whole way to Pettifer's Den, "out,
+    // east, north, lane, stoop, kitchen, den", and `where Pettifer` on the card
+    // said "you remember no way there from here": the errand reads the signs and
+    // the doors past them, and this read the signs alone.)
+    let signed = super::door::signed_way(world, from, to).or_else(|| {
+        (!super::plain_bool(world, to, ROOM, "hidden"))
+            .then(|| way_seeded(world, from, to))
+            .flatten()
+    });
     match (remembered, signed) {
         (Some(r), Some(s)) if s.len() < r.len() => Some((s, true)),
         (Some(r), _) => Some((r, false)),

@@ -358,8 +358,8 @@ pub fn nearest_said(world: &World, actor: &str) -> Option<String> {
         .iter()
         .find(|l| !l.way.is_empty() && l.mine <= l.its)?;
     Some(format!(
-        " Meanwhile: a {} in {}, {} step{}, {:.0} to you (`hunt` lists three).",
-        l.kind,
+        " Meanwhile: {} in {}, {} step{}, {:.0} XP to you (`hunt` lists three).",
+        super::mind::an(&l.kind),
         l.room_name,
         l.way.len(),
         if l.way.len() == 1 { "" } else { "s" },
@@ -379,15 +379,15 @@ pub fn lead_said(l: &Lead) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "a {} {}: about {:.0} to you{}{}; about {:.0} of your blows fell it and {:.0} of its fell you{}",
-        l.kind,
+        "{} {}: about {:.0} to you{}{}; about {:.0} of your blows fell it and {:.0} of its fell you{}",
+        super::mind::an(&l.kind),
         if l.way.is_empty() {
             "here".to_string()
         } else {
             format!("in {}, {} step{} ({walk})", l.room_name, l.way.len(), if l.way.len() == 1 { "" } else { "s" })
         },
         l.pay,
-        if l.first { ", twice over as the first of its kind" } else { "" },
+        if l.first { " (that is double, as the first of its kind)" } else { "" },
         if l.asleep { ", half as it sleeps now" } else { "" },
         l.mine,
         l.its,

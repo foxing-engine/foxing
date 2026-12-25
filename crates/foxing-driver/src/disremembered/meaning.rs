@@ -690,7 +690,9 @@ fn weigh(
             nth(level),
             t.meaning,
             match earned {
-                Some(c) if before == 0 => format!("You remember it: chunk-{} worth {extra:.1} XP, {} what the story paid, and vivid.", c.0, match ((bonus - 1.0) * 10.0).round() as i64 { 5 => "half", 10 => "as much again as", _ => "one and a half times" }),
+                // (Watch 173: "worth 1.0 XP, one and a half times what the story paid", of a
+                // story that had paid 1.0: the share is taken before sizing, and is 1 at the least.)
+                Some(c) if before == 0 => format!("You remember it: chunk-{} worth {extra:.1} XP, and vivid.", c.0),
                 Some(c) => format!("You remember it: chunk-{} worth {extra:.1} XP, and vivid (a third less for each of its meanings you had found before).", c.0),
                 None => String::new(),
             },

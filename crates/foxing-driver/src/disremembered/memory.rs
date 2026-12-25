@@ -299,7 +299,7 @@ pub fn quoted(world: &World, actor: &str, face: f64, flat: bool) -> String {
         format!("{face:.0}")
     } else {
         format!(
-            "{kept:.0} to you ({face:.0} before {}sizing)",
+            "{kept:.0} to you at your level now ({face:.0} before {}sizing)",
             if flat { "the hour's rate and " } else { "" }
         )
     }
@@ -327,7 +327,7 @@ pub fn climb_said(world: &World, actor: &str) -> String {
         .map(|f| level(world, f.window))
         .unwrap_or(0.0);
     format!(
-        "at level {:.0} a memory comes at {:.0} parts in 100",
+        "at level {:.0} a new memory comes at {:.0}% of its size",
         lv.floor(),
         climb(world, actor) * 100.0
     )

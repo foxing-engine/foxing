@@ -663,7 +663,7 @@ pub fn describe_as(world: &World, creature: EntityId, worded: bool) -> Option<St
             .and_then(|(f, steps)| steps.map(|n| (f, n)))
             .map(|(f, n)| {
                 format!(
-                    " The carry is {n} step{} and pays about {:.0} XP before your level sizes it; past level 100 that can be as little as 1 (`help level`).",
+                    " The carry is {n} step{} and pays about {:.0} XP before your level sizes it: half of that at level 6, a ninth at 50, a twentieth near 120 (`help level`).",
                     if n == 1 { "" } else { "s" },
                     (WORD_XP
                         * mind::scarcity(world)

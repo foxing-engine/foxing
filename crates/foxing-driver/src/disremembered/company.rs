@@ -305,7 +305,7 @@ pub fn register(world: &mut World) {
             let level = super::memory::level(w, f.window);
             let parts = super::memory::sized(w, &ctx.actor, 100.0, false);
             Ok(Outcome::new(
-                format!("Your level is {level:.0}: your memories added up as they stand now, so it falls as they fade. A memory earned at this level comes at {parts:.0} parts in 100 of what a line quotes before sizing (`help level` says why; `chunks` lists what you hold)."),
+                format!("Your level is {level:.0}: your memories added up as they stand now, so it falls as they fade. A memory earned at this level comes at {parts:.0}% of what a line quotes before sizing (`help level` says why; `chunks` lists what you hold)."),
                 json!({"level": level, "parts": parts}),
             ))
         }),

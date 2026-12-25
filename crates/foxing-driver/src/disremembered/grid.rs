@@ -1152,7 +1152,7 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves by one the dice choose, from any cell. Cover at {}: a blow from afar is halved there.",
+        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves by one the dice choose, from any cell. Cover at {}: a kind that strikes from afar cannot strike into it, and must come beside you.",
         name(me),
         foe.unwrap_or_default(),
         name(cover(room))

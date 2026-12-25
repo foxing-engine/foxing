@@ -3665,7 +3665,9 @@ pub fn describe_as(
                 let ranked = if ranks.is_empty() {
                     said
                 } else {
-                    let with = format!("{bare} the {}", ranks.join(" and "));
+                    // (Watch 172, twice: "the Householder and Wit and Tracker": three
+                    // people?) One name, its titles joined as one.
+                    let with = format!("{bare} the {}", ranks.join("/"));
                     match said.strip_prefix(bare) {
                         Some(rest) => format!("{with}{rest}"),
                         None => said,
@@ -4619,7 +4621,10 @@ pub fn register(world: &mut World) {
                         ask_once(w)?;
                         super::tutorial::door_warned(w, &ctx.actor, &tkey);
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "{} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway`, or `travel {exit}` a second time, goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
+                            "You have not gone in (you still stand in {}): {} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway`, or `travel {exit}` a second time, goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
+                            // (Watch 173: the reply "never says which room I now stand
+                            // in or that the walk stopped".)
+                            w.store.entity(f.citizen).and_then(|e| e.parent).and_then(|h| plain_str(w, h, ROOM, "name")).unwrap_or("the room you were in"),
                             plain_str(w, to, ROOM, "name").unwrap_or("That room"),
                             lives_in(w, to),
                             super::combat::sized_up(w, f.citizen, f.window, to)
@@ -5196,7 +5201,12 @@ fn walk(
                                             .to_string()
                                     })
                                     .unwrap_or_default();
-                                struck.push(format!("a {kind} for {dmg:.0} ({at})"));
+                                // (Watch 172: "a sigh for 0": what is a blow for 0?)
+                                struck.push(if dmg < 0.5 {
+                                    format!("a {kind}, which missed ({at})")
+                                } else {
+                                    format!("a {kind} for {dmg:.0} ({at})")
+                                });
                                 if fell {
                                     died = true;
                                     if let Some(f) = super::find_citizen(w, &ctx.actor) {

@@ -689,6 +689,13 @@ pub fn run_checked(
                         || verb == "attack" =>
                 {
                     let who = if verb == "remember" { arg(1) } else { arg(0) };
+                    // (Watch 173, the gate: `attack crooked hourhand anyway`, "refused:
+                    // no crooked hourhand anyway in The Stopped Clocktower", and it ran.)
+                    let who = if verb == "attack" {
+                        who.strip_suffix(" anyway").unwrap_or(&who).trim().to_string()
+                    } else {
+                        who
+                    };
                     let found = room.and_then(|r| mind::find_here(world, r, &who));
                     // C1: the Reading Bench at the Postern, once a name.
                     let at_bench = verb == "story"

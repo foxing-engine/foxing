@@ -32,7 +32,7 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
             let rest = if result["missed"] == true {
                 " It was not the story it wanted."
             } else if summary.contains("the rest of the double follows") {
-                " If it is the story it wanted, the rest of a wanted story's pay follows within a minute or so."
+                " If it is the story it wanted, the rest of a wanted story's pay follows within a few minutes."
             } else {
                 ""
             };

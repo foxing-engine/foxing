@@ -615,6 +615,18 @@ pub fn ask(
             }
         }
     }
+    // (Watches 172 and 173, three seats: asked what a second prize is, the desk
+    // said "a fixed award that pays once" and "There is no second prize under that
+    // name in what I hold". The world says "second prize" after every telling to a
+    // creature that keeps one.) By heart, at once, and no question spent.
+    if low.contains("second prize")
+        || low.contains("hidden meaning")
+        || low.contains("keeps a meaning")
+    {
+        let line = "The Docent, by heart: \"A second prize is apart from the story a creature wants. Under its want a named creature keeps a hidden thing: a word, and under the word two meanings, found one after another. A story that says the word is paid more. A meaning is not said: tell it a story ABOUT the meaning, and it weighs one such story an hour from you, and answers 'not close', 'close', or pays the second prize on top of the story's pay. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, said plainer each time a story of yours falls short. `wants` marks who keeps one; `help meaning` and `help word` say this again.\" (No question spent.)";
+        super::combat::narrate(world, actor, line);
+        return Ok((line.to_string(), 0));
+    }
     if (low.contains("what have you found")
         || low.contains("lost and found")
         || low.contains("what did you find")
