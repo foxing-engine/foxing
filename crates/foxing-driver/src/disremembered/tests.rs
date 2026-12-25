@@ -534,6 +534,38 @@ fn the_dry_run_rehearses_on_a_copy_and_writes_nothing() {
     );
 }
 
+/// David, 12-24 ("compress while still being whimsical"): a rule's sentence is said
+/// in full as often as the table gives, a visit, and then left out or cut short; a
+/// figure in it survives the cut; and a long sentence one reply says twice is said
+/// once. What is not in the table is never touched.
+#[test]
+fn the_rulebook_is_said_in_full_and_then_hushed() {
+    use super::short::hush;
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let told = "You tell it. It will keep your words, and may tell them to another named creature: `tales here` says what it holds. It paid 2.0 XP.";
+    assert_eq!(hush(&mut w, "dave", told), told);
+    assert_eq!(hush(&mut w, "dave", told), told);
+    let third = hush(&mut w, "dave", told);
+    assert_eq!(third, "You tell it. It paid 2.0 XP.", "{third}");
+    let seen = "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands: travel by a door you choose, or retreat by one you do not (after it lands retreat is the one way out; it answers every move you make with one of its own, and a read is free). Exits: south.";
+    assert_eq!(hush(&mut w, "dave", seen), seen);
+    assert_eq!(hush(&mut w, "dave", seen), seen);
+    let cut = hush(&mut w, "dave", seen);
+    assert_eq!(
+        cut,
+        "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave (`travel`, or `retreat` by a door you do not choose). Exits: south.",
+        "{cut}"
+    );
+    let twice = "It shoves: a blow of its may put you through a door you could have walked. It shoves: a blow of its may put you through a door you could have walked. Then it waits.";
+    let once = hush(&mut w, "dave", twice);
+    assert_eq!(once.matches("It shoves").count(), 1, "{once}");
+    assert!(once.ends_with("Then it waits."), "{once}");
+    let plain = "A round well with a little roof, a bucket on a chain, and a smell of cold coming up out of it.";
+    assert_eq!(hush(&mut w, "dave", plain), plain);
+}
+
 /// Watch 164: a long reply opens with one line of what happened, from the result;
 /// and a word of the world's is said once to a name.
 #[test]

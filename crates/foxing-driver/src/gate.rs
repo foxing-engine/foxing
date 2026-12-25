@@ -2281,9 +2281,11 @@ fn run_request(
                 }
                 // IN SHORT, and a word met for the first time (short.rs).
                 if matches!(kind, ActorKind::Citizen) {
-                    if let Some(h) =
-                        crate::disremembered::short::headline(&verb, &out.result, &summary)
-                    {
+                    // The headline is made from the whole reply; then the rulebook's
+                    // sentences this name has already had in full are hushed.
+                    let h = crate::disremembered::short::headline(&verb, &out.result, &summary);
+                    summary = crate::disremembered::short::hush(world, actor, &summary);
+                    if let Some(h) = h {
                         summary = format!("IN SHORT: {h}\n{summary}");
                     }
                     if let Some(g) = crate::disremembered::short::gloss(world, actor, &summary) {

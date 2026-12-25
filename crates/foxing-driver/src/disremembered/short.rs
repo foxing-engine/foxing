@@ -31,7 +31,7 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
             };
             let rest = if result["missed"] == true {
                 " It was not the story it wanted."
-            } else if summary.contains("the rest of a wanted story's pay follows") {
+            } else if summary.contains("the rest of the double follows") {
                 " If it is the story it wanted, the rest of a wanted story's pay follows within a minute or so."
             } else {
                 ""
@@ -119,4 +119,233 @@ pub fn gloss(world: &mut World, actor: &str, summary: &str) -> Option<String> {
     st["glossed"] = json!(told);
     super::tutorial::write(world, actor, st).ok()?;
     Some(format!("(A word of this world, said once: {line})"))
+}
+
+/// What a rule's sentence becomes once a name has had it in full this visit.
+enum Later {
+    /// It is left out.
+    Drop,
+    /// These words stand in for it.
+    Say(&'static str),
+    /// It is cut at the first of these words, and ends with the second.
+    Cut(&'static str, &'static str),
+}
+
+/// THE RULEBOOK, SAID ONCE (David, 12-24: "laser focus on clarity... any areas
+/// where we can compress while still being whimsical?"). A crawl of what 24
+/// keyboard and phone seats were sent over seven Watches: 930,000 words, 168 a
+/// reply, and a third of them sentences said eight times or more. The repeats are
+/// not the rooms or the creatures: they are the rules, said whole at every
+/// telling, every arrival and every first blow ("It will keep your words, and may
+/// tell them to another named creature", 209 times; a reference slip's sentence,
+/// 433). Each sentence here is said in full the number of times given, a visit,
+/// and after that is left out, cut short or said in a few words. A figure, a
+/// price, a warning with a clock and everything a room or a creature says are
+/// not in this table: only a rule that reads the same every time.
+const HUSH: &[(&str, u64, Later)] = &[
+    ("How fast a memory fades:", 1, Later::Drop),
+    ("Shelved in the palace it takes about", 1, Later::Drop),
+    (
+        "It will keep your words, and may tell them to another named creature",
+        2,
+        Later::Drop,
+    ),
+    (
+        "It is weighing whether that is the story it wanted",
+        2,
+        Later::Say("(It is weighing it: a minute or so.)"),
+    ),
+    (
+        "It weighs the story against the meaning it keeps too",
+        2,
+        Later::Drop,
+    ),
+    (
+        "That was your first to it, told on its faintest hint",
+        1,
+        Later::Say("(Your first to it: weighed free.)"),
+    ),
+    (
+        "Struck, one fights like any other, a blow of its for every move you make",
+        1,
+        Later::Drop,
+    ),
+    (
+        "levels held, with no ceiling; it is sized out of a fight",
+        1,
+        Later::Drop,
+    ),
+    (
+        "Once one has seen you, every move you make in the room is answered",
+        2,
+        Later::Drop,
+    ),
+    ("One felled off its hours was caught asleep", 2, Later::Drop),
+    (
+        "It is night, and you have nothing to see by",
+        2,
+        Later::Say("It is night and you carry no light: two of your blows in three land."),
+    ),
+    (
+        "Together: a story told to a creature while one of them stands by",
+        1,
+        Later::Drop,
+    ),
+    ("nudges both figures on the hour", 1, Later::Drop),
+    (
+        "Each gives the way to one (the first of a kind",
+        2,
+        Later::Drop,
+    ),
+    (
+        "(A later miss is not said: of this second prize",
+        1,
+        Later::Drop,
+    ),
+    (
+        "Each line is who, where, the opening of the story it half remembers",
+        1,
+        Later::Drop,
+    ),
+    (
+        "answers every move you make (a blow, a step) with one of its own",
+        2,
+        Later::Drop,
+    ),
+    ("has one's figures", 2, Later::Drop),
+    (
+        "seconds off or more: attack first",
+        2,
+        Later::Cut(
+            ": attack first",
+            ": attack first, or leave (`travel`, or `retreat` by a door you do not choose).",
+        ),
+    ),
+    (
+        "keeps to itself unless struck; struck, it would take about",
+        1,
+        Later::Cut(", and wake you at your door shaken", "."),
+    ),
+    ("The floor is bare", 1, Later::Drop),
+    (
+        "The card has set down what it held, for twenty minutes",
+        1,
+        Later::Say("The card has set that down."),
+    ),
+    (
+        "a reader's question the library pays for",
+        2,
+        Later::Say("A reference slip is pinned here (`read slip`)."),
+    ),
+    (
+        "What has noticed you here strikes in about",
+        2,
+        Later::Cut(
+            " if you are still here then",
+            ": walk on first and it costs nothing.",
+        ),
+    ),
+];
+
+/// A reply as its sentences, each with the space after it. A sentence ends at a
+/// full stop, a question or a shout that stands outside every bracket, before a
+/// capital, a bracket, a quote or a command; and at the end of a line.
+fn sentences(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut start, mut depth) = (0usize, 0i32);
+    let mut prev = ['\0', '\0'];
+    let mut it = text.char_indices().peekable();
+    while let Some((i, c)) = it.next() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = (depth - 1).max(0),
+            _ => {}
+        }
+        let ends = matches!(prev[1], '.' | '!' | '?') || (prev[1] == ')' && prev[0] == '.');
+        if c == '\n' {
+            depth = 0;
+            out.push(&text[start..i + 1]);
+            start = i + 1;
+        } else if c == ' ' && depth == 0 && ends {
+            if let Some(&(j, n)) = it.peek() {
+                if n.is_uppercase() || matches!(n, '(' | '`' | '"' | '\u{201c}' | '[') {
+                    out.push(&text[start..j]);
+                    start = j;
+                }
+            }
+        }
+        if !c.is_whitespace() {
+            prev = [prev[1], c];
+        }
+    }
+    if start < text.len() {
+        out.push(&text[start..]);
+    }
+    out
+}
+
+/// A reply with the rulebook's sentences said as often as the table gives, a
+/// visit, and a sentence of twelve words or more that the same reply has already
+/// said, said once (Watches 164 to 171: a shove's line, a blow's line and a
+/// creature's keeping, each twice in one reply).
+pub fn hush(world: &mut World, actor: &str, summary: &str) -> String {
+    let Some(f) = super::find_citizen(world, actor) else {
+        return summary.to_string();
+    };
+    let session = super::plain_num(world, f.citizen, super::CITIZEN, "session_at").unwrap_or(0.0);
+    let mut st = super::tutorial::state(world, actor);
+    let mut heard = if st["heard_at"] == json!(session) {
+        st["heard"].as_object().cloned().unwrap_or_default()
+    } else {
+        Default::default()
+    };
+    let before = heard.clone();
+    let mut said: Vec<&str> = Vec::new();
+    let mut out = String::with_capacity(summary.len());
+    for s in sentences(summary) {
+        let body = s.trim_end();
+        let tail = &s[body.len()..];
+        if body.split_whitespace().count() >= 12 {
+            if said.contains(&body) {
+                continue;
+            }
+            said.push(body);
+        }
+        let Some((key, full, later)) = HUSH.iter().find(|(k, _, _)| body.contains(k)) else {
+            out.push_str(s);
+            continue;
+        };
+        // Counted one past the full sayings and no further: nothing more to write.
+        let n = (heard.get(*key).and_then(Value::as_u64).unwrap_or(0) + 1).min(*full + 1);
+        heard.insert((*key).to_string(), json!(n));
+        if n <= *full {
+            out.push_str(s);
+            continue;
+        }
+        match later {
+            Later::Drop => {
+                if tail.contains('\n') {
+                    out.push('\n');
+                }
+            }
+            Later::Say(t) => {
+                out.push_str(t);
+                out.push_str(tail);
+            }
+            Later::Cut(at, end) => match body.find(at) {
+                Some(i) => {
+                    out.push_str(&body[..i]);
+                    out.push_str(end);
+                    out.push_str(tail);
+                }
+                None => out.push_str(s),
+            },
+        }
+    }
+    if heard != before {
+        st["heard"] = Value::Object(heard);
+        st["heard_at"] = json!(session);
+        let _ = super::tutorial::write(world, actor, st);
+    }
+    out
 }
