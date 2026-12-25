@@ -572,9 +572,9 @@ pub fn run_checked(
                                     (
                                         false,
                                         if need > 0.0 {
-                                            format!("{short}: the walk toward {} {from_here}: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}. `travel \"{dest}\" anyway` walks on through it; the lines after this one would run from {stood}", room_name_in(&dug_names, target))
+                                            format!("{short}: the walk toward {} {from_here}: the door of {at_name} is for level {need:.0} or so, and yours is {level:.0}. `travel \"{dest}\" anyway` walks on through it; you would still stand in {stood}, and of the lines after this one only reads would run", room_name_in(&dug_names, target))
                                         } else {
-                                            format!("{short}: the walk toward {} {from_here}: {at_name} is hunted{}. `travel \"{dest}\" anyway` walks on through, at a blow from each hunter in a room passed; the lines after this one would run from {stood}", room_name_in(&dug_names, target), if need < 0.0 { ", and a walk stops where something notices" } else { ", and is not a room for you as you stand" })
+                                            format!("{short}: the walk toward {} {from_here}: {at_name} is hunted{}. `travel \"{dest}\" anyway` walks on through, at a blow from each hunter in a room passed; you would still stand in {stood}, and of the lines after this one only reads would run", room_name_in(&dug_names, target), if need < 0.0 { ", and a walk stops where something notices" } else { ", and is not a room for you as you stand" })
                                         },
                                     )
                                 } else {
@@ -643,7 +643,7 @@ pub fn run_checked(
                                     (
                                         false,
                                         format!(
-                                            "{}: the walk toward {} {}: the next room ({step}: {}) is under water now. `travel {step}` goes in all the same, and the Tide Table at the Wrack Line says when it clears. The lines after this one would run from where it stops",
+                                            "{}: the walk toward {} {}: the next room ({step}: {}) is under water now. `travel {step}` goes in all the same, and the Tide Table at the Wrack Line says when it clears. Of the lines after this one only reads would run, from where it stops",
                                             if stood == start { "refused" } else { "stops short" },
                                             room_name_in(&dug_names, target),
                                             if stood == start { "does not set out".to_string() } else { format!("gets as far as {} and stops", room_name_in(&dug_names, stood)) },
@@ -692,7 +692,12 @@ pub fn run_checked(
                     // (Watch 173, the gate: `attack crooked hourhand anyway`, "refused:
                     // no crooked hourhand anyway in The Stopped Clocktower", and it ran.)
                     let who = if verb == "attack" {
-                        who.strip_suffix(" anyway").unwrap_or(&who).trim().to_string()
+                        // (Watch 175: `attack anyway`, "refused: no anyway in The Ossuary".)
+                        if who.trim() == "anyway" {
+                            String::new()
+                        } else {
+                            who.strip_suffix(" anyway").unwrap_or(&who).trim().to_string()
+                        }
                     } else {
                         who
                     };
@@ -1508,6 +1513,23 @@ pub fn run_checked(
                     crate::gate::compile_arguments(&st.args),
                     &bare,
                 ));
+                // (Watch 175, the gate: a free dry run tried a door's word: `travel
+                // wicket "wait"` refused, `"linger"` ok, and the door opened. A dry
+                // run costs nothing, and so it tries no word that is a puzzle's
+                // answer: a wicket's word, a slip's or a riddle's answer.)
+                let secret = (verb.eq_ignore_ascii_case("travel")
+                    && args.to_string().to_lowercase().contains("wicket"))
+                    || verb.eq_ignore_ascii_case("solve")
+                    || (verb.eq_ignore_ascii_case("tell")
+                        && args.to_string().to_lowercase().contains("morphos"));
+                if secret {
+                    l["what"] = json!("Not rehearsed: a dry run does not try a word that is an answer (a door's word, a slip's, a riddle's). Sent, it is tried, and a wrong one costs what the door or the slip says");
+                    l["rehearsed"] = json!(true);
+                    if verb.eq_ignore_ascii_case("travel") {
+                        stayed = Some(l["statement"].clone());
+                    }
+                    continue;
+                }
                 let ran = copy.call(&ctx, &verb, &args);
                 // (Watch 169, the gate: eleven of fifty wrong. A ballad and two
                 // eulogies "REFUSED" that the world then took and paid: the copy

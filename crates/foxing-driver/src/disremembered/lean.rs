@@ -45,7 +45,7 @@ const DROPPED: &[&str] = &[
     " (`look` has the rest of the page.)",
     " The way back is `out`.",
     " It will keep your words, and may tell them to another named creature: `tales here` says what it holds.",
-    " It weighs the story against the meaning it keeps too, and will say in a minute or so.",
+    " It weighs the story against the meaning it keeps too, and says so only if the story is close to it or finds it.",
 ];
 
 /// The reply as a phone is sent it.

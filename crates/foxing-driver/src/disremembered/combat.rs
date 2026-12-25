@@ -2042,7 +2042,7 @@ pub fn shaken_said(world: &World, citizen: EntityId) -> Option<String> {
     let (_, left) = shaken(world, citizen)?;
     let hit = to_hit(world, citizen);
     Some(format!(
-        "Shaken from the fall: {}, steadying over {}, or at once when you fell something that stands {STEADY_BLOWS} of your blows or more.",
+        "Shaken from the fall: {}, steadying over {}, or at once when you fell a fight of your own size (a creature that, whole, would stand {STEADY_BLOWS} of your hardest blows).",
         // R186: a quarter was said as "3 strikes in 10" beside the guide's "one in four".
         if (hit * 4.0 - 1.0).abs() < 0.04 {
             "1 strike in 4 lands".to_string()
@@ -3823,7 +3823,18 @@ pub(crate) fn creature_strikes(
         && super::craft::carries(world, citizen, "targe").is_some()
     {
         dmg -= 1.0;
-        notes.push("your small buckler turned a point of that one".to_string());
+        // (Watches 172 to 175, four seats: "turned a quarter of that (from a
+        // diagonal it turns nothing); your small buckler turned a point of that
+        // one": "two bucklers?".) One buckler, said once.
+        match notes.last_mut() {
+            Some(n) if n.starts_with("your small buckler, square to it") => {
+                *n = "your small buckler, square to it, turned a quarter of that and a point more, as it does of a fight's first blow (from a diagonal it turns only the point)".to_string();
+            }
+            _ => notes.push(
+                "your small buckler turned a point of that one, as it does of a fight's first blow"
+                    .to_string(),
+            ),
+        }
     }
     let before = hp(world, citizen);
     let whole = max_hp(world, citizen);
@@ -4145,7 +4156,10 @@ pub fn opened(world: &World, citizen: EntityId, creature: EntityId) -> bool {
 }
 
 /// Through the gate, how long after a showing a line of the same message is held.
-pub const SHOWN_HOLDS_MS: i64 = 1_200;
+// (Watch 175, the gate, twice: the next message's `attack`, a second after the
+// showing was read, "held again, same words". The hold is for a line in the same
+// message as the showing, which runs within the half second.)
+pub const SHOWN_HOLDS_MS: i64 = 500;
 
 thread_local! {
     /// The blow just struck (creature, citizen, what it was), for the trick that
@@ -4418,7 +4432,7 @@ impl Death {
             // R253 ("the fall's line could still say how long until a swing is
             // worth sending"): the shaking falls away on a curve, half of it gone
             // at three tenths of its time, and the line gave only the whole.
-            ", shaken: about one strike in four lands now, one in two in {}, and your usual again in {}{}. A fight taken now is a fight taken at a disadvantage: `look` sizes one up as you stand, and a story told to a named creature pays while your hand steadies.",
+            ", shaken: your strikes land half as often now (`rest` says how many in ten), half of that is back in {}, and your usual again in {}{}. A fight taken now is a fight taken at a disadvantage: `look` sizes one up as you stand, and a story told to a named creature pays while your hand steadies.",
             human(self.shaken_ms * 3 / 10),
             human(self.shaken_ms),
             // (D71 b: in a first hour it does not grow, and the line said it did.)
@@ -5483,7 +5497,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     {
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "Held: the {cn} has just shown its next blow ({}), and this line was written before you could have read that. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen. (`stance step` or `stance stand`, said once, settles it for every fight: with a stance nothing is held.)",
+                            "Held: the {cn} has just shown its next blow ({}), and a strike sent in the moments after a showing is held once, in case it was written before the showing was read. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen. (`stance step` or `stance stand`, said once, settles it for every fight: with a stance nothing is held.)",
                             match what.as_deref() { Some(HEAVY) => "a heavy one", Some(SWEEP) => "a sweep", _ => "its trick" }
                         )));
                     }
@@ -5539,6 +5553,16 @@ pub fn register(world: &mut World, curves: Curves) {
                     // times over.) It asks wherever the sizing says "not yours".
                     if rounds > stand + 1.0 {
                         let kind = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
+                        // (Watch 175, two seats: "`attack mild revenant anyway`
+                        // swings all the same (an opening... can turn a fight the
+                        // count calls lost)", of THE TWOFOLD, which no one name
+                        // fells: said after the swing, for 8 hit points.)
+                        if super::company::is_twofold(w, creature) {
+                            return Err(CommandError::precondition(format!(
+                                "Not yours alone: this {kind} is THE TWOFOLD, which falls only to two names striking it; alone you can wound it and no more, at any level. Nothing was struck and nothing answers. `attack {} anyway` swings all the same; `retreat` leaves, and `company` says who else is awake.",
+                                aim_word(w, creature)
+                            )));
+                        }
                         return Err(CommandError::precondition(format!(
                             "Not yours as you stand: the {kind} falls in about {rounds:.0} of your blows, misses counted, and you fall in about {stand:.0} of its. Nothing was struck and nothing answers. `attack {} anyway` swings all the same (an opening, a step out of what it shows and its own misses can turn a fight the count calls lost).",
                             aim_word(w, creature)
@@ -5801,7 +5825,12 @@ pub fn register(world: &mut World, curves: Curves) {
             // fell to it. A thing's hit points are not whole and its figures are.) A
             // blow that leaves less than one hit point fells: what is shown as
             // nothing left is nothing left.
-            let chp = if landed && !twofold_held && chp > 0.0 && chp < 1.0 { 0.0 } else { chp };
+            // (Watch 174, two seats, four times: "The hollow (10 left)", "You hit
+            // the hollow for 9", "The hollow comes apart": 9 from 10 leaves 1.)
+            // Where the blow took all but a sliver and the sliver went with it,
+            // the blow is said to have taken the last of it.
+            let sliver = landed && !twofold_held && chp > 0.0 && chp < 1.0;
+            let chp = if sliver { 0.0 } else { chp };
             if landed {
                 // D43: who has landed a blow on a boss since it was last whole.
                 struck(w, &ctx.actor, creature, &cname, chp_before, dmg).map_err(internal)?;
@@ -5823,7 +5852,7 @@ pub fn register(world: &mut World, curves: Curves) {
             } else if door_lit {
                 ""
             } else if unlit_now && super::grid::on() {
-                " in the dark at the back of the room (two in three land there with nothing to see by; what stands by a door is lit by it, and a lantern lights it all)"
+                " in the dark at the back of the room (two of your blows in three land there with nothing to see by; a creature beside a door is lit by the door, and a lantern lights the whole room)"
             } else if unlit_now {
                 " in the dark (two in three land with nothing to see by)"
             } else {
@@ -5835,7 +5864,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 (false, true) => format!("You turn on {csaid} and miss{unsteady}."),
                 (false, false) => format!("You swing at {csaid} and miss{unsteady}."),
                 (true, true) => format!("You turn on {csaid} and hit it for {dmg:.0}{}.", if numb { ", your arm still asleep" } else { "" }),
-                (true, false) => format!("You hit {csaid} for {dmg:.0}{}.", if numb { ", your arm still asleep" } else { "" }),
+                (true, false) => format!("You hit {csaid} for {dmg:.0}{}{}.", if numb { ", your arm still asleep" } else { "" }, if sliver { ", the last of it" } else { "" }),
             }];
             if twofold_held {
                 lines.push(super::company::held_line(w, creature, &ctx.actor, &cname, room));
@@ -6446,7 +6475,7 @@ let tricked = trick.is_some();
                         ));
                     } else {
                         lines.push(format!(
-                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here that leaves you in its reach draws one, `rest` and `retreat` among them (a step out of its reach draws none); a jar of fog covers a retreat (`recipes` says what one is made of).{}",
+                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here that leaves you in its reach draws one, `retreat` among them (a read draws none, and a step out of its reach draws none); a jar of fog covers a retreat (`recipes` says what one is made of).{}",
                             least,
                             most,
                             edge_clock(w, f.citizen, creature)

@@ -54,7 +54,8 @@ pub fn minuted_for(world: &World, chunk: EntityId) -> Option<i64> {
             e.kind == TRICK && e.payload["trick"] == "entered" && e.payload["chunk"] == chunk.0
         })
         .map(|e| MINUTED_MS - now.since(e.at).0)
-        .filter(|left| *left > 0)
+        // (Watch 175: "still on the page for 0s", and refused.)
+        .filter(|left| *left >= 1_000)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -129,7 +130,7 @@ pub fn trick_said(t: Trick) -> &'static str {
         Trick::Clip => "it lifts as it strikes: one blow of its in two shaves a tenth off one memory of yours, and it lifts once more as it falls; where two stand, both do",
         Trick::Sweat => "it shakes a twentieth off every chunk",
         Trick::Pinch => "it clouds a chunk for a few minutes",
-        Trick::Chatter => "it says your name back wrong",
+        Trick::Chatter => "it says your name back wrong, which costs you nothing",
         Trick::Shove => "it shoves: a blow of its may put you through a door you could have walked (one blow in two does), the fight over",
         Trick::Numb => "its bite puts your arm to sleep one time in two: your strikes do half for most of a minute, so count twice the blows",
         Trick::Leech => "it mends by what it bites, but not on a turn you struck it",
@@ -283,7 +284,7 @@ pub fn next_said(t: Trick) -> Option<&'static str> {
         Trick::Below => "it looks to the floor: its next blow means to show you below the bar",
         Trick::Clip => "its hand drifts to your pockets: its next blow would shave a tenth off one memory of yours",
         Trick::Sweat => "it gathers itself: its next blow would shake a twentieth off every memory you hold",
-        Trick::Chatter => "it clears its throat: next it means to say your name back wrong",
+        Trick::Chatter => "it clears its throat: next it means to say your name back wrong (a joke, and it costs you nothing)",
         Trick::Shove => "it sets its feet: its next blow is a shove, which may put you through a door and end the fight",
         Trick::Numb => "it bares its teeth at your arm: its next bite means to put it to sleep",
         Trick::Leech => "it fastens on: its next bite would mend it by what it takes",

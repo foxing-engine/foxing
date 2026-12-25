@@ -288,6 +288,11 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
             if held <= 0.0 {
                 continue;
             }
+            // (Watch 175, two seats: "a gardener in the Long Afternoon, 2 steps
+            // (`travel east`, `travel wicket`)", and the wicket asks a word.)
+            if way.iter().any(|s| s == "wicket") {
+                continue;
+            }
             let sized = super::memory::sized(world, actor, held.min(cap), false);
             let whole = super::plain_num(world, id, CREATURE, "max_hp").unwrap_or(0.0);
             let level = super::memory::level(world, f.window);

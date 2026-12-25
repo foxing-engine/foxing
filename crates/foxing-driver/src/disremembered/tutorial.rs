@@ -115,7 +115,7 @@ pub const PATHS: &[Path] = &[
             },
             Step {
                 line: "travel north",
-                why: "If your level is lower than the door's, this only reads the door and you do not go in; if it is as high or higher, it walks you in. From the Fogbank, the door north stops a name under its level once, to say who it is for. Reading that is the step (`travel north anyway` is what goes in). Past it the hollows hunt whoever stays, within seconds, and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
+                why: "If your level is lower than the door's, this only reads the door and you do not go in; if it is as high or higher, it walks you in. From the Fogbank, the door north stops a name under its level once, to say who it is for. Reading that is the step (`travel north anyway` is what goes in). Past it the hollows hunt whoever stays, within seconds, by night (by day they strike only when struck), and at level 100 you are no longer spared the first blow: strike, or walk on east to the Watch-fire. This is not a room to stand reading in. `look` sizes up a fight before you pick it; `retreat` breaks one off.",
                 // (Watch 56: a name that had gone through the door before this step was
                 // its own was told "travel north. From the Fogbank" at the Postern, on
                 // the Cistern Stair and three rooms under water, for the whole hour.
@@ -616,7 +616,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         .filter(|v| (level - v).abs() >= (v * 0.2).max(5.0))
         .map(|v| {
             format!(
-                "(Your level was last said as {v:.0}, {} ago, and is {level:.0} now: {}.)",
+                "(Your level is {level:.0} now; it was {v:.0}, {} ago: {}.)",
                 combat::human(now - shown_at),
                 if level < v {
                     "memories fade by the minute, and one spent (on a making, a dig, a room) is gone whole; nothing else takes a level"
@@ -879,7 +879,7 @@ const HELD_LET_GO_MS: i64 = 5 * 60_000;
 
 /// The words a held listener's card ends with.
 const AUD_HELD_SAYS: &str =
-    "The card holds this listener until it is told; `next another` sets it down.";
+    "The card will keep suggesting this listener until it is told; `next another` drops it.";
 
 /// "Wimble", of "The audience board's first: Wimble in The Kept House, …", or of
 /// "3 steps. Wimble the housekeeper is there and wants a story about …".
@@ -1083,7 +1083,7 @@ fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::l
         return if stands && fits(world, f, &blow) {
             HeldNow::Do(
                 blow,
-                format!("The fight the hunting board sent you to: a {kind}, here. `look` sizes it as you stand. {HUNT_HELD_SAYS}"),
+                format!("The fight the card was suggesting, from the hunting board: a {kind}, here. `look` sizes it as you stand. {HUNT_HELD_SAYS}"),
             )
         } else {
             HeldNow::Gone(format!("the board has no {kind} that is yours now"))
@@ -1100,7 +1100,7 @@ fn is_goal(why: &str) -> bool {
 
 /// The words a held walk's card ends with.
 const ROOM_HELD_SAYS: &str =
-    "The card holds this walk until you are there; `next another` sets it down.";
+    "The card will keep to this walk of yours until you are there; `next another` drops it.";
 
 /// How long, on arriving where a held walk led, the room's own offers have the
 /// card to themselves (no errand, listener or board fight is put over them).
@@ -1108,7 +1108,7 @@ const ARRIVED_MS: i64 = 120_000;
 
 /// The words a held fight of the hunting board's ends with.
 const HUNT_HELD_SAYS: &str =
-    "The card holds this fight until it is fought; `next another` sets it down.";
+    "The card will keep suggesting this fight until it is fought; `next another` drops it.";
 
 /// "longsight", of "The hunting board (`hunt` lists three): a longsight in …".
 fn hunt_of(why: &str) -> Option<String> {
@@ -1914,6 +1914,13 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                 // (Watch 174: "`retreat` at full health on most hunter arrivals,
                 // though `travel` by a named door was open".) The door the name
                 // chooses stands before the door the dice choose.
+                // (Watch 175, again: `retreat` first "at full strength, in a
+                // winnable errand fight": the fight's line stood third.) A fight
+                // the card offers here is said before the way out.
+                if let Some(i) = out.iter().position(|(l, _)| l.starts_with("attack")) {
+                    let a = out.remove(i);
+                    out.insert(0, a);
+                }
                 let at = out
                     .iter()
                     .take_while(|(l, y)| {
@@ -2102,7 +2109,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 match combat::engaged_with(world, f.citizen)
                     .and_then(|c| super::plain_num(world, c, super::CREATURE, "attack"))
                 {
-                    Some(a) if hp <= a + 2.0 => format!(" Its next blow ({a:.0} to {:.0}) could fell you at {:.0}, and a retreat costs that same one blow; a swing spares you it only if it fells the thing.", a + 2.0, hp.ceil()),
+                    Some(a) if hp <= a + 2.0 => format!(" Its next blow ({a:.0} to {:.0}) could fell you at {:.0}, and a retreat costs that same one blow; a swing avoids it only if the swing fells the creature.", a + 2.0, hp.ceil()),
                     _ => String::new(),
                 },
                 // (And three testers in two Watches lost a third of a fight to
@@ -2419,7 +2426,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 };
                 out.push((
                     // (The Pedlar's one thing is its shelves: Watch 50 was told to `tell` it.)
-                    "look".to_string(), format!("{cap} is here, in from the road, and goes within the half hour. `look` says the one thing it does.")));
+                    "look here".to_string(), format!("{cap} is here, in from the road, and does not stay long. `look here` says the one thing it does, and when it goes.")));
             }
         }
         // Watch 50: thirty stories told, and `next` never once said "tell this one".
@@ -2593,7 +2600,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // (Watch 58: an unlit name by night was offered the fight and not a
                 // word of the dark it would be fought in.)
                 let dark = if super::daynight::unlit(world, f.citizen) {
-                    " It is night and you have nothing to see by: two blows in three land, where three in four would by a light, and by one carried a fight's first blow never misses (`next another` says what makes one)."
+                    " It is night and you have nothing to see by: two of your blows in three land, where three in four would. Carry a light and your first blow never misses (`next another` says what makes one)."
                 } else {
                     ""
                 };
@@ -2935,8 +2942,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // water"; `rest` in the Clocktower three minutes before it refilled.) A room
     // that hunts, empty or not, the bog, and a room under the tide: the card is
     // the nearest door behind which none of that is so.
+    // (Watches 174 and 175, the same seat twice: "this is no room to mend in:
+    // what hunts here comes back, and comes for whoever stays", in the Hollow Way
+    // by day, "The footpads here hunt by night and not now"; and `rest` mended
+    // there.) A room whose hunters are off their hours hunts no one till they turn.
     let hurts_here = on_bog
-        || room.is_some_and(|r| combat::room_hunts(world, r) || super::tide::flooded(world, r));
+        || room.is_some_and(|r| {
+            (combat::room_hunts(world, r)
+                && !super::daynight::room_note(world, r).is_some_and(|n| n.contains("and not now")))
+                || super::tide::flooded(world, r)
+        });
     let quiet_door = room.and_then(|r| {
         super::rooms::exits_of(world, r)
             .into_iter()
@@ -4076,13 +4091,19 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                             }),
                         );
                     }
-                    Some("you are hurt, and it leads again when you are mended".to_string())
+                    Some(
+                        "you are hurt, and it leads with that again when you are mended"
+                            .to_string(),
+                    )
                 }
                 HeldNow::Wait(why) => Some(why),
                 HeldNow::Gone(_) => None,
             };
             if let (Some(why), Some(first)) = (waits, out.first_mut()) {
-                first.1 = format!("{} (The card still holds what it took up: {why}.)", first.1);
+                first.1 = format!(
+                    "{} (The card will go back to what it was suggesting before: {why}.)",
+                    first.1
+                );
             }
         } else if st["arrived"]["at"]
             .as_i64()

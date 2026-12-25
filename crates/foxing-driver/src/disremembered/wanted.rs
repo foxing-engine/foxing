@@ -278,7 +278,7 @@ fn settle(
                     super::errand::meet_story(world, &from, creature)?;
                 }
                 format!(
-                    "{name} has thought about your story (\"{gist}\"). The story is successful: {} The rest of a wanted story's pay is yours: a memory, {}, worth {held:.1} XP.",
+                    "{name} has thought about your story (\"{gist}\"). ON WHAT IT WANTED, the story is successful: {} The rest of a wanted story's pay is yours: a memory, {}, worth {held:.1} XP.",
                     if by_words { format!("it was the one it wanted, a story about {want}.") } else { format!("it had none of the words, and it was about {want} all the same: the one it wanted.") },
                     super::called::chunk_word(world, c)
                 )
@@ -314,14 +314,14 @@ fn settle(
                 m.said(world, &from)
             ),
         };
-        format!("{name} has thought about your story (\"{gist}\"). The story is close: it had the words of what it wanted and was about something else.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.{hour}")
+        format!("{name} has thought about your story (\"{gist}\"). ON WHAT IT WANTED, the story is close: it had the words of what it wanted and was about something else.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.{hour}")
     } else if score == Some(1) {
         // (Watch 47: called "close", beside a line that had heard none of its words:
         // a likeness on the surface is not close, here as in the other weighing.)
-        format!("{name} has thought about your story (\"{gist}\"). The story is not close: a thing of what it wanted is in it, and what it wanted does not happen in it.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
+        format!("{name} has thought about your story (\"{gist}\"). ON WHAT IT WANTED, the story is not close: a thing of what it wanted is in it, and what it wanted does not happen in it.{lacked} It keeps the story, at a story's pay; the doubling is for one that is about {want}.")
     } else if score == Some(0) {
         // (David, 12-06: three lines, and every story read gets one of them.)
-        format!("{name} has thought about your story (\"{gist}\"). The story is not close: it was not about {want}. It keeps the story, at a story's pay.")
+        format!("{name} has thought about your story (\"{gist}\"). ON WHAT IT WANTED, the story is not close: it was not about {want}. It keeps the story, at a story's pay.")
     } else {
         String::new()
     };

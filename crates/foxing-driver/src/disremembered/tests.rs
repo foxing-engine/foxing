@@ -485,7 +485,7 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     // Watch 171: the card as a keyboard met it, a held listener's, which R594 let
     // by because it did not know the wording for a listener's.
     use super::tutorial::walk_stays;
-    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. The card holds this listener until it is told; `next another` sets it down.";
+    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. The card will keep suggesting this listener until it is told; `next another` drops it.";
     assert!(!walk_stays("travel south", held, false));
     // One that pays its steps stays, and not while something hunts the room.
     let near = "Gurney wants a story of yours [from you: double: 3 to 8 in all, by its words], 2 steps off.";
@@ -11314,7 +11314,7 @@ fn a_fall_leaves_you_shaken_and_the_creature_wounded_and_named_creatures_seek_su
     assert_eq!(out.result["died"], json!(true), "{}", out.summary);
     assert!(
         out.summary
-            .contains("shaken: about one strike in four lands now, one in two in 1m 30s, and your usual again in 5m 0s"),
+            .contains("shaken: your strikes land half as often now (`rest` says how many in ten), half of that is back in 1m 30s, and your usual again in 5m 0s"),
         "{}",
         out.summary
     );
@@ -23776,9 +23776,9 @@ fn a_memory_fades_at_half_speed_for_its_first_hour() {
     // testers measured half the fade the row gave, and the row did not say why).
     let rows = ok(&mut w, "dave", "chunks", json!([])).summary;
     assert!(
-        rows.contains("(at half that speed for 1h 0m more: its first hour)")
-            || rows.contains("(at half that speed for 1h more: its first hour)")
-            || rows.contains("(at half that speed for 60m"),
+        rows.contains("(slower for 1h 0m more)")
+            || rows.contains("(slower for 1h more)")
+            || rows.contains("(slower for 60m"),
         "{rows}"
     );
     let at = |w: &World, id| {
@@ -26160,7 +26160,7 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     assert!(tutorial::ideas(&w, "dave").iter().all(|(l, y)| {
         (l == "story Wimble \"")
             == y.ends_with(
-                "The card holds this listener until it is told; `next another` sets it down.",
+                "The card will keep suggesting this listener until it is told; `next another` drops it.",
             )
             || y.contains("Wimble")
     }));
@@ -26208,9 +26208,10 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     )
     .unwrap();
     combat::HEAVY_IN_TESTS.with(|c| c.set(true));
-    let held_fight = "The card holds this fight until it is fought; `next another` sets it down.";
+    let held_fight =
+        "The card will keep suggesting this fight until it is fought; `next another` drops it.";
     let held_listener =
-        "The card holds this listener until it is told; `next another` sets it down.";
+        "The card will keep suggesting this listener until it is told; `next another` drops it.";
     // A fight of the board's, held, in its own room: the blow is the card's.
     let mut st = tutorial::state(&w, "dave");
     st["held"] = json!({"key": "hunt:ragpicker", "at": w.now().0});

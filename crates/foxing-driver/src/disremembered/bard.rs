@@ -1326,7 +1326,18 @@ pub fn register(world: &mut World) {
                 )));
             }
             let shaken = shaken_named(w).into_iter().find(|(c, n)| *c != t.creature && has_word(&t.text, n));
-            let fallen = all.iter().find(|d| d.fall && has_word(&t.text, &d.by)).cloned();
+            // (Watch 175: "We mourn the longsight ... that Pnstonechatz felled", and
+            // the world had it a eulogy for Pnstonechatz, who had fallen that day:
+            // a speaker's own name in the telling is the doer's, where a thing
+            // felled is named beside it.)
+            let fallen = all
+                .iter()
+                .find(|d| d.fall && has_word(&t.text, &d.by) && d.by != ctx.actor)
+                .cloned();
+            let own_fall = all
+                .iter()
+                .find(|d| d.fall && has_word(&t.text, &d.by) && d.by == ctx.actor)
+                .cloned();
             let felled = all
                 .iter()
                 .find(|d| !d.fall && (has_word(&t.text, &d.what) || d.name.as_deref().is_some_and(|n| has_word(&t.text, n))))
@@ -1349,6 +1360,8 @@ pub fn register(world: &mut World) {
                 (d.by, after)
             } else if let Some(d) = felled {
                 (d.name.unwrap_or_else(|| format!("the {}", d.what)), String::new())
+            } else if let Some(d) = own_fall {
+                (d.by, String::new())
             } else {
                 return Err(CommandError::precondition(format!(
                     "{} asks, gently, who has died. A eulogy names a name that fell today, a thing felled, or a named creature lying shaken: `deeds` lists them. Nothing is spent.",

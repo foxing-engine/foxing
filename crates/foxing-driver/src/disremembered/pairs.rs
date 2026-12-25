@@ -548,7 +548,7 @@ fn turn(
             }
             Ok(Outcome::new(
                 format!(
-                    "You turn the key in the lock on the post. It goes half over and pushes back against your hand: it stays turned only while you stand here holding it, [[pairs.hold_minutes|words]] minutes at most (until {}). It wants its twin turned in that time, and its twin is at {other_name}: another name has to turn that one, since this one needs your hand. When both are turned the gate in the Hollow Way opens for a quarter of an hour, and each of you is paid for it once a day. Walk away and it springs back; nothing is spent.",
+                    "You turn the key in the lock on the post. It goes half over and pushes back against your hand: it stays turned only while you stand here holding it, [[pairs.hold_minutes|words]] minutes at most (until {}). It wants its twin turned in that time, and its twin is at {other_name}: another name has to turn that one, since this one needs your hand. When both are turned the gate in the Hollow Way opens for a quarter of an hour, and each of you is paid for it once a day. Walk away and it springs back (come back inside that time and your hand is on it again); nothing is spent.",
                     super::exchange::clock_in(world, KEY_HOLD_MS)
                 ),
                 json!({"key": "held", "for_ms": KEY_HOLD_MS, "other": other_name}),

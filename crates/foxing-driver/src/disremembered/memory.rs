@@ -694,10 +694,8 @@ fn rows_text(rows: &[Value]) -> Vec<String> {
                             .as_i64()
                             .filter(|left| *left > 0 && r["shelved"] != true)
                         {
-                            Some(left) => format!(
-                                " (at half that speed for {} more: its first hour)",
-                                super::combat::human(left)
-                            ),
+                            Some(left) =>
+                                format!(" (slower for {} more)", super::combat::human(left)),
                             None => String::new(),
                         }
                     ))

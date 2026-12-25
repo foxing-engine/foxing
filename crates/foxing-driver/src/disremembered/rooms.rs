@@ -5046,8 +5046,25 @@ pub(crate) fn anyway_sum(
         super::combat::hp(w, citizen).ceil(),
         super::combat::max_hp(w, citizen),
     );
+    // (Watches 173 and 174, four seats: "Nothing else hunts on the rest of this
+    // way", into four revenants, two drowned, an hourhand: the way was counted
+    // and its end was not.) What hunts where the walk ends is said with it.
+    let end_hunts = rest
+        .last()
+        .and_then(|step| exits_of(w, at).get(step).copied())
+        .filter(|end| {
+            super::combat::creatures_in(w, *end)
+                .iter()
+                .any(|c| super::combat::is_aggressive(w, c.0) && !super::mind::shaken(w, c.0))
+        })
+        .map(|end| super::door::room_name(w, end));
     let line = if count == 0 {
-        "Nothing else hunts on the rest of this way".to_string()
+        match &end_hunts {
+            Some(end) => format!(
+                "Nothing strikes you on the rest of this way, but something hunts in {end}, where it ends"
+            ),
+            None => "Nothing else hunts on the rest of this way".to_string(),
+        }
     } else {
         format!(
             "On the rest of this way that is {count} blow{}: {}. About {harm:.0} hit points in all, and you have {have:.0} of {whole:.0}{}",

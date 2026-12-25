@@ -355,7 +355,7 @@ pub fn ask(
         _ => String::new(),
     };
     Ok(format!(
-        " A second prize, apart from its want: under its want it keeps a hidden meaning (the {} of its three hidden things; `help meaning`). It is weighing your story against that too, and will say within a minute or so, wherever you are (`messages` keeps it).{fresh}",
+        " A second prize, apart from its want: under its want it keeps a hidden meaning (the {} of its three hidden things; `help meaning`). It is weighing your story against that too, and will say within a few minutes, wherever you are (`messages` keeps it).{fresh}",
         nth(level)
     ))
 }
@@ -686,7 +686,7 @@ fn weigh(
         world.notice(format!("**{from}** told {name} a story about what it kept under its others: *{}* (level {level}).", t.meaning));
         found = json!(t.meaning);
         format!(
-            "{name} has turned your story over (\"{gist}\"){after}: \"{line}\" The story is successful: it was about what it kept under the others, the {} of three: {}. {}{}",
+            "{name} has turned your story over (\"{gist}\"){after}, for its SECOND PRIZE: \"{line}\" The story is successful: it was about what it kept under the others, the {} of three: {}. {}{}",
             nth(level),
             t.meaning,
             match earned {

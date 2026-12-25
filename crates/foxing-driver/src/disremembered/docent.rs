@@ -623,7 +623,7 @@ pub fn ask(
         || low.contains("hidden meaning")
         || low.contains("keeps a meaning")
     {
-        let line = "The Docent, by heart: \"A second prize is apart from the story a creature wants. Under its want a named creature keeps a hidden thing: a word, and under the word two meanings, found one after another. A story that says the word is paid more. A meaning is not said: tell it a story ABOUT the meaning, and it weighs one such story an hour from you, and answers 'not close', 'close', or pays the second prize on top of the story's pay. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, said plainer each time a story of yours falls short. `wants` marks who keeps one; `help meaning` and `help word` say this again.\" (No question spent.)";
+        let line = "The Docent, by heart: \"A second prize is apart from the story a creature wants. Under its want a named creature keeps a hidden thing: a word, and under the word two meanings, found one after another. A story that says the word is paid more. A meaning is not said: tell it a story ABOUT the meaning, and it weighs one such story an hour from you (your first to it is weighed free, and the next after it too), and answers 'not close', 'close', or pays the second prize on top of the story's pay. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, said plainer each time a story of yours falls short. `wants` marks who keeps one; `help meaning` and `help word` say this again.\" (No question spent.)";
         // (Watch 174: the answer printed twice: the reply says it.)
         return Ok((line.to_string(), 0));
     }
