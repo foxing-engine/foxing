@@ -988,8 +988,17 @@ fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::l
     if let Some(room) = held.strip_prefix("room:") {
         let stands = here.and_then(|r| plain_str(world, r, ROOM, "name")) == Some(room);
         let line = format!("travel \"{room}\"");
+        // The reason is kept with the walk, and a reason can go stale on the way:
+        // "You hold no memory, so you have no level" was said at levels 18 to 54
+        // (Watches 166, 170, 171: a first memory earned by a story, not the wisp).
+        let stale = state(world, name)["held"]["why"]
+            .as_str()
+            .is_some_and(|y| y.starts_with("You hold no memory"))
+            && chunks_held(world, name) > 0;
         return if stands {
             HeldNow::Gone("you are there".into())
+        } else if stale {
+            HeldNow::Gone("you hold a memory now".into())
         } else if fits(world, f, &line) {
             let st = state(world, name);
             HeldNow::Do(

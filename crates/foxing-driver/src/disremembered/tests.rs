@@ -26159,6 +26159,20 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     // With no line that is the way to Wimble or the telling, the hold is let go.
     tutorial::after(&mut w, "dave", "look", &json!({}));
     assert_ne!(tutorial::state(&w, "dave")["held"]["key"], "aud:Wimble");
+    // A walk kept for "no memory" is let go once a memory is held: the reason
+    // went with the walk and was said at levels 18 to 54.
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] = json!({"key": "room:The Fogbank", "at": w.now().0,
+        "why": "You hold no memory, so you have no level. A wisp in the Fogbank is the smallest fight there is, and a win is a memory."});
+    st["heldoff"] = json!({});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    assert!(
+        tutorial::ideas(&w, "dave")
+            .iter()
+            .all(|(_, y)| !y.contains("You hold no memory")),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
 
