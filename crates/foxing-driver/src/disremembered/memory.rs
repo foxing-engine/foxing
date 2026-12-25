@@ -990,7 +990,7 @@ pub fn register(world: &mut World, curves: Curves) {
 
     let c = curves.clone();
     world.register(
-        CommandSpec::new("disremembered.shelve", "Move a chunk from your window into your palace, where it fades slower and counts for nothing. Not a safe: a fall takes its share from the palace as from the window. A kept name's verb.")
+        CommandSpec::new("disremembered.shelve", "Move a chunk from your window into your palace, where it fades slower and counts for nothing. Not a safe: a fall takes its share from the palace as from the window. Taken down again (`reminisce`), it fades at the pace of a new memory of yours that day, and a longer life it had before is not kept: where that would cost it, the shelf says so first and asks for `anyway`. A kept name's verb.")
             .param("chunk", ParamType::Entity, true, "a chunk in your window"),
         Box::new(move |w: &mut World, ctx, args: &Args| {
             super::kept_only(w, ctx, "shelve")?;
@@ -1002,8 +1002,29 @@ pub fn register(world: &mut World, curves: Curves) {
                     "You are in a fight; nothing goes on the shelf until it is over.",
                 ));
             }
-            let id = resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.window])?;
+            let asked = args.str("chunk").unwrap_or("").trim().to_string();
+            let sure = asked.to_lowercase().ends_with(" anyway");
+            let asked = if sure { asked[..asked.len() - " anyway".len()].trim().to_string() } else { asked };
+            let id = resolve_chunk(w, ctx, &asked, &[f.window])?;
             let vividity = plain_num(w, id, CHUNK, "vividity").unwrap_or(0.0);
+            // (Watch 175, a keyboard: "after `reminisce`, cowslip and ivy halve every
+            // 1h43m, were 5h10m": a memory comes off the shelf at the pace of a new
+            // one, and a long life it had is not kept. A price is said before it is
+            // paid: where the life to be lost is a fifth or more, the shelf asks.)
+            let had = halving_ms(w, id);
+            let back = match fade_curve(w, &ctx.actor, vividity, &c) {
+                foxing_time::Curve::Exponential { half_life } => Some(half_life.0),
+                _ => None,
+            };
+            if let (false, Some(had), Some(back)) = (sure, had, back) {
+                if (back as f64) < had as f64 * 0.8 {
+                    return Err(CommandError::precondition(format!(
+                        "Not shelved, and nothing spent: this memory halves every {} where it is, and the shelf does not keep that. Taken down again with `reminisce`, it halves at the pace of a new memory of yours, which is every {} today. On the shelf it fades slowly and counts for no level. `shelve {asked} anyway` shelves it all the same.",
+                        super::combat::human(had),
+                        super::combat::human(back),
+                    )));
+                }
+            }
             // The Conclave's shelf limit: a shelf at the limit takes nothing more.
             let limit = super::conclave::statute(w, "shelf_limit");
             let on_shelf = super::conclave::shelved(w, f.palace);
@@ -1014,6 +1035,16 @@ pub fn register(world: &mut World, curves: Curves) {
                 )));
             }
             let actor = Actor::Citizen(ctx.actor.clone());
+            if let Some(had) = had {
+                // The life it went up with, kept on the name's own notes: it comes
+                // down no slower than this.
+                let mut lives = super::tutorial::note(w, &ctx.actor, "shelf_life");
+                if !lives.is_object() {
+                    lives = json!({});
+                }
+                lives[id.0.to_string()] = json!(had);
+                super::tutorial::set_note(w, &ctx.actor, "shelf_life", lives);
+            }
             w.record(actor.clone(), StoreEvent::FieldRecurved { id, component: CHUNK.into(), field: "value".into(), curve: c.palace(vividity) }).map_err(internal)?;
             w.record(actor.clone(), StoreEvent::FieldSet { id, component: CHUNK.into(), field: "tier".into(), value: json!("palace") }).map_err(internal)?;
             w.record(actor, StoreEvent::EntityMoved { id, parent: Some(f.palace) }).map_err(internal)?;
@@ -1061,22 +1092,37 @@ pub fn register(world: &mut World, curves: Curves) {
                     field: "value".into(),
                     // On the Clocktower's pace, as a fresh chunk would be: a shelve
                     // and reminisce once came back at the base rate, fading slower
-                    // than its neighbors.
-                    curve: match c.active(vividity) {
-                        foxing_time::Curve::Exponential { half_life } => {
+                    // than its neighbors. (Watch 175: and by the almanac's keeping
+                    // too, as a fresh one is and as a night's keep comes back: "were
+                    // 5h10m, halve every 1h43m" was the day's keeping left out.)
+                    // No gain by it: never slower than the life it went up with
+                    // (a memory shelved before `shelf_life` was kept comes back as it
+                    // always did, by the Clocktower and the hoard alone).
+                    curve: match (
+                        fade_curve(w, &ctx.actor, vividity, &c),
+                        super::tutorial::note(w, &ctx.actor, "shelf_life")[id.0.to_string()].as_f64(),
+                    ) {
+                        (foxing_time::Curve::Exponential { half_life }, Some(had)) => {
+                            foxing_time::Curve::Exponential {
+                                half_life: foxing_time::Duration(half_life.0.min(had as i64)),
+                            }
+                        }
+                        (foxing_time::Curve::Exponential { half_life }, None) => {
                             foxing_time::Curve::Exponential {
                                 half_life: foxing_time::Duration(
-                                    (half_life.0 as f64 * super::economy::rate(w, "half_life")
-                                        / super::conclave::hoard_factor(w, &ctx.actor))
-                                        as i64,
+                                    (half_life.0 as f64 / super::almanac::keeps(w)) as i64,
                                 ),
                             }
                         }
-                        other => other,
+                        (other, _) => other,
                     },
                 },
             )
             .map_err(internal)?;
+            let mut lives = super::tutorial::note(w, &ctx.actor, "shelf_life");
+            if lives.as_object_mut().is_some_and(|o| o.remove(&id.0.to_string()).is_some()) {
+                super::tutorial::set_note(w, &ctx.actor, "shelf_life", lives);
+            }
             // C19: what the bearer keeps comes back as still as it went.
             super::vellum::hold(w, id);
             w.record(
@@ -1103,9 +1149,15 @@ pub fn register(world: &mut World, curves: Curves) {
                 .map_err(internal)?;
             Ok(Outcome::new(
                 format!(
-                    "You reminisce: chunk-{} returns at {:.2}, and counts again.",
+                    "You reminisce: chunk-{} returns at {:.2}, and counts again.{}",
                     id.0,
-                    v.as_f64().unwrap_or(0.0)
+                    v.as_f64().unwrap_or(0.0),
+                    halving_ms(w, id)
+                        .map(|ms| format!(
+                            " It halves every {} now.",
+                            super::combat::human(ms)
+                        ))
+                        .unwrap_or_default()
                 ),
                 json!({"chunk": id.0, "value": v}),
             ))

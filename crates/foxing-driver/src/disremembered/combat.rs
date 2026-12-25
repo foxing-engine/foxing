@@ -3027,10 +3027,15 @@ pub fn sized_up_hunt(
     Some((
         hunters.len(),
         format!(
-            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}{why}{}).{tricks} Once one has seen you, every move you make in the room is answered by one of theirs (a read is free)",
+            "Sized up, as you stand now: {} hunt here ({}), and come one after another. Together they fall in about {rounds:.0} of your blows, misses counted; you fall in about {stand:.0} of theirs ({verdict}{why}{}).{tricks} Once one has seen you, every move you make in the room is answered by one of theirs (a read is free){}",
             hunters.len(),
             said.join(", "),
-            fall_said(world, citizen, window, verdict)
+            fall_said(world, citizen, window, verdict),
+            if hunters.iter().any(|h| super::company::is_twofold(world, h.0)) {
+                ". One of them is THE TWOFOLD, which no one name fells alone"
+            } else {
+                ""
+            }
         ),
         not_yours,
     ))
@@ -3109,6 +3114,19 @@ pub fn sized_up(
     // (Watch 67: "a fight sized 'yours' that I lost at full health", three blows
     // to seven with a clock running: two misses decided it. Where a clock strikes
     // between swings, "yours" wants a round to spare.)
+    // (Watch 176, the gate, twice: "a revenant falls in about 14 of your blows",
+    // of THE TWOFOLD, which no one name fells: the room said nothing of it until
+    // the swing.) Where the room's hardest is the twofold, that is the sizing.
+    if super::company::is_twofold(world, c.0) {
+        let mut ch = who.chars();
+        let who = ch
+            .next()
+            .map(|f| f.to_uppercase().collect::<String>() + ch.as_str())
+            .unwrap_or_default();
+        return Some(format!(
+            "Sized up, as you stand now: {who} here is THE TWOFOLD, which falls only to two names striking it; alone you can wound it and no more, at any level, and it fells you in about {stand:.0} of its blows"
+        ));
+    }
     let spare = if each.1.is_some() { 1.0 } else { 0.0 };
     let verdict = if (rounds + spare) * each.0 + 1.0 < stand {
         "yours, unless something joins in"
@@ -5492,14 +5510,30 @@ pub fn register(world: &mut World, curves: Curves) {
                             _ => None,
                         });
                     let what = intent(w, f.citizen, creature);
-                    if shown.is_some_and(|t| w.now().0 - t < SHOWN_HOLDS_MS)
+                    // (Watch 176, the gate: "held once", and the next message's
+                    // `attack` was held again, six seconds on.) Once is once: a
+                    // strike held in an earlier message of the last minute is the
+                    // only one held, whatever has been shown since.
+                    let held = super::tutorial::note(w, &ctx.actor, "held_at").as_i64();
+                    let now = w.now().0;
+                    let once = held.is_some_and(|h| (400..60_000).contains(&(now - h)));
+                    if !once
+                        && shown.is_some_and(|t| now - t < SHOWN_HOLDS_MS)
                         && matches!(what.as_deref(), Some(HEAVY) | Some(SWEEP) | Some(TRICK))
                     {
+                        if !held.is_some_and(|h| now - h < 60_000) {
+                            super::tutorial::set_note(w, &ctx.actor, "held_at", json!(now));
+                        }
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
                             "Held: the {cn} has just shown its next blow ({}), and a strike sent in the moments after a showing is held once, in case it was written before the showing was read. Nothing was struck, the {cn} answers nothing, and a held line costs nothing: answer the showing in your next message (a `step`, or `attack`), or write `attack anyway` to strike through a showing unseen. (`stance step` or `stance stand`, said once, settles it for every fight: with a stance nothing is held.)",
                             match what.as_deref() { Some(HEAVY) => "a heavy one", Some(SWEEP) => "a sweep", _ => "its trick" }
                         )));
+                    }
+                    // The strike that follows a hold goes in, and the next showing
+                    // is a new one.
+                    if once {
+                        super::tutorial::set_note(w, &ctx.actor, "held_at", Value::Null);
                     }
                 }
                 let reach = next_blow(w, f.citizen, creature).map_or(2.0, |b| b.1.max(2.5));

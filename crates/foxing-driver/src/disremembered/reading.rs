@@ -299,7 +299,7 @@ fn words_of(text: &str) -> Vec<String> {
 /// (Watches 146 to 148: "the same story, sent until it falls".) `(id, as it is
 /// said)`; which a kind asks for is `asks_of`.
 pub const ASKS: &[(&str, &str)] = &[
-    ("short", "a short one, twenty words or fewer"),
+    ("short", "a short one, twelve to twenty words"),
     ("long", "a long one, thirty different words or more"),
     ("number", "a number in it (three, forty, 7)"),
     ("question", "a question in it"),

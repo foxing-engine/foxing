@@ -1246,7 +1246,7 @@ fn pass_whole(
                     // and "10.50 of 60 messages left" at its foot: a fight move is
                     // charged whole here and three quarters are given back below.
                     // The foot has the figure; the mark says only that it is reached.)
-                    format!("Budget: this hour's messages have passed the mark of {mark:.0} left, and the count left is said near this reply's foot")
+                    format!("Budget: this hour's count passed the mark of {mark:.0} left before this reply's refunds; the count left after them is said near its foot")
                 },
                 "budget",
             );

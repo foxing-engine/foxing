@@ -873,7 +873,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     None if who.eq_ignore_ascii_case("echo") => "There is no echo here: a story in two voices is begun and ended at the Wishing Well, where the echo is (`where echo` gives the way).".to_string(),
                     None => match mind::near_named(w, &who) {
                         Some(n) => format!("There is no {who} here. Did you mean {n}? (`wants` says which named creatures are where.)"),
-                        None => format!("There is no {who} here. `wants` says which named creatures are where."),
+                        None => format!("There is no {who} here. `where {who}` finds a kind of creature; `wants` says which named ones are where."),
                     },
                 }));
             };

@@ -860,8 +860,16 @@ pub fn answer_said(world: &World, citizen: EntityId, creature: EntityId) -> Stri
     let room = world.store.entity(citizen).and_then(|e| e.parent);
     match (reach(kind), dodge(world, citizen, creature)) {
         (RANGED, _) => format!(
-            ". It strikes from anywhere and no step clears it, but for the cover{}: it cannot strike into the cover from afar and must come beside you, where the cover takes half and you can strike it",
-            room.map(|r| format!(" at {}", name(cover(r)))).unwrap_or_default()
+            // (Watch 176: "standing in C2, memory safe", and the engrosser came
+            // beside and entered a memory in the minutes: cover halves a blow, and
+            // a trick is no blow.)
+            ". It strikes from anywhere and no step clears it, but for the cover{}: it cannot strike into the cover from afar and must come beside you, where the cover takes half of a blow and you can strike it{}",
+            room.map(|r| format!(" at {}", name(cover(r)))).unwrap_or_default(),
+            if super::stacks::trick_of(world, creature).is_some() {
+                " (its trick is no blow: the cover does not stop or halve that)"
+            } else {
+                ""
+            }
         ),
         (LONG, Some(c)) => format!(". It reaches two cells, and {} is clear of it: `step away` and it finds no one", name(c)),
         (LONG, None) => ". It reaches two cells, and no one step from where you stand clears it: strike, or leave".to_string(),

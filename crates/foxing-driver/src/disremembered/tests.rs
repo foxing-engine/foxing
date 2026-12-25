@@ -108,6 +108,21 @@ fn ok(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
             call(w, actor, ActorKind::Citizen, verb, Value::Array(a))
                 .unwrap_or_else(|e| panic!("{verb} {args} anyway: {e}"))
         }
+        // (Watch 175: the shelf asks before it costs a long life; the tests shelve
+        // on, as a player who read it would.)
+        Err(e)
+            if verb == "shelve" && e.to_string().starts_with("Not shelved, and nothing spent") =>
+        {
+            let said = format!(
+                "{} anyway",
+                args.as_array()
+                    .and_then(|a| a.first())
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+            );
+            call(w, actor, ActorKind::Citizen, verb, json!([said]))
+                .unwrap_or_else(|e| panic!("{verb} {args} anyway: {e}"))
+        }
         // D62 b: at the edge of a fall `attack` warns once; the tests strike on.
         Err(e) if verb == "attack" && e.to_string().contains("its next blow could fell you") => {
             let said = match args
@@ -392,6 +407,115 @@ fn vivid_chunks_fade_slower() {
     assert!(
         (read(&w, vivid) - vivid_at_shelve / (1.0 + 50.0 / 150.0)).abs() < 1e-6,
         "the vivid palace curve has three times the scale"
+    );
+}
+
+/// Watch 175 (a keyboard: "after `reminisce`, cowslip and ivy halve every 1h43m,
+/// were 5h10m"): a memory comes off the shelf at the pace of a new one and never
+/// slower than it went up; where that costs it a fifth of its life or more the
+/// shelf says so first, and `anyway` shelves.
+#[test]
+fn the_shelf_says_what_a_long_life_costs_before_it_takes_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let t0 = Timestamp(0);
+    let mut w = open(dir.path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let recurve = |w: &mut World, id: u64, half: i64| {
+        w.record(
+            Actor::Citizen("dave".into()),
+            StoreEvent::FieldRecurved {
+                id: EntityId(id),
+                component: CHUNK.into(),
+                field: "value".into(),
+                curve: foxing_time::Curve::Exponential {
+                    half_life: Duration(half),
+                },
+            },
+        )
+        .unwrap();
+    };
+    let fresh = match super::memory::fade_curve(&w, "dave", 0.2, &curves()) {
+        foxing_time::Curve::Exponential { half_life } => half_life.0,
+        _ => panic!("an exponential"),
+    };
+    // One at a new memory's pace: shelved unasked, and back as it went.
+    let plain = admin(&mut w, "dave", "earn", json!(["plain", 100, 0.2])).result["chunk"]
+        .as_u64()
+        .unwrap();
+    recurve(&mut w, plain, fresh);
+    call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "shelve",
+        json!([format!("chunk-{plain}")]),
+    )
+    .unwrap();
+    let back = ok(
+        &mut w,
+        "dave",
+        "reminisce",
+        json!([format!("chunk-{plain}")]),
+    );
+    assert_eq!(super::memory::halving_ms(&w, EntityId(plain)), Some(fresh));
+    assert!(back.summary.contains("It halves every"), "{}", back.summary);
+    // One with three times the life: asked first, and `anyway` shelves it; it
+    // comes back at the new pace, as the asking said.
+    let long = admin(&mut w, "dave", "earn", json!(["long", 100, 0.2])).result["chunk"]
+        .as_u64()
+        .unwrap();
+    recurve(&mut w, long, fresh * 3);
+    let asked = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "shelve",
+        json!([format!("chunk-{long}")]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        asked.starts_with("Not shelved, and nothing spent"),
+        "{asked}"
+    );
+    assert!(asked.contains("anyway"), "{asked}");
+    call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "shelve",
+        json!([format!("chunk-{long} anyway")]),
+    )
+    .unwrap();
+    ok(
+        &mut w,
+        "dave",
+        "reminisce",
+        json!([format!("chunk-{long}")]),
+    );
+    assert_eq!(super::memory::halving_ms(&w, EntityId(long)), Some(fresh));
+    // And no gain by the shelf: one shorter-lived than a new one comes back as short.
+    let short = admin(&mut w, "dave", "earn", json!(["short", 100, 0.2])).result["chunk"]
+        .as_u64()
+        .unwrap();
+    recurve(&mut w, short, fresh / 2);
+    call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "shelve",
+        json!([format!("chunk-{short}")]),
+    )
+    .unwrap();
+    ok(
+        &mut w,
+        "dave",
+        "reminisce",
+        json!([format!("chunk-{short}")]),
+    );
+    assert_eq!(
+        super::memory::halving_ms(&w, EntityId(short)),
+        Some(fresh / 2)
     );
 }
 

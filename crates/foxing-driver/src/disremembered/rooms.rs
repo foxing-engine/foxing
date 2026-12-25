@@ -3628,7 +3628,7 @@ pub fn describe_as(
             let level = super::memory::level(world, f.window);
             if (60.0..100.0).contains(&level) && super::combat::sheltered(world, f.citizen) {
                 text.push_str(&format!(
-                    " (You are at level {level:.0}, on a new name's leave: at 100 it ends for good and what hunts strikes first. {:.0} more does it, which one shared kill or one thing for two can pay.)",
+                    " (You are at level {level:.0}, on a new name's leave: at 100 it ends for good and what hunts strikes first. {:.0} more ends it, and one large memory (a first kill of a kind, a wanted story) can carry you over at a stroke.)",
                     100.0 - level
                 ));
             }
@@ -4172,8 +4172,20 @@ pub fn register(world: &mut World) {
                             Some(false) => format!(" A {} is out by day.", d.name),
                             None => String::new(),
                         };
+                        // (Watch 176, the gate: "a minute or so" beside "drifts in
+                        // within about 4m 7s": the room's own clock, where it runs.)
+                        let fills = match w
+                            .jobs
+                            .pending()
+                            .filter(|j| j.kind == super::combat::JOB_RESPAWN && j.payload["room"] == room.0)
+                            .map(|j| j.due.0 - w.now().0)
+                            .min()
+                        {
+                            Some(ms) => format!(" Something drifts into this room within {}.", super::combat::human(ms.max(5_000))),
+                            None => " A room fills again some minutes after its last one falls.".to_string(),
+                        };
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "No {} is here just now: `look` alone says what is. A room fills again a minute or so after its last one falls.{by}",
+                            "No {} is here just now: `look` alone says what is.{fills}{by}",
                             d.name
                         )));
                     }
@@ -5313,7 +5325,7 @@ fn walk(
                     )
                 } else if why.starts_with("the next door") && why.contains("anyway") {
                     format!(
-                        "Still to go: {}; `travel \"{target}\" anyway` goes on from here (the same line without it stops at this door again). ",
+                        "Still to go: {}; `travel \"{target}\" anyway` goes on from here, and so does the same line sent a second time: a door asked twice has been heard. ",
                         rest.join(", ")
                     )
                 } else if why.starts_with("something here has noticed you") {

@@ -172,7 +172,7 @@ pub fn register(world: &mut World) {
             let has_last = field(w, f.citizen, "last_told").is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty()));
             Ok(Outcome::new(
                 format!(
-                    "Your repertoire, {} of {MOST} pieces:{}\n(`piece <a name for it>` keeps the last thing you told that paid{}; `retell <piece> <listener>` tells one again in a line, to a named listener that has not heard it, three retellings a listener a day, each piece once; `teach <piece> <name>` gives a copy to a name standing with you; `piece <name> drop` lets one go. A piece does not fade.)",
+                    "Your repertoire, {} of {MOST} pieces:{}\n(`piece <a name for it>` keeps the last story, ballad, jest or eulogy you told that paid, and not a flyting{}; `retell <piece> <listener>` tells one again in a line, to a named listener that has not heard it, three retellings a listener a day, each piece once; `teach <piece> <name>` gives a copy to a name standing with you; `piece <name> drop` lets one go. A piece does not fade.)",
                     list.len(),
                     if lines.is_empty() { " none yet.".to_string() } else { format!("\n{}", lines.join("\n")) },
                     if has_last { ", and you have one to keep now" } else { "" }
@@ -244,7 +244,7 @@ pub fn register(world: &mut World) {
                 return Err(CommandError::precondition(format!("Retell it to whom? `retell {want} <listener>`: a named creature in the room with you (`audience` says who is near).")));
             }
             let Some(i) = find(&list, &want) else {
-                return Err(CommandError::precondition(format!("You keep no piece called {want}. Yours: {}. (`piece <name>` keeps the last thing you told that paid.)", names_said(&list))));
+                return Err(CommandError::precondition(format!("You keep no piece called {want}. Yours: {}. (`piece <name>` keeps the last story, ballad, jest or eulogy you told that paid.)", names_said(&list))));
             };
             let name = list[i]["name"].as_str().unwrap_or("").to_string();
             let text = list[i]["text"].as_str().unwrap_or("").to_string();

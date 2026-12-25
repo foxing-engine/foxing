@@ -38,8 +38,10 @@ pub const FORGOTTEN_NAME: &str = "disremembered.forgotten";
 pub const NAME_FORGOTTEN: f64 = 0.125;
 /// Below this, a returning citizen is told the world had nearly forgotten them.
 const NEARLY: f64 = 0.5;
-/// A return within this of going quiet continues the session rather than starting one.
-pub const RESUME: Duration = Duration(30 * 60 * 1000);
+/// A return within this of going quiet continues the session rather than starting one
+/// (ten minutes, as the welcome's "You were away": Watch 176, two seats, "+205.9 since
+/// you came" and "Here 40m" on a return the welcome had just called 22 minutes away).
+pub const RESUME: Duration = Duration(10 * 60 * 1000);
 
 fn name_half_life() -> Duration {
     *NAME_HALF_LIFE.get_or_init(|| {

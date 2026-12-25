@@ -94,6 +94,8 @@ pub fn put_by(world: &mut World, actor: &str) -> Result<(), String> {
     };
     let vividity = plain_num(world, id, CHUNK, "vividity").unwrap_or(0.0);
     let half = super::memory::halving_ms(world, id).unwrap_or(0);
+    // What is left of its slow first hour, to give back with it.
+    let slow = super::memory::fresh(world, id).map(|f| f.0);
     let who = Actor::Citizen(actor.to_string());
     let curves = Curves::from_env();
     world
@@ -132,7 +134,7 @@ pub fn put_by(world: &mut World, actor: &str) -> Result<(), String> {
         world,
         actor,
         "keep",
-        json!({"chunk": id.0, "v": v, "at": world.now().0, "half": half}),
+        json!({"chunk": id.0, "v": v, "at": world.now().0, "half": half, "slow_until": slow}),
     );
     Ok(())
 }
@@ -160,7 +162,18 @@ pub fn back(world: &mut World, actor: &str) -> Option<String> {
         .as_f64()?;
     let vividity = plain_num(world, id, CHUNK, "vividity").unwrap_or(0.0);
     let who = Actor::Citizen(actor.to_string());
-    let curve = super::memory::fade_curve(world, actor, vividity, &Curves::from_env());
+    // (Watch 176, a keyboard in three sittings: "lavender alone had lost '(slower for
+    // 54m)'": what was put by inside its slow first hour comes down still inside it.)
+    let slow = keep["slow_until"]
+        .as_i64()
+        .zip(keep["half"].as_i64())
+        .filter(|(until, half)| *until > now.0 && *half > 0);
+    let curve = match slow {
+        Some((_, half)) => foxing_time::Curve::Exponential {
+            half_life: foxing_time::Duration(half * 2),
+        },
+        None => super::memory::fade_curve(world, actor, vividity, &Curves::from_env()),
+    };
     world
         .record(
             who.clone(),
@@ -184,6 +197,21 @@ pub fn back(world: &mut World, actor: &str) -> Option<String> {
             },
         )
         .ok()?;
+    if let Some((until, half)) = slow {
+        for (field, value) in [("slow_until", json!(until)), ("half_ms", json!(half))] {
+            world
+                .record(
+                    who.clone(),
+                    StoreEvent::FieldSet {
+                        id,
+                        component: CHUNK.into(),
+                        field: field.into(),
+                        value,
+                    },
+                )
+                .ok()?;
+        }
+    }
     world
         .record(
             who,

@@ -2678,9 +2678,21 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     .map(|k| k.to_string());
                 if let (Some(k), Some(last)) = (&new_kind, out.last_mut()) {
                     last.0 = format!("attack {k}");
+                    // (Watch 176, a phone: "attack silverfish ... Sized up: a drowned
+                    // falls in about 3 of your blows": the room's hardest sized under
+                    // another kind's name.) The sizing stays only where it is of
+                    // this kind.
+                    let sized = last.1.replace(" At your level this is hardly a fight: a win that costs you nothing is a faint memory, and it will not keep.", "");
+                    let of_it = sized.to_lowercase().contains(&format!("{k} falls"))
+                        || sized.to_lowercase().contains(&format!("{k} is more than"))
+                        || !sized.contains("Sized up");
                     last.1 = format!(
                         "A {k} is not in your hunter's book: the first of each kind is paid twice over, once. {}",
-                        last.1.replace(" At your level this is hardly a fight: a win that costs you nothing is a faint memory, and it will not keep.", "")
+                        if of_it {
+                            sized
+                        } else {
+                            format!("(`look {k}` sizes it; what the room says of a fight here is of its hardest, which is another kind.)")
+                        }
                     );
                 } else if skip_easy {
                     out.pop();
@@ -4223,7 +4235,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         {
             Some((
                 "attack".to_string(),
-                format!("The {kind} has shown its next blow, and it is nearly done: one strike of yours that lands fells it first."),
+                // (Watch 176: "fells it first", and "Even as it comes apart: the
+                // picnicker's bite leaves your arm asleep": a kind with a trick
+                // plays it once as it falls.)
+                if super::stacks::trick_of(world, creature)
+                    .is_some_and(|t| !matches!(t, super::stacks::Trick::Shove))
+                {
+                    format!("The {kind} has shown its next blow, and it is nearly done: one strike of yours that lands fells it. (A {kind} plays its trick once as it falls, all the same.)")
+                } else {
+                    format!("The {kind} has shown its next blow, and it is nearly done: one strike of yours that lands fells it first.")
+                },
             ))
         } else if matches!(next.as_deref(), Some(combat::HEAVY) | Some(combat::TRICK)) {
             super::grid::dodge(world, f.citizen, creature).map(|c| {
@@ -4341,7 +4362,7 @@ const ORDER: &[Row] = &[
 ];
 
 /// The words by which a row knows its line.
-const DOOR_NEARLY: &str = "one good fight, a wanted story or a carry from here";
+const DOOR_NEARLY: &str = "a few good fights, wanted stories or carries from here";
 const DOOR_NEXT: &str = "the next door down, and a thing to climb for";
 const PAYS_BEST: &str = "a win is remembered by how close the fight was";
 
@@ -4949,6 +4970,7 @@ pub fn register(world: &mut World) {
                             // set down and the line was not.)
                             if let Some(l) = listed.first().map(|i| i.0.clone()) {
                                 st["passed"][l.as_str()] = json!(t);
+                                st["downed"][l.as_str()] = json!(t);
                             }
                             // (Watch 172: "what did I set down?")
                             let what = listed.first().map(|i| written(&i.0)).unwrap_or_default();
@@ -4963,6 +4985,7 @@ pub fn register(world: &mut World) {
                             if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                                 st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                                 st["held"] = Value::Null;
+                                st["downed"][l.as_str()] = json!(t);
                             }
                         }
                     }
@@ -4974,7 +4997,20 @@ pub fn register(world: &mut World) {
                     // Every one of them turned from: the card starts again at its top.
                     let all = ideas(w, &name);
                     if !all.is_empty() && all.iter().all(|(l, _)| st["passed"][l].is_i64()) {
-                        st["passed"] = json!({});
+                        // (Watch 176: "`next another` drops it", and a second
+                        // `next another` brought the same listener back: what was
+                        // set down stays passed its twenty minutes, whatever else
+                        // comes round again.)
+                        let mut kept = serde_json::Map::new();
+                        if let Some(d) = st["downed"].as_object() {
+                            for (l, at) in d {
+                                if at.as_i64().is_some_and(|a| t - a < PASSED_MS) {
+                                    kept.insert(l.clone(), at.clone());
+                                }
+                            }
+                        }
+                        st["downed"] = Value::Object(kept.clone());
+                        st["passed"] = Value::Object(kept);
                         st["turns"] = json!(0);
                         write(w, &name, st.clone())?;
                     }

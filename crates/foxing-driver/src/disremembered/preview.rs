@@ -22,17 +22,7 @@ use serde_json::{json, Value};
 
 /// Verbs a passing name may not use.
 const KEPT_ONLY: &[&str] = &[
-    "dig",
-    "permit",
-    "welcome",
-    "revoke",
-    "shelve",
-    "reminisce",
-    "pto",
-    "resume",
-    "describe",
-    "name",
-    "petition",
+    "dig", "permit", "welcome", "revoke", "shelve", "pto", "petition", "ward", "unward", "invite",
 ];
 
 /// What the name is, before any statement: free, kept, or passing.
@@ -812,7 +802,13 @@ pub fn run_checked(
                                         (true, format!("tells {who} the story it wants, inside its hour with you: heard once, at plain pay"))
                                     }
                                 } else {
+                                    if !super::secret::would_strike_any(world, actor, c) {
+                                    // (Watch 175, the gate: "heard if it has the word";
+                                    // the world: "its hidden words are yours already".)
+                                    (false, format!("refused: inside {who}'s hour with you only a story with its want's own words is heard (`wants` has them), and its hidden words are yours already"))
+                                } else {
                                     (true, format!("inside {who}'s hour with you: heard only if it carries its word, which a dry run does not say; if not, refused at a quarter; it is weighed as a try at the word only when three minutes have passed since your last weighed one"))
+                                }
                                 }
                             }
                             // (Watch 69, the gate: "the dry run for Gedder said 'the
@@ -959,8 +955,38 @@ pub fn run_checked(
                                         mind::display(world, c)
                                     ),
                                 )
+                            } else if super::find_citizen(world, actor).is_some_and(|f| {
+                                // (Watch 175, the gate: the dry run said "strikes the
+                                // picnicker", and under `stance step` the line was a
+                                // step: a showing answered by the stance is no strike.)
+                                !arg(0).to_lowercase().ends_with("anyway")
+                                    && plain_str(world, f.citizen, super::BODY, "stance") == Some("step")
+                                    && super::combat::engaged_with(world, f.citizen) == Some(c)
+                                    && matches!(
+                                        super::combat::intent(world, f.citizen, c).as_deref(),
+                                        Some(super::combat::SWEEP) | Some(super::combat::HEAVY)
+                                    )
+                            }) {
+                                (
+                                    true,
+                                    format!(
+                                        "steps out of the blow {} has shown, where a step answers it, and does not strike (your stance is `stance step`; `attack anyway` strikes)",
+                                        mind::display(world, c)
+                                    ),
+                                )
                             } else {
-                                (true, format!("strikes {}", mind::display(world, c)))
+                                // (Watch 175, the gate: "no warning I would fall": the
+                                // dry run of a blow says how the fight is sized.)
+                                let warn = super::find_citizen(world, actor)
+                                    .map(|f| super::combat::size_up(world, f.citizen, f.window, c))
+                                    .filter(|(r, s)| r > s)
+                                    .map(|(r, s)| {
+                                        format!(
+                                            "; SIZED AS YOU STAND NOW, IT FELLS YOU FIRST: {r:.0} of your blows to fell it, misses counted, and {s:.0} of its to fell you"
+                                        )
+                                    })
+                                    .unwrap_or_default();
+                                (true, format!("strikes {}{warn}", mind::display(world, c)))
                             }
                         }
                         ("remember", Some(c)) => match my_chunk(&arg(0)) {
@@ -1582,7 +1608,14 @@ pub fn run_checked(
                     (verb.eq_ignore_ascii_case("attack") && l["ok"] == true, &ran)
                 {
                     if let Some(c) = o.result["creature"].as_str() {
-                        l["what"] = json!(format!("REHEARSED on a copy of the world: the blow goes to the {c} there (the dice are not the copy's to tell)"));
+                        let warn = l["what"]
+                            .as_str()
+                            .and_then(|w| {
+                                w.find("; SIZED AS YOU STAND NOW")
+                                    .map(|i| w[i..].to_string())
+                            })
+                            .unwrap_or_default();
+                        l["what"] = json!(format!("REHEARSED on a copy of the world: the blow goes to the {c} there (the dice are not the copy's to tell){warn}"));
                         l["rehearsed"] = json!(true);
                     }
                 }
