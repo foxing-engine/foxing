@@ -1598,6 +1598,24 @@ pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     last_rules(world, name, out)
 }
 
+/// D191 a, the rule itself: whether a card stays on the card. (Watch 171, a
+/// keyboard that did what the card said: "Lorrin wants a story of yours [from
+/// you: double: 3 in all, by its words], 4 steps off", and a listener's walk led
+/// while hollows hunted the room. R594 looked only at walks it knew for an
+/// errand's or a listener's by three wordings, and a HELD listener's card has a
+/// fourth.) A walk is an errand's or a listener's where the card knows it for
+/// one OR where its own reason quotes its steps and its pay.
+pub(crate) fn walk_stays(line: &str, why: &str, hunts_here: bool) -> bool {
+    if !line.starts_with("travel") {
+        return true;
+    }
+    let sized = worth_the_walk(why);
+    if !(is_goal(why) || sized.is_some()) {
+        return true;
+    }
+    !hunts_here && sized != Some(false)
+}
+
 /// D191 a: whether a walk's reason says it pays at least 1 XP a step. Read from
 /// the reason's own figures: the steps ("4 steps"), and the pay (an errand's "N
 /// XP, whole"; a listener's "double: A to B", "double: A in all" or "plain,
@@ -1829,12 +1847,7 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
     {
         let hunts_here = here.is_some_and(|r| combat::hunter_in(world, r).is_some())
             && !combat::sheltered(world, f.citizen);
-        out.retain(|(l, y)| {
-            if !l.starts_with("travel") || !is_goal(y) {
-                return true;
-            }
-            !hunts_here && worth_the_walk(y) != Some(false)
-        });
+        out.retain(|(l, y)| walk_stays(l, y, hunts_here));
     }
     let under = super::tide::under(world, f.citizen);
     let bleeding = super::plain_num(world, f.citizen, super::BODY, "bleed_until")

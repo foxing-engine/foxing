@@ -482,6 +482,22 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     );
     // A walk the card cannot size is left on it.
     assert_eq!(worth_the_walk("A sheet waits in the Specimen Hall."), None);
+    // Watch 171: the card as a keyboard met it, a held listener's, which R594 let
+    // by because it did not know the wording for a listener's.
+    use super::tutorial::walk_stays;
+    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. The card holds this listener until it is told; `next another` sets it down.";
+    assert!(!walk_stays("travel south", held, false));
+    // One that pays its steps stays, and not while something hunts the room.
+    let near = "Gurney wants a story of yours [from you: double: 3 to 8 in all, by its words], 2 steps off.";
+    assert!(walk_stays("travel out", near, false));
+    assert!(!walk_stays("travel out", near, true));
+    // A walk with no such figures, and a line that is no walk, are left alone.
+    assert!(walk_stays(
+        "travel east",
+        "YOU ARE UNDER WATER: this door leads out of the water.",
+        true
+    ));
+    assert!(walk_stays("story Lorrin \"", held, true));
 }
 
 /// Watch 164: the dry run said "ok runs retreat" with nothing to retreat from, and
