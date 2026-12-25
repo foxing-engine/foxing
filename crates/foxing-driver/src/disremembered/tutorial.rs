@@ -4257,7 +4257,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .ok()
                 .and_then(|v| v.as_f64())
                 .is_some_and(|left| {
+                    // (Watch 177: "one strike of yours that lands fells it", with
+                    // the arm asleep: a strike did half, and it bit again.)
+                    let numb = super::plain_num(world, f.citizen, super::BODY, "numb_until")
+                        .is_some_and(|u| u > world.now().0 as f64);
                     left <= combat::attack_for_level(super::memory::level(world, f.window))
+                        * if numb { 0.5 } else { 1.0 }
                 })
         {
             Some((

@@ -5207,7 +5207,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     // R179: a room with a kind of its own says so; it was told
                     // "nothing lives here" a minute after its bookworms were fought.
                     match plain_str(w, room, super::SPAWN, "creature") {
-                        Some(kind) => format!(" The {kind}s of this room are all down just now, and come back as the line above says."),
+                        Some(kind) => format!(" The {} of this room are all down just now, and come back as the line above says.", plural(kind)),
                         None => " Nothing lives in this room of the Stacks; `where lamprey`, `where usher` or `where censor` says where each kind does.".to_string(),
                     }
                 } else {

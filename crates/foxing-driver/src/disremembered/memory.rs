@@ -1083,7 +1083,19 @@ pub fn register(world: &mut World, curves: Curves) {
                     "You are in a fight; the shelf waits until it is over.",
                 ));
             }
-            let id = resolve_chunk(w, ctx, args.str("chunk").unwrap_or(""), &[f.palace])?;
+            // (Watch 177: `reminisce tallow`, "You hold no memory called 'tallow'",
+            // of a memory in the window: it is held, and not on the shelf.)
+            let asked = args.str("chunk").unwrap_or("");
+            if super::called::find_chunk(w, asked.trim(), &[f.palace]).is_none()
+                && super::called::find_chunk(w, asked.trim(), &[f.window]).is_some()
+            {
+                return Err(CommandError::precondition(format!(
+                    "{} is in your window already, counting toward your level, and not on your shelf: there is nothing to take down. (`chunks` lists both; `shelve {}` would put it by.)",
+                    asked.trim(),
+                    asked.trim()
+                )));
+            }
+            let id = resolve_chunk(w, ctx, asked, &[f.palace])?;
             // A chunk an engrosser entered into the minutes stays there a while: the
             // shelving was undone by a free reminisce (the owner's call: a short delay).
             if let Some(left) = super::stacks::minuted_for(w, id) {
