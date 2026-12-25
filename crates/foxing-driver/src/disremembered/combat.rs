@@ -1143,7 +1143,7 @@ fn clock_line(world: &mut World, creature: EntityId, actor: &str) -> String {
             Some(_) => super::mind::display(world, creature),
             None => format!("The {}", super::mind::display(world, creature)),
         };
-        return format!("{who} answers every move you make while you stand here (a blow, a step, a thing used) with one of its own, and strikes at no other time: a read (`look`, `chunks`, `step` alone) is free; retreat ends that.");
+        return format!("{who} answers each move you make with one of its own, and strikes at no other time. A read is free. `retreat` ends it.");
     }
     if by_turns(world, actor)
         && !super::find_citizen(world, actor)
@@ -1348,7 +1348,7 @@ fn arrival(
                 line = format!("{}{}", f.to_uppercase(), &line[1..]);
             }
             let said = format!(
-                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or leave before it lands. `travel` picks the door, `retreat` does not. Once the first blow lands, only `retreat` leaves, and a read is free.",
+                "{line} {} seen you. Its first blow is {} seconds off or more: attack first, or leave before it lands. `travel` leaves by the door you name; `retreat` leaves by a door the dice pick. Once the first blow lands, only `retreat` leaves, and a read is free.",
                 if many { "have" } else { "has" },
                 ARRIVAL_GRACE_S + AMBUSH_SECONDS_LOW
             )
@@ -2616,12 +2616,14 @@ fn settle_body(world: &mut World, citizen: EntityId) -> Result<(), StoreError> {
     // nothing says it rises with kills"; "of 57 at level 449".) Said the first time
     // in a visit that a body changes its size, and when it shrinks.
     if let Some(actor) = world.store.entity(citizen).and_then(|e| e.owner.clone()) {
-        if target < was - 0.5 || first_this_session(world, &actor, citizen, "body_said") {
+        // (Watch 172: "whole at 45 now, where it was 46" as a level rose: a point
+        // lost to a moment's fade is not worth a line.)
+        if target < was - 1.5 || first_this_session(world, &actor, citizen, "body_said") {
             narrate(
                 world,
                 &actor,
                 format!(
-                    "(Your body is whole at {target:.0} now, where it was {was:.0}: it follows your level, {:.0} and one more for every ten levels.)",
+                    "(The most hit points you can hold is {target:.0} now, where it was {was:.0}: it follows your level, {:.0} and one more for every ten levels. This mends nothing.)",
                     super::MAX_HP
                 ),
             );
@@ -3105,7 +3107,7 @@ pub fn sized_up(
     // more than twenty blows is said as no fight, with what striking it costs.
     if rounds > 20.0 && !is_aggressive(world, c.0) && super::mind::name(world, c.0).is_none() {
         return Some(format!(
-            "Sized up, as you stand now: nothing here is a fight for you. {} keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
+            "Sized up, as you stand now: nothing here is a fight you would win. {} keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
             {
                 let mut ch = who.chars();
                 ch.next().map(|f| f.to_uppercase().collect::<String>() + ch.as_str()).unwrap_or_default()
@@ -5795,7 +5797,12 @@ pub fn register(world: &mut World, curves: Curves) {
             // (Watches 76, 103 and 104: "it has learned to shove… shoved me to the
             // Watch-fire mid-fight. It was on `look` only, with no warning in the
             // fight lines.") A trick that ends a fight is said at the first blow.
-            if opening {
+            // (Watch 172, two seats: the same twenty-four words twice in one reply,
+            // "Of the dust devil, before you go on" and this.)
+            let trick_told = retargeted
+                .as_deref()
+                .is_some_and(|r| r.contains(", before you go on: "));
+            if opening && !trick_told {
                 if let Some(t @ (super::stacks::Trick::Shove | super::stacks::Trick::Usher)) = super::stacks::trick_of(w, creature) {
                     lines.push(format!("(This one has a trick that can end the fight before either of you falls: {}.)", super::stacks::trick_said_of(w, creature, t)));
                 }
@@ -6775,8 +6782,9 @@ let tricked = trick.is_some();
                 // Where the body's size comes from, once it is more than everyone's.
                 if max_hp(w, f.citizen) > super::MAX_HP + 0.5 {
                     format!(
-                        " A body is whole at {:.0}, and one more for every ten levels held, with no ceiling; it is sized out of a fight.",
-                        super::MAX_HP
+                        " (The most a body holds is {:.0} hit points and one more for every ten levels: yours is {:.0} now.)",
+                        super::MAX_HP,
+                        max_hp(w, f.citizen)
                     )
                 } else {
                     String::new()

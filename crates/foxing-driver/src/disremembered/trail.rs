@@ -404,9 +404,7 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
         STILE if named(&["signpost", "sign", "post", "arm"]) => {
             let hl = super::Curves::from_env().active_half_life.0 as f64
                 * super::atlas::ATLAS_HALF_LIVES;
-            let mut names = super::atlas::known_room_names(world, f.citizen, hl);
-            names.retain(|n| n != "The Stile");
-            names.sort();
+            let names = super::atlas::signpost_arms(world, f.citizen, hl);
             if names.is_empty() {
                 "The signpost has one arm, and it points back the way you came, to the Orchard. The others are blank; they fill as you go.".to_string()
             } else {

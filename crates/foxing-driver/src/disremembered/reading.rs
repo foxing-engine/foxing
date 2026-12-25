@@ -249,8 +249,14 @@ pub fn told_idea(world: &World, f: &Found) -> Option<(String, String, bool)> {
     Some((
         format!("story {kind} \""),
         format!(
-            "The {kind} is fought by telling, not by the blade, which lands a quarter on it. Tell it of a fight you still remember, naming what you fought, [[story.least_words|words]] words or more. You remember: {} (the most vivid first; new words land, repeated ones do not).",
-            names.join(", ")
+            "The {kind} is fought by telling, not by the blade, which lands a quarter on it. Tell it of a fight you still remember, naming what you fought, [[story.least_words|words]] words or more. You remember: {} (the most vivid first; new words land, repeated ones do not).{}",
+            names.join(", "),
+            // (Watch 172, two seats: the rule was said after it had cost them.)
+            if kind == PROOFREADER {
+                " A proofreader strikes a point harder for each longer word you repeat."
+            } else {
+                ""
+            }
         ),
         fighting.is_some(),
     ))
@@ -701,9 +707,10 @@ pub fn tell(
     if kind == PROOFREADER && super::combat::engaged_with(w, f.citizen) == Some(creature) {
         let base = plain_num(w, creature, CREATURE, "attack").unwrap_or(4.0);
         let hp = super::combat::hp(w, f.citizen);
+        let hp_up = hp.ceil();
         if hp <= base + 2.0 + MOST_BACK as f64 {
             said.push_str(&format!(
-                " You have {hp:.0}: a proofreader hits {base:.0}\u{2013}{:.0} and a point more for each word of four letters or more that you repeat, in a telling or across the fight, ten at most (the names of what you fought do not count).",
+                " You have {hp_up:.0}: a proofreader hits {base:.0}\u{2013}{:.0} and a point more for each word of four letters or more that you repeat, in a telling or across the fight, ten at most (the names of what you fought do not count).",
                 base + 2.0
             ));
         }

@@ -1148,6 +1148,43 @@ fn known_rooms(world: &World, citizen: EntityId, half_life_ms: f64) -> HashSet<E
     known
 }
 
+/// The Stile's signpost, wherever its reader stands: the rooms remembered, the
+/// room stood in, and the Stile's own doors. (Watch 172: the slip at the Lookout
+/// counted the Lookout's doors and the signpost the Stile's, so the figure read at
+/// the one was refused at the other, twice.)
+pub fn signpost_arms(world: &World, citizen: EntityId, half_life_ms: f64) -> Vec<String> {
+    let mut known = known_rooms(world, citizen, half_life_ms);
+    let here = rooms::room_of(world, citizen);
+    let stile = world
+        .store
+        .of_kind("room")
+        .find(|e| plain_str(world, e.id, ROOM, "name") == Some("The Stile"))
+        .map(|e| e.id);
+    if here != stile {
+        // What is only seen from the door stood at is no arm.
+        let remembered: HashSet<EntityId> =
+            seen(world, citizen).into_keys().map(EntityId).collect();
+        if let Some(h) = here {
+            for to in rooms::exits_of(world, h).values() {
+                if !remembered.contains(to) {
+                    known.remove(to);
+                }
+            }
+        }
+        if let Some(st) = stile {
+            known.extend(rooms::exits_of(world, st).values().copied());
+        }
+    }
+    let mut names: Vec<String> = known
+        .into_iter()
+        .filter_map(|r| plain_str(world, r, ROOM, "name").map(str::to_string))
+        .filter(|n| n != "The Stile")
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
 /// The way from `from` to `to` over remembered rooms, as exit names; empty when
 /// there is none the citizen knows.
 pub fn way(
@@ -1531,7 +1568,7 @@ fn said_way(world: &World, from: EntityId, path: &[String]) -> String {
         String::new()
     } else {
         format!(
-            " (doors on it that ask a level: {}; a door above your level stops a walk the first time and never again, and `anyway` after the same line goes in)",
+            " (doors on it that ask a level: {}; a walk stops once at a door above your level, and the same line with `anyway` goes through)",
             doors.join("; ")
         )
     };
@@ -1722,7 +1759,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 let said = match &best {
                     Some((r, p, signed)) if p.is_empty() && !standing_here => format!("{} live in {}, and come back when felled: here, but none stands here now; one comes back in a while, or walks in from the next room.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?")),
                     Some((r, p, signed)) if p.is_empty() => format!("{} live in {}, and come back when felled: here.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?")),
-                    Some((r, p, signed)) => format!("{} live in {}, and come back when felled; {} {}.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?"), if *signed { "you have not walked it, but the signs say" } else { "the way from here, as you remember it, is" }, said_way(w, here, p)),
+                    Some((r, p, signed)) => format!("{} live in {}, and come back when felled; {} {}. `travel \"{}\"` walks the whole way.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?"), if *signed { "you have not walked it, but the signs say" } else { "the way from here, as you remember it, is" }, said_way(w, here, p), plain_str(w, *r, ROOM, "name").unwrap_or("?")),
                     None => format!("{} live in {}, and come back when felled.", super::combat::plural(&kind), homes.join(" and ")),
                 };
                 return Ok(Outcome::new(format!("{crier_away}{said}"), json!({"who": kind, "homes": homes, "room": best.as_ref().map(|b| b.0 .0), "way": best.as_ref().map(|b| b.1.clone()), "signed": best.as_ref().is_some_and(|b| b.2)})));

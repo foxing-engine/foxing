@@ -36,7 +36,11 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
             } else {
                 ""
             };
-            let rest = if summary.contains("Not the one it wanted") {
+            let rest = if summary.contains("still thinking about the story itself") {
+                // (Watch 172, three seats: "It was not the story it wanted" over a
+                // reply that said it was still thinking, and then paid it as wanted.)
+                " Its words were not in it; whether it was the story it wanted all the same is said within a minute or so."
+            } else if summary.contains("Not the one it wanted") {
                 " It was not the story it wanted."
             } else {
                 rest
@@ -56,10 +60,17 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
                 text("creature"),
                 // (Watch 167: said of two kills and left out of two: an errand's
                 // pay is not always in the kill's own words.)
-                if summary.contains("That was an errand of") {
-                    " AN ERRAND WAS PAID TOO: its pay is said below."
-                } else {
-                    " What else it paid, if anything, is said below."
+                // (Watch 172, three seats: "What else it paid, if anything, is said
+                // below" summarizes nothing; and the errand's figure was left out.)
+                match summary.find("That was an errand of").and_then(|i| {
+                    let tail = &summary[i..];
+                    let end = tail.find(" XP")?;
+                    tail[..end].rsplit(' ').next()?.parse::<f64>().ok()
+                }) {
+                    Some(more) => format!(" AN ERRAND WAS PAID TOO: {more:.1} XP more."),
+                    None if summary.contains("That was an errand of") =>
+                        " AN ERRAND WAS PAID TOO: its pay is said below.".to_string(),
+                    None => String::new(),
                 }
             ))
         }
@@ -129,6 +140,9 @@ enum Later {
     Say(&'static str),
     /// It is cut at the first of these words, and ends with the second.
     Cut(&'static str, &'static str),
+    /// From the first of these words to the end of the second is taken out of it,
+    /// and the rest stands (an aside in brackets, inside a sentence that is news).
+    Snip(&'static str, &'static str),
 }
 
 /// THE RULEBOOK, SAID ONCE (David, 12-24: "laser focus on clarity... any areas
@@ -161,16 +175,12 @@ const HUSH: &[(&str, u64, Later)] = &[
         Later::Drop,
     ),
     (
-        "That was your first to it, told on its faintest hint",
+        "That was your first story to it, and it is weighed free",
         1,
         Later::Say("(Your first to it: weighed free.)"),
     ),
     ("Struck, one fights like any other", 1, Later::Drop),
-    (
-        "levels held, with no ceiling; it is sized out of a fight",
-        1,
-        Later::Drop,
-    ),
+    ("The most a body holds is", 1, Later::Drop),
     (
         "Once one has seen you, every move you make in the room is answered",
         2,
@@ -194,7 +204,7 @@ const HUSH: &[(&str, u64, Later)] = &[
         Later::Drop,
     ),
     (
-        "(A later miss is not said: of this second prize",
+        "A later miss is not said: of this second prize",
         1,
         Later::Drop,
     ),
@@ -210,7 +220,7 @@ const HUSH: &[(&str, u64, Later)] = &[
     ),
     ("has one's figures", 2, Later::Drop),
     (
-        "`travel` picks the door, `retreat` does not",
+        "`travel` leaves by the door you name; `retreat` leaves by a door the dice pick",
         2,
         Later::Drop,
     ),
@@ -237,6 +247,29 @@ const HUSH: &[(&str, u64, Later)] = &[
         Later::Cut(", and wake you at your door shaken", "."),
     ),
     ("The floor is bare", 1, Later::Drop),
+    // (Watch 172: six `where`s, the same ninety words on each; seventy words of
+    // statute on a first kill and every kill after.)
+    (
+        "a walk stops once at a door above your level",
+        2,
+        Later::Snip(
+            "; a walk stops once at a door above your level",
+            "goes through",
+        ),
+    ),
+    (
+        "statute on kills (`statutes`) a name is paid in full for",
+        1,
+        Later::Snip(
+            " (by the Conclave's statute on kills",
+            "whatever the count)",
+        ),
+    ),
+    (
+        "it barely touched you, so the memory is faint",
+        1,
+        Later::Snip(", so the memory is faint", "carried into the fight"),
+    ),
     (
         "The card has set that down for twenty minutes",
         1,
@@ -350,6 +383,19 @@ pub fn hush(world: &mut World, actor: &str, summary: &str) -> String {
                 }
                 None => out.push_str(s),
             },
+            Later::Snip(from, to) => {
+                match body
+                    .find(from)
+                    .and_then(|i| body[i..].find(to).map(|j| (i, i + j + to.len())))
+                {
+                    Some((i, j)) => {
+                        out.push_str(&body[..i]);
+                        out.push_str(&body[j..]);
+                        out.push_str(tail);
+                    }
+                    None => out.push_str(s),
+                }
+            }
         }
     }
     if heard != before {

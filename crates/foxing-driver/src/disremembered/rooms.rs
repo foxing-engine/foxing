@@ -3246,25 +3246,17 @@ pub fn describe_as(
             // stood seventy seconds in the Shallows and read the line as a lie).
             let new_name = super::find_citizen(world, actor)
                 .is_some_and(|f| super::combat::spared(world, f.citizen));
-            now.push(format!(
-                "The {} hunt{} whoever stays: {} you {} to {} seconds in, unless you have gone{}.",
-                hunters.join(" and "),
-                if hunters.len() == 1 { "s" } else { "" },
-                if hunters.len() == 1 {
-                    "it finds"
-                } else {
-                    "they find"
-                },
-                super::combat::AMBUSH_SECONDS_LOW
-                    + super::combat::ARRIVAL_GRACE_S,
-                super::combat::AMBUSH_SECONDS_HIGH
-                    + super::combat::ARRIVAL_GRACE_S,
-                if super::find_citizen(world, actor).is_some_and(|f| super::combat::away(world, f.citizen) && !super::combat::sheltered(world, f.citizen)) {
+            let tail = {
+                if super::find_citizen(world, actor).is_some_and(|f| {
+                    super::combat::away(world, f.citizen)
+                        && !super::combat::sheltered(world, f.citizen)
+                }) {
                     // Watch 48: a name stepped back from a fight read "a new name is
                     // left alone until level 100" at level 179.
                     "; not you just now: you stepped back, and what hunts lets you be until you move or strike, twenty minutes at most"
                 } else if new_name
-                    && super::find_citizen(world, actor).is_some_and(|f| !super::combat::sheltered(world, f.citizen))
+                    && super::find_citizen(world, actor)
+                        .is_some_and(|f| !super::combat::sheltered(world, f.citizen))
                 {
                     // Watch 50: a name that reached level 100 in this room read "until
                     // it reaches level 100" at 122.
@@ -3287,7 +3279,32 @@ pub fn describe_as(
                 } else {
                     ""
                 }
-            ));
+            };
+            // (Watch 172: "it finds you 12 to 18 seconds in, unless you have gone; not
+            // you yet": the head of the sentence said the opposite of its tail.) A
+            // name that is let be is told so first, and no seconds.
+            if tail.starts_with("; not you") {
+                now.push(format!(
+                    "The {} hunt{} whoever stays{tail}.",
+                    hunters.join(" and "),
+                    if hunters.len() == 1 { "s" } else { "" },
+                ));
+            } else {
+                now.push(format!(
+                    "The {} hunt{} whoever stays: {} you {} to {} seconds in, unless you have gone{tail}.",
+                    hunters.join(" and "),
+                    if hunters.len() == 1 { "s" } else { "" },
+                    if hunters.len() == 1 {
+                        "it finds"
+                    } else {
+                        "they find"
+                    },
+                    super::combat::AMBUSH_SECONDS_LOW
+                        + super::combat::ARRIVAL_GRACE_S,
+                    super::combat::AMBUSH_SECONDS_HIGH
+                        + super::combat::ARRIVAL_GRACE_S,
+                ));
+            }
         } else if !desc_says_nothing_hunts {
             // R58: the Fogbank said nothing either way.
             let mut kinds: Vec<String> = creatures
@@ -3298,7 +3315,17 @@ pub fn describe_as(
             kinds.dedup();
             // (X14: of a kind that turns with the light, the hour's line says it
             // better: "hunt by night and not now ... until dusk in 4h".)
-            if super::daynight::room_note(world, room).is_none() {
+            // (Watch 172, mid-fight at 6 hit points: "Nothing here hunts; the
+            // engrossers and tipstaffs keep to themselves", and a tipstaff beside
+            // the name: a look never said the fight was on.)
+            let fought = super::find_citizen(world, actor)
+                .and_then(|f| super::combat::engaged_with(world, f.citizen))
+                .and_then(|c| plain_str(world, c, super::CREATURE, "name").map(str::to_string));
+            if let Some(kind) = fought {
+                now.push(format!(
+                    "YOU ARE IN A FIGHT with the {kind}: it answers each move you make. `step` says where it stands; `retreat` leaves."
+                ));
+            } else if super::daynight::room_note(world, room).is_none() {
                 now.push(format!(
                     "Nothing here hunts; the {} keep to themselves.",
                     kinds.join(" and ")
@@ -3734,9 +3761,10 @@ pub fn describe_as(
             super::combat::hp(world, f.citizen),
             super::combat::max_hp(world, f.citizen),
         );
+        let hp_up = hp.ceil();
         if hp < max * 0.7 && super::combat::engaged_with(world, f.citizen).is_none() {
             now.push(format!(
-                "You are hurt ({hp:.0} of {max:.0}): `rest` mends it, where nothing hunts you."
+                "You are hurt ({hp_up:.0} of {max:.0}): `rest` mends it, where nothing hunts you."
             ));
         }
     }
@@ -4612,6 +4640,7 @@ pub fn register(world: &mut World) {
             // with the warning in the room's text and nothing in its way.)
             if !super::combat::sheltered(w, f.citizen) && !said_anyway {
                 let hp = super::combat::hp(w, f.citizen);
+                let hp_up = hp.ceil();
                 let whole = super::combat::max_hp(w, f.citizen);
                 let hunter = super::combat::creatures_in(w, to)
                     .into_iter()
@@ -4627,7 +4656,7 @@ pub fn register(world: &mut World) {
                 if let Some(h) = hunter.filter(|_| hp < whole / 3.0 && !fleeing && !outward) {
                     ask_once(w)?;
                     return Err(foxing_registry::CommandError::precondition(format!(
-                        "You have {hp:.0} of {whole:.0}, and something hunts in {}: {} is in there now and will be on you as you come in. `rest` here first, or `travel {exit} anyway` to go in all the same.",
+                        "You have {hp_up:.0} of {whole:.0}, and something hunts in {}: {} is in there now and will be on you as you come in. `rest` here first, or `travel {exit} anyway` to go in all the same.",
                         plain_str(w, to, ROOM, "name").unwrap_or("there"),
                         match super::mind::name(w, h.0) {
                             Some(_) => super::mind::display(w, h.0),

@@ -528,10 +528,9 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
         // The Wistful Trail: a sign that reads differently for each reader.
         "trail-lookout" => {
             let hl = super::Curves::from_env().active_half_life.0 as f64 * super::atlas::ATLAS_HALF_LIVES;
-            let mut names = super::atlas::known_room_names(world, f.citizen, hl);
-            names.retain(|n| n != "The Stile");
+            let names = super::atlas::signpost_arms(world, f.citizen, hl);
             Asked::figure(
-                "A reader asks: the signpost at the Stile grows an arm for everywhere its reader has been or has seen from a door. How many arms has it for you?".to_string(),
+                "A reader asks: the signpost at the Stile grows an arm for every room its reader has stood in and remembers, and for the Stile's own doors. How many arms has it for you? (The signpost says the number.)".to_string(),
                 "`read signpost` at the Stile, at the foot of the Trail",
                 names.len() as f64,
                 1.0,

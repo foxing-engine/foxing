@@ -373,7 +373,13 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
             world,
             actor,
             format!(
-                "That was the teller's errand of {door} (a door for level {:.0}), to {}: {pays:.0} XP more, whole and not sized to your level, once a visit (`ladder`).",
+                "{} the teller's errand of {door} (a door for level {:.0}), to {}: {pays:.0} XP more, whole and not sized to your level, once a visit (`ladder`).",
+                // (Watch 172: said after a kill, of a story told rooms ago.)
+                if form.is_empty() {
+                    "Your level has just reached a door whose errand you had done already:"
+                } else {
+                    "That was"
+                },
                 tell_level(t.0),
                 t.2
             ),

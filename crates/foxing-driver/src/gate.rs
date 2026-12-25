@@ -281,10 +281,17 @@ impl Report {
         }
         if parts.len() > shown {
             self.lines.push(Line::Quote {
+                // (Watch 172: "send it alone to read it whole", and alone it was cut
+                // at the reply's own length.)
                 text: format!(
-                    "… and {} more line{} of this; send it alone to read it whole.",
+                    "… and {} more line{} of this; {}.",
                     parts.len() - shown,
-                    if parts.len() - shown == 1 { "" } else { "s" }
+                    if parts.len() - shown == 1 { "" } else { "s" },
+                    if parts.len() + 4 > MAX_REPLY_LINES {
+                        format!("sent alone it is still cut at {MAX_REPLY_LINES} lines, so ask for a narrower read of it")
+                    } else {
+                        "send it alone to read it whole".to_string()
+                    }
                 ),
                 src,
             });
@@ -1103,12 +1110,17 @@ fn pass_whole(
         let in_fight = crate::disremembered::find_citizen(world, actor).is_some_and(|f| {
             crate::disremembered::combat::engaged_with(world, f.citizen).is_some()
         });
+        // (Watch 172, the gate, at 6 hit points and half a message: `attack` with
+        // `level` beside it "cost nothing", and `retreat anyway` with `level` and
+        // `look` beside it was refused at "this one costs 1.00".) A read beside
+        // the moves is free here as it is when the message is paid for.
         let all_in = |set: &[&str]| {
             !dos.is_empty()
                 && dos.iter().all(|s| {
-                    s.verb
-                        .as_deref()
-                        .is_some_and(|v| set.contains(&v.to_lowercase().as_str()))
+                    s.verb.as_deref().is_some_and(|v| {
+                        let v = v.to_lowercase();
+                        set.contains(&v.as_str()) || READ_VERBS.contains(&v.as_str())
+                    })
                 })
         };
         // D189 (David, 12-22: "let's make fight and retreat messages free"; Watches
@@ -1234,7 +1246,7 @@ fn pass_whole(
                     // and "10.50 of 60 messages left" at its foot: a fight move is
                     // charged whole here and three quarters are given back below.
                     // The foot has the figure; the mark says only that it is reached.)
-                    format!("Budget: this hour's messages have run down to {mark:.0} or fewer, and the count is this reply's last line")
+                    format!("Budget: this hour's messages have run down to {mark:.0} or fewer, and the count is said near this reply's foot")
                 },
                 "budget",
             );
@@ -1448,7 +1460,7 @@ fn pass_whole(
         budget.charge_cost(actor, now, -1.0);
         report.fact(
             if fight_on {
-                "Every statement in this message was a move in a fight already begun, so this message cost nothing"
+                "Every statement in this message was a read or a move in a fight already begun, so this message cost nothing"
             } else {
                 "This message was a retreat from what hunted the name, so this message cost nothing"
             },
@@ -1960,7 +1972,7 @@ fn rejection(result: &CheckResult, report: &mut Report) {
         }
         if let Some((said, m)) = meant {
             report.fact(
-                format!("The world does not run `{said}`. Did you mean `{m}`? (`help {}` shows a worked line; the `commands` tool lists every verb)", m.split(' ').next().unwrap_or(m)),
+                format!("The world does not run `{said}`. Did you mean `{m}`? (`help {}` says how it is written; the `commands` tool lists every verb)", m.split(' ').next().unwrap_or(m)),
                 "gate",
             );
             return;

@@ -3805,7 +3805,9 @@ pub fn register(world: &mut World, curves: Curves) {
             if let Some(out) = super::slips::read(w, &ctx.actor, here, &arg) {
                 // (Watch 55: the card said "read slip" on every visit to the Fogbank.
                 // A slip read is not offered again; the room's words still name it.)
-                let key = format!("slip-{}", plain_str(w, here, super::ROOM, "key").unwrap_or(""));
+                // (Watch 172, two seats: "You have read the slip pinned here", of a slip
+                // pinned that morning and never read: the reading was another day's.)
+                let key = format!("slip-{}-{}", plain_str(w, here, super::ROOM, "key").unwrap_or(""), w.now().0.div_euclid(86_400_000));
                 super::tutorial::noun_read(w, &ctx.actor, &key);
                 return Ok(out);
             }

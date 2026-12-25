@@ -355,7 +355,7 @@ pub fn ask(
         _ => String::new(),
     };
     Ok(format!(
-        " A second prize, apart from its want: under its other words it keeps a meaning (its {} word, and not one to be guessed). It is weighing your story against that too, and will say within a minute or so, wherever you are (`messages` keeps it).{fresh}",
+        " A second prize, apart from its want: under its want it keeps a hidden meaning (the {} of its three hidden things; `help meaning`). It is weighing your story against that too, and will say within a minute or so, wherever you are (`messages` keeps it).{fresh}",
         nth(level)
     ))
 }
@@ -412,7 +412,7 @@ pub fn hint(world: &World, actor: &str, creature: EntityId) -> Option<String> {
         None => String::new(),
     };
     Some(format!(
-        "{} What I keep under it now is not a word but a meaning, the {} of three.{again} {said}{faint} Give me a story that is about that, in any words you like (`story`, then my name, then the story in quotes), and I will know it; I weigh one story an hour from a name, and say what I made of it a little after.{when}{sleeping}",
+        "{} What I keep under it now is not a word but a meaning, the {} of three.{again} MY HINT FOR IT: \"{said}\"{faint} Give me a story about what that hint points at, in any words you like (`story`, then my name, then the story in quotes), and I will know it; I weigh one story an hour from a name, and say what I made of it a little after.{when}{sleeping}",
         if level == 2 { "My first was found before now." } else { "Two of mine were found before now." },
         nth(level),
     ))
@@ -698,9 +698,9 @@ fn weigh(
         )
     } else {
         format!(
-            "{name} has turned your story over (\"{gist}\"){after} for its SECOND PRIZE, the meaning it keeps under the others. This is apart from whether it was the story it wanted. \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`.",
+            "{name} has turned your story over (\"{gist}\"){after} for its SECOND PRIZE, the meaning it keeps under the others. This is apart from whether it was the story it wanted. \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`, sent where it stands.",
             ["Against that meaning, the story is not close.", "Against that meaning, the story is not close: a likeness on the surface.", "Against that meaning, the story is close: near what it keeps, and not about it."][score as usize],
-            if free { "That was your first to it, told on its faintest hint, and it is weighed free" } else { "That was the story it weighed this hour" },
+            if free { "That was your first story to it, and it is weighed free" } else { "That was the story it weighed this hour" },
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
                 Some(m) => format!("; for this prize it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),

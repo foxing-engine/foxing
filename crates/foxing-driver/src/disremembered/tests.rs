@@ -478,7 +478,7 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     );
     assert_eq!(
         worth_the_walk("4 steps. Lorrin the mothwing is there and wants a story: one it wants is paid twice (from you: double: 3 to 12 in all, by its words)."),
-        Some(true)
+        Some(false)
     );
     // A walk the card cannot size is left on it.
     assert_eq!(worth_the_walk("A sheet waits in the Specimen Hall."), None);
@@ -549,7 +549,7 @@ fn the_rulebook_is_said_in_full_and_then_hushed() {
     assert_eq!(hush(&mut w, "dave", told), told);
     let third = hush(&mut w, "dave", told);
     assert_eq!(third, "You tell it. It paid 2.0 XP.", "{third}");
-    let seen = "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands. `travel` picks the door, `retreat` does not. Once the first blow lands, only `retreat` leaves, and a read is free. Exits: south.";
+    let seen = "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands. `travel` leaves by the door you name; `retreat` leaves by a door the dice pick. Once the first blow lands, only `retreat` leaves, and a read is free. Exits: south.";
     assert_eq!(hush(&mut w, "dave", seen), seen);
     assert_eq!(hush(&mut w, "dave", seen), seen);
     let cut = hush(&mut w, "dave", seen);
@@ -557,6 +557,13 @@ fn the_rulebook_is_said_in_full_and_then_hushed() {
         cut,
         "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands. Exits: south.",
         "{cut}"
+    );
+    // An aside in brackets is taken out of a sentence that is news, and the news stands.
+    let kill = "You fell the moth: a memory, elm, worth 2.0 XP (by the Conclave's statute on kills (`statutes`) a name is paid in full for 30 kills an hour, and half for any past that; a fight that cost you something is paid whole whatever the count), vividity 0.24. Exits: south.";
+    assert_eq!(hush(&mut w, "dave", kill), kill);
+    assert_eq!(
+        hush(&mut w, "dave", kill),
+        "You fell the moth: a memory, elm, worth 2.0 XP, vividity 0.24. Exits: south."
     );
     let twice = "It shoves: a blow of its may put you through a door you could have walked. It shoves: a blow of its may put you through a door you could have walked. Then it waits.";
     let once = hush(&mut w, "dave", twice);
