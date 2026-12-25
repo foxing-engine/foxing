@@ -2948,7 +2948,7 @@ pub fn describe_as(
                             || c["mind"]["level"].as_f64().map(super::up).unwrap_or(0.0) >= 0.5)
                             && c["id"].as_u64().is_some_and(|id| super::company::is_twofold(world, EntityId(id))) =>
                     {
-                        format!(", THE TWOFOLD, holding {xp:.0} in all ({}){holds}", super::company::share_said(world, actor, xp, 2))
+                        format!(", THE TWOFOLD, worth {xp:.0} in all to the two who fell it ({}){}", super::company::share_said(world, actor, xp, 2), holds.replacen(", holding ", ", and holding ", 1))
                     }
                     // (One that holds something is felled for what it holds, not
                     // for this: no figure there.)
@@ -2961,7 +2961,7 @@ pub fn describe_as(
                         // no row said which; its figure was the whole, "31 to you",
                         // and paid 15.) The twofold's row says so, with the share.
                         if c["id"].as_u64().is_some_and(|id| super::company::is_twofold(world, EntityId(id))) {
-                            format!(", THE TWOFOLD, holding {xp:.0} in all ({})", super::company::share_said(world, actor, xp, 2))
+                            format!(", THE TWOFOLD, worth {xp:.0} in all to the two who fell it ({})", super::company::share_said(world, actor, xp, 2))
                         } else
                         // D124 a: off its hours, half of that, and said so here.
                         if c["name"]

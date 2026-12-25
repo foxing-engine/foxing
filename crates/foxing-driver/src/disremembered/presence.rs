@@ -345,7 +345,14 @@ pub fn returned(world: &mut World, actor: &str) -> Result<(), String> {
     // A short silence is a pause, not a leaving: a visitor who waited five minutes for
     // the strike came back to "Here 19s" and a session summary that had forgotten the
     // half hour before it. The session goes on across a gap of up to [`RESUME`].
-    let paused = last_seen(world, f.citizen).is_some_and(|t| world.now().0 - t < RESUME.0)
+    // (Watch 177: back after 13 minutes, "-12.5 since you came" and "here 17m": the
+    // gap was counted from when the room let the name go, five minutes after its
+    // last word. It is counted from the last word, as the welcome counts it.)
+    let quiet_since = super::plain_num(world, f.citizen, PRESENCE, "last_act_at")
+        .map(|t| t as i64)
+        .filter(|t| *t > 0)
+        .or_else(|| last_seen(world, f.citizen));
+    let paused = quiet_since.is_some_and(|t| world.now().0 - t < RESUME.0)
         && super::plain_num(world, f.citizen, super::CITIZEN, "session_at").is_some();
     set(world, actor, f.citizen, true)?;
     // A session begins: `session` reads what happens from here.

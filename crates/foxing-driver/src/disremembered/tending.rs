@@ -105,7 +105,7 @@ pub fn assess(world: &World, room: EntityId) -> Option<Tend> {
             "more memory, enough that it halves no sooner than every eight hours (standing in it: `remember <a memory's word> here`)".to_string(),
         );
     } else {
-        wants.push("a memory, enough that it halves no sooner than every two hours (standing in it: `remember <a memory's word> here`)".to_string());
+        wants.push("a memory, enough that it halves no sooner than every two hours (standing in it: `remember <a memory's word> here`; the memory is spent on the room, and your level falls by what it is worth, so a small one does)".to_string());
     }
     if !super::craft::fixtures_in(world, room).is_empty() {
         points += 1;

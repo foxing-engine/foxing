@@ -3483,6 +3483,17 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 }),
             ));
         }
+        // (Watch 176, a keyboard: the card's button "attack" over "(not yours as you
+        // stand: `retreat`, then `travel` out at once": "the words say retreat; the
+        // button says attack".) Under the blow's own button the sizing says where
+        // the way out is, and does not give it as the thing to press.
+        for (l, why) in out.iter_mut().filter(|(l, _)| l.starts_with("attack")) {
+            let _ = l;
+            *why = why.replace(
+                "not yours as you stand: `retreat`, then `travel` out at once",
+                "not yours as you stand: this strikes all the same, and the way out is `retreat`, the card's other word",
+            );
+        }
         here_n = here_n.min(out.len());
         // (Watch 64, a phone: at 5 of 35 the card's word stayed `attack`, which the
         // world stops there, twice; "the way through was the dock button `attack
@@ -4098,7 +4109,23 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                             rest.unwrap_or_else(|| {
                                 (
                                     "rest".to_string(),
-                                    "You are hurt, and nothing hunts here: time mends it, and this says how long.".to_string(),
+                                    // (Watch 176: "nothing hunts here", of the
+                                    // Cistern between its drowned: empty for three
+                                    // minutes, and no safer than that.)
+                                    match super::rooms::room_of(world, f.citizen).and_then(|r| {
+                                        world
+                                            .jobs
+                                            .pending()
+                                            .filter(|j| j.kind == combat::JOB_RESPAWN && j.payload["room"] == r.0)
+                                            .map(|j| j.due.0 - world.now().0)
+                                            .min()
+                                    }) {
+                                        Some(ms) => format!(
+                                            "You are hurt, and nothing is here to hunt you just now (something drifts in within {}): time mends it meanwhile, and this says how long.",
+                                            combat::human(ms.max(5_000))
+                                        ),
+                                        None => "You are hurt, and nothing hunts here: time mends it, and this says how long.".to_string(),
+                                    },
                                 )
                             }),
                         );

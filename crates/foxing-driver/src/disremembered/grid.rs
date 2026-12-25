@@ -863,7 +863,7 @@ pub fn answer_said(world: &World, citizen: EntityId, creature: EntityId) -> Stri
             // (Watch 176: "standing in C2, memory safe", and the engrosser came
             // beside and entered a memory in the minutes: cover halves a blow, and
             // a trick is no blow.)
-            ". It strikes from anywhere and no step clears it, but for the cover{}: it cannot strike into the cover from afar and must come beside you, where the cover takes half of a blow and you can strike it{}",
+            ". It strikes from anywhere and no step clears it, but for the cover{}: it cannot strike into the cover from afar and comes beside you at once, where the cover takes half of each blow and you can strike it{}",
             room.map(|r| format!(" at {}", name(cover(r)))).unwrap_or_default(),
             if super::stacks::trick_of(world, creature).is_some() {
                 " (its trick is no blow: the cover does not stop or halve that)"
@@ -1160,7 +1160,7 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves by one the dice choose, from any cell. Cover at {}: a kind that strikes from afar cannot strike into it, and must come beside you.",
+        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves by one the dice choose, from any cell. Cover at {}: it is no safe place, but a kind that strikes from afar must come beside you to strike you there, which it does at once, and its blow there is halved.",
         name(me),
         foe.unwrap_or_default(),
         name(cover(room))

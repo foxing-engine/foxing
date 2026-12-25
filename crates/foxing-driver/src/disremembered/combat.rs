@@ -5565,7 +5565,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         let _ = w.note(Actor::Driver, EDGE_WARNED, json!({"actor": ctx.actor, "creature": creature.0}));
                         let cn = plain_str(w, creature, CREATURE, "name").unwrap_or("creature").to_string();
                         return Err(CommandError::precondition(format!(
-                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack{} anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and it waits while you decide. `retreat` costs one such blow where it can reach you (step out of its reach first and it costs none), and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing.",
+                            "You have {:.0}, and the {cn} hits for {:.0} to {:.0} when it answers: its next blow could fell you. Nothing was struck. To strike all the same, send `attack{} anyway`: a plain `attack` is stopped here until you have (once to a fight; after it, `attack` is enough), and it waits while you decide. `retreat` costs one such blow where it can reach you (none where it cannot; a step can take you out of its reach, but what hunts closes with you again as its answer), and once out of the fight `rest` or a bandage mends; a `rest` while the fight is on mends nothing.",
                             have.ceil(), reach - 2.0, reach,
                             if engaged_with(w, f.citizen).is_some() { String::new() } else { format!(" {}", aim_word(w, creature)) }
                         )));
@@ -6509,7 +6509,7 @@ let tricked = trick.is_some();
                         ));
                     } else {
                         lines.push(format!(
-                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here that leaves you in its reach draws one, `retreat` among them (a read draws none, and a step out of its reach draws none); a jar of fog covers a retreat (`recipes` says what one is made of).{}",
+                            "Its next blow could be your last (it hits {:.0}\u{2013}{:.0}): anything you do here that leaves you in its reach draws one, `retreat` among them (a read draws none, and a step out of its reach draws none, though what hunts closes with you again); a jar of fog covers a retreat (`recipes` says what one is made of).{}",
                             least,
                             most,
                             edge_clock(w, f.citizen, creature)

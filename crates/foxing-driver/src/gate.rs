@@ -288,7 +288,7 @@ impl Report {
                     parts.len() - shown,
                     if parts.len() - shown == 1 { "" } else { "s" },
                     if parts.len() + 4 > MAX_REPLY_LINES {
-                        format!("sent alone it is still cut at {MAX_REPLY_LINES} lines, so ask for a narrower read of it")
+                        format!("sent alone it is still cut at {MAX_REPLY_LINES} lines, and the rest is not to be had through the gate")
                     } else {
                         "send it alone to read it whole".to_string()
                     }

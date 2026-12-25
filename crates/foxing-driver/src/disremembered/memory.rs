@@ -637,6 +637,14 @@ fn fade_rate(active_hl_ms: i64) -> String {
     )
 }
 
+/// The half-life of a chunk's own curve, as it is written (no slow hour read into it).
+fn halving_ms_raw(world: &World, chunk: EntityId) -> Option<i64> {
+    match world.store.timed_field(chunk, CHUNK, "value").ok()?.curve {
+        foxing_time::Curve::Exponential { half_life } => Some(half_life.0),
+        _ => None,
+    }
+}
+
 /// How long a chunk takes to halve, from now: a half-life for an exponential (the
 /// same from any moment), the next halving for the shelf's power law.
 pub fn halving_ms(world: &World, chunk: EntityId) -> Option<i64> {
@@ -1042,7 +1050,10 @@ pub fn register(world: &mut World, curves: Curves) {
                 if !lives.is_object() {
                     lives = json!({});
                 }
-                lives[id.0.to_string()] = json!(had);
+                // (Watch 177, three seats: a memory shelved inside its slow first
+                // hour came down without it, unwarned.) What is left of the hour
+                // goes up with it, and comes down with it.
+                lives[id.0.to_string()] = json!({"had": had, "slow": fresh(w, id).map(|f| f.0)});
                 super::tutorial::set_note(w, &ctx.actor, "shelf_life", lives);
             }
             w.record(actor.clone(), StoreEvent::FieldRecurved { id, component: CHUNK.into(), field: "value".into(), curve: c.palace(vividity) }).map_err(internal)?;
@@ -1084,6 +1095,8 @@ pub fn register(world: &mut World, curves: Curves) {
             }
             let vividity = plain_num(w, id, CHUNK, "vividity").unwrap_or(0.0);
             let actor = Actor::Citizen(ctx.actor.clone());
+            let went_up = super::tutorial::note(w, &ctx.actor, "shelf_life")[id.0.to_string()].clone();
+            let slow = went_up["slow"].as_i64().filter(|until| *until > w.now().0);
             w.record(
                 actor.clone(),
                 StoreEvent::FieldRecurved {
@@ -1100,8 +1113,13 @@ pub fn register(world: &mut World, curves: Curves) {
                     // always did, by the Clocktower and the hoard alone).
                     curve: match (
                         fade_curve(w, &ctx.actor, vividity, &c),
-                        super::tutorial::note(w, &ctx.actor, "shelf_life")[id.0.to_string()].as_f64(),
+                        went_up["had"].as_f64().or(went_up.as_f64()),
                     ) {
+                        (foxing_time::Curve::Exponential { half_life }, Some(had)) if slow.is_some() => {
+                            foxing_time::Curve::Exponential {
+                                half_life: foxing_time::Duration(half_life.0.min(had as i64) * 2),
+                            }
+                        }
                         (foxing_time::Curve::Exponential { half_life }, Some(had)) => {
                             foxing_time::Curve::Exponential {
                                 half_life: foxing_time::Duration(half_life.0.min(had as i64)),
@@ -1119,6 +1137,16 @@ pub fn register(world: &mut World, curves: Curves) {
                 },
             )
             .map_err(internal)?;
+            if let Some(until) = slow {
+                // Its half as it will be after the hour, and the hour's end, as a
+                // fresh memory carries them: the sweep gives it its own curve then.
+                let half = halving_ms_raw(w, id).map(|h| h / 2);
+                if let Some(half) = half {
+                    for (field, value) in [("slow_until", json!(until)), ("half_ms", json!(half))] {
+                        w.record(actor.clone(), StoreEvent::FieldSet { id, component: CHUNK.into(), field: field.into(), value }).map_err(internal)?;
+                    }
+                }
+            }
             let mut lives = super::tutorial::note(w, &ctx.actor, "shelf_life");
             if lives.as_object_mut().is_some_and(|o| o.remove(&id.0.to_string()).is_some()) {
                 super::tutorial::set_note(w, &ctx.actor, "shelf_life", lives);

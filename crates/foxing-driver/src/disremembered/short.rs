@@ -45,12 +45,28 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
             } else {
                 rest
             };
+            // (Watch 176, a phone, twice: "Told to Lorrin, and paid 1.0 XP now", over
+            // an errand that paid 4 more behind the fold: a kill's line had it and a
+            // telling's did not.)
+            let errand = match summary.find("That was an errand of").and_then(|i| {
+                let tail = &summary[i..];
+                let end = tail.find(" XP")?;
+                tail[..end].rsplit(' ').next()?.parse::<f64>().ok()
+            }) {
+                Some(more) => format!(" AN ERRAND WAS PAID TOO: {more:.1} XP more."),
+                None if summary.contains("That was an errand of") => {
+                    " AN ERRAND WAS PAID TOO: its pay is said below.".to_string()
+                }
+                None => String::new(),
+            };
             if result["killed"] == true {
                 return Some(format!(
-                    "Your telling felled it, and paid {paid:.1} XP. More is said below."
+                    "Your telling felled it, and paid {paid:.1} XP.{errand} More is said below."
                 ));
             }
-            Some(format!("Told to {who}, and paid {paid:.1} XP now.{rest}"))
+            Some(format!(
+                "Told to {who}, and paid {paid:.1} XP now.{errand}{rest}"
+            ))
         }
         "attack" if result["killed"] == true => {
             let xp = num("xp")?;

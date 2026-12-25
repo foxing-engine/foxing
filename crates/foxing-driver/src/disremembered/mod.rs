@@ -1126,7 +1126,7 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
                     "You were away {}.{kept_said}{up_said}{changed}{}{room}{owed} (`waiting` says what waits for you, and when.)",
                     if ms < 90 * 60_000 { format!("{} minutes", ms / 60_000) } else { combat::human(ms) },
                     if faded {
-                        format!(" Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower.")
+                        format!(" Your level was {had:.0} and is {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades slower{}.", if is_passing(world, f.citizen) { " (a kept name's: `keep` first, which is free)" } else { "" })
                     } else {
                         String::new()
                     }
@@ -1152,7 +1152,8 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
         world,
         &ctx.actor,
         format!(
-            "While you were quiet your level fell from {had:.0} to {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades about five times slower."
+            "While you were quiet your level fell from {had:.0} to {has:.0}: memories fade whether you watch or not, the faint ones fastest. `chunks` shows which are going; `shelve <memory>` puts one by where it fades slower{}.",
+            if find_citizen(world, &ctx.actor).is_some_and(|f| is_passing(world, f.citizen)) { " (a kept name's: `keep` first, which is free)" } else { "" }
         ),
     );
     level_kept(world, ctx);

@@ -9114,14 +9114,15 @@ fn a_session_is_summed_and_the_words_that_reached_you_are_kept() {
         "{}",
         m.summary
     );
-    // A short silence is a pause: eleven minutes away (the room disremembered them)
-    // and back, the session goes on with what it had.
-    w.fixed_now = Some(t0.plus(Duration::seconds(300 + 11 * 60)));
+    // A short silence is a pause: eight minutes away (the room disremembered them)
+    // and back, the session goes on with what it had. (Ten minutes from the last
+    // word and more is a new visit, as the welcome's "You were away": Watch 177.)
+    w.fixed_now = Some(t0.plus(Duration::seconds(300 + 8 * 60)));
     w.tick();
     ok(&mut w, "dave", "look", json!([]));
     let s = ok(&mut w, "dave", "session", json!([]));
     assert!(
-        s.summary.contains("Here 16m") && s.summary.contains("1 memory earned"),
+        s.summary.contains("Here 13m") && s.summary.contains("1 memory earned"),
         "{}",
         s.summary
     );
@@ -23972,6 +23973,18 @@ fn a_memory_fades_at_half_speed_for_its_first_hour() {
         w.store.timed_field(given, CHUNK, "value").unwrap().curve,
         foxing_time::Curve::Exponential { half_life } if half_life.0 == half3
     ));
+    // (Watch 177, three seats: "calico (slower 34m) shelve no warning, returns
+    // without it".) One shelved inside its hour and taken down inside it is in
+    // its hour still, to the same minute.
+    let fourth =
+        super::memory::earn_chunk(&mut w, "dave", f.window, "wisp", 20.0, 0.5, &curves).unwrap();
+    let (until4, _) = super::memory::fresh(&w, fourth).unwrap();
+    let word4 = super::called::chunk_word(&w, fourth);
+    ok(&mut w, "dave", "shelve", json!([word4.clone()]));
+    assert!(super::memory::fresh(&w, fourth).is_none());
+    ok(&mut w, "dave", "reminisce", json!([word4]));
+    let back = super::memory::fresh(&w, fourth).expect("in its slow hour again");
+    assert_eq!(back.0, until4);
 }
 
 /// C4 (David, 12-09: "c4:all"): three things that take two names. A bell on two
