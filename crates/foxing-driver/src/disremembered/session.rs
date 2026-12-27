@@ -456,7 +456,7 @@ pub fn register(world: &mut World) {
         Box::new(|w: &mut World, ctx, _args: &Args| {
             // D127 a: and what is waiting, with its hours.
             let mut out = summary(w, &ctx.actor)?;
-            if let Some(s) = super::tomorrow::said(w, &ctx.actor) {
+            if let Some(s) = super::tomorrow::said_once(w, &ctx.actor) {
                 out.summary.push(' ');
                 out.summary.push_str(&s);
             }

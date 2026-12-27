@@ -835,7 +835,7 @@ pub fn held_now(world: &World, actor: &str, held: &str) -> HeldNow {
 
 /// The words a held errand's card ends with, and the table's row knows it by.
 pub const HELD_SAYS: &str =
-    "The card will keep suggesting this errand until it is paid; `next another` drops it.";
+    "You took this up from the card, which keeps to it until the errand is paid; `next another` drops it.";
 
 pub fn card(
     world: &World,
@@ -895,7 +895,7 @@ pub fn card(
         Some(w) => (
             format!("travel {}", w[0]),
             format!(
-                "{what} The way, by doors that are yours: {} ({} step{}).{holds}",
+                "{what} The way, by doors your level opens: {} ({} step{}).{holds}",
                 w.iter()
                     .map(|x| format!("`travel {x}`"))
                     .collect::<Vec<_>>()

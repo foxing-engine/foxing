@@ -18,7 +18,7 @@
 //!   creature lying shaken, which it rouses the sooner.
 //! - `flyting <who> "<line>"`: a match of insults, against a named creature here or
 //!   another name. Against a name it is a challenge that stands ten minutes; the
-//!   answer is a flyting back, and the better line has the field.
+//!   answer is a flyting back, and the better line wins.
 //! - `beseech <officer> "<text>" <name>`: a plea before one of the Conclave's
 //!   officers on another name's behalf: a tattoo lifted, a word entered in an open
 //!   case, a denied case put back before the bench.
@@ -1205,7 +1205,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.jest",
-            "Make a jest at a name's expense before a named creature here: [[story.least_words|words]] words or more with the name in it, and the name after the text. Pays a quarter more than a story, once a day to each listener. Made of another name that is past its first hour, the jest stands on them for an hour, wherever they are: its first words show in `look`, signed with yours, and a newer jest of yours replaces it. Such a jest is 240 characters at most, plain words (no brackets, quotation marks or links). They strike it early by winning a `flyting` against you. Made of a creature, or of yourself, it only pays.",
+            "Make a jest at a name's expense before a named creature here: [[story.least_words|words]] words or more with the name in it, and the name after the text. Pays a quarter more than a story, once a day to each listener. Made of another name that is past its first hour, the jest stands on them for an hour, wherever they are: its first words show in `look`, signed with yours, and a newer jest of yours replaces it. Such a jest is 240 characters at most, plain words (no brackets, quotation marks or links). The name it is about can remove it early by winning a `flyting` against you. Made of a creature, or of yourself, it only pays.",
         )
         .param("creature", ParamType::Entity, true, "a named creature here, the listener")
         .param("text", ParamType::Text, true, "the jest, quoted, with the butt's name in it")
@@ -1384,7 +1384,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.flyting",
-            "A match of insults, as the old makers held them: one line, 3 to [[flyting.most_characters]] characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour) before your level sizes it, as it sizes every memory. Against another name, here or anywhere so long as it is awake (`company`): your line stands as a challenge for [[flyting.answer_minutes|words]] minutes, they answer with a flyting back at you from wherever they stand, and the better line has the field and a memory worth 12, the other one worth 4 for having answered (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level [[leave.ends_at_level]] is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
+            "A match of insults, as the old makers held them: one line, 3 to [[flyting.most_characters]] characters, plain words. Against a named creature here: it answers, the better line wins, and a win is a memory worth 6 to 18 by how far you won (each creature once an hour) before your level sizes it, as it sizes every memory. Against another name, here or anywhere so long as it is awake (`company`): your line stands as a challenge for [[flyting.answer_minutes|words]] minutes, they answer with a flyting back at you from wherever they stand, and the better line wins and a memory worth 12, the other one worth 4 for having answered (two paid wins over the same name in a day; one challenge to the same face in half an hour; a name in its first hour and under level [[leave.ends_at_level]] is let alone, and the refusal says when that ends). A line is weighed by its different words, the other's name said in it, words that start alike set side by side, the teller's standing, and a little luck. Whoever has put a jest or an epithet on you can be flyted from anywhere, there or not: win, and what they put on you is struck.",
         )
         .param("who", ParamType::Entity, true, "a named creature here, or another name")
         .param("line", ParamType::Text, true, "the insult, quoted")
@@ -1536,11 +1536,11 @@ pub fn register(world: &mut World) {
                 };
                 let win_to_me = super::memory::sized_told(w, &ctx.actor, FLYTING_XP, true);
                 let show_to_me = super::memory::sized_told(w, &ctx.actor, SHOW_XP, true);
-                combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` (a line of 3 to [[flyting.most_characters]] characters) within [[flyting.answer_minutes|words]] minutes answers it, from wherever you stand; the better line has the field and a memory worth about {} to you as you stand, and the other one worth about {} for having answered. Unanswered, it is only words.", ctx.actor, ctx.actor, super::memory::sized(w, &them, FLYTING_XP, true).round(), super::memory::sized(w, &them, SHOW_XP, true).round()));
+                combat::narrate(w, &them, format!("{} flytes you{from}: \u{201c}{line}\u{201d} `flyting {} \"<your answer>\"` (a line of 3 to [[flyting.most_characters]] characters) within [[flyting.answer_minutes|words]] minutes answers it, from wherever you stand; the better line wins and a memory worth about {} to you as you stand, and the other one worth about {} for having answered. Unanswered, it is only words.", ctx.actor, ctx.actor, super::memory::sized(w, &them, FLYTING_XP, true).round(), super::memory::sized(w, &them, SHOW_XP, true).round()));
                 combat::narrate_others(w, f.citizen, &format!("{} flytes {them}: \u{201c}{line}\u{201d}", ctx.actor), &ctx.actor);
                 note(w, &ctx.actor, json!({"by": ctx.actor, "what": "challenge", "against": them}));
                 return Ok(Outcome::new(
-                    format!("You flyte {them}{}: \u{201c}{line}\u{201d} It stands ten minutes for their answer; the better line has the field and a memory worth about {win_to_me:.0} to you as you stand, the other one worth about {show_to_me:.0}. Unanswered, it lapses and nothing is won.", if present { "" } else { ", who is elsewhere and is told" }),
+                    format!("You flyte {them}{}: \u{201c}{line}\u{201d} It stands ten minutes for their answer; the better line wins and a memory worth about {win_to_me:.0} to you as you stand, the other one worth about {show_to_me:.0}. Unanswered, it lapses and nothing is won.", if present { "" } else { ", who is elsewhere and is told" }),
                     json!({"against": them, "challenge": true, "mine": mine}),
                 ));
             }

@@ -772,7 +772,7 @@ pub fn look_line(world: &World, room: EntityId) -> Option<String> {
         } else {
             match held(world, &st["keys"][key], Some(room), KEY_HOLD_MS) {
                 Some((by, left)) => format!(
-                    " {by} has it turned and a hand on it, for {} more.",
+                    " {by} has turned it and is holding it, for {} more.",
                     super::combat::human(left)
                 ),
                 None => String::new(),
@@ -1105,7 +1105,7 @@ fn leave_caveat(world: &World, actor: &str, level: f64, face: f64) -> String {
         && level < super::combat::LEAVE_ENDS_AT
         && level + pay >= super::combat::LEAVE_ENDS_AT
     {
-        format!(" (Its pay, about {pay:.0} to you, would carry you past level 100, where a new name's leave ends: after it, what hunts strikes first.)")
+        format!(" (Its pay, about {pay:.0} to you, would carry you past level 100, where a new name's protection ends: after it, what hunts strikes first.)")
     } else {
         String::new()
     }

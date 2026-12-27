@@ -719,7 +719,7 @@ pub fn read(world: &World, actor: &str, room: EntityId, arg: &str) -> Option<Out
             super::combat::human(left)
         )
     } else {
-        format!(" Answer here with `solve \"<your answer>\"`. Right: a memory worth {}, once a day. Wrong: the slip sulks for {} minutes{}.", super::memory::quoted(world, actor, SLIP_XP, true), if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000, if super::combat::at_a_keyboard(world, actor) { " (your first miss of the day here is forgiven)" } else { "" })
+        format!(" Answer here with `solve \"<your answer>\"`. Right: a memory worth {}, once a day. Wrong: the slip takes no answer from you for {} minutes{}.", super::memory::quoted(world, actor, SLIP_XP, true), if asked.choice { RETRY_CHOICE_MS } else { RETRY_MS } / 60_000, if super::combat::at_a_keyboard(world, actor) { " (your first miss of the day here is forgiven)" } else { "" })
     };
     Some(Outcome::new(
         format!(

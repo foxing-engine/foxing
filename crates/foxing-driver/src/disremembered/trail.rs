@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 pub const WORD: &str = "linger";
 /// What hangs over the wicket.
 pub const HINT: &str = "Not go. Not stay. The word for the thing between, and the well knows it.";
-/// How long the bog lets you stand on its tussocks before it takes a liking to you.
+/// How long the bog lets you stand on its tussocks before it pulls you under.
 pub const BOG_SECONDS: i64 = 20;
 /// The bog takes this share of your hit points, and never the last one.
 pub const BOG_SHARE: f64 = 0.2;
@@ -195,7 +195,7 @@ fn bog(world: &mut World, payload: &Value) -> Result<(), String> {
         json!({"citizen": citizen.0, "actor": actor, "hp_taken": taken, "kept": kept.map(|k| k.0), "spat_to": to.0}),
     );
     let said = format!(
-        "The bog takes a liking to you. It has you to the waist before you notice, then to the chest, and then it loses interest and spits you out at {to_name}, {taken:.0} hit points the poorer{}. The tussocks are the path; cross, do not linger. The trail forgets the bog: `back` from here is the way you came before it.",
+        "The bog pulls you under. It has you to the waist before you notice, then to the chest, and then it loses interest and spits you out at {to_name}, {taken:.0} hit points the poorer{}. The tussocks are the path; cross, do not linger. The trail forgets the bog: `back` from here is the way you came before it.",
         kept_name
             .map(|n| format!(", and it has kept your {}", n.trim_start_matches("a ").trim_start_matches("an ")))
             .unwrap_or_default()
@@ -213,7 +213,7 @@ fn bog(world: &mut World, payload: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// One line for `look`: in the bog, how long before it takes a liking to you; on the
+/// One line for `look`: in the bog, how long before it pulls you under; on the
 /// Lookout, who stands where along the trail.
 pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
     match key_of(world, room)? {
@@ -226,7 +226,7 @@ pub fn look_line(world: &World, actor: &str, room: EntityId) -> Option<String> {
                 .map(|j| j.due)?;
             let left = (due.0 - world.now().0).max(0);
             Some(format!(
-                "You are on a tussock, and the bog has noticed: it takes a liking to you in {} (a fifth of your hit points, it may keep one thing you carry, and it puts you back the way you came; walk on before then and it costs nothing).",
+                "You are on a tussock, and the bog has noticed: it pulls you under in {} (a fifth of your hit points, it may keep one thing you carry, and it puts you back the way you came; walk on before then and it costs nothing).",
                 super::combat::human(left)
             ))
         }

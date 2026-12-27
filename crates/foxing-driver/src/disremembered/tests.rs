@@ -140,7 +140,7 @@ fn ok(w: &mut World, actor: &str, verb: &str, args: Value) -> Outcome {
     }
 }
 
-/// D190: `retreat` leaves the room by a door the dice choose. A test that goes on in
+/// D190: `retreat` leaves the room by a door chosen at random. A test that goes on in
 /// the room it fought in breaks off standing.
 fn stood<T>(f: impl FnOnce() -> T) -> T {
     combat::STAND.with(|c| c.set(true));
@@ -410,12 +410,12 @@ fn vivid_chunks_fade_slower() {
     );
 }
 
-/// Watch 175 (a keyboard: "after `reminisce`, cowslip and ivy halve every 1h43m,
-/// were 5h10m"): a memory comes off the shelf at the pace of a new one and never
-/// slower than it went up; where that costs it a fifth of its life or more the
-/// shelf says so first, and `anyway` shelves.
+/// D198 b (David, 12-26): "a memory comes down exactly as it went up, whatever has
+/// changed since". (Watch 175, a keyboard: "after `reminisce`, cowslip and ivy halve
+/// every 1h43m, were 5h10m".) Longer-lived than a new one, shorter-lived, or the
+/// same: each comes off the shelf with the half-life it went up with, unasked.
 #[test]
-fn the_shelf_says_what_a_long_life_costs_before_it_takes_it() {
+fn a_memory_comes_off_the_shelf_exactly_as_it_went_up() {
     let dir = tempfile::tempdir().unwrap();
     let t0 = Timestamp(0);
     let mut w = open(dir.path(), t0);
@@ -438,85 +438,39 @@ fn the_shelf_says_what_a_long_life_costs_before_it_takes_it() {
         foxing_time::Curve::Exponential { half_life } => half_life.0,
         _ => panic!("an exponential"),
     };
-    // One at a new memory's pace: shelved unasked, and back as it went.
-    let plain = admin(&mut w, "dave", "earn", json!(["plain", 100, 0.2])).result["chunk"]
+    for (word, half) in [("plain", fresh), ("long", fresh * 3), ("short", fresh / 2)] {
+        let id = admin(&mut w, "dave", "earn", json!([word, 100, 0.2])).result["chunk"]
+            .as_u64()
+            .unwrap();
+        recurve(&mut w, id, half);
+        // Unasked: the shelf has no price to say (R604's `anyway` is taken still).
+        call(
+            &mut w,
+            "dave",
+            ActorKind::Citizen,
+            "shelve",
+            json!([format!("chunk-{id}")]),
+        )
+        .unwrap();
+        let back = ok(&mut w, "dave", "reminisce", json!([format!("chunk-{id}")]));
+        assert_eq!(
+            super::memory::halving_ms(&w, EntityId(id)),
+            Some(half),
+            "{word}"
+        );
+        assert!(back.summary.contains("It halves every"), "{}", back.summary);
+    }
+    let id = admin(&mut w, "dave", "earn", json!(["sure", 100, 0.2])).result["chunk"]
         .as_u64()
         .unwrap();
-    recurve(&mut w, plain, fresh);
     call(
         &mut w,
         "dave",
         ActorKind::Citizen,
         "shelve",
-        json!([format!("chunk-{plain}")]),
+        json!([format!("chunk-{id} anyway")]),
     )
     .unwrap();
-    let back = ok(
-        &mut w,
-        "dave",
-        "reminisce",
-        json!([format!("chunk-{plain}")]),
-    );
-    assert_eq!(super::memory::halving_ms(&w, EntityId(plain)), Some(fresh));
-    assert!(back.summary.contains("It halves every"), "{}", back.summary);
-    // One with three times the life: asked first, and `anyway` shelves it; it
-    // comes back at the new pace, as the asking said.
-    let long = admin(&mut w, "dave", "earn", json!(["long", 100, 0.2])).result["chunk"]
-        .as_u64()
-        .unwrap();
-    recurve(&mut w, long, fresh * 3);
-    let asked = call(
-        &mut w,
-        "dave",
-        ActorKind::Citizen,
-        "shelve",
-        json!([format!("chunk-{long}")]),
-    )
-    .unwrap_err()
-    .to_string();
-    assert!(
-        asked.starts_with("Not shelved, and nothing spent"),
-        "{asked}"
-    );
-    assert!(asked.contains("anyway"), "{asked}");
-    call(
-        &mut w,
-        "dave",
-        ActorKind::Citizen,
-        "shelve",
-        json!([format!("chunk-{long} anyway")]),
-    )
-    .unwrap();
-    ok(
-        &mut w,
-        "dave",
-        "reminisce",
-        json!([format!("chunk-{long}")]),
-    );
-    assert_eq!(super::memory::halving_ms(&w, EntityId(long)), Some(fresh));
-    // And no gain by the shelf: one shorter-lived than a new one comes back as short.
-    let short = admin(&mut w, "dave", "earn", json!(["short", 100, 0.2])).result["chunk"]
-        .as_u64()
-        .unwrap();
-    recurve(&mut w, short, fresh / 2);
-    call(
-        &mut w,
-        "dave",
-        ActorKind::Citizen,
-        "shelve",
-        json!([format!("chunk-{short}")]),
-    )
-    .unwrap();
-    ok(
-        &mut w,
-        "dave",
-        "reminisce",
-        json!([format!("chunk-{short}")]),
-    );
-    assert_eq!(
-        super::memory::halving_ms(&w, EntityId(short)),
-        Some(fresh / 2)
-    );
 }
 
 #[test]
@@ -587,7 +541,7 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     use super::tutorial::worth_the_walk;
     // A level-50 errand nine steps off, for 4 XP: not worth it.
     assert_eq!(
-        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a visit (`ladder` lists every door's). The way, by doors that are yours: `travel east`, `travel south` (9 steps)."),
+        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a visit (`ladder` lists every door's). The way, by doors your level opens: `travel east`, `travel south` (9 steps)."),
         Some(false)
     );
     // The same errand two doors off pays its steps.
@@ -609,7 +563,7 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     // Watch 171: the card as a keyboard met it, a held listener's, which R594 let
     // by because it did not know the wording for a listener's.
     use super::tutorial::walk_stays;
-    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. The card will keep suggesting this listener until it is told; `next another` drops it.";
+    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. You took this up from the card, which keeps to it until the listener is told; `next another` drops it.";
     assert!(!walk_stays("travel south", held, false));
     // One that pays its steps stays, and not while something hunts the room.
     let near = "Gurney wants a story of yours [from you: double: 3 to 8 in all, by its words], 2 steps off.";
@@ -12011,7 +11965,7 @@ fn the_wistful_trail_has_a_bog_a_wicket_and_a_lookout() {
     assert!(w.jobs.has(trail::JOB_BOG, |p| p["citizen"] == dave.0));
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
-        look.summary.contains("takes a liking to you in"),
+        look.summary.contains("pulls you under in"),
         "{}",
         look.summary
     );
@@ -12067,7 +12021,7 @@ fn the_wistful_trail_has_a_bog_a_wicket_and_a_lookout() {
     let said = narrative(&w, "dave", head);
     assert!(
         said.iter()
-            .any(|l| l.contains("takes a liking to you") && l.contains("kept your spare minute")),
+            .any(|l| l.contains("pulls you under") && l.contains("kept your spare minute")),
         "{said:?}"
     );
     // The Lookout sees whoever stands on the trail.
@@ -20992,13 +20946,14 @@ fn a_creature_worn_down_by_another_pays_its_feller_a_share() {
     // D146 a b: erin took seven of a wisp's hit points, and has her share of it
     // with a fifth over; dave is told whose is whose.
     assert!(
-        line.contains("erin had struck it too") && line.contains("a fifth over for the company"),
+        line.contains("erin had struck it too")
+            && line.contains("a fifth more for fighting together"),
         "{line}"
     );
     assert!(
         narrative(&w, "erin", 0)
             .iter()
-            .any(|l| l.contains("so that share is yours, with a fifth over")),
+            .any(|l| l.contains("so that share is yours, plus a fifth more")),
         "{:?}",
         narrative(&w, "erin", 0)
     );
@@ -22956,6 +22911,46 @@ fn a_shove_goes_only_through_a_door_the_name_could_have_walked() {
     assert!(landed > 5, "the shove never landed ({landed})");
 }
 
+/// D196 b (David, 12-26): "one blow in two does", and a shove that was SHOWN landed
+/// every time. A shown shove puts a name through a door about one time in two, and
+/// the other time says that the name kept its feet.
+#[test]
+fn a_shown_shove_lands_one_time_in_two() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+    let shallows = super::rooms::room_of(&w, f.citizen).unwrap();
+    let hollow = combat::creatures_in(&w, shallows)
+        .into_iter()
+        .find(|c| c.1 == "hollow")
+        .expect("a hollow in the Shallows")
+        .0;
+    let mut c = std::collections::BTreeMap::new();
+    c.insert("learned".to_string(), Field::Plain(json!(["shove"])));
+    super::bindery::set_fields(&mut w, foxing_log::Actor::Driver, hollow, CREATURE, c).unwrap();
+    let (mut landed, mut kept) = (0, 0);
+    for _ in 0..200 {
+        combat::shown_as_trick_for_test(hollow, f.citizen);
+        let (line, _) = stacks::trick(&mut w, &curves(), hollow, f.citizen, "dave").unwrap();
+        if super::rooms::room_of(&w, f.citizen).unwrap() != shallows {
+            landed += 1;
+            admin(&mut w, "dave", "bring", json!(["dave", "shallows"]));
+        } else if line
+            .as_deref()
+            .is_some_and(|l| l.contains("you keep your feet"))
+        {
+            kept += 1;
+        }
+    }
+    assert!(
+        landed > 60 && kept > 60,
+        "landed {landed}, kept its feet {kept}, of 200"
+    );
+}
+
 /// P1, third pass (Watch 61: 44 of 93 confusions were the card, and its testers asked
 /// one thing of it: "read the room and the body before any list"). Where the digging
 /// is done the card says dig; a slip read is a slip to answer; where something hunts
@@ -23711,7 +23706,7 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
     let said = ok(&mut w, "dave", "waiting", json!([])).summary;
     let word = super::called::chunk_word(&w, big);
     assert!(
-        said.contains(&format!("when you go quiet, {word}, the best memory of this visit, is put by, worth 60 now and about ")),
+        said.contains(&format!("when you go quiet, {word}, the best memory of this visit, is stored on your shelf, worth 60 now and about ")),
         "{said}"
     );
     assert!(
@@ -23721,7 +23716,9 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
     // (Watch 69: "your level, 176 now and about 1… tomorrow" beside "velvet… about
     // 4". The level said for tomorrow counts what is kept.)
     assert!(
-        said.contains(&format!(" of that is {word}, kept for you: next)")),
+        said.contains(&format!(
+            " of that is {word}, stored on your shelf for you, and "
+        )),
         "{said}"
     );
     // A night: the room lets the name go, and the best of the visit is put by.
@@ -23733,7 +23730,7 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
     let gone = super::tomorrow::said(&w, "dave").unwrap();
     assert!(
         gone.contains(&format!(
-            "{word}, the best memory of this visit, is put by as you go, worth "
+            "{word}, the best memory of this visit, is stored on your shelf as you go, worth "
         )) && !gone.contains("On your shelf:"),
         "{gone}"
     );
@@ -23758,7 +23755,7 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
     // The first word back: it is in the window again, counts, and is said first.
     let back = ok(&mut w, "dave", "look", json!([])).summary;
     assert!(
-        back.contains(&format!("You kept this: {word}, worth {kept:.0}. It was the best memory of your last visit, 58 when you went quiet, and was put by for you unasked: left out it would be worth about ")),
+        back.contains(&format!("You kept this: {word}, worth {kept:.0}. It was the best memory of your last visit, 58 when you went quiet, and was stored on your shelf for you, unasked: left out it would be worth about ")),
         "{back}"
     );
     assert_eq!(w.store.entity(big).unwrap().parent, Some(f.window));
@@ -23793,8 +23790,7 @@ fn what_is_waiting_is_said_with_its_hours() {
             && t.summary.contains(
                 "The door of The Shallows is for level 50 or so, and you are 10 short of it"
             )
-            && t.summary
-                .contains("What does fade: your level, 40 now and about "),
+            && t.summary.contains("Of your level, 40 now, you keep about "),
         "{}",
         t.summary
     );
@@ -26208,6 +26204,74 @@ fn a_thing_fought_by_telling_asks_for_its_next_telling() {
     assert!((reading::ASKED_TIMES - 1.5).abs() < 1e-9);
 }
 
+/// D193 a (David, 12-26): "hold only what the player pressed or sent, and show the
+/// rest once". The card takes a thing up when its own line is sent; a read leaves
+/// the card as it is; any other line sends what was shown to the back; and no
+/// command takes a hold up for having been shown one.
+#[test]
+fn the_card_holds_only_what_was_sent_and_shows_the_rest_once() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a fight with a wisp",
+        60.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    let proof = courthouse_room(&w, "proof-room").unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(proof),
+        },
+    )
+    .unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let shows = |w: &mut World| {
+        let mut st = tutorial::state(w, "dave");
+        st["held"] = Value::Null;
+        st["passed"] = json!({});
+        st["idea_last"] = json!("travel north");
+        st["idea_key"] = json!("mezzanine");
+        tutorial::write(w, "dave", st).unwrap();
+    };
+    // Shown, and a command done: nothing is held for the showing.
+    shows(&mut w);
+    tutorial::after(&mut w, "dave", "look", &json!({}));
+    assert!(tutorial::state(&w, "dave")["held"].is_null());
+    // A read sent: the card is as it was.
+    tutorial::sent(&mut w, "dave", "look", None);
+    let st = tutorial::state(&w, "dave");
+    assert!(
+        st["held"].is_null()
+            && st["idea_key"] == "mezzanine"
+            && st["passed"]["travel north"].is_null(),
+        "{st}"
+    );
+    // Another line sent: shown once, and to the back.
+    tutorial::sent(&mut w, "dave", "attack wisp", None);
+    let st = tutorial::state(&w, "dave");
+    assert!(
+        st["held"].is_null() && st["passed"]["travel north"].is_i64() && st["idea_key"].is_null(),
+        "{st}"
+    );
+    // The card's own line sent (as a hand writes it): taken up, and held.
+    shows(&mut w);
+    tutorial::sent(&mut w, "dave", "Travel  north", None);
+    let st = tutorial::state(&w, "dave");
+    assert_eq!(st["held"]["key"], "mezzanine", "{st}");
+    // And a refused line takes nothing up.
+    shows(&mut w);
+    tutorial::sent(&mut w, "dave", "travel north", Some("The door is shut."));
+    assert!(tutorial::state(&w, "dave")["held"].is_null());
+}
+
 /// D187 a, and what Watches 155 to 157 met at an errand's door: in the errand's
 /// own room its line is one the room has offered already, and the errand's reason
 /// (and its place in the card's table) was lost to "one line is offered once".
@@ -26297,7 +26361,7 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     assert!(tutorial::ideas(&w, "dave").iter().all(|(l, y)| {
         (l == "story Wimble \"")
             == y.ends_with(
-                "The card will keep suggesting this listener until it is told; `next another` drops it.",
+                "You took this up from the card, which keeps to it until the listener is told; `next another` drops it.",
             )
             || y.contains("Wimble")
     }));
@@ -26346,9 +26410,9 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     .unwrap();
     combat::HEAVY_IN_TESTS.with(|c| c.set(true));
     let held_fight =
-        "The card will keep suggesting this fight until it is fought; `next another` drops it.";
+        "You took this up from the card, which keeps to it until the fight is fought; `next another` drops it.";
     let held_listener =
-        "The card will keep suggesting this listener until it is told; `next another` drops it.";
+        "You took this up from the card, which keeps to it until the listener is told; `next another` drops it.";
     // A fight of the board's, held, in its own room: the blow is the card's.
     let mut st = tutorial::state(&w, "dave");
     st["held"] = json!({"key": "hunt:ragpicker", "at": w.now().0});

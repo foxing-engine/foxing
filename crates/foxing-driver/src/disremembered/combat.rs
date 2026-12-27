@@ -4272,6 +4272,22 @@ pub fn next_blow(world: &World, citizen: EntityId, creature: EntityId) -> Option
 /// a creature had shown beforehand, it lands if it was shown as the trick and not
 /// otherwise; where no blow was struck (a creature's throes), it is rolled here as
 /// it always was.
+/// For a test: marks the blow just struck as one shown beforehand as the trick.
+#[cfg(test)]
+pub(crate) fn shown_as_trick_for_test(creature: EntityId, citizen: EntityId) {
+    THIS_BLOW.with(|c| *c.borrow_mut() = Some((creature.0, citizen.0, TRICK.to_string())));
+}
+
+/// Whether the blow just struck by `creature` at `citizen` was one it had shown
+/// beforehand (read before [`trick_lands`], which spends the record).
+pub(crate) fn blow_was_shown(creature: EntityId, citizen: EntityId) -> bool {
+    THIS_BLOW.with(|c| {
+        c.borrow()
+            .as_ref()
+            .is_some_and(|(c, z, _)| *c == creature.0 && *z == citizen.0)
+    })
+}
+
 pub(crate) fn trick_lands(
     world: &mut World,
     creature: EntityId,
@@ -5194,7 +5210,7 @@ pub fn register(world: &mut World, curves: Curves) {
                             // (Polish, 12-07: "refills three fifths to eight fifths of 60s"
                             // was the tuning read aloud.)
                             // (Watch 55: "around every 3m 20s" beside "within about 4m 18s".)
-                            " Something will drift in within about {}: the room refills when it likes, {} about {}, and never on the minute.{}",
+                            " Something will drift in within about {}: the room refills at uneven times, {} about {}.{}",
                             human(ms.max(5_000)),
                             if ms as f64 > every * 1000.0 { "this time slower than its usual" } else { "as a rule in" },
                             human((every * 1000.0) as i64),
@@ -6121,7 +6137,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     )
                 } else {
                     format!(
-                        " {} had struck it too. A creature two names struck pays each the share of it their own blows took (the one who fells it never under a quarter, a helper nothing under a tenth), and a fifth over for the company: yours is {:.0} in the hundred, {}.",
+                        " {} had struck it too. A creature two names struck pays each the share of it their own blows took (the one who fells it never under a quarter, a helper gets nothing for under a tenth), plus a fifth more for fighting together: yours is {:.0} in the hundred, {}.",
                         paid_helpers.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>().join(" and "),
                         pct(feller_of_it),
                         paid_helpers.iter().map(|(n, h)| format!("{n}'s {:.0}", pct(*h))).collect::<Vec<_>>().join(", ")
@@ -6209,11 +6225,11 @@ pub fn register(world: &mut World, curves: Curves) {
                     // (Watch 102: "the kill line could show N of 20".)
                     format!(" (kill {} of the {kill_cap} an hour that pay in full)", kills_this_hour + 1)
                 } else if kills_this_hour + 1 == kill_cap {
-                    format!(" (that was your {} kill of the hour, the last the Conclave's statute on kills pays in full: the next pay half until the hour's first has turned)", super::namery::ordinal(kill_cap))
+                    format!(" (that was your {} kill of the hour, the last the Conclave's statute on kills pays in full: the next pay half until your first kill of this hour is an hour old)", super::namery::ordinal(kill_cap))
                 } else if over_kill_cap {
                     // (Watch 147, a phone: a drowned paid 3.0 and then 1.0, and
                     // "nothing said the hour's count was spent".)
-                    format!(" (paid half: you are past the {kill_cap} kills an hour that pay in full, until the hour's first has turned)")
+                    format!(" (paid half: you are past the {kill_cap} kills an hour that pay in full, until your first kill of this hour is an hour old)")
                 } else {
                     String::new()
                 };
@@ -6409,7 +6425,7 @@ pub fn register(world: &mut World, curves: Curves) {
                     let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, base_vividity, &curves)?;
                     let capped = if due > theirs_cap + 0.5 { format!(" (the share was {due:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
                     narrate(w, name, format!(
-                        "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took {:.0}% of it, so that share is yours, with a fifth over for the company: chunk-{} worth {theirs:.1} XP{capped}. It does not count toward your kills of the hour.",
+                        "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took {:.0}% of it, so that share is yours, plus a fifth more for fighting together: chunk-{} worth {theirs:.1} XP{capped}. It does not count toward your kills of the hour.",
                         ctx.actor, pct(*h), c.0
                     ));
                     shared_with.push(json!({"name": name, "chunk": c.0, "xp": (theirs * 10.0).round() / 10.0}));
@@ -6522,7 +6538,7 @@ let tricked = trick.is_some();
     );
 
     world.register(
-        CommandSpec::new("disremembered.retreat", "Break off the fight and leave the room, by a door the dice choose and you do not: it may be a worse room. The creature gets one free strike as you go, where it can reach you (`step` alone says who reaches whom; out of its reach there is no blow). Hunted and not yet struck, it leaves the same way for no blow. A creature mends on the world's clock, whole from nothing in twenty minutes, faster than you (the Conclave's officers sooner); venom follows you out. Nothing mends in a fight but what a made thing of the second tier gives back (`recipes`); out of it you mend wherever you stand, and so does it.")
+        CommandSpec::new("disremembered.retreat", "Break off the fight and leave the room, by a door chosen at random, not by you: it may be a worse room. The creature gets one free strike as you go, where it can reach you (`step` alone says who reaches whom; out of its reach there is no blow). Hunted and not yet struck, it leaves the same way for no blow. A creature mends on the world's clock, whole from nothing in twenty minutes, faster than you (the Conclave's officers sooner); venom follows you out. Nothing mends in a fight but what a made thing of the second tier gives back (`recipes`); out of it you mend wherever you stand, and so does it.")
             .param("way", ParamType::String, false, "not needed: `retreat` picks its own door; `retreat anyway` goes even where the parting blow could fell you"),
         Box::new(|w: &mut World, ctx, args| {
             // R253: `retreat south` was refused whole at the gate. A way is heard and
@@ -6596,7 +6612,7 @@ let tricked = trick.is_some();
             // blow's size. Said once, before the back is turned; `retreat anyway` turns.
             // D190 (David, 12-22) sets D162 a's door cells aside for the leaving:
             // `retreat` is one parting blow where the creature can reach, and out
-            // by a door the dice choose, from any cell.
+            // by a door chosen at random, from any cell.
             let (least, reach) = next_blow(w, f.citizen, creature).unwrap_or((1.0, 3.0));
             let have = hp(w, f.citizen);
             let anyway = args.str("way").is_some_and(|x| x.trim().eq_ignore_ascii_case("anyway"));
@@ -6760,7 +6776,7 @@ let tricked = trick.is_some();
             } else {
                 format!("it catches you once for {taken:.0}{}", strike_notes())
             };
-            // D190: out by a door the dice choose. What the room would do next and
+            // D190: out by a door chosen at random. What the room would do next and
             // what a second stand would take are said only to a name still in it.
             let fled = if STAND.with(|c| c.get()) { None } else { flee(w, ctx, f.citizen) };
             match fled {
@@ -6888,7 +6904,7 @@ let tricked = trick.is_some();
                 _ if current < max_hp(w, f.citizen) - 0.5 && super::tide::under(w, f.citizen) => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends under water: get above it (the Wrack Line is always dry), and it starts.", max_hp(w, f.citizen)),
                 _ if current < max_hp(w, f.citizen) - 0.5 && bleeding.is_some() => format!("{bandaged}You have {current:.0}/{:.0}. You are bleeding: nothing mends for {} more, unless a bandage closes it (`rest` with one carried) or you come to the Watch-fire, which closes it at once.", max_hp(w, f.citizen), human((bleeding.unwrap() as i64) - now.0)),
                 // R56: whole within a half point is whole; the eta rounded up past it.
-                Some(d) if d.0 > 0 && current < max_hp(w, f.citizen) - 0.5 => format!("{bandaged}You rest, which is waiting: you have {current:.0}/{:.0}, and are whole in {}{}.{}", max_hp(w, f.citizen), human(d.0), if keyed(w, f.citizen) { " (half again as fast here, by the keys in your hand: the room is yours)" } else { "" }, match super::rooms::room_of(w, f.citizen).and_then(|r| hunter_in(w, r)) { Some((_, k)) if !spared(w, f.citizen) => format!(" Not here, though: the {k} hunts this room and will be on you before that. `travel` out first."), _ => String::new() }),
+                Some(d) if d.0 > 0 && current < max_hp(w, f.citizen) - 0.5 => format!("{bandaged}You rest (time does the mending): you have {current:.0}/{:.0}, and are whole in {}{}.{}", max_hp(w, f.citizen), human(d.0), if keyed(w, f.citizen) { " (half again as fast here, by the keys in your hand: the room is yours)" } else { "" }, match super::rooms::room_of(w, f.citizen).and_then(|r| hunter_in(w, r)) { Some((_, k)) if !spared(w, f.citizen) => format!(" Not here, though: the {k} hunts this room and will be on you before that. `travel` out first."), _ => String::new() }),
                 _ => format!("{bandaged}You have {current:.0}/{:.0}. You are whole.", max_hp(w, f.citizen)),
             };
             // R48: one line with hp, level and what you hit for.

@@ -463,7 +463,7 @@ pub fn share_said(world: &World, name: &str, held: f64, n: usize) -> String {
         && level < 100.0
         && level + mine >= 100.0
     {
-        "; and it would carry you past level 100, where a new name's leave ends and what hunts strikes first"
+        "; and it would carry you past level 100, where a new name's protection ends and what hunts strikes first"
     } else {
         ""
     };

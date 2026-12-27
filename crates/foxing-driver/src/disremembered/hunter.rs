@@ -431,7 +431,7 @@ pub fn register(world: &mut World) {
             let lines: Vec<String> = top.iter().enumerate().map(|(i, l)| format!("{}. {}.", i + 1, lead_said(l))).collect();
             Ok(Outcome::new(
                 format!(
-                    "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is about: it is sized to your level as you stand, and past the hour's count of kills paid in full a kill pays half unless it is a first of its kind. \"Yours\" is blows against blows, before tricks and misses of luck. `look <kind>` in its room says more.)",
+                    "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is about: it is sized to your level as you stand, and past the hour's count of kills paid in full a kill pays half unless it is a first of its kind. \"Yours\" means you would win it, counting your blows against its blows, before tricks and unlucky misses. `look <kind>` in its room says more.)",
                     lines.join("\n")
                 ),
                 json!({"read": true, "leads": top.iter().map(|l| json!({"kind": l.kind, "room": l.room_name, "steps": l.way.len(), "pay": (l.pay * 10.0).round() / 10.0, "first": l.first, "yours": l.mine <= l.its})).collect::<Vec<_>>()}),
@@ -484,7 +484,7 @@ pub fn register(world: &mut World) {
             let worthy = rows.len();
             let r = rung(w, &ctx.actor);
             let standing = match (r, TITLES.get(r)) {
-                (0, Some((need, t))) => format!("No standing yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you is a rung nearer, and is paid twice over."),
+                (0, Some((need, t))) => format!("No rank yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you brings the next rank one nearer, and is paid twice over."),
                 (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. Your standing adds {} to the kills an hour that are paid in full.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
                 (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. Your standing adds {} to the kills an hour that are paid in full.", TITLES[r - 1].1, RUNG_KILLS * r),
             };

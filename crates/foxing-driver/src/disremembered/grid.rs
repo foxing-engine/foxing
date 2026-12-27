@@ -14,7 +14,7 @@
 //!   the answer is to step out of them.
 //! - **Cover** (step 4): one cell of a room halves a blow from afar on whoever
 //!   stands in it. (`retreat` left by a door's cell only, D162 a, until D190:
-//!   it leaves from any cell now, by a door the dice choose.)
+//!   it leaves from any cell now, by a door chosen at random.)
 //!
 //! A cell is kept on the body and on the creature, `{room, at}`, and is only good
 //! for the room it names: nothing is written until a fight gives a reason to.
@@ -1160,7 +1160,7 @@ pub fn stands(world: &World, citizen: EntityId) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves by one the dice choose, from any cell. Cover at {}: it is no safe place, but a kind that strikes from afar must come beside you to strike you there, which it does at once, and its blow there is halved.",
+        "You stand at {} (the room is A to G from the west wall, 1 to 4 from the north).{} Doors: {ds}; `retreat` leaves by one chosen at random, from any cell. Cover at {}: it is no safe place, but a kind that strikes from afar must come beside you to strike you there, which it does at once, and its blow there is halved.",
         name(me),
         foe.unwrap_or_default(),
         name(cover(room))

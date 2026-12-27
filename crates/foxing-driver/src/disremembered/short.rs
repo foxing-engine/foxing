@@ -191,7 +191,7 @@ const HUSH: &[(&str, u64, Later)] = &[
         Later::Drop,
     ),
     (
-        "That was your first story to it, and it is weighed free",
+        "That was your first story to it, and it is judged free",
         1,
         Later::Say("(Your first to it: weighed free.)"),
     ),

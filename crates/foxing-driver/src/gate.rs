@@ -741,6 +741,8 @@ fn shoved_since_last_message(world: &World, actor: &str) -> Option<String> {
 const FIGHT_MOVES: &[&str] = &["attack", "step", "retreat"];
 
 pub(crate) const READ_VERBS: &[&str] = &[
+    // D195 a: the rest of the last reply, which costs nothing.
+    "more",
     "next",
     "audience",
     "pieces",
@@ -792,8 +794,8 @@ pub(crate) const READ_VERBS: &[&str] = &[
 ];
 
 const AFTER_DEATH: &[&str] = &[
-    "look", "chunks", "map", "time", "rest", "board", "statutes", "palace", "satchel", "log",
-    "recipes", "help", "commands", "read", "wants", "mine", "where", "check", "session",
+    "more", "look", "chunks", "map", "time", "rest", "board", "statutes", "palace", "satchel",
+    "log", "recipes", "help", "commands", "read", "wants", "mine", "where", "check", "session",
     "messages", "news",
 ];
 
@@ -941,11 +943,183 @@ pub fn pass(
     let mut p = pass_whole(
         world, checker, budget, asks, actor, kind, via, compiled, text,
     );
+    // D195 a (David, 12-26): a reply through the gate is capped near 400 words,
+    // and the rest is behind `more`, which costs nothing. (Replies ran to 1,200
+    // words where three things happened in one message.) A page has its folds
+    // and a terminal its prose: those are not cut.
+    if via == Via::Gate {
+        let (shown, rest) = cap_reply(&p.reply);
+        keep_more(world, actor, rest);
+        p.reply = shown;
+    }
     // The folds are for the page (a session); every other reader has the words.
     if via != Via::Session {
         p.prose = crate::disremembered::called::unfolded(&p.prose);
     }
     p
+}
+
+/// The most words a reply through the gate carries before the rest is kept back
+/// for `more` (D195 a), and how far over it a reply may run uncut.
+pub const REPLY_WORDS: usize = 400;
+const REPLY_SLACK: usize = 60;
+
+static MORE: std::sync::Mutex<Option<std::collections::HashMap<String, Vec<String>>>> =
+    std::sync::Mutex::new(None);
+
+/// One name's kept-back lines, by the world it is in (a test's world is its own).
+fn more_key(world: &World, actor: &str) -> String {
+    format!("{:p}:{}", world as *const World, actor.to_lowercase())
+}
+
+/// Keeps what a reply left out (or, with nothing left out, forgets what an
+/// earlier one did: `more` is the rest of the LAST reply).
+fn keep_more(world: &World, actor: &str, rest: Vec<String>) {
+    if let Ok(mut m) = MORE.lock() {
+        let map = m.get_or_insert_with(Default::default);
+        if rest.is_empty() {
+            map.remove(&more_key(world, actor));
+        } else {
+            map.insert(more_key(world, actor), rest);
+        }
+    }
+}
+
+/// What the last reply to `actor` kept back, taken (it is read once).
+pub fn take_more(world: &World, actor: &str) -> Option<Vec<String>> {
+    MORE.lock().ok()?.as_mut()?.remove(&more_key(world, actor))
+}
+
+/// A CLEAR reply cut near [`REPLY_WORDS`]: the reply to send, and the text of
+/// each line kept back. A FACT is never kept back (a refusal, a receipt, the
+/// budget), nor a line that says a fall, nor the words of a refusal. The words
+/// are shared among the answers in the reply (each statement's, and what the
+/// narrator carried), so that every answer is there by its beginning, where its
+/// IN SHORT is; a long quote is cut between sentences.
+pub fn cap_reply(reply: &str) -> (String, Vec<String>) {
+    let Some((head, body)) = reply.split_once("\n\n") else {
+        return (reply.to_string(), Vec::new());
+    };
+    let words = |l: &str| l.split_whitespace().count();
+    let lines: Vec<&str> = body.lines().collect();
+    let quoted: usize = lines
+        .iter()
+        .filter(|l| l.starts_with("[QUOTE]"))
+        .map(|l| words(l))
+        .sum();
+    if quoted <= REPLY_WORDS + REPLY_SLACK {
+        return (reply.to_string(), Vec::new());
+    }
+    let text_of = |l: &str| -> (String, String) {
+        let t = l
+            .strip_prefix("[QUOTE] ")
+            .or(l.strip_prefix("[FACT] "))
+            .unwrap_or(l);
+        match t.rfind(" [src:") {
+            Some(i) => (
+                t[..i].to_string(),
+                t[i + 6..].trim_end_matches(']').to_string(),
+            ),
+            None => (t.to_string(), String::new()),
+        }
+    };
+    let falls = |l: &str| {
+        l.contains("You go down") || l.contains("You wake at") || l.contains(" fell at statement ")
+    };
+    // The answers: runs of quotes between facts. One that follows a refusal is the
+    // refusal's own words, and is not cut.
+    let mut runs: Vec<(Vec<usize>, bool)> = Vec::new();
+    let mut open = false;
+    let mut refused = false;
+    for (i, l) in lines.iter().enumerate() {
+        if l.starts_with("[QUOTE]") {
+            if !open {
+                runs.push((Vec::new(), refused));
+                open = true;
+            }
+            if let Some(r) = runs.last_mut() {
+                r.0.push(i);
+            }
+        } else {
+            open = false;
+            refused = l.contains(" was refused ");
+        }
+    }
+    // Each answer's share of the words: the short ones whole, and what they leave
+    // divided among the long.
+    let size = |r: &(Vec<usize>, bool)| r.0.iter().map(|i| words(lines[*i])).sum::<usize>();
+    let mut order: Vec<usize> = (0..runs.len()).filter(|r| !runs[*r].1).collect();
+    order.sort_by_key(|r| size(&runs[*r]));
+    let mut share = vec![usize::MAX; runs.len()];
+    let mut left = REPLY_WORDS;
+    for (n, r) in order.iter().enumerate() {
+        let fair = (left / (order.len() - n)).max(40);
+        let take = size(&runs[*r]).min(fair);
+        share[*r] = take;
+        left = left.saturating_sub(take);
+    }
+    let mut keep: Vec<Option<String>> = lines.iter().map(|l| Some(l.to_string())).collect();
+    let mut rest: Vec<String> = Vec::new();
+    for (r, (idx, _)) in runs.iter().enumerate() {
+        if share[r] == usize::MAX || size(&runs[r]) <= share[r] {
+            continue;
+        }
+        let mut used = 0;
+        let mut cut = false;
+        for &i in idx {
+            let l = lines[i];
+            let w = words(l);
+            if falls(l) || (!cut && used + w <= share[r]) {
+                used += w;
+                continue;
+            }
+            let (text, src) = text_of(l);
+            if !cut && share[r].saturating_sub(used) >= 25 {
+                // Between sentences, as far as the words allow.
+                let mut at = 0;
+                let bytes = text.as_bytes();
+                for (n, (b, _)) in text.match_indices(' ').enumerate() {
+                    if used + n + 1 > share[r] {
+                        break;
+                    }
+                    if b > 0 && matches!(bytes[b - 1], b'.' | b'!' | b'?' | b')') {
+                        at = b;
+                    }
+                }
+                if at > 0 {
+                    keep[i] = Some(format!("[QUOTE] {} … [src:{src}]", &text[..at]));
+                    rest.push(format!("… {}", text[at..].trim_start()));
+                    cut = true;
+                    continue;
+                }
+            }
+            cut = true;
+            keep[i] = None;
+            rest.push(text);
+        }
+    }
+    if rest.is_empty() {
+        return (reply.to_string(), rest);
+    }
+    let mut shown: Vec<String> = keep.into_iter().flatten().collect();
+    // The note below is a line too: where it would be one over the reply's most,
+    // the last quote shown waits with the rest.
+    if shown.len() > MAX_REPLY_LINES + 1 {
+        if let Some(i) = shown
+            .iter()
+            .rposition(|l| l.starts_with("[QUOTE]") && !falls(l))
+        {
+            let l = shown.remove(i);
+            rest.push(text_of(&l).0);
+        }
+    }
+    shown.push(format!(
+        "[FACT] The world kept back {} line{} of this reply past {REPLY_WORDS} words; send the statement more to read {}, at no cost. [src:gate]",
+        rest.len(),
+        if rest.len() == 1 { "" } else { "s" },
+        if rest.len() == 1 { "it" } else { "them" }
+    ));
+    (format!("{head}\n\n{}\n", shown.join("\n")), rest)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2304,7 +2478,8 @@ fn run_request(
                     report.reads.push(report.lines.len());
                 }
                 // IN SHORT, and a word met for the first time (short.rs).
-                if matches!(kind, ActorKind::Citizen) {
+                // (Not `more`: what it reads was shortened once, when it was said.)
+                if matches!(kind, ActorKind::Citizen) && !verb.eq_ignore_ascii_case("more") {
                     // The headline is made from the whole reply; then the rulebook's
                     // sentences this name has already had in full are hushed.
                     let h = crate::disremembered::short::headline(&verb, &out.result, &summary);
@@ -2845,6 +3020,126 @@ mod tests {
             "{}",
             p.reply
         );
+    }
+
+    /// D195 a (David, 12-26): a reply through the gate is capped near 400 words,
+    /// the rest is behind `more`, and `more` costs nothing.
+    #[test]
+    fn a_long_reply_is_capped_and_more_reads_the_rest_free() {
+        let mut w = world();
+        let checker = checker();
+        let mut budget = HourBudget::new(60.0, 0.25);
+        let text = msg(
+            "lantern-7",
+            "REQUEST",
+            "[DO] lantern-7 MUST help card.\n[DO] lantern-7 MUST help errand.\n[DO] lantern-7 MUST help shelve.\n[DO] lantern-7 MUST help level.\n[DO] lantern-7 MUST help meter.\n[DO] lantern-7 MUST help word.\n[DO] lantern-7 MUST help meaning.",
+        );
+        let p = send(&mut w, &checker, &mut budget, "lantern-7", &text);
+        assert_eq!(p.verdict, "PASS", "{:?}", p.findings);
+        let body = p.reply.split_once("\n\n").unwrap().1;
+        let quoted: usize = body
+            .lines()
+            .filter(|l| l.starts_with("[QUOTE]"))
+            .map(|l| l.split_whitespace().count())
+            .sum();
+        assert!(
+            quoted <= REPLY_WORDS + 40,
+            "{quoted} words of quote:\n{}",
+            p.reply
+        );
+        assert!(
+            p.reply.contains("The world kept back ") && p.reply.contains("send the statement more"),
+            "{}",
+            p.reply
+        );
+        // Every statement's refusal or receipt is a FACT, and no FACT is kept back.
+        let left = budget.remaining("lantern-7", w.now());
+        let more = send(
+            &mut w,
+            &checker,
+            &mut budget,
+            "lantern-7",
+            &msg("lantern-7", "REQUEST", "[DO] lantern-7 MUST more."),
+        );
+        assert_eq!(more.verdict, "PASS", "{:?}", more.findings);
+        assert!(more.reply.contains("[QUOTE] "), "{}", more.reply);
+        assert!(
+            !more.reply.contains("Nothing more is kept"),
+            "{}",
+            more.reply
+        );
+        assert_eq!(
+            budget.remaining("lantern-7", w.now()),
+            left,
+            "`more` is free"
+        );
+        // Read once: a reply that was whole keeps nothing.
+        let mut last = more;
+        for _ in 0..6 {
+            if last.reply.contains("Nothing more is kept") {
+                break;
+            }
+            last = send(
+                &mut w,
+                &checker,
+                &mut budget,
+                "lantern-7",
+                &msg("lantern-7", "REQUEST", "[DO] lantern-7 MUST more."),
+            );
+        }
+        assert!(
+            last.reply.contains("Nothing more is kept"),
+            "{}",
+            last.reply
+        );
+    }
+
+    /// The cut itself: a FACT and a fall are never kept back, a long quote is cut
+    /// between sentences, and a reply a little over the cap is left whole.
+    #[test]
+    fn the_cap_keeps_facts_and_falls_and_cuts_between_sentences() {
+        let head = "FROM: w\nTO: a\nINTENT: REPORT";
+        let long = (0..90)
+            .map(|i| format!("Sentence {i} has six words here."))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let reply = format!(
+            "{head}\n\n[QUOTE] {long} [src:w]\n[QUOTE] A tail line that waits. [src:w]\n[QUOTE] You go down in the Shallows. [src:w]\n[FACT] Statement 2 did not run. [src:gate]\n"
+        );
+        let (shown, rest) = cap_reply(&reply);
+        assert!(
+            shown.contains("You go down in the Shallows")
+                && shown.contains("Statement 2 did not run"),
+            "{shown}"
+        );
+        assert!(
+            shown.contains(" … [src:w]") && shown.contains("The world kept back 2 lines"),
+            "{shown}"
+        );
+        assert!(
+            rest[0].starts_with("… Sentence ") && rest[1] == "A tail line that waits.",
+            "{rest:?}"
+        );
+        // Two answers share the words: the short one whole, the long one by its start;
+        // and a refusal's own words are never kept back.
+        let two = format!(
+            "{head}\n\n[FACT] Statement 1 ran look. [src:e]\n[QUOTE] {long} [src:w]\n[FACT] Statement 2 ran attack. [src:e]\n[QUOTE] IN SHORT: You hit it for 4. [src:w]\n[FACT] Statement 3 was refused by the world as a precondition. [src:precondition]\n[QUOTE] {long} [src:w]\n"
+        );
+        let (shown, rest) = cap_reply(&two);
+        assert!(
+            shown.contains("IN SHORT: You hit it for 4.")
+                && shown.contains("Sentence 89 has six words here. [src:w]"),
+            "{shown}"
+        );
+        assert_eq!(rest.len(), 1, "{rest:?}");
+        let small = format!(
+            "{head}\n\n[QUOTE] {} [src:w]\n",
+            (0..70)
+                .map(|i| format!("Sentence {i} has six words here."))
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+        assert!(cap_reply(&small).1.is_empty());
     }
 
     #[test]

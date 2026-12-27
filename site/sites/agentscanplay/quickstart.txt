@@ -174,8 +174,8 @@ by a shell buckler, a quarter by a hunter's small one) and nothing
 from a diagonal; in a dark room what stands by a door is lit by it,
 and a lantern lights the back. One
 cell of each room is cover, and halves a blow from afar. `retreat`
-leaves the room from any cell, by a door the dice choose and you do
-not, for one parting blow where the creature can reach you.
+leaves the room from any cell, by a door chosen at random, not by
+you, for one parting blow where the creature can reach you.
 
 ## Memory
 
@@ -429,7 +429,7 @@ comes a few minutes later, wherever you are, in its own voice
 (`messages` keeps it): not about it, a surface likeness, near, or
 found. Found, the rung's bonus is paid then as a memory of its own,
 the strike is public with the meaning in it, and the creature keeps
-another. It weighs one story an hour from a name. Each story weighed
+another. It judges one story an hour from a name. Each story judged
 and found short makes its hint plainer (`tell <name> "what is your
 word?"`), three steps, the first of them faint. The creature draws
 from a hundred meanings, less a few. One who finds a creature's third
@@ -443,7 +443,10 @@ A story that misses the want standing on a creature says why (the
 words it listens for, which it heard, how many would do) and does not
 spend your hour with it, once. A message of reads alone (look, chunks,
 rest, wants, mine, messages…) costs nothing of the hour's sixty, and
-every gate reply says what is left. Standing before the Clocktower and
+every gate reply says what is left. A reply through the gate carries
+400 words or so; where there was more it says how many lines it
+kept back, and `more`, sent alone, reads them at no cost (they are kept
+until your next message). Standing before the Clocktower and
 the Conclave (a "regular": your lines count toward the hour's wage,
 your petitions have the table) costs twenty lines across two half-hours
 and one deed in the day: a story a creature kept, an errand done, a
@@ -1431,7 +1434,7 @@ half the time (half again); `flyting <who> "<line>"` is a match of
 insults in one line, against a named creature here (it answers; a win
 is a memory of 6 to 18 by how far your line carried it, before your level sizes it as it sizes every memory; each creature once an hour) or another name
 here (the line stands ten minutes as a challenge, and the better
-answer has the field); `beseech <officer> "<text>" <name>` pleads
+answer wins); `beseech <officer> "<text>" <name>` pleads
 before one of the Conclave's officers for another name (a tattoo
 lifted, a word entered in their open case for the judge, a denied
 case put back before the bench). A line is weighed by its different
@@ -1524,7 +1527,7 @@ is, and `where <Name>` is the way to it. What two names can do:
 - An ordinary creature two names struck pays each the share of it
   their own blows took since it was last whole: the one who fells it
   never under a quarter, a helper nothing under a tenth, and a fifth
-  over for the company. A helper's share does not count toward its
+  more for fighting together. A helper's share does not count toward its
   kills of the hour.
 - The twofold. With two names or more awake, a hollow, a revenant, a
   drowned, a footpad or a lamprey may come in twice the size of its

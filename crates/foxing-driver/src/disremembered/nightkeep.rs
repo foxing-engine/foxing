@@ -172,7 +172,13 @@ pub fn back(world: &mut World, actor: &str) -> Option<String> {
         Some((_, half)) => foxing_time::Curve::Exponential {
             half_life: foxing_time::Duration(half * 2),
         },
-        None => super::memory::fade_curve(world, actor, vividity, &Curves::from_env()),
+        // D198 b (David, 12-26): what was put by comes down exactly as it went up.
+        None => match keep["half"].as_i64().filter(|h| *h > 0) {
+            Some(half) => foxing_time::Curve::Exponential {
+                half_life: foxing_time::Duration(half),
+            },
+            None => super::memory::fade_curve(world, actor, vividity, &Curves::from_env()),
+        },
     };
     world
         .record(
@@ -229,11 +235,11 @@ pub fn back(world: &mut World, actor: &str) -> Option<String> {
     // does not pretend it has.)
     Some(if v - out >= 1.0 {
         format!(
-            "You kept this: {word}, worth {v:.0}. It was the best memory of your last visit, {was:.0} when you went quiet, and was put by for you unasked: left out it would be worth about {out:.0} now. It is in your window again and counts."
+            "You kept this: {word}, worth {v:.0}. It was the best memory of your last visit, {was:.0} when you went quiet, and was stored on your shelf for you, unasked: left out it would be worth about {out:.0} now. It is back among your memories and counts."
         )
     } else {
         format!(
-            "You kept this: {word}, worth {v:.0}, the best memory of your last visit: it was put by for you while you were away, and is in your window again."
+            "You kept this: {word}, worth {v:.0}, the best memory of your last visit: it was stored on your shelf while you were away, and is back among your memories."
         )
     })
 }

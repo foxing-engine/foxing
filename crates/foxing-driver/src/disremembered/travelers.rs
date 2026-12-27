@@ -561,7 +561,7 @@ pub fn heard(
                     let pay = ((gone * 0.2).min(15.0) * 10.0).round() / 10.0;
                     mark_today(world, k.key, actor).map_err(internal)?;
                     let c = super::memory::earn_chunk(world, actor, f.window, "what the Tallyman paid against a fading", pay, 0.5, curves)?;
-                    (format!("The Tallyman runs a finger down the ledger. \"{source}: {gone:.1} gone of it. The house pays a fifth against a loss, fifteen at most.\" It counts out a memory, {}, worth {pay:.1} XP, and strikes the line through.", super::called::chunk_word(world, c)), json!({"to": "tallyman", "lost": gone, "paid": pay, "chunk": c.0}))
+                    (format!("The Tallyman runs a finger down the ledger. \"{source}: {gone:.1} gone of it. The house pays back a fifth of what a memory has lost, 15 XP at most.\" It counts out a memory, {}, worth {pay:.1} XP, and strikes the line through.", super::called::chunk_word(world, c)), json!({"to": "tallyman", "lost": gone, "paid": pay, "chunk": c.0}))
                 }
                 _ => ("The Tallyman looks you up. \"Nothing of yours has faded by as much as two. Come back poorer.\" It has not used up your turn.".to_string(), json!({"to": "tallyman", "paid": 0})),
             }

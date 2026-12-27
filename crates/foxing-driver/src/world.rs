@@ -1018,7 +1018,7 @@ impl World {
                         // gone whole.)": "it sounds destroyed but is only parked".)
                         o.summary = if name == "shelve" || name.ends_with(".shelve") {
                             format!(
-                                "{} (Your level was {b:.1} and is {a:.1}: a memory on the shelf counts for no level until `reminisce` takes it down. There it halves in about five times as long, fastest at first: a tenth goes in the first ninth of that time.)",
+                                "{} (Your level was {b:.1} and is {a:.1}: a memory on the shelf counts for no level until `reminisce` takes it down. There it fades about five times slower than a plain new memory, and fastest at first.)",
                                 o.summary
                             )
                         } else {

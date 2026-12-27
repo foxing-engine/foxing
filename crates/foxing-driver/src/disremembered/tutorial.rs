@@ -879,7 +879,7 @@ const HELD_LET_GO_MS: i64 = 5 * 60_000;
 
 /// The words a held listener's card ends with.
 const AUD_HELD_SAYS: &str =
-    "The card will keep suggesting this listener until it is told; `next another` drops it.";
+    "You took this up from the card, which keeps to it until the listener is told; `next another` drops it.";
 
 /// "Wimble", of "The audience board's first: Wimble in The Kept House, …", or of
 /// "3 steps. Wimble the housekeeper is there and wants a story about …".
@@ -1108,7 +1108,7 @@ const ARRIVED_MS: i64 = 120_000;
 
 /// The words a held fight of the hunting board's ends with.
 const HUNT_HELD_SAYS: &str =
-    "The card will keep suggesting this fight until it is fought; `next another` drops it.";
+    "You took this up from the card, which keeps to it until the fight is fought; `next another` drops it.";
 
 /// "longsight", of "The hunting board (`hunt` lists three): a longsight in …".
 fn hunt_of(why: &str) -> Option<String> {
@@ -1203,7 +1203,9 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
                         combat::narrate(
                             world,
                             name,
-                            format!("The card (what `next` says) lets go of what it held: {why}."),
+                            format!(
+                                "The card (what `next` says) drops what it was keeping to: {why}."
+                            ),
                         );
                     }
                 }
@@ -1270,52 +1272,10 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
         if changed {
             let _ = write(world, name, st.clone());
         }
-        if st["held"].is_null() {
-            let until = st["heldoff"].clone();
-            let off = move |k: &str| until[k].as_i64().is_some_and(|u| u > t);
-            let top = ideas(world, name).into_iter().next();
-            let key = top.as_ref().and_then(|(l, y)| {
-                if let Some(n) = aud_of(y) {
-                    Some(format!("aud:{n}"))
-                } else if let Some(k) = hunt_of(y) {
-                    Some(format!("hunt:{k}"))
-                } else if y.contains("What level ") {
-                    super::ladder::pick(world, name, None, &off).map(super::ladder::key)
-                } else {
-                    // Any other walk to a room by its name.
-                    // (Watch 173, two seats: the walk to the Mudroom to dig a
-                    // room, held through three fights and a hunt: "the card held
-                    // a walk I never asked for". A room to dig is an offer, and
-                    // is not held.)
-                    // (Watch 174, three seats, again: "The card holds this walk
-                    // until you are there", of walks to the Specimen Hall and the
-                    // Lab Bench: "I never asked; it was only offered".) A walk to a
-                    // room is held when the name has SENT it and been stopped short
-                    // (`sent`), and not for having been shown.
-                    let _ = (l, y);
-                    None::<String>
-                }
-            });
-            if let Some(k) = key.filter(|k| !off(k)) {
-                st["held"] = if k.starts_with("room:") {
-                    json!({"key": k, "at": t, "why": top.map(|(_, y)| y).unwrap_or_default()})
-                } else {
-                    json!({"key": k, "at": t})
-                };
-                // The way is worked once, here, and kept.
-                if let (Some(r), Some((to, w))) = (
-                    super::rooms::room_of(world, f.citizen),
-                    held_way(world, name, &f, &k),
-                ) {
-                    if !w.is_empty() {
-                        let next = super::rooms::exits_of(world, r).get(&w[0]).copied();
-                        st["held"]["path"] =
-                            json!({"at": r.0, "to": to.0, "next": next.map(|x| x.0), "steps": w});
-                    }
-                }
-                let _ = write(world, name, st.clone());
-            }
-        }
+        // D193 a (David, 12-26): "hold only what the player pressed or sent, and
+        // show the rest once". D187 a held an errand, a listener or a fight from
+        // the moment the card SHOWED it (four Watches of "I never asked"). The
+        // hold is taken up in `sent`, when the line sent is the card's own.
     }
     // A new name, not yet asked. Only in its first hour: a name that was here
     // before the tutorial was is not stopped at the door to be asked.
@@ -1714,6 +1674,36 @@ const ANSWERED: &[&str] = &[
     "messages", "board", "recipes", "satchel",
 ];
 
+/// What the card would keep to if the name took `why`'s line up: a listener, a
+/// fight of the hunting board's, an errand; nothing for any other line, or for
+/// one set down in the last while.
+fn hold_key_of(world: &World, name: &str, st: &Value, t: i64, why: &str) -> Option<String> {
+    let until = st["heldoff"].clone();
+    let off = move |k: &str| until[k].as_i64().is_some_and(|u| u > t);
+    let key = if let Some(n) = aud_of(why) {
+        Some(format!("aud:{n}"))
+    } else if let Some(k) = hunt_of(why) {
+        Some(format!("hunt:{k}"))
+    } else if why.contains("What level ") {
+        super::ladder::pick(world, name, None, &off).map(super::ladder::key)
+    } else {
+        None
+    };
+    key.filter(|k| !off(k))
+}
+
+/// A line as the card and a hand would both write it.
+fn same_line(a: &str, b: &str) -> bool {
+    let norm = |x: &str| {
+        x.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    let (a, b) = (norm(a), norm(b));
+    !a.is_empty() && (a == b || (b.ends_with('"') && a.starts_with(&b)))
+}
+
 /// Every line sent, as it is answered or refused (the gate calls this for each).
 /// (Watch 164, the clarity hunt, its first theme on three seats: `attack` at 8 hp
 /// refused three times and the card unchanged; `where Pettifer`, "you remember no
@@ -1729,6 +1719,49 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
         return;
     };
     let verb = line.split_whitespace().next().unwrap_or("").to_lowercase();
+    // D193 a (David, 12-26): the card holds only what the name pressed or sent,
+    // and shows the rest once. The card's own line, sent: what it was for is
+    // taken up (a listener, a board fight, an errand). Another line sent, and no
+    // read: the thing shown and not taken goes to the back of the card for its
+    // twenty minutes, as `next another` would send it.
+    if refused.is_none()
+        && !UNSENT.with(|u| u.get())
+        && !matches!(verb.as_str(), "next" | "tutorial")
+    {
+        let mut st = state(world, name);
+        let t = world.now().0;
+        let shown = st["idea_last"].as_str().unwrap_or("").to_string();
+        let key = st["idea_key"].as_str().map(str::to_string);
+        if let (Some(k), false) = (key, shown.is_empty()) {
+            let off = st["heldoff"][k.as_str()].as_i64().is_some_and(|u| u > t);
+            if same_line(line, &shown) {
+                if st["held"].is_null() && !off {
+                    st["held"] = json!({"key": k, "at": t});
+                    // The way is worked once, here, and kept.
+                    if let (Some(r), Some((to, w))) = (
+                        super::rooms::room_of(world, f.citizen),
+                        held_way(world, name, &f, &k),
+                    ) {
+                        if !w.is_empty() {
+                            let next = super::rooms::exits_of(world, r).get(&w[0]).copied();
+                            st["held"]["path"] = json!({"at": r.0, "to": to.0, "next": next.map(|x| x.0), "steps": w});
+                        }
+                    }
+                    st["idea_key"] = Value::Null;
+                    let _ = write(world, name, st);
+                }
+            } else if st["held"].is_null()
+                && !crate::gate::READ_VERBS.contains(&verb.as_str())
+                && !combat::READS.contains(&verb.as_str())
+                && !ANSWERED.contains(&verb.as_str())
+            {
+                st["passed"][shown.as_str()] = json!(t);
+                st["downed"][shown.as_str()] = json!(t);
+                st["idea_key"] = Value::Null;
+                let _ = write(world, name, st);
+            }
+        }
+    }
     // (Watch 172: a name walked to a room of its own choosing, by name, and the
     // card still held the walk it had taken up: "it wants me back".) A walk sent to
     // another room by its name sets a held walk down.
@@ -2146,7 +2179,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let mut carry_lead: Option<(String, String)> = None;
     if combat::engaged_with(world, f.citizen).is_none() {
         if let Some((by, line, _, left)) = super::bard::challenge_on(world, name) {
-            company_lead = Some((format!("flyting {by} \""), format!("{by} flytes you: \u{201c}{line}\u{201d} Answer inside {} with a line of your own, 3 to [[flyting.most_characters]] characters, from wherever you stand: the better line has the field, and both of you a memory.", combat::human(left))));
+            company_lead = Some((format!("flyting {by} \""), format!("{by} flytes you: \u{201c}{line}\u{201d} Answer inside {} with a line of your own, 3 to [[flyting.most_characters]] characters, from wherever you stand: the better line wins, and both of you a memory.", combat::human(left))));
         } else if !did_lately(world, name, "flyting", 3 * 60_000)
             && !did_lately(world, name, "story", 3 * 60_000)
         {
@@ -2524,7 +2557,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         if super::lore::look_line(world, r, name).is_some_and(|l| {
             l.contains("(`study folio`)") && !l.contains("(`study folio`): answered today")
         }) {
-            out.push(("study folio".into(), "A folio is chained here, and you have not answered it today: it asks about what it teaches, pays a memory for a right answer, and what it teaches is a making only readers have.".into()));
+            out.push(("study folio".into(), "A folio is chained here, and you have not answered it today: it asks about what it teaches, pays a memory for a right answer, and what it teaches is a recipe (a making) only readers have.".into()));
         }
         if super::letterform::hell_line(world, name, r).is_some_and(|l| l.contains("`read sheet`"))
         {
@@ -2790,7 +2823,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // L1h (David, 12-17): past level 100, where no fight is offered here, the
         // hunting board's best that is the name's to win, as a walk. (R509's "fight
         // within three steps" named one for neither seat in twenty rooms.)
-        if fight_at.is_none() && level >= 100.0 && combat::heavy_rolls() {
+        // D192 b (David, 12-26): at every level, for everyone: under 100 a hunter's
+        // card filled with deeds and lore between fights (three Watches).
+        if fight_at.is_none() && combat::heavy_rolls() {
             // (Watch 160, a returner: six fights of the board's offered, three held,
             // one reached: the board's best changes with every door walked, and
             // the held fight had no line left.) The held kind's row, while it has
@@ -2941,7 +2976,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // (Watch 63, a phone: `rest` read at 18 of 38, a fight after it, and at 11 of 38
     // the card was a walk of three rooms. Under two fifths it is said whenever asked.)
     // (Watch 151, a seat that did what the card said: "rest: You are hurt (8 of
-    // 48)" on the bog's tussock, which "takes a liking to you in 19s", twice, and
+    // 48)" on the bog's tussock, which "pulls you under in 19s", twice, and
     // in the Cistern with two drowned coming: both of its falls.) Where the room
     // itself will hurt a name that stays, the card is the way off it, not `rest`.
     let on_bog = room
@@ -5064,8 +5099,16 @@ pub fn register(world: &mut World) {
                         write(w, &name, st.clone())?;
                     }
                 }
-                if now["line"].is_string() && now["line"] != st["idea_last"] {
+                // D193 a: what the card would keep to, were this line taken up, is
+                // noted with the line as it is shown.
+                let would = now["why"]
+                    .as_str()
+                    .and_then(|y| hold_key_of(w, &name, &st, w.now().0, y))
+                    .map(Value::String)
+                    .unwrap_or(Value::Null);
+                if now["line"].is_string() && (now["line"] != st["idea_last"] || would != st["idea_key"]) {
                     st["idea_last"] = now["line"].clone();
+                    st["idea_key"] = would;
                     write(w, &name, st.clone())?;
                 }
                 if !card {

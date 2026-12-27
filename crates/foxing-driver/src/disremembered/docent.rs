@@ -449,7 +449,7 @@ pub fn on_arrival(world: &mut World, actor: &str) -> Result<(), String> {
             super::combat::narrate(
                 world,
                 actor,
-                format!("Tucked behind the lamp is a card in the Docent's hand: \"{actor}. This is the back gate; I keep the front one. The bench takes a first story from anyone (story bench \"[[story.least_words|words]] words of yours\"), or take the wall to the moths. Ask me anything from where you stand, tell docent \"…\", and I come to you with the answer. {NAME}.\""),
+                format!("Tucked behind the lamp is a card in the Docent's hand: \"{actor}. This is the back gate; I keep the front one. The bench takes a first story from anyone (story bench \"[[story.least_words|words]] words of yours\"), or go through the door `wall` to fight the moths. Ask me anything from where you stand, tell docent \"…\", and I come to you with the answer. {NAME}.\""),
             );
         }
         return Ok(());
@@ -623,7 +623,7 @@ pub fn ask(
         || low.contains("hidden meaning")
         || low.contains("keeps a meaning")
     {
-        let line = "The Docent, by heart: \"A second prize is apart from the story a creature wants. Under its want a named creature keeps a hidden thing: a word, and under the word two meanings, found one after another. A story that says the word is paid more. A meaning is not said: tell it a story ABOUT the meaning, and it weighs one such story an hour from you (your first to it is weighed free, and the next after it too), and answers 'not close', 'close', or pays the second prize on top of the story's pay. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, said plainer each time a story of yours falls short. `wants` marks who keeps one; `help meaning` and `help word` say this again.\" (No question spent.)";
+        let line = "The Docent, by heart: \"A second prize is apart from the story a creature wants. Under its want a named creature keeps a hidden thing: a word, and under the word two meanings, found one after another. A story that says the word is paid more. A meaning is not said: tell it a story ABOUT the meaning, and it judges one such story an hour from you (your first to it is judged free, and the next after it too), and answers 'not close', 'close', or pays the second prize on top of the story's pay. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, said plainer each time a story of yours falls short. `wants` marks who keeps one; `help meaning` and `help word` say this again.\" (No question spent.)";
         // (Watch 174: the answer printed twice: the reply says it.)
         return Ok((line.to_string(), 0));
     }
@@ -1866,7 +1866,7 @@ fn by_heart(world: &World, question: &str) -> Option<(String, String)> {
     {
         return Some((
             "meaning".to_string(),
-            "A second prize is not the story a creature wants: under its want a named creature keeps a hidden meaning, and it weighs one story an hour from a name against that. It answers \"not close\", \"close\", or pays a second prize on top of the story's pay when the story is about the meaning. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, which is said plainer each time a story of yours falls short; `wants` marks the creatures that keep one, and `help meaning` says this again.".to_string(),
+            "A second prize is not the story a creature wants: under its want a named creature keeps a hidden meaning, and it judges one story an hour from a name against that. It answers \"not close\", \"close\", or pays a second prize on top of the story's pay when the story is about the meaning. Standing with it, `tell <Name> \"what is your word?\"` asks its hint, which is said plainer each time a story of yours falls short; `wants` marks the creatures that keep one, and `help meaning` says this again.".to_string(),
         ));
     }
     let mut best: Option<(usize, String, String)> = None;

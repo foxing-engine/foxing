@@ -1072,7 +1072,7 @@ pub const ROOMS: &[RoomDef] = &[
     RoomDef {
         key: "trail-bog",
         name: "The Bog of Second Thoughts",
-        description: "A wet green flat between the hills, tussocks standing out of it like stepping stones, and the ground between them not ground. It is a shortcut; everyone can see it is a shortcut. The tussocks are the path. Linger on them and the bog takes a liking to you.",
+        description: "A wet green flat between the hills, tussocks standing out of it like stepping stones, and the ground between them not ground. It is a shortcut; everyone can see it is a shortcut. The tussocks are the path. Linger on them and the bog pulls you under.",
         exits: &[("west", "trail-stile"), ("north", "trail-hollow-way"), ("east", "trail-lookout")],
         spawn: None,
         former: &[],
@@ -3628,7 +3628,7 @@ pub fn describe_as(
             let level = super::memory::level(world, f.window);
             if (60.0..100.0).contains(&level) && super::combat::sheltered(world, f.citizen) {
                 text.push_str(&format!(
-                    " (You are at level {level:.0}, on a new name's leave: at 100 it ends for good and what hunts strikes first. {:.0} more ends it, and one large memory (a first kill of a kind, a wanted story) can carry you over at a stroke.)",
+                    " (You are at level {level:.0}, under a new name's protection: at 100 it ends for good and what hunts strikes first. {:.0} more ends it, and one large memory (a first kill of a kind, a wanted story) can carry you over at a stroke.)",
                     100.0 - level
                 ));
             }
@@ -3989,8 +3989,7 @@ pub(crate) fn gates_passed(world: &World, citizen: EntityId) -> Vec<String> {
 fn lives_in(world: &World, room: EntityId) -> String {
     let here = super::combat::creatures_in(world, room);
     if here.is_empty() {
-        return "Nothing is in it just now, which is not the same as nothing living there"
-            .to_string();
+        return "Nothing is in it just now, but what lives there comes back".to_string();
     }
     // (Watch 56: "an hourhand, which hunts" beside "2 hunt here (2 hourhands)". The
     // unnamed are counted by kind.)
@@ -4643,7 +4642,7 @@ pub fn register(world: &mut World) {
                         ask_once(w)?;
                         super::tutorial::door_warned(w, &ctx.actor, &tkey);
                         return Err(foxing_registry::CommandError::precondition(format!(
-                            "You have not gone in (you still stand in {}): {} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only clears its throat: `travel {exit} anyway`, or `travel {exit}` a second time, goes in, and it will not mention it again. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
+                            "You have not gone in (you still stand in {}): {} is for names of about level {need:.0}, and yours is {level:.0}. {}.{} The door only warns, and only once: `travel {exit} anyway`, or `travel {exit}` a second time, goes in. Milder roads: the Fogbank, the Orchard, Lantern Row. (`chunks` says where you stand.)",
                             // (Watch 173: the reply "never says which room I now stand
                             // in or that the walk stopped".)
                             w.store.entity(f.citizen).and_then(|e| e.parent).and_then(|h| plain_str(w, h, ROOM, "name")).unwrap_or("the room you were in"),

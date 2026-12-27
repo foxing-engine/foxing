@@ -50,6 +50,13 @@ pub fn list() -> Vec<Value> {
             "messages",
             &["budget", "messages"],
         ),
+        // D195 a: what a reply through the gate carries before `more`.
+        flat(
+            "gate.reply_words",
+            crate::gate::REPLY_WORDS as f64,
+            "words",
+            &["reply", "more"],
+        ),
         flat(
             "gate.refusal_cost",
             crate::gate::REFUSAL_COST,

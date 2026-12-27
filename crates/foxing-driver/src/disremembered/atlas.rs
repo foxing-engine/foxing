@@ -1520,8 +1520,7 @@ pub(super) fn hunts_on(world: &World, from: EntityId, path: &[String]) -> String
     }
     // (Watch 72: read at level 365 as a promise to the reader. The way is said
     // without knowing who walks it, so the line says whom it is about.)
-    const SPARED: &str =
-        "only a name still in its leave, its first hour and under level 100, is left alone";
+    const SPARED: &str = "only a new name, in its first hour and under level 100, is left alone";
     match (hunting.is_empty(), ends_in) {
         (true, None) => String::new(),
         (true, Some(end)) => format!(" ({end} is itself a room where something hunts whoever stays; {SPARED})"),

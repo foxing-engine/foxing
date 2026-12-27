@@ -122,20 +122,20 @@ pub fn trick_said(t: Trick) -> &'static str {
         // (Watch 75, a trader: "it does not say it shelves a chunk of mine", and
         // each blow took 2 to 18 off his level.)
         Trick::Enter => "a blow of its enters a memory of yours into the minutes: it goes to your shelf and out of your level, and `reminisce` has it back after five minutes; it may do so once more as it falls",
-        Trick::Below => "it shows you below the bar",
+        Trick::Below => "it shows you below the bar: a blow of its may put you out of the room, to the Petitioners' Gallery",
         // (Watch 77: footpads took 16.9 and 15.2 off a memory worth 171, and "it
         // shaves a tenth off a chunk" was read after, with "chunk" unexplained.)
         // (Watches 86 and 87: "a hand goes through your pockets" came unwarned,
         // nearly every round where two footpads stood, and once more as one fell.)
-        Trick::Clip => "it lifts as it strikes: one blow of its in two shaves a tenth off one memory of yours, and it lifts once more as it falls; where two stand, both do",
+        Trick::Clip => "it steals as it strikes: one blow of its in two takes a tenth off one memory of yours, and it steals once more as it falls; where two stand, both do",
         Trick::Sweat => "it shakes a twentieth off every chunk",
         Trick::Pinch => "it clouds a chunk for a few minutes",
         Trick::Chatter => "it says your name back wrong as it strikes, and the saying costs you nothing",
         Trick::Shove => "it shoves: a blow of its may put you through a door you could have walked (one blow in two does), the fight over",
         Trick::Numb => "its bite puts your arm to sleep one time in two: your strikes do half for most of a minute, so count twice the blows",
-        Trick::Leech => "it mends by what it bites, but not on a turn you struck it",
+        Trick::Leech => "it heals itself by the damage its bite does, except on a turn when you struck it",
         Trick::Maw => "it bites twice in a breath",
-        Trick::Bleed => "its bite will not close for a while (one bite in two), until it has found no one in its reach twice running",
+        Trick::Bleed => "one bite of its in two leaves a wound that keeps bleeding, until the creature has twice in a row found no one in its reach",
     }
 }
 
@@ -281,11 +281,11 @@ pub fn next_said(t: Trick) -> Option<&'static str> {
         Trick::Usher => "it squares up to you: its next blow means to show you out of the room",
         Trick::Forget => "its eye settles on you: its next blow goes for a memory, and would halve one of your three largest",
         Trick::Enter => "it wets its pen: its next blow would enter a memory of yours into the minutes, off your level and onto your shelf",
-        Trick::Below => "it looks to the floor: its next blow means to show you below the bar",
+        Trick::Below => "it looks to the floor: its next blow means to put you out of the room, to the Petitioners' Gallery (below the bar)",
         Trick::Clip => "its hand drifts to your pockets: its next blow would shave a tenth off one memory of yours",
         Trick::Sweat => "it gathers itself: its next blow would shake a twentieth off every memory you hold",
         Trick::Chatter => "it clears its throat: with its next blow it means to say your name back wrong (the saying is a joke and costs nothing; the blow is a blow)",
-        Trick::Shove => "it sets its feet: its next blow is a shove, which may put you through a door and end the fight",
+        Trick::Shove => "it sets its feet: its next blow is a shove, which one time in two puts you through a door and ends the fight, and the other time is a blow and no more",
         Trick::Numb => "it bares its teeth at your arm: its next bite means to put it to sleep",
         Trick::Leech => "it fastens on: its next bite would mend it by what it takes",
         Trick::Maw => "its jaw comes unhinged: next it bites twice in a breath",
@@ -738,6 +738,9 @@ fn play(
             }
             let id = chunks[world.roll(chunks.len() as u32) as usize];
             let vividity = super::plain_num(world, id, CHUNK, "vividity").unwrap_or(0.0);
+            // (Watch 177: what the engrosser entered came down without its slow
+            // hour. D198 b: it comes down exactly as it went up.)
+            super::memory::goes_up(world, actor, id);
             world
                 .record(
                     Actor::Driver,
@@ -846,8 +849,21 @@ fn play(
             ))
         }
         Trick::Shove => {
+            let shown = super::combat::blow_was_shown(creature, citizen);
             if !super::combat::trick_lands(world, creature, citizen, ONE_IN) {
                 return Ok((None, false));
+            }
+            // D196 b (David, 12-26): "one blow in two does", and a shove that was
+            // SHOWN landed every time (Watches 172 to 175). A shown shove puts a
+            // name through a door one time in two, as the sentence says, and the
+            // other time is a blow and no more.
+            if shown && world.roll(ONE_IN) != 0 {
+                return Ok((
+                    Some(format!(
+                        "The {kind} shoves, and you keep your feet: a shove puts a name through a door one time in two, and this was the other time. The fight goes on."
+                    )),
+                    false,
+                ));
             }
             let Some(here) = world.store.entity(citizen).and_then(|e| e.parent) else {
                 return Ok((None, false));

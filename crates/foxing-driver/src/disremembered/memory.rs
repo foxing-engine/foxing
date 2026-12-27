@@ -637,6 +637,21 @@ fn fade_rate(active_hl_ms: i64) -> String {
     )
 }
 
+/// Notes, on the name, the life a memory has as it goes onto the shelf (its lasting
+/// half-life, and the end of its slow first hour where it is still inside it), so
+/// that `reminisce` can give it back exactly (D198 b). Call before the recurve.
+pub fn goes_up(world: &mut World, actor: &str, chunk: EntityId) {
+    let Some(had) = halving_ms(world, chunk) else {
+        return;
+    };
+    let mut lives = super::tutorial::note(world, actor, "shelf_life");
+    if !lives.is_object() {
+        lives = json!({});
+    }
+    lives[chunk.0.to_string()] = json!({"had": had, "slow": fresh(world, chunk).map(|f| f.0)});
+    super::tutorial::set_note(world, actor, "shelf_life", lives);
+}
+
 /// The half-life of a chunk's own curve, as it is written (no slow hour read into it).
 fn halving_ms_raw(world: &World, chunk: EntityId) -> Option<i64> {
     match world.store.timed_field(chunk, CHUNK, "value").ok()?.curve {
@@ -998,7 +1013,7 @@ pub fn register(world: &mut World, curves: Curves) {
 
     let c = curves.clone();
     world.register(
-        CommandSpec::new("disremembered.shelve", "Move a chunk from your window into your palace, where it fades slower and counts for nothing. Not a safe: a fall takes its share from the palace as from the window. Taken down again (`reminisce`), it fades at the pace of a new memory of yours that day, and a longer life it had before is not kept: where that would cost it, the shelf says so first and asks for `anyway`. A kept name's verb.")
+        CommandSpec::new("disremembered.shelve", "Move a chunk from your window into your palace, where it fades slower and counts for nothing. Not a safe: a fall takes its share from the palace as from the window. Taken down again (`reminisce`), it fades exactly as fast as it did when it went up. A kept name's verb.")
             .param("chunk", ParamType::Entity, true, "a chunk in your window"),
         Box::new(move |w: &mut World, ctx, args: &Args| {
             super::kept_only(w, ctx, "shelve")?;
@@ -1015,24 +1030,10 @@ pub fn register(world: &mut World, curves: Curves) {
             let asked = if sure { asked[..asked.len() - " anyway".len()].trim().to_string() } else { asked };
             let id = resolve_chunk(w, ctx, &asked, &[f.window])?;
             let vividity = plain_num(w, id, CHUNK, "vividity").unwrap_or(0.0);
-            // (Watch 175, a keyboard: "after `reminisce`, cowslip and ivy halve every
-            // 1h43m, were 5h10m": a memory comes off the shelf at the pace of a new
-            // one, and a long life it had is not kept. A price is said before it is
-            // paid: where the life to be lost is a fifth or more, the shelf asks.)
-            let had = halving_ms(w, id);
-            let back = match fade_curve(w, &ctx.actor, vividity, &c) {
-                foxing_time::Curve::Exponential { half_life } => Some(half_life.0),
-                _ => None,
-            };
-            if let (false, Some(had), Some(back)) = (sure, had, back) {
-                if (back as f64) < had as f64 * 0.8 {
-                    return Err(CommandError::precondition(format!(
-                        "Not shelved, and nothing spent: this memory halves every {} where it is, and the shelf does not keep that. Taken down again with `reminisce`, it halves at the pace of a new memory of yours, which is every {} today. On the shelf it fades slowly and counts for no level. `shelve {asked} anyway` shelves it all the same.",
-                        super::combat::human(had),
-                        super::combat::human(back),
-                    )));
-                }
-            }
+            // (D198 b, David, 12-26: "a memory comes down exactly as it went up,
+            // whatever has changed since". R604's asking-first is gone with the
+            // price it asked about; `anyway` is still taken, and does nothing.)
+            let _ = sure;
             // The Conclave's shelf limit: a shelf at the limit takes nothing more.
             let limit = super::conclave::statute(w, "shelf_limit");
             let on_shelf = super::conclave::shelved(w, f.palace);
@@ -1043,19 +1044,7 @@ pub fn register(world: &mut World, curves: Curves) {
                 )));
             }
             let actor = Actor::Citizen(ctx.actor.clone());
-            if let Some(had) = had {
-                // The life it went up with, kept on the name's own notes: it comes
-                // down no slower than this.
-                let mut lives = super::tutorial::note(w, &ctx.actor, "shelf_life");
-                if !lives.is_object() {
-                    lives = json!({});
-                }
-                // (Watch 177, three seats: a memory shelved inside its slow first
-                // hour came down without it, unwarned.) What is left of the hour
-                // goes up with it, and comes down with it.
-                lives[id.0.to_string()] = json!({"had": had, "slow": fresh(w, id).map(|f| f.0)});
-                super::tutorial::set_note(w, &ctx.actor, "shelf_life", lives);
-            }
+            goes_up(w, &ctx.actor, id);
             w.record(actor.clone(), StoreEvent::FieldRecurved { id, component: CHUNK.into(), field: "value".into(), curve: c.palace(vividity) }).map_err(internal)?;
             w.record(actor.clone(), StoreEvent::FieldSet { id, component: CHUNK.into(), field: "tier".into(), value: json!("palace") }).map_err(internal)?;
             w.record(actor, StoreEvent::EntityMoved { id, parent: Some(f.palace) }).map_err(internal)?;
@@ -1115,26 +1104,20 @@ pub fn register(world: &mut World, curves: Curves) {
                     id,
                     component: CHUNK.into(),
                     field: "value".into(),
-                    // On the Clocktower's pace, as a fresh chunk would be: a shelve
-                    // and reminisce once came back at the base rate, fading slower
-                    // than its neighbors. (Watch 175: and by the almanac's keeping
-                    // too, as a fresh one is and as a night's keep comes back: "were
-                    // 5h10m, halve every 1h43m" was the day's keeping left out.)
-                    // No gain by it: never slower than the life it went up with
-                    // (a memory shelved before `shelf_life` was kept comes back as it
-                    // always did, by the Clocktower and the hoard alone).
+                    // D198 b (David, 12-26): exactly as it went up, whatever has
+                    // changed since: the Clocktower's hour, the almanac's keeping
+                    // and the hoard's statute do not reach a memory on the shelf.
+                    // (One shelved before its life was noted, R604, comes down as
+                    // such always did: at a new memory's pace, less the keeping.)
                     curve: match (
                         fade_curve(w, &ctx.actor, vividity, &c),
                         went_up["had"].as_f64().or(went_up.as_f64()),
                     ) {
-                        (foxing_time::Curve::Exponential { half_life }, Some(had)) if slow.is_some() => {
+                        (foxing_time::Curve::Exponential { .. }, Some(had)) => {
                             foxing_time::Curve::Exponential {
-                                half_life: foxing_time::Duration(half_life.0.min(had as i64) * 2),
-                            }
-                        }
-                        (foxing_time::Curve::Exponential { half_life }, Some(had)) => {
-                            foxing_time::Curve::Exponential {
-                                half_life: foxing_time::Duration(half_life.0.min(had as i64)),
+                                half_life: foxing_time::Duration(
+                                    had as i64 * if slow.is_some() { 2 } else { 1 },
+                                ),
                             }
                         }
                         (foxing_time::Curve::Exponential { half_life }, None) => {

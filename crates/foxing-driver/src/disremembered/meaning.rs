@@ -304,7 +304,7 @@ pub fn ask(
     let mut list = weighing(world);
     if let Some(m) = wait(world, actor, creature) {
         return Ok(format!(
-            " Its {} word is a meaning, and it weighs one story an hour from a name against it; it has weighed one of yours within the hour, so this one was heard as a story. It weighs your next in {m} minute{}.",
+            " Its {} word is a meaning, and it judges one story an hour from a name against it; it has judged one of yours within the hour, so this one was heard as a story. It judges your next in {m} minute{}.",
             nth(level),
             if m == 1 { "" } else { "s" }
         ));
@@ -702,7 +702,7 @@ fn weigh(
         format!(
             "{name} has turned your story over (\"{gist}\"){after} for its SECOND PRIZE, the meaning it keeps under the others. This is apart from whether it was the story it wanted. \"{line}\" {} {}{}. Its hint is plainer for it: `tell {} \"what is your word?\"`, sent where it stands.",
             ["Against that meaning, the story is not close.", "Against that meaning, the story is not close: a likeness on the surface.", "Against that meaning, the story is close: near what it keeps, and not about it."][score as usize],
-            if free { "That was your first story to it, and it is weighed free" } else { "That was the story it weighed this hour" },
+            if free { "That was your first story to it, and it is judged free" } else { "That was the story it judged this hour" },
             // (Watch 38, three of three: the verdict of a miss gave no time.)
             match wait(world, &from, creature) {
                 Some(m) => format!("; for this prize it weighs your next in {m} minute{}, and one told sooner is heard as a story only", if m == 1 { "" } else { "s" }),

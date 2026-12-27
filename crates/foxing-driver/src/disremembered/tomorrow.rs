@@ -327,6 +327,38 @@ pub fn waiting(world: &World, actor: &str) -> Vec<String> {
 
 /// The same, as it is said: the lines, and what the name's level will be tomorrow.
 pub fn said(world: &World, actor: &str) -> Option<String> {
+    said_with(world, actor, true)
+}
+
+/// Whether the overnight fade has been said to `actor` already this visit (D194 a:
+/// "say it once a visit"); `waiting`, which is asked for it, says it always.
+pub fn fade_said(world: &World, actor: &str) -> bool {
+    let visit = find_citizen(world, actor)
+        .and_then(|f| super::plain_num(world, f.citizen, super::CITIZEN, "session_at"))
+        .unwrap_or(0.0) as i64;
+    super::tutorial::note(world, actor, "fade_said").as_i64() == Some(visit)
+}
+
+/// Marks the overnight fade as said for this visit.
+pub fn mark_fade_said(world: &mut World, actor: &str) {
+    let visit = find_citizen(world, actor)
+        .and_then(|f| super::plain_num(world, f.citizen, super::CITIZEN, "session_at"))
+        .unwrap_or(0.0) as i64;
+    super::tutorial::set_note(world, actor, "fade_said", json!(visit));
+}
+
+/// What waits, said unasked (at `session`, at the door): the overnight fade is in
+/// it once a visit, and marked as said.
+pub fn said_once(world: &mut World, actor: &str) -> Option<String> {
+    let first = !fade_said(world, actor);
+    let out = said_with(world, actor, first);
+    if first && out.is_some() {
+        mark_fade_said(world, actor);
+    }
+    out
+}
+
+pub fn said_with(world: &World, actor: &str, with_fade: bool) -> Option<String> {
     let f = find_citizen(world, actor)?;
     let lines = waiting(world, actor);
     if lines.is_empty() {
@@ -355,14 +387,14 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
     // nothing shelved, what shelving its best would cost and keep, as before.
     let kept_by = match (&put_by, &forecast) {
         (Some((word, v, kept, left)), _) => format!(
-            " And one thing is kept for you without your asking: {word}, the best memory of this visit, is put by as you go, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it is in your window again with your first word back."
+            " And one thing is kept for you without your asking: {word}, the best memory of this visit, is stored on your shelf as you go, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it comes back to your memories with your first command on return."
         ),
         (None, Some((word, v, kept, left))) => format!(
-            " And one thing is kept for you without your asking: when you go quiet, {word}, {}, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it is in your window again with your first word back.",
+            " And one thing is kept for you without your asking: when you go quiet, {word}, {}, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it comes back to your memories with your first command on return.",
             if super::nightkeep::again(world, actor) {
-                "still the best memory of this visit, is put by again as it was the last time"
+                "still the best memory of this visit, is stored on your shelf again, as it was the last time"
             } else {
-                "the best memory of this visit, is put by"
+                "the best memory of this visit, is stored on your shelf"
             }
         ),
         (None, None) if shelf < 0.5 => {
@@ -440,17 +472,28 @@ pub fn said(world: &World, actor: &str) -> Option<String> {
             super::called::listed(&keeps.iter().map(String::as_str).collect::<Vec<_>>())
         )
     };
-    let fades = if has >= 5.0 {
+    // D194 a (David, 12-26): what is KEPT is said first ("you keep N of M by this
+    // hour tomorrow; a shelf keeps more"), and once a visit. Every seat of six
+    // Watches read "282 now and about 6 at this hour tomorrow" as the reason not
+    // to come back.
+    let more = if super::is_passing(world, f.citizen) {
+        "a kept name's shelf keeps more: `keep` is free"
+    } else {
+        "a shelf keeps more: `shelve <memory>`"
+    };
+    let fades = if !with_fade {
+        shelved
+    } else if has >= 5.0 {
         // (Watch 69, a phone and a keyboard: "your level, 176 now and about 1…
         // tomorrow" beside "velvet… about 4". What is kept comes back into the
         // window, so the level said for tomorrow counts it.)
         match &forecast {
             Some((word, _, kept, left)) if kept - left >= 0.5 => format!(
-                " What does fade: your level, {has:.0} now and about {:.0} at this hour tomorrow, left alone ({kept:.0} of that is {word}, kept for you: next); it is what an evening wins back.{shelved}",
+                " Of your level, {has:.0} now, you keep about {:.0} by this hour tomorrow, left alone: {kept:.0} of that is {word}, stored on your shelf for you, and {more}. An evening wins the rest back.{shelved}",
                 (then - left + kept).max(0.0)
             ),
             _ => format!(
-                " What does fade: your level, {has:.0} now and about {then:.0} at this hour tomorrow, left alone; it is what an evening wins back.{shelved}"
+                " Of your level, {has:.0} now, you keep about {then:.0} by this hour tomorrow, left alone ({more}). An evening wins the rest back.{shelved}"
             ),
         }
     } else {
