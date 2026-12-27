@@ -1060,33 +1060,57 @@ pub fn cap_reply(reply: &str) -> (String, Vec<String>) {
     }
     let mut keep: Vec<Option<String>> = lines.iter().map(|l| Some(l.to_string())).collect();
     let mut rest: Vec<String> = Vec::new();
+    // (Watch 178, the gate: behind `more` were "the wisp's blow (30 to 27)" and
+    // "the erratum's bite": a blow or a loss is not kept back for want of room.)
+    const COSTS: &[&str] = &[
+        "hits you for",
+        "hit you for",
+        "bites you for",
+        "XP gone",
+        "ou lose ",
+        "is gone from you",
+        "our level fell",
+        "our level falls",
+    ];
+    let mut costs: Vec<(usize, String)> = Vec::new();
     for (r, (idx, _)) in runs.iter().enumerate() {
         if share[r] == usize::MAX || size(&runs[r]) <= share[r] {
             continue;
         }
         let mut used = 0;
         let mut cut = false;
+        let from = rest.len();
+        let mut last_shown = idx[0];
         for &i in idx {
             let l = lines[i];
             let w = words(l);
             if falls(l) || (!cut && used + w <= share[r]) {
                 used += w;
+                last_shown = i;
                 continue;
             }
             let (text, src) = text_of(l);
-            if !cut && share[r].saturating_sub(used) >= 25 {
-                // Between sentences, as far as the words allow.
+            if !cut && (used == 0 || share[r].saturating_sub(used) >= 25) {
+                // Between sentences, as far as the words allow; an answer's first
+                // line with no sentence's end in reach is cut between words, so
+                // that every answer is there by its beginning.
                 let mut at = 0;
+                let mut word = 0;
                 let bytes = text.as_bytes();
                 for (n, (b, _)) in text.match_indices(' ').enumerate() {
                     if used + n + 1 > share[r] {
                         break;
                     }
-                    if b > 0 && matches!(bytes[b - 1], b'.' | b'!' | b'?' | b')') {
+                    word = b;
+                    if b > 0 && matches!(bytes[b - 1], b'.' | b'!' | b'?') {
                         at = b;
                     }
                 }
+                if at == 0 && used == 0 {
+                    at = word;
+                }
                 if at > 0 {
+                    last_shown = i;
                     keep[i] = Some(format!("[QUOTE] {} … [src:{src}]", &text[..at]));
                     rest.push(format!("… {}", text[at..].trim_start()));
                     cut = true;
@@ -1097,11 +1121,35 @@ pub fn cap_reply(reply: &str) -> (String, Vec<String>) {
             keep[i] = None;
             rest.push(text);
         }
+        // What this answer kept back that cost the name something is said here.
+        let mut said: Vec<String> = Vec::new();
+        for t in &rest[from..] {
+            for sentence in t.split_inclusive(['.', '!', '?']) {
+                let sentence = sentence.trim().trim_start_matches('…').trim();
+                if said.len() < 3 && COSTS.iter().any(|c| sentence.contains(c)) {
+                    said.push(sentence.to_string());
+                }
+            }
+        }
+        if !said.is_empty() {
+            let src = text_of(lines[last_shown]).1;
+            costs.push((
+                last_shown,
+                format!(
+                    "[QUOTE] (From what is kept back, because it cost you:) {} [src:{src}]",
+                    said.join(" ")
+                ),
+            ));
+        }
     }
     if rest.is_empty() {
         return (reply.to_string(), rest);
     }
-    let mut shown: Vec<String> = keep.into_iter().flatten().collect();
+    let mut shown: Vec<String> = Vec::new();
+    for (i, l) in keep.into_iter().enumerate() {
+        shown.extend(l);
+        shown.extend(costs.iter().filter(|c| c.0 == i).map(|c| c.1.clone()));
+    }
     // The note below is a line too: where it would be one over the reply's most,
     // the last quote shown waits with the rest.
     if shown.len() > MAX_REPLY_LINES + 1 {
@@ -3132,6 +3180,23 @@ mod tests {
             "{shown}"
         );
         assert_eq!(rest.len(), 1, "{rest:?}");
+        // A blow in what is kept back is said in what is shown (Watch 178), and an
+        // answer with no sentence's end in reach is there by its first words.
+        let blow = format!(
+            "{head}\n\n[FACT] Statement 1 ran look. [src:e]\n[QUOTE] {long} The wisp hits you for 3. And more. [src:w]\n[FACT] Statement 2 ran chunks. [src:e]\n[QUOTE] {} [src:w]\n",
+            (0..300).map(|i| format!("word{i}")).collect::<Vec<_>>().join(" ")
+        );
+        let (shown, rest) = cap_reply(&blow);
+        assert!(
+            shown.contains(
+                "(From what is kept back, because it cost you:) The wisp hits you for 3."
+            ),
+            "{shown}"
+        );
+        assert!(
+            shown.contains("[QUOTE] word0 word1 ") && rest.iter().any(|r| r.contains("word299")),
+            "{shown}"
+        );
         let small = format!(
             "{head}\n\n[QUOTE] {} [src:w]\n",
             (0..70)

@@ -26237,6 +26237,7 @@ fn the_card_holds_only_what_was_sent_and_shows_the_rest_once() {
         let mut st = tutorial::state(w, "dave");
         st["held"] = Value::Null;
         st["passed"] = json!({});
+        st["heldoff"] = json!({});
         st["idea_last"] = json!("travel north");
         st["idea_key"] = json!("mezzanine");
         tutorial::write(w, "dave", st).unwrap();
@@ -26261,6 +26262,17 @@ fn the_card_holds_only_what_was_sent_and_shows_the_rest_once() {
         st["held"].is_null() && st["passed"]["travel north"].is_i64() && st["idea_key"].is_null(),
         "{st}"
     );
+    // (Watch 178: and the thing itself is set down with its line, so that it does
+    // not follow the name from room to room under another door's name.)
+    assert!(st["heldoff"]["mezzanine"].is_i64(), "{st}");
+    // A read the card asked for, sent: done, and to the back.
+    let mut st = tutorial::state(&w, "dave");
+    st["passed"] = json!({});
+    st["idea_last"] = json!("slips");
+    st["idea_key"] = Value::Null;
+    tutorial::write(&mut w, "dave", st).unwrap();
+    tutorial::sent(&mut w, "dave", "slips", None);
+    assert!(tutorial::state(&w, "dave")["passed"]["slips"].is_i64());
     // The card's own line sent (as a hand writes it): taken up, and held.
     shows(&mut w);
     tutorial::sent(&mut w, "dave", "Travel  north", None);

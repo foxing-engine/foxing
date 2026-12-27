@@ -1609,6 +1609,9 @@ pub fn by_turns(world: &World, actor: &str) -> bool {
 
 /// What is read and not done: a creature answers none of these.
 pub const READS: &[&str] = &[
+    // (Watch 178, the gate, three of three: `more` in a fight was answered by a
+    // blow, under "send the statement more to read it, at no cost".)
+    "more",
     "look",
     "read",
     "map",

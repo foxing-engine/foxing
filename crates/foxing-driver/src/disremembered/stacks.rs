@@ -873,9 +873,13 @@ fn play(
             // A door that asks a word, or that something lies across, is not gone
             // through by being pushed: a hollow's shove put a name inside a dug
             // room whose door had refused it a minute before.
+            // (Watch 178, the gate: "a shown shove put me into a flooded room at 2
+            // of 39 hit points; the showing did not say the door led under water".)
+            // Nor is a name pushed into a room that is under water.
             exits.retain(|(_, to)| {
                 super::building::ward_of(world, *to).is_none()
                     && super::tide::bars(world, here, *to).is_none()
+                    && !super::tide::flooded(world, *to)
             });
             // R203: a name in its first hour is not shoved into a room that hunts
             // (two of four newcomers met the Shallows this way, off their first

@@ -1757,9 +1757,27 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
             {
                 st["passed"][shown.as_str()] = json!(t);
                 st["downed"][shown.as_str()] = json!(t);
+                // (Watch 178: "untaken errands (drowned, newtling) followed me
+                // across rooms": the line is another in every room, and the thing
+                // is the same.) The thing is set down with its line.
+                st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
                 st["idea_key"] = Value::Null;
                 let _ = write(world, name, st);
             }
+        } else if !shown.is_empty()
+            && same_line(line, &shown)
+            && (crate::gate::READ_VERBS.contains(&verb.as_str())
+                || combat::READS.contains(&verb.as_str())
+                || ANSWERED.contains(&verb.as_str())
+                || verb == "rest")
+        {
+            // (Watch 178, a name that played by the card alone: "slips" stayed
+            // after it was done twice, "read water (Offered once a room.)" after
+            // it was read, "rest" after resting: "a card whose line is a read
+            // must move on once sent".) A read the card asked for, and got, goes
+            // to the back as a line turned from does.
+            st["passed"][shown.as_str()] = json!(t);
+            let _ = write(world, name, st);
         }
     }
     // (Watch 172: a name walked to a room of its own choosing, by name, and the
@@ -4274,7 +4292,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 "retreat".to_string(),
                 format!("The {kind} is {off} cells off and cannot reach you, and its next blow could fell you (you have {:.0}): do not step in. This leaves the fight and the room, and a parting blow that cannot reach you is no blow.", combat::hp(world, f.citizen).ceil()),
             ))
-        } else if off > super::grid::my_reach(world, f.citizen) && !super::reading::is_told(&kind) {
+        } else if off > super::grid::my_reach(world, f.citizen)
+            && !super::reading::is_told(&kind)
+            // (Watch 178, a phone, its worst: an hourhand three cells off had shown
+            // a heavy blow, the card said "step closer", and the step met it: 11 of
+            // 23.) Not into a blow that has been shown: the step away is below.
+            && next.as_deref() != Some(combat::HEAVY)
+        {
             // (Watch 144: spear in hand, the card said "step closer… you strike
             // what is beside you".)
             Some((
@@ -4286,6 +4310,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // struck: the heavy blow it showed never comes.
         } else if matches!(next.as_deref(), Some(combat::HEAVY) | Some(combat::TRICK))
             && !super::reading::is_told(&kind)
+            && off <= super::grid::my_reach(world, f.citizen)
             && world
                 .store
                 .read_field(creature, super::CREATURE, "hp", world.now())
@@ -4401,6 +4426,15 @@ const ORDER: &[Row] = &[
     (33, "a teller's listener, the audience board's first", |s| {
         s.why.starts_with("The audience board's first")
     }),
+    // D192 b (David, 12-26), and what Watch 178 found of it: the board's line was
+    // made at every level and stood last among what a room offers, under its
+    // slip and its plaque ("no fight on the card from level 43 to 80, while `hunt`
+    // listed three I could win three steps off").
+    (
+        34,
+        "the hunting board's best fight, where none is here",
+        |s| s.why.starts_with("The hunting board ("),
+    ),
     (35, "another name here, said once", |s| {
         s.why.contains(LEAD_SAYS) && !s.behind
     }),

@@ -1041,6 +1041,17 @@ pub fn level_fell(world: &mut World, ctx: &CallContext) {
     // D133 b: what was put by when the name went quiet comes down with its first
     // word back, before its level is read.
     let mut kept = nightkeep::back(world, &ctx.actor);
+    // (Watch 178, three seats: "Level 209.1 -> 251.4 (+42.3)" of a name that had
+    // left at 227 and come back at 218; "0.0 -> 2.8" of one that left at 120: a
+    // visit's first level was read at the door, before what was stored came
+    // down. R602 read it again in `returned`, which is before this too.) A visit
+    // begun in the last minute begins at the level with the window whole.
+    if kept.is_some()
+        && plain_num(world, f.citizen, CITIZEN, "session_at")
+            .is_some_and(|at| world.now().0 - at as i64 <= 60_000)
+    {
+        let _ = session::level_now(world, &ctx.actor);
+    }
     let has = memory::level(world, f.window);
     // (A name whose level was never noted has faded by nothing that can be said;
     // what waited for it is said all the same: D131 a, D133 b.)
