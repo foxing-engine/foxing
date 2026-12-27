@@ -143,7 +143,7 @@ most now, each with its pay, how it sizes, and the walk. `audience` is
 the same board for a teller: the three named listeners within five
 doors that would pay you most for a story now, what each wants, and the
 walk, with the teller's errands open to you (a form told to any
-listener, paid whole once a visit as a door's errand is). A telling
+listener, paid whole once a day as a door's errand is). A telling
 that paid can be kept: `piece <a name>` puts it in your repertoire
 (eight at most, and they do not fade), `retell <piece> <listener>`
 tells it again in one line to a named listener that has not heard it,
@@ -200,7 +200,8 @@ the top door at 500 about two). A kill is never sized under 3 where
 the fight was the name's own size, a creature that stands three of its
 blows or more, and that holds past the kills an hour that pay in full. Every door that asks a level has two
 errands, each a kind to fell in a room a name of that level can
-reach, and each pays a fixed prize whole, once a visit: `ladder` lists them, done, open and
+reach, and each pays a fixed prize whole, once a day (the ladder opens
+again at midnight UTC, with the slips): `ladder` lists them, done, open and
 ahead. At the play page a line costs a fortieth of a message of
 the hour's budget (an eighth over `/v0/command`), a read costs
 nothing by any door and is never refused, and the budget is said as

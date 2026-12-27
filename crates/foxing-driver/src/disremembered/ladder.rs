@@ -1,6 +1,6 @@
 //! D177 a (David, 12-20: "d177:d"): one errand a door. Every door of the world
 //! that asks a level has a thing to do behind it, which pays a fixed prize, whole,
-//! once a visit: what the level is for. `ladder` lists them all, done, open and
+//! once a day: what the level is for. `ladder` lists them all, done, open and
 //! ahead, and the card offers the highest one open and undone.
 //!
 //! An errand is a kind felled in a room behind the door (a kind told at is felled
@@ -123,7 +123,7 @@ pub const ERRANDS: &[Errand] = &[
 /// to 148) had a name climb by firsts of a kind and by errands and by little
 /// else, and stop near 180 in an hour; a kill's pay moved nothing. Each door but
 /// the Uncounted Deep has a second kind to fell, in another room a name of that
-/// door's level can reach, paid as the first is and once a visit as the first is.
+/// door's level can reach, paid as the first is and once a day as the first is.
 /// Which kind and where is my call, door by door.
 pub const SECONDS: &[Errand] = &[
     Errand {
@@ -234,8 +234,8 @@ pub const TELLS: &[(&str, &str, &str)] = &[
     ("lower-stacks", "jest", "tell a named creature a jest"),
     ("cistern", "eulogy", "speak a eulogy to a named creature"),
     ("trail-hollow-way", "flyting", "win a flyting"),
-    ("wing-wrack", "5", "tell five things that pay, this visit"),
-    ("ossuary", "12", "tell twelve things that pay, this visit"),
+    ("wing-wrack", "5", "tell five things that pay, today"),
+    ("ossuary", "12", "tell twelve things that pay, today"),
     // D188 c (David, 12-22: "d188:c"): seven more, for the doors from 300 to 700
     // (Watch 158: "a teller levels by the blade": none stood past 250). A form
     // with a count is that many of it told, this visit.
@@ -244,27 +244,19 @@ pub const TELLS: &[(&str, &str, &str)] = &[
         "retelling",
         "retell a piece you keep to a named creature",
     ),
-    ("wing-sump", "jest*3", "tell three jests, this visit"),
-    (
-        "wing-vault",
-        "20",
-        "tell twenty things that pay, this visit",
-    ),
+    ("wing-sump", "jest*3", "tell three jests, today"),
+    ("wing-vault", "20", "tell twenty things that pay, today"),
     // (Watch 162: three ballads and two eulogies stood here, "OPEN" and a dead
     // end: a listener hears one ballad and one eulogy of a name a day, and a
     // name at 400 has sung to every one in reach.)
-    (
-        "wing-court",
-        "30",
-        "tell thirty things that pay, this visit",
-    ),
+    ("wing-court", "30", "tell thirty things that pay, today"),
     (
         "deep-reserve",
         "retelling*3",
-        "retell pieces you keep three times, this visit",
+        "retell pieces you keep three times, today",
     ),
-    ("oubliette", "flyting*2", "win two flytings, this visit"),
-    ("tally-deep", "40", "tell forty things that pay, this visit"),
+    ("oubliette", "flyting*2", "win two flytings, today"),
+    ("tally-deep", "40", "tell forty things that pay, today"),
 ];
 
 fn tell_level(door: &str) -> f64 {
@@ -302,10 +294,18 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
         return;
     };
     let level = super::memory::level(world, f.window).round();
-    let told = super::memory::tales_this_visit(world, actor);
     let curves = Curves::from_env();
-    // How many of this form this visit, kept beside the errands done.
-    let session = plain_num(world, f.citizen, CITIZEN, "session_at").unwrap_or(0.0);
+    // How many told today, and how many of this form, kept beside the errands done.
+    let session = day(world);
+    let told = {
+        let mut map = done_map(world, f.citizen);
+        let had = told_today(world, f.citizen);
+        map.insert("n/all".to_string(), json!([session, had + 1]));
+        let mut changes = BTreeMap::new();
+        changes.insert("ladder".to_string(), Field::Plain(Value::Object(map)));
+        let _ = super::set_citizen_fields(world, actor, f.citizen, changes);
+        had + 1
+    };
     let of_form = if form.is_empty() {
         0
     } else {
@@ -373,7 +373,7 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
             world,
             actor,
             format!(
-                "{} the teller's errand of {door} (a door for level {:.0}), to {}: {pays:.0} XP more, whole and not sized to your level, once a visit (`ladder`).",
+                "{} the teller's errand of {door} (a door for level {:.0}), to {}: {pays:.0} XP more, whole and not sized to your level, once a day (`ladder`).",
                 // (Watch 172: said after a kill, of a story told rooms ago.)
                 if form.is_empty() {
                     "Your level has just reached a door whose errand you had done already:"
@@ -449,9 +449,35 @@ fn done_map(world: &World, citizen: EntityId) -> serde_json::Map<String, Value> 
         .unwrap_or_default()
 }
 
-/// Whether this name has done this door's errand this visit.
+/// D199 a (David, 12-27): errands open again once a day, at midnight UTC with the
+/// slips, whatever the visits. (Since R604 a visit begins again after ten minutes
+/// away, and "once a day" let every errand be done again after a short break:
+/// Watch 178, two names from nothing to level 221 and 250 in fifty minutes.) The
+/// stamp an errand done is kept under: the day, counted from the epoch in UTC.
+pub fn day(world: &World) -> f64 {
+    world.now().0.div_euclid(DAY_MS) as f64
+}
+
+/// How long until the ladder opens again.
+pub fn opens_in(world: &World) -> String {
+    super::combat::human(DAY_MS - world.now().0.rem_euclid(DAY_MS))
+}
+
+const DAY_MS: i64 = 86_400_000;
+
+/// Things told today that paid, as the counted errands count them.
+fn told_today(world: &World, citizen: EntityId) -> u64 {
+    done_map(world, citizen)
+        .get("n/all")
+        .and_then(|v| v.as_array())
+        .filter(|a| a.first().and_then(|s| s.as_f64()) == Some(day(world)))
+        .and_then(|a| a.get(1).and_then(|n| n.as_u64()))
+        .unwrap_or(0)
+}
+
+/// Whether this name has done this door's errand today.
 pub fn done(world: &World, citizen: EntityId, door: &str) -> bool {
-    let session = plain_num(world, citizen, CITIZEN, "session_at").unwrap_or(0.0);
+    let session = day(world);
     done_map(world, citizen).get(door).and_then(|v| v.as_f64()) == Some(session)
 }
 
@@ -491,7 +517,7 @@ pub fn on_kill(
         1.0,
         curves,
     )?;
-    let session = plain_num(world, citizen, CITIZEN, "session_at").unwrap_or(0.0);
+    let session = day(world);
     let mut map = done_map(world, citizen);
     map.insert(key(e), json!(session));
     let mut changes = BTreeMap::new();
@@ -507,7 +533,7 @@ pub fn on_kill(
         })
         .unwrap_or_else(|| " `ladder` lists every door's.".to_string());
     Ok(Some(format!(
-        " That was an errand of {door} (a door for level {:.0}): {pays:.0} XP more, whole and not sized to your level, once a visit.{next}",
+        " That was an errand of {door} (a door for level {:.0}): {pays:.0} XP more, whole and not sized to your level, once a day.{next}",
         level_of(e)
     )))
 }
@@ -775,12 +801,10 @@ fn whole(world: &World, citizen: EntityId) -> bool {
 
 /// ": 2 of 3 so far", of a teller's errand that counts.
 fn counted(world: &World, citizen: EntityId, actor: &str, spec: &str) -> String {
-    let session = plain_num(world, citizen, CITIZEN, "session_at").unwrap_or(0.0);
+    let _ = actor;
+    let session = day(world);
     if let Ok(n) = spec.parse::<u64>() {
-        return format!(
-            ": {} of {n} so far",
-            super::memory::tales_this_visit(world, actor).min(n)
-        );
+        return format!(": {} of {n} so far", told_today(world, citizen).min(n));
     }
     let Some((form, n)) = spec.split_once('*') else {
         return String::new();
@@ -854,7 +878,7 @@ pub fn card(
         String::new()
     };
     let what = format!(
-        "What level {:.0} is for: an errand of {}. Fell a {} in {}: {:.0} XP, whole, once a visit (`ladder` lists every door's).",
+        "What level {:.0} is for: an errand of {}. Fell a {} in {}: {:.0} XP, whole, once a day (`ladder` lists every door's).",
         level_of(e),
         room_named(world, e.door),
         kind_said(e.kind),
@@ -910,7 +934,7 @@ pub fn card(
 
 /// D177 c (David, 12-20): something to spend a high level on. In the Uncounted
 /// Deep a name standing at [`INSCRIBE_AT`] or more may cut its name on the wall:
-/// it costs the best memory it holds, whole, once a visit, and what it buys does
+/// it costs the best memory it holds, whole, once a day, and what it buys does
 /// not fade: a mark, and [`MARK_HP`] hit points for good a mark, to [`MARKS_MOST`].
 pub const INSCRIBE_AT: f64 = 600.0;
 pub const MARK_HP: f64 = 2.0;
@@ -957,7 +981,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.ladder",
-            "The ladder: every door of the world that asks a level, its two errands (each a kind to fell in a room a name of that level can reach), and what each pays: a fixed prize, whole and not sized to your level, once a visit. Says which you have done this visit, which are open to you, and which are ahead. A read: it costs nothing and changes nothing.",
+            "The ladder: every door of the world that asks a level, its two errands (each a kind to fell in a room a name of that level can reach), and what each pays: a fixed prize, whole and not sized to your level, once a day. Says which you have done this visit, which are open to you, and which are ahead. A read: it costs nothing and changes nothing.",
         )
         .param("which", foxing_registry::ParamType::String, false, "`tell`, for the teller's errands alone")
         .allowed(&[ActorKind::Citizen]),
@@ -973,7 +997,7 @@ pub fn register(world: &mut World) {
                 let waits = not_now_for(w, &f, e);
                 let state = if done(w, f.citizen, &key(e)) {
                     did += 1;
-                    "done this visit".to_string()
+                    "done today".to_string()
                 } else if l <= level {
                     open += 1;
                     match &waits {
@@ -997,14 +1021,14 @@ pub fn register(world: &mut World) {
             for t in TELLS {
                 let l = tell_level(t.0);
                 let state = if done(w, f.citizen, &format!("{}/t", t.0)) {
-                    "done this visit"
+                    "done today"
                 } else if l <= level {
                     "OPEN to you"
                 } else {
                     "ahead"
                 };
                 match state {
-                    "done this visit" => did += 1,
+                    "done today" => did += 1,
                     "OPEN to you" => open += 1,
                     _ => {}
                 }
@@ -1021,7 +1045,7 @@ pub fn register(world: &mut World) {
             if _args.str("which").is_some_and(|x| x.trim().to_lowercase().starts_with("tell")) {
                 return Ok(Outcome::new(
                     format!(
-                        "The teller's errands, at level {level:.0}, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nEach is paid whole, once a visit. Your rung as a teller: {} thing{} told that paid, and it pays {} times. `ladder` is every door's.",
+                        "The teller's errands, at level {level:.0}, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nEach is paid whole, once a day. Your rung as a teller: {} thing{} told that paid, and it pays {} times. `ladder` is every door's.",
                         tells.join("\n"),
                         super::memory::tales(w, &ctx.actor),
                         if super::memory::tales(w, &ctx.actor) == 1 { "" } else { "s" },
@@ -1032,9 +1056,10 @@ pub fn register(world: &mut World) {
             }
             Ok(Outcome::new(
                 format!(
-                    "The ladder, at level {level:.0}: {did} done this visit, {open} open to you, {} ahead. Each door has two errands, a teller has fourteen more (`ladder tell` is those alone), and each pays once a visit, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder is there to climb again.)\nThe teller's errands, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea; a telling that fells a thing of the Reading Rooms is a fight, and counts in the hunter's book and not here). Rungs: {}.",
+                    "The ladder, at level {level:.0}: {did} done today, {open} open to you, {} ahead. Each door has two errands, a teller has fourteen more (`ladder tell` is those alone), and each pays once a day, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in {}.)\nThe teller's errands, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rung pays {} times what your level sizes a thing told to (a story, a ballad, a flyting, a plea; a telling that fells a thing of the Reading Rooms is a fight, and counts in the hunter's book and not here). Rungs: {}.",
                     all().len() + TELLS.len() - did - open,
                     lines.join("\n"),
+                    opens_in(w),
                     tells.join("\n"),
                     super::memory::tales(w, &ctx.actor),
                     if super::memory::tales(w, &ctx.actor) == 1 { "" } else { "s" },

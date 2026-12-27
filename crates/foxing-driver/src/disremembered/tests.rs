@@ -541,12 +541,12 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     use super::tutorial::worth_the_walk;
     // A level-50 errand nine steps off, for 4 XP: not worth it.
     assert_eq!(
-        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a visit (`ladder` lists every door's). The way, by doors your level opens: `travel east`, `travel south` (9 steps)."),
+        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a day (`ladder` lists every door's). The way, by doors your level opens: `travel east`, `travel south` (9 steps)."),
         Some(false)
     );
     // The same errand two doors off pays its steps.
     assert_eq!(
-        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a visit. The way: `travel east`, `travel south` (2 steps)."),
+        worth_the_walk("What level 50 is for: an errand of the Stile. Fell a footpad in the Hollow Way: 4 XP, whole, once a day. The way: `travel east`, `travel south` (2 steps)."),
         Some(true)
     );
     // A listener worth 3 at the most, seven steps off; and one worth 12, four off.
@@ -25720,9 +25720,9 @@ fn equipment_the_grid_can_feel() {
 }
 
 /// D177 a (David, 12-20): every door that asks a level has an errand behind it,
-/// which pays a fixed prize, whole, once a visit; `ladder` lists them.
+/// which pays a fixed prize, whole, once a day; `ladder` lists them.
 #[test]
-fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
+fn a_door_has_an_errand_that_pays_whole_once_a_day() {
     use super::ladder;
     let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
     login(&mut w, "dave", "test", PASS).unwrap();
@@ -25771,7 +25771,7 @@ fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
     }
     let out = ok(&mut w, "dave", "ladder", json!([]));
     assert!(
-        out.summary.contains("0 done this visit, 0 open to you"),
+        out.summary.contains("0 done today, 0 open to you"),
         "{}",
         out.summary
     );
@@ -25837,7 +25837,53 @@ fn a_door_has_an_errand_that_pays_whole_once_a_visit() {
     .unwrap()
     .is_none());
     let out = ok(&mut w, "dave", "ladder", json!([]));
-    assert!(out.summary.contains("1 done this visit"), "{}", out.summary);
+    assert!(out.summary.contains("1 done today"), "{}", out.summary);
+    assert!(
+        out.summary.contains("opens again at midnight UTC"),
+        "{}",
+        out.summary
+    );
+    // D199 a (David, 12-27): "errands reopen once a day, at midnight UTC with the
+    // slips, whatever the visits". Another visit the same day: still done.
+    let at = w.now();
+    w.record(
+        Actor::Driver,
+        StoreEvent::FieldSet {
+            id: f.citizen,
+            component: CITIZEN.into(),
+            field: "session_at".into(),
+            value: json!(at.0 + 1),
+        },
+    )
+    .unwrap();
+    assert!(ladder::done(&w, f.citizen, "shallows"));
+    assert!(ladder::on_kill(
+        &mut w,
+        "dave",
+        f.citizen,
+        f.window,
+        "hollow",
+        shallows,
+        &curves()
+    )
+    .unwrap()
+    .is_none());
+    // The next day, by the world's clock in UTC: open, and paid again.
+    w.fixed_now = Some(at.plus(Duration::seconds(86_400)));
+    assert!(!ladder::done(&w, f.citizen, "shallows"));
+    // (A day has faded the level under the door's: it is earned back first.)
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 300.0, 1.0, &curves()).unwrap();
+    assert!(ladder::on_kill(
+        &mut w,
+        "dave",
+        f.citizen,
+        f.window,
+        "hollow",
+        shallows,
+        &curves()
+    )
+    .unwrap()
+    .is_some());
 }
 
 fn courthouse_room(w: &World, key: &str) -> Option<EntityId> {
@@ -26032,7 +26078,7 @@ fn a_name_in_the_cover_holds_and_the_card_says_stay() {
 }
 
 /// L2i and L2j: the audience board reads as a board with no listener near, and a
-/// form told at a level that has opened its errand is paid whole, once a visit.
+/// form told at a level that has opened its errand is paid whole, once a day.
 #[test]
 fn a_teller_has_a_board_and_errands_of_its_own() {
     let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));

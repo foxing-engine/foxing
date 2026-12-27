@@ -170,7 +170,7 @@ pub fn register(world: &mut World) {
             let tells = super::ladder::tells_open(w, &ctx.actor);
             if !tells.is_empty() {
                 lines.push(format!(
-                    "The teller's errands open to you, each paid whole once a visit: {}.",
+                    "The teller's errands open to you, each paid whole once a day: {}.",
                     tells
                         .iter()
                         .map(|(what, p)| format!("{what} ({p:.0} XP)"))
