@@ -23923,6 +23923,55 @@ fn a_creature_writes_back_while_a_name_is_away() {
     assert!(super::post::waiting(&w, "dave").is_none(), "one a day");
 }
 
+/// Watch 179 (two seats): the card said "a letter is waiting for you here" and
+/// `read letter` said "No letter here", for a name with two rooms of its own. A
+/// letter waits in whichever of its rooms the name stands in, and is read there.
+#[test]
+fn a_letter_waits_in_any_room_of_a_names_own() {
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    ok(&mut w, "dave", "travel", json!(["south"]));
+    let midden = rooms::room_by_key(&w, "midden").unwrap();
+    let rag = combat::creatures_in(&w, midden)[0].0;
+    let c = admin(&mut w, "dave", "earn", json!(["wisp", 70, 0.5]));
+    let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+    ok(&mut w, "dave", "remember", json!([c, "ragpicker"]));
+    super::post::owe(&mut w, "dave", rag, "a key that fits no lock");
+    let mut dug = Vec::new();
+    for door in ["cellar", "attic"] {
+        let c = admin(&mut w, "dave", "earn", json!(["wisp", 30, 0.5]));
+        let c = format!("chunk-{}", c.result["chunk"].as_u64().unwrap());
+        // The first from the Mudroom, the second from the first.
+        if dug.is_empty() {
+            admin(&mut w, "dave", "bring", json!(["dave", "mudroom"]));
+        }
+        ok(
+            &mut w,
+            "dave",
+            "dig",
+            json!([door, c, format!("Dave's {door}")]),
+        );
+        ok(&mut w, "dave", "travel", json!([door]));
+        dug.push(rooms::room_of(&w, find_citizen(&w, "dave").unwrap().citizen).unwrap());
+    }
+    assert_ne!(dug[0], dug[1]);
+    w.fixed_now = Some(t0.plus(Duration::seconds(9 * 3600)));
+    ok(&mut w, "dave", "look", json!([]));
+    // Standing in the second: it waits here. In the first: there.
+    let (place, _) = super::post::waiting(&w, "dave").expect("written, and waiting");
+    assert_eq!(place, dug[1]);
+    assert!(
+        tutorial::ideas(&w, "dave")
+            .iter()
+            .any(|(l, y)| l == "read letter" && y.contains("waiting for you here")),
+        "the card says it is here"
+    );
+    let read = ok(&mut w, "dave", "read", json!(["letter"])).summary;
+    assert!(read.starts_with("A letter, addressed to dave"), "{read}");
+}
+
 /// D135 b (David, 12-09): "a memory fades at half speed for its first hour". In the
 /// window of the name that earned it a memory halves in twice its time until the
 /// hour is up, then takes the curve it would have had; what is said of it is the

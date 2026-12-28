@@ -146,8 +146,8 @@ const SPANS: &[(&str, &str, &str)] = &[
         "",
     ),
     // The dock's Take.
-    (" behind (item-", " picks it up.", " behind."),
-    (" behind: `take ", " picks it up.", " behind."),
+    // ("behind: `take …`", "behind (pale): `take …`", "behind (item-4): `take …`".)
+    (": `take ", " picks it up.", "."),
     (
         " The Conclave's statute pays you ",
         " more kills an hour in full.",
@@ -260,8 +260,27 @@ pub fn exits(text: &str) -> Option<(std::ops::Range<usize>, DoorNotes)> {
                 } else {
                     p
                 };
-                p.replace("for level ", "level ")
-                    .replace(" or so, and yours is ", ", yours ")
+                // (Watch 179, two phones: "level 120, yours 59" at 71; "yours 0"
+                // beside "yours is 6": a button stands for a quarter of an hour
+                // and a level does not.) What the door asks, and what hunts behind.
+                match p
+                    .strip_prefix("for level ")
+                    .and_then(|r| r.split_once(" or so, and yours is "))
+                {
+                    Some((need, rest)) => {
+                        let tail = rest
+                            .split_once(": ")
+                            .and_then(|(_, v)| v.split_once(", "))
+                            .map(|(_, t)| {
+                                t.trim_start_matches("though ").trim_start_matches("and ")
+                            });
+                        match tail {
+                            Some(t) => format!("asks level {need}; {t}"),
+                            None => format!("asks level {need}"),
+                        }
+                    }
+                    None => p.to_string(),
+                }
             })
             .collect();
         if !note.is_empty() {
@@ -317,8 +336,15 @@ fn ladder(text: &str, whole: &str) -> Option<String> {
                 .map(|e| format!(" It opens again at midnight UTC, in {}.", &t[..e]))
         })
         .unwrap_or_default();
+    // (Watch 179, a first-timer and an editor: "0 done today, 0 open to you, 49
+    // ahead... It opens again at midnight" meant nothing to a name with nothing
+    // done.) When it opens again is said once something has been done.
+    let again = if head.contains(": 0 done today") {
+        String::new()
+    } else {
+        again
+    };
     Some(if open.is_empty() {
-        // (A new name's ladder: "0 open to you, 49 ahead", and what is nearest.)
         let next = text
             .lines()
             .find(|l| l.trim_end().ends_with("(ahead)"))
@@ -326,12 +352,15 @@ fn ladder(text: &str, whole: &str) -> Option<String> {
                 let l = l.trim().trim_end_matches(" (ahead)");
                 let l = l.split_whitespace().collect::<Vec<_>>().join(" ");
                 match l.split_once(' ') {
-                    Some((level, errand)) => format!(" The nearest, at level {level}: {errand}."),
+                    Some((level, errand)) => {
+                        format!(" The nearest opens at level {level}: {errand}.")
+                    }
                     None => String::new(),
                 }
             })
             .unwrap_or_default();
-        format!("{head} Nothing is open to you just now.{next}{again}")
+        let at = head.split(':').next().unwrap_or("The ladder");
+        format!("{at}: errands that pay, each once a day, by the level a door asks. None is open to you yet.{next}{again}")
     } else {
         format!(
             "{head} Open to you (the door's level, then the errand):\n{}\n(`where <kind>` gives the way.{again} A wider screen lists every door.)",
@@ -589,11 +618,15 @@ mod tests {
         let kill = "The hermit comes apart. You remember it: a memory, cowslip, worth 6.0 XP (the first hermit you have felled: the first of each kind is paid twice over, once: 6.0, where your level sizes it to 3.0; it is your 20th kind), vividity 0.73, halves every 2h 17m. Won out of doors by night, it is the more vivid for it (0.50 to 0.73). The Conclave's statute pays you 10 more kills an hour in full. That was an errand of the Wrack Line (a door for level 150): 8 XP more, whole and not sized to your level, once a day. It leaves a hermit's shell behind (item-412): `take hermit's shell` picks it up.";
         assert_eq!(
             trim(kill),
-            "The hermit comes apart. You remember it: a memory, cowslip, worth 6.0 XP (the first hermit you have felled: the first of each kind is paid twice over, once: 6.0, where your level sizes it to 3.0), halves every 2h 17m. That was an errand of the Wrack Line (a door for level 150): 8 XP more. It leaves a hermit's shell behind."
+            "The hermit comes apart. You remember it: a memory, cowslip, worth 6.0 XP (the first hermit you have felled: the first of each kind is paid twice over, once: 6.0, where your level sizes it to 3.0), halves every 2h 17m. That was an errand of the Wrack Line (a door for level 150): 8 XP more. It leaves a hermit's shell behind (item-412)."
         );
         assert_eq!(
             trim("The wisp comes apart. It leaves a wisp ember behind: `take wisp ember` picks it up."),
             "The wisp comes apart. It leaves a wisp ember behind."
+        );
+        assert_eq!(
+            trim("It leaves rag thread behind (pale): `take rag thread` picks it up."),
+            "It leaves rag thread behind (pale)."
         );
     }
 
@@ -626,10 +659,7 @@ mod tests {
                 ("north".to_string(), "read and tell".to_string()),
                 ("east".to_string(), "fight; hunts until dawn".to_string()),
                 ("west".to_string(), "dig".to_string()),
-                (
-                    "up".to_string(),
-                    "level 120, yours 60: short of it".to_string()
-                ),
+                ("up".to_string(), "asks level 120".to_string()),
             ]
         );
         assert_eq!(
@@ -642,6 +672,22 @@ mod tests {
         assert_eq!(
             trim_for("travel", "You go up. The Stair. Exits: down.\nA slip."),
             "You go up. The Stair.\nA slip."
+        );
+        // (Watch 179: a level on a button went stale.) What the door asks, and
+        // what hunts behind it; and water.
+        let (_, notes) = exits("Exits: dive (Undertow; for level 120 or so, and yours is 130: enough, and a drowned hunts there; under water now), keep (Cellar; for level 50 or so, and yours is 60: enough, though what hunts there is not yours as you stand).").unwrap();
+        assert_eq!(
+            notes,
+            vec![
+                (
+                    "dive".to_string(),
+                    "asks level 120; a drowned hunts there; under water now".to_string()
+                ),
+                (
+                    "keep".to_string(),
+                    "asks level 50; what hunts there is not yours as you stand".to_string()
+                ),
+            ]
         );
         assert!(exits("There are no exits here").is_none());
     }
@@ -656,7 +702,7 @@ mod tests {
         let new = "The ladder, at level 21: 0 done today, 0 open to you, 49 ahead. Each door has two errands.\n  50  The Shallows: fell a hollow in the Shallows, 4 XP (ahead)\n  75  The Stile: fell a sigh in the Sighing Meadow, 4 XP (ahead)\n(A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in 18h 35m.)";
         assert_eq!(
             trim_for("ladder", new),
-            "The ladder, at level 21: 0 done today, 0 open to you, 49 ahead. Nothing is open to you just now. The nearest, at level 50: The Shallows: fell a hollow in the Shallows, 4 XP. It opens again at midnight UTC, in 18h 35m."
+            "The ladder, at level 21: errands that pay, each once a day, by the level a door asks. None is open to you yet. The nearest opens at level 50: The Shallows: fell a hollow in the Shallows, 4 XP."
         );
         let mut chunks = String::from("Level 167.87, attack 9\n");
         for i in 0..20 {

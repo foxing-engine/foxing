@@ -2610,8 +2610,19 @@ pub fn describe_as(
                             // X14: and what lives behind it, by the hour.
                             _ => format!(
                                 "{e} ({n}{gloss}{})",
-                                to.map(|to| super::daynight::exit_gloss(world, to))
-                                    .unwrap_or_default()
+                                to.map(|to| {
+                                    // (Watch 179, a phone: "east Kelp Stacks" on the
+                                    // door and the card, then "The water is over
+                                    // you".) A door says when the room behind it is
+                                    // under water.
+                                    let wet = if super::tide::flooded(world, to) {
+                                        "; under water now"
+                                    } else {
+                                        ""
+                                    };
+                                    format!("{}{wet}", super::daynight::exit_gloss(world, to))
+                                })
+                                .unwrap_or_default()
                             ),
                         }
                     }

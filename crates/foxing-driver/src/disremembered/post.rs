@@ -165,11 +165,18 @@ pub fn waiting(world: &World, actor: &str) -> Option<(EntityId, String)> {
         post["from"].as_str()?,
         post["kind"].as_str().unwrap_or("creature")
     );
-    let place = world
-        .store
-        .of_kind("room")
-        .find(|e| e.owner.as_deref() == Some(actor))
-        .map(|e| e.id)
+    // (Watch 179, two seats: the card said "a letter is waiting for you here",
+    // and `read letter` said "No letter here": a name with two rooms of its own,
+    // and "its own room" was whichever the store came to first.) It waits in any
+    // room of the name's own: the one it stands in, or its oldest.
+    let here = super::rooms::room_of(world, f.citizen).filter(|r| {
+        world
+            .store
+            .entity(*r)
+            .is_some_and(|e| e.kind == "room" && e.owner.as_deref() == Some(actor))
+    });
+    let place = here
+        .or_else(|| world.store.owned(actor, "room").next().map(|e| e.id))
         .or_else(|| super::rooms::room_by_key(world, super::letters::OFFICE))?;
     Some((place, from))
 }

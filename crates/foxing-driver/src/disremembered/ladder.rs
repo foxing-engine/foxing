@@ -981,7 +981,7 @@ pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
             "disremembered.ladder",
-            "The ladder: every door of the world that asks a level, its two errands (each a kind to fell in a room a name of that level can reach), and what each pays: a fixed prize, whole and not sized to your level, once a day. Says which you have done this visit, which are open to you, and which are ahead. A read: it costs nothing and changes nothing.",
+            "The ladder: every door of the world that asks a level, its two errands (each a kind to fell in a room a name of that level can reach), and what each pays: a fixed prize, whole and not sized to your level, once a day. Says which you have done today, which are open to you, and which are ahead. A read: it costs nothing and changes nothing.",
         )
         .param("which", foxing_registry::ParamType::String, false, "`tell`, for the teller's errands alone")
         .allowed(&[ActorKind::Citizen]),

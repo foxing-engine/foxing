@@ -1701,7 +1701,13 @@ fn same_line(a: &str, b: &str) -> bool {
             .to_lowercase()
     };
     let (a, b) = (norm(a), norm(b));
-    !a.is_empty() && (a == b || (b.ends_with('"') && a.starts_with(&b)))
+    // (Watch 179, three phones: the card said `attack`, the dock's button sent
+    // `attack hollow`, and that was "another line": the card's blow went to the
+    // back for twenty minutes and `retreat` led a fight being won.) A blow at a
+    // thing by name is the card's bare blow, and the other way about.
+    let blow = |x: &str, y: &str| x == "attack" && y.starts_with("attack ");
+    !a.is_empty()
+        && (a == b || (b.ends_with('"') && a.starts_with(&b)) || blow(&a, &b) || blow(&b, &a))
 }
 
 /// Every line sent, as it is answered or refused (the gate calls this for each).
@@ -1751,6 +1757,13 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
                     let _ = write(world, name, st);
                 }
             } else if st["held"].is_null()
+                // (And no move of a fight sets the fight's own card down.)
+                && combat::engaged_with(world, f.citizen).is_none()
+                && !(matches!(verb.as_str(), "attack" | "step" | "retreat")
+                    && matches!(
+                        shown.split_whitespace().next().unwrap_or(""),
+                        "attack" | "step" | "retreat"
+                    ))
                 && !crate::gate::READ_VERBS.contains(&verb.as_str())
                 && !combat::READS.contains(&verb.as_str())
                 && !ANSWERED.contains(&verb.as_str())
@@ -4760,6 +4773,15 @@ fn counted(now: &Value) -> String {
             now["n"], now["of"]
         )
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_blow_by_name_is_the_cards_bare_blow() {
+    assert!(same_line("attack hollow", "attack"));
+    assert!(same_line("attack", "attack bright hollow"));
+    assert!(!same_line("attack hollow", "attack wisp"));
+    assert!(!same_line("attackers", "attack"));
 }
 
 #[cfg(test)]
