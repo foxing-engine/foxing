@@ -1693,7 +1693,9 @@
   function foldAsides(text) {
     /* (Watches 164 to 166, three phones: hunted and not yet struck, no Retreat to tap.) */ if (/\b(has|have) seen you\b/.test(text || "")) { window.__huntedAt = Date.now(); try { window.__huntedIn = String(subs.room.root.id); } catch (e) { window.__huntedIn = ""; } try { setTimeout(() => { try { renderDock(); } catch (e) {} }, 50); } catch (e) {} }
     /* (Watch 164: "the one thing needed is buried"; David, 12-23.) A reply that opens IN SHORT is that line, and the rest behind "the rest", on any screen. */
-    { const m = /^IN SHORT: [^\n]*\n/.exec(text || ""); if (m) { const rest = text.slice(m[0].length); if ((rest.match(/\S+/g) || []).length >= 60 && !rest.includes(FOLD_A)) return m[0] + FOLD_A + rest + FOLD_Z; } }
+    /* D203 a (David, 12-28): on a phone a kill and a story are their IN SHORT line, and all the rest behind "the rest". What stays in view beside it: a loss (Watch 179: a footpad's IN SHORT without "0.8 XP gone") and a blow on the reader. */
+    { const m = /^IN SHORT: [^\n]*\n/.exec(text || ""); if (m) { const phone = document.body.classList.contains("thumb"); const rest = phone ? unfolded(text.slice(m[0].length)) : text.slice(m[0].length); const n = (rest.match(/\S+/g) || []).length;
+      if (phone ? n >= 12 : (n >= 60 && !rest.includes(FOLD_A))) { const kept = !phone ? "" : rest.split(/(?<=[.!?])\s+/).filter(x => /\b(gone|lighter|you lose|lost|costs? you|spends?|spent|took from you|a fall|fell you|leaves your level)\b|hits you for|\u2192 \d+ of \d+|its next blow|\bshoves?\b|\bsweeps?\b/i.test(x)).map(x => x.trim()).join(" "); return m[0] + (kept ? kept + "\n" : "") + FOLD_A + rest + FOLD_Z; } } }
     if (!text || !document.body.classList.contains("thumb")) return text;
     const fold = (t) => t.replace(/( ?)\(([^()\n\u2063\u2064]{70,})\)/g, (whole, sp, inner) => /\b(costs?|spends?|spent|falls?|fell|loses?|lost|takes?|pays?|paid|worth|anyway)\b/i.test(inner) ? whole : FOLD_A + sp + "(" + inner + ")" + FOLD_Z);
     if (!text.includes(FOLD_A)) return longs(fold(text));
@@ -4354,9 +4356,9 @@
     window.__nowGone = () => nowStrip("");
     function onResult(command, args, body) {
       // (And a rule said once is held there too, ahead of the room's: Watch 61's paragraph on the dark "sits at the end of a long arrival and is buried".)
-      if (body && body.ok && body.result && typeof body.result.once === "string" && /^\(Said once/.test(body.result.once)) nowStrip(body.result.once.replace(/^\(Said once[:,]?\s*/, "").replace(/\)$/, ""), "Said once");
-      else if (body && body.ok && body.result && typeof body.result.now === "string") nowStrip(body.result.now);
-      else if (["attack", "retreat", "rest", "story", "remember", "craft", "dig", "hold"].includes(command)) nowStrip("");
+      /* D202 c (David, 12-28: "paragraph only, no strip"): "For you, now" was on a phone twice, in this strip and in the reply, and two of Watch 179's three phones asked for the strip gone. Nothing is held in it now; the reply's own paragraph is short enough to be seen, and is never folded. */
+      nowStrip("");
+      if (["attack", "retreat", "rest", "story", "remember", "craft", "dig", "hold"].includes(command)) nowStrip("");
       // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
       if (command !== "next") { ideaOverRoad = ""; lastOwnAt = Date.now(); }
       // (David, 12-14, the phone: the card "pointed at things already done" for the seconds between a reply and the next line coming back, Watches 107 to 114. The world sends the card's next line with the reply itself; the page asks only where a reply came without one.)

@@ -618,7 +618,12 @@ async fn run(socket: WebSocket, s: Shared) {
                                     }
                                     for key in ["summary", "error"] {
                                         if let Some(t) = v[key].as_str() {
-                                            v[key] = json!(crate::disremembered::lean::trim_for(&command, t));
+                                            // (A refusal that lists the doors keeps them.)
+                                            v[key] = json!(if key == "error" {
+                                                crate::disremembered::lean::trim(t)
+                                            } else {
+                                                crate::disremembered::lean::trim_for(&command, t)
+                                            });
                                         }
                                     }
                                     // The strip a phone holds "For you, now" in says what

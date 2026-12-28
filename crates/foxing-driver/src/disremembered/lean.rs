@@ -174,10 +174,7 @@ pub fn trim_for(verb: &str, text: &str) -> String {
         // The room's own page keeps its doors, who was here and what was said.
         "look" => s,
         _ => {
-            let s = match exits(&s) {
-                Some((r, _)) => format!("{}{}", &s[..r.start], &s[r.end..]),
-                None => s,
-            };
+            let s = arrival(&s, text);
             let s = span(&s, " Remembered here: ", ".", "");
             match s.find(" Said here lately: ") {
                 Some(a) => {
@@ -309,6 +306,52 @@ pub fn doors(world: &crate::world::World, actor: &str, text: &str) -> Option<ser
         .map(|(via, note)| (via, serde_json::Value::String(note)))
         .collect();
     Some(serde_json::json!({ "room": super::door::room_name(world, room), "notes": notes }))
+}
+
+/// What of a room's page stays on a phone's arrival: the water, a fall, a cost, a
+/// wound. (David's rule: "a price or a fall is never folded".)
+const STAYS: &[&str] = &[
+    "The water is ",
+    "a fall",
+    "fell you",
+    "fells you",
+    "costs you",
+    "cost you",
+    "You are hurt",
+];
+
+/// D203 a (David, 12-28): "on a phone an arrival is the room's name, 'For you,
+/// now' and what changed, with everything else of the room on Look". Watch 179,
+/// three phones: an arrival in a full room was seven and eight pages of a phone's
+/// reading window. The room's page runs from its Exits sentence to the end of
+/// that line: the doors are on their buttons (D200 b), and the rest is on `look`,
+/// but for what [`STAYS`]. A room not seen this visit says that `look` has more.
+fn arrival(s: &str, whole: &str) -> String {
+    let Some((r, _)) = exits(s) else {
+        return s.to_string();
+    };
+    let line_end = s[r.end..].find('\n').map(|i| r.end + i).unwrap_or(s.len());
+    let page = &s[r.end..line_end];
+    let mut kept: Vec<String> = super::short::sentences(page)
+        .into_iter()
+        .filter(|x| STAYS.iter().any(|k| x.contains(k)))
+        .map(|x| {
+            x.trim()
+                .replace([super::called::FOLD, super::called::UNFOLD], "")
+        })
+        .collect();
+    let dropped = super::short::sentences(page).len() > kept.len();
+    if dropped && !whole.contains("as you left it") {
+        kept.push("(`look` has the rest of the room.)".to_string());
+    }
+    let head = &s[..r.start];
+    let tail = &s[line_end..];
+    if kept.is_empty() {
+        // The line is gone, and the blank line that set it off.
+        format!("{}{}", head.trim_end_matches(['\n', ' ']), tail)
+    } else {
+        format!("{head}{}{tail}", kept.join(" "))
+    }
 }
 
 /// `ladder` on a phone: the count, the errands open now, and when it opens again.
@@ -636,7 +679,7 @@ mod tests {
         let short = trim_for("travel", arrive);
         assert_eq!(
             short,
-            "You go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. After a blow lands only `retreat` leaves, by a door the dice pick. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nFor you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken).\nOn the ground: 6 things. You are hurt (17 of 36). A slip is pinned here."
+            "You go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. After a blow lands only `retreat` leaves, by a door the dice pick. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nFor you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken).\nYou are hurt (17 of 36)."
         );
         // The room's own page keeps who was here and what was said.
         assert!(trim_for("look", arrive).contains("Said here lately"));
@@ -664,7 +707,7 @@ mod tests {
         );
         assert_eq!(
             trim_for("travel", arrive),
-            "You go east. The Threshold.\nFor you, now: Nothing hunts here.\nOn the ground: 2 things."
+            "You go east. The Threshold.\nFor you, now: Nothing hunts here.\n(`look` has the rest of the room.)"
         );
         // The room's own page keeps them, and a refusal that names the doors.
         assert!(trim_for("look", arrive).contains("Exits: north (Lantern Row: read and tell)"));
@@ -690,6 +733,32 @@ mod tests {
             ]
         );
         assert!(exits("There are no exits here").is_none());
+    }
+
+    /// D203 a (David, 12-28): a phone's arrival is the room's name, "For you,
+    /// now" and what changed; the room's page is on `look`, but for the water, a
+    /// fall, a cost and a wound.
+    #[test]
+    fn a_phones_arrival_is_its_name_what_it_means_and_what_changed() {
+        let full = "You go north. Lantern Row. A row of lamps, lit by nobody.\n\nFor you, now: Nothing hunts here.\n\nExits: south (Threshold), east (Stacks: read and tell). On the ground: 3 things (`look` lists them). Here: Lorrin the mothwing, tinker. The Docent, Hollis Quire, is here: a stooped figure with ink to the elbows. A bell hangs in the works on two ropes, hung for two ringers. The water is at the sill, and coming in. Lorrin wants a story about \"a key\" (From you: double: 3).\nAn errand of Lantern Row is open to you.";
+        assert_eq!(
+            trim_for("travel", full),
+            "You go north. Lantern Row. A row of lamps, lit by nobody.\nFor you, now: Nothing hunts here.\nThe water is at the sill, and coming in. (`look` has the rest of the room.)\nAn errand of Lantern Row is open to you."
+        );
+        // A room found as it was: its name, and what it means.
+        let known = "You go south. The Threshold, as you left it (`look` has the page).\n\nFor you, now: Nothing hunts here.\n\nExits: north (Lantern Row). Here: tinker. A slip is pinned here (`read slip`).";
+        assert_eq!(
+            trim_for("travel", known),
+            "You go south. The Threshold.\nFor you, now: Nothing hunts here."
+        );
+        // One that changed says what, and that `look` has the page.
+        let changed = "You go south. The Threshold, not as you left it: a census taker is here now (`look` has the page).\n\nExits: north (Lantern Row). Here: tinker, census taker.";
+        assert_eq!(
+            trim_for("travel", changed),
+            "You go south. The Threshold, not as you left it: a census taker is here now (`look` has the page)."
+        );
+        // `look` is the page, whole.
+        assert!(trim_for("look", full).contains("A bell hangs in the works"));
     }
 
     #[test]
