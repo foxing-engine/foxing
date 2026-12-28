@@ -612,6 +612,45 @@ fn the_dry_run_rehearses_on_a_copy_and_writes_nothing() {
     );
 }
 
+/// D201 b (David, 12-28): on a phone the sizing of a thing that keeps to itself is
+/// said once a visit for each kind; `look` still says it; a keyboard has it at
+/// every arrival, as before.
+#[test]
+fn a_phone_has_what_keeps_to_itself_sized_once_a_visit_for_each_kind() {
+    use super::lean::{PAGE, PHONE};
+    use super::short::hush;
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = open(dir.path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let moth = "You go east. The Threshold.\nFor you, now: Nothing hunts here. Sized up, as you stand now: A mothhousekeeper is more than you can fell yet, and keeps to itself unless struck; struck, it would take about 141 of your blows and fells you in about 5 of its; a fall here would take no memory.\nExits: west.";
+    let copyist = moth.replace("mothhousekeeper", "mothcopyist");
+    PHONE.with(|p| p.set(true));
+    let first = hush(&mut w, "dave", moth);
+    let second = hush(&mut w, "dave", moth);
+    let other = hush(&mut w, "dave", &copyist);
+    PAGE.with(|p| p.set(true));
+    let looked = hush(&mut w, "dave", moth);
+    PAGE.with(|p| p.set(false));
+    PHONE.with(|p| p.set(false));
+    assert_eq!(first, moth);
+    assert_eq!(
+        second, "You go east. The Threshold.\nFor you, now: Nothing hunts here.\nExits: west.",
+        "{second}"
+    );
+    assert!(
+        other.contains("A mothcopyist is more than you can fell yet"),
+        "{other}"
+    );
+    assert!(
+        looked.contains("A mothhousekeeper is more than you can fell yet"),
+        "{looked}"
+    );
+    // A keyboard: every arrival, as it was.
+    login(&mut w, "erin", "test", PASS).unwrap();
+    hush(&mut w, "erin", moth);
+    assert!(hush(&mut w, "erin", moth).contains("A mothhousekeeper is more than you can fell yet"));
+}
+
 /// David, 12-24 ("compress while still being whimsical"): a rule's sentence is said
 /// in full as often as the table gives, a visit, and then left out or cut short; a
 /// figure in it survives the cut; and a long sentence one reply says twice is said

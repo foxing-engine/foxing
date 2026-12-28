@@ -520,8 +520,10 @@ async fn run(socket: WebSocket, s: Shared) {
                                 crate::disremembered::tutorial::UNSENT.with(|u| u.set(auto));
                                 crate::disremembered::combat::ROUND_DONE.with(|c| c.set(false));
                                 crate::disremembered::lean::PHONE.with(|p| p.set(lean));
+                                crate::disremembered::lean::PAGE.with(|p| p.set(lean && command == "look"));
                                 let p = crate::net::compiled_passage(&mut w, &s, &mut budget, &name, kind, crate::gate::Via::Session, &command, &args);
                                 crate::disremembered::lean::PHONE.with(|p| p.set(false));
+                                crate::disremembered::lean::PAGE.with(|p| p.set(false));
                                 crate::disremembered::tutorial::UNSENT.with(|u| u.set(false));
                                 w.end_unit();
                                 let mut v = crate::net::passage_json(&p);
@@ -608,6 +610,12 @@ async fn run(socket: WebSocket, s: Shared) {
                                 }
                                 // A phone is sent what it sent for, short.
                                 if lean && !auto {
+                                    // D200 b: what the doors warned of, for their buttons.
+                                    if command != "look" || args.as_array().is_some_and(|a| a.is_empty()) || args.as_object().is_some_and(|o| o.is_empty()) || args.is_null() {
+                                        if let Some(d) = v["summary"].as_str().and_then(|t| crate::disremembered::lean::doors(&w, &name, t)) {
+                                            v["doors"] = d;
+                                        }
+                                    }
                                     for key in ["summary", "error"] {
                                         if let Some(t) = v[key].as_str() {
                                             v[key] = json!(crate::disremembered::lean::trim_for(&command, t));

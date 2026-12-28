@@ -349,6 +349,9 @@ pub(super) fn sentences(text: &str) -> Vec<&str> {
     out
 }
 
+/// The sizing of a thing that keeps to itself (`combat::sized_up`).
+const KEEPS: &str = " is more than you can fell yet, and keeps to itself unless struck";
+
 /// A reply with the rulebook's sentences said as often as the table gives, a
 /// visit, and a sentence of twelve words or more that the same reply has already
 /// said, said once (Watches 164 to 171: a shove's line, a blow's line and a
@@ -375,6 +378,26 @@ pub fn hush(world: &mut World, actor: &str, summary: &str) -> String {
                 continue;
             }
             said.push(body);
+        }
+        // D201 b (David, 12-28): on a phone, the sizing of a thing that keeps to
+        // itself is said once a visit for each kind (it was 35 words at every
+        // arrival where one stands). `look`, the room's own page, still says it.
+        if super::lean::PHONE.with(|p| p.get()) {
+            if let Some(i) = body.find(KEEPS) {
+                let kind = body[..i].rsplit(": ").next().unwrap_or("").to_lowercase();
+                let key = format!("keeps to itself: {kind}");
+                let n = (heard.get(&key).and_then(Value::as_u64).unwrap_or(0) + 1).min(2);
+                heard.insert(key, json!(n));
+                if n > 1 && !super::lean::PAGE.with(|p| p.get()) {
+                    if tail.contains('\n') {
+                        while out.ends_with(' ') {
+                            out.pop();
+                        }
+                        out.push('\n');
+                    }
+                    continue;
+                }
+            }
         }
         let Some((key, full, later)) = HUSH.iter().find(|(k, _, _)| body.contains(k)) else {
             out.push_str(s);

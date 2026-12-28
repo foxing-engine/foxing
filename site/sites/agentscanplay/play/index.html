@@ -2189,6 +2189,8 @@
       }
     } catch (e) {}
     lastOk = !!body.ok;
+    /* D200 b (David, 12-28): a phone is not sent the Exits sentence; what a door warned of ("fight", "quiet until dusk", "level 120, yours 60: short of it") comes beside the reply and stands on the door's button. */
+    if (body.doors && body.doors.room) { window.__doorNotes = { room: String(body.doors.room), notes: body.doors.notes || {}, at: Date.now() }; try { setTimeout(draw, 60); } catch (e) {} }
     if (body.ok) {
       print(body.summary);
       if (command === "quit") { print("The world goes on without you.", "sys"); logout(); }
@@ -3714,7 +3716,10 @@
       // (In a fight, only the "anyway" a warning asked for: at 1 hit point Retreat
       // answered "retreat anyway turns all the same", and no button said it.)
       const said = saidAt.room !== st.room ? [] : replyCmds().filter(t => !st.fight || /^(retreat|attack|travel \S+) anyway$/.test(t)).filter(t => st.fight || ((!/^retreat\b/.test(t) || /* (Watch 164, a phone: hunted and not yet struck, no Retreat to tap.) */ Date.now() - (window.__huntedAt || 0) < 30000) && (!/^attack\b/.test(t) || entries.some(e => /^attack\b/.test(String(e.fill || ""))))) /* (Watch 114, a phone: "retreat" on the dock out of any fight, from a reply's own words, and an `attack` at hollows that had gone.) */).filter(t => !entries.some(e => e.fill === t || e.label.toLowerCase() === t.toLowerCase()) && (/\s/.test(t) || WHOLE.test(t)) && !(/^take /.test(t) && entries.some(e => /^take /.test(e.label) && e.label.toLowerCase().endsWith(t.toLowerCase().split(" ").pop()))));
-      const k = JSON.stringify([entries.map(e => e.label + "|" + e.fill), st, said]); if (k === key) return; key = k;
+      /* D200 b: a door's button says where it leads and what the door warned of, for the room the warning was said in and a quarter of an hour. */
+      const dn = (window.__doorNotes && window.__doorNotes.room === st.room && Date.now() - window.__doorNotes.at < 900000) ? window.__doorNotes.notes : {};
+      const leadsTo = {}; for (const d0 of (st.doors || [])) leadsTo[d0.via] = String(d0.name || "").replace(/^The /, "");
+      const k = JSON.stringify([entries.map(e => e.label + "|" + e.fill), st, said, dn]); if (k === key) return; key = k;
       const go = [], here = new Map(), does = [];
       for (const e of entries) {
         if (/^→ /.test(e.label)) { go.push(e); continue; }
@@ -3811,7 +3816,7 @@
         doorsNow = go.map(e => String(e.fill || "").replace(/^travel\s+/, "")).filter(d => d && !/\s/.test(d)).slice(0, 8);
         window.disDoors = go.map(e => String(e.fill || "").replace(/^travel\s+/, "")).filter(Boolean);
         // (Watch 65, the Mudroom on a phone: "ten exit buttons push Look and the here row off screen". Past six doors the row shows five, and the rest are in the sheet beside them.)
-        if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of (go.length > 6 ? go.slice(0, 5) : go)) { const b = btn(e.label.replace(/^→ /, ""), "go", "→"); b.addEventListener("click", () => send(e.fill)); r.append(b); }
+        if (go.length) { const r = row("go"); r.classList.add("many"); for (const e of (go.length > 6 ? go.slice(0, 5) : go)) { const via = String(e.fill || "").replace(/^travel\s+/, ""); const to = leadsTo[via] && leadsTo[via].toLowerCase() !== via.toLowerCase() ? leadsTo[via] : ""; const b = btn(e.label.replace(/^→ /, "").replace(/ \u00b7 .*$/, ""), "go", "→", [to, dn[via]].filter(Boolean).join(" \u00b7 ")); b.addEventListener("click", () => send(e.fill)); r.append(b); }
           // (Watch 65, the Mudroom: forty doors, ten on the dock, and "a Cherished room was unreachable by tap". Every door is one sheet away.)
           const all = (st.exits || []).map(String); if (all.length > go.length || go.length > 6) { const m = btn("all " + all.length + " doors", "go", "\u2630"); m.addEventListener("click", () => openSheet("Every door here", "The row shows a few: yours, the newest, the world's own. These are all of them.", (body) => { const named = {}; for (const d0 of (st.doors || [])) named[d0.via] = d0.name; for (const x of all) { const d = btn(x, "go", "\u2192", named[x] || ""); d.addEventListener("click", () => send("travel " + x)); body.append(d); } })); r.append(m); } }
         // (Watch 51: the "here" row came in a different order at each login. One order: what is fought, who is spoken to, what is taken or read; by name within each.)

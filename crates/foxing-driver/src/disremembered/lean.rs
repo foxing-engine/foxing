@@ -53,6 +53,8 @@ thread_local! {
     /// phone in full once a visit, where a keyboard has some of them twice
     /// (`short::hush`).
     pub static PHONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Set beside it while the phone's line is `look`: the room's own page.
+    pub static PAGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// A phone's second cut (David, 12-27: "we need to continue to reduce the word count
@@ -169,9 +171,13 @@ pub fn trim_for(verb: &str, text: &str) -> String {
     match verb {
         "ladder" => ladder(&s, text).unwrap_or(s),
         "chunks" | "level" => rows(&s),
-        // The room's own page keeps who was here and what was said.
+        // The room's own page keeps its doors, who was here and what was said.
         "look" => s,
         _ => {
+            let s = match exits(&s) {
+                Some((r, _)) => format!("{}{}", &s[..r.start], &s[r.end..]),
+                None => s,
+            };
             let s = span(&s, " Remembered here: ", ".", "");
             match s.find(" Said here lately: ") {
                 Some(a) => {
@@ -182,6 +188,108 @@ pub fn trim_for(verb: &str, text: &str) -> String {
             }
         }
     }
+}
+
+/// A door's word, and what the door warned of.
+pub type DoorNotes = Vec<(String, String)>;
+
+/// D200 b (David, 12-28: "drop it and put those warnings on the buttons"). The
+/// Exits sentence of a reply: where it stands in `text`, and what each door
+/// warned of, by the door's word. A door's button says where it leads; this is
+/// the rest ("fight", "quiet until dusk", "level 120, yours 60: short of it").
+pub fn exits(text: &str) -> Option<(std::ops::Range<usize>, DoorNotes)> {
+    let start = text
+        .match_indices("Exits: ")
+        .map(|(i, _)| i)
+        .find(|i| *i == 0 || text[..*i].ends_with(['\n', ' ']))?;
+    let inner_at = start + "Exits: ".len();
+    let mut depth = 0i32;
+    let mut end = None;
+    let mut it = text[inner_at..].char_indices().peekable();
+    while let Some((i, c)) = it.next() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            '\n' => break,
+            '.' if depth <= 0 && it.peek().map(|(_, n)| n.is_whitespace()).unwrap_or(true) => {
+                end = Some(inner_at + i);
+                break;
+            }
+            _ => {}
+        }
+    }
+    let end = end?;
+    let mut notes = Vec::new();
+    let mut depth = 0i32;
+    let mut from = inner_at;
+    let inner = &text[..end];
+    let mut items: Vec<&str> = Vec::new();
+    for (i, c) in text[inner_at..end].char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth <= 0 => {
+                items.push(&inner[from..inner_at + i]);
+                from = inner_at + i + 1;
+            }
+            _ => {}
+        }
+    }
+    items.push(&inner[from..]);
+    for item in items {
+        let item = item.trim();
+        let Some((via, gloss)) = item.split_once(" (") else {
+            continue;
+        };
+        let gloss = gloss.strip_suffix(')').unwrap_or(gloss);
+        // After the room's name: what kind of room, a level it asks, its hours.
+        let Some(at) = [gloss.find(": "), gloss.find("; ")]
+            .into_iter()
+            .flatten()
+            .min()
+        else {
+            continue;
+        };
+        let note: Vec<String> = gloss[at + 2..]
+            .split("; ")
+            .filter(|p| !p.starts_with("dug by "))
+            .map(|p| {
+                // A button is not a clock: "quiet until dusk", without "3h 11m".
+                let p = if p.starts_with("hunts until ") || p.starts_with("quiet until ") {
+                    p.split(", ").next().unwrap_or(p)
+                } else {
+                    p
+                };
+                p.replace("for level ", "level ")
+                    .replace(" or so, and yours is ", ", yours ")
+            })
+            .collect();
+        if !note.is_empty() {
+            notes.push((via.to_string(), note.join("; ")));
+        }
+    }
+    // The sentence, its full stop, and the space that set it off.
+    let mut to = end + 1;
+    let mut at = start;
+    if text[to..].starts_with(' ') {
+        to += 1;
+    } else if text[..at].ends_with(' ') {
+        at -= 1;
+    }
+    Some((at..to, notes))
+}
+
+/// What a phone is sent beside a reply that had the room's doors in it: the room,
+/// and what each door warned of.
+pub fn doors(world: &crate::world::World, actor: &str, text: &str) -> Option<serde_json::Value> {
+    let (_, notes) = exits(text)?;
+    let f = super::find_citizen(world, actor)?;
+    let room = super::rooms::room_of(world, f.citizen)?;
+    let notes: serde_json::Map<String, serde_json::Value> = notes
+        .into_iter()
+        .map(|(via, note)| (via, serde_json::Value::String(note)))
+        .collect();
+    Some(serde_json::json!({ "room": super::door::room_name(world, room), "notes": notes }))
 }
 
 /// `ladder` on a phone: the count, the errands open now, and when it opens again.
@@ -495,7 +603,7 @@ mod tests {
         let short = trim_for("travel", arrive);
         assert_eq!(
             short,
-            "You go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. After a blow lands only `retreat` leaves, by a door the dice pick. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nFor you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken).\nExits: east (Undertow), up (Cistern Stair). On the ground: 6 things. You are hurt (17 of 36). A slip is pinned here."
+            "You go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. After a blow lands only `retreat` leaves, by a door the dice pick. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nFor you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken).\nOn the ground: 6 things. You are hurt (17 of 36). A slip is pinned here."
         );
         // The room's own page keeps who was here and what was said.
         assert!(trim_for("look", arrive).contains("Said here lately"));
@@ -504,6 +612,38 @@ mod tests {
             trim_for("travel", known),
             "You go east. The Mudroom.\nFor you, now: Nothing hunts here. Sized up: a wisp falls in about 1 of your blows; you fall in about 17 of its (yours; a fall would take about 56 XP)."
         );
+    }
+
+    /// D200 b (David, 12-28): the Exits sentence is not sent to a phone; what
+    /// each door warned of goes beside the reply, for the door's button.
+    #[test]
+    fn the_exits_sentence_goes_and_its_warnings_are_kept_for_the_buttons() {
+        let arrive = "You go east. The Threshold.\nFor you, now: Nothing hunts here.\nExits: north (Lantern Row: read and tell), east (Fogbank: fight; hunts until dawn, 1h 59m), west (Mudroom: dig), up (Stair; for level 120 or so, and yours is 60: short of it), keep (Ruffs Nook; dug by Pnruffzz, 40% left), down. On the ground: 2 things (`look` lists them).";
+        let (_, notes) = exits(arrive).expect("an Exits sentence");
+        assert_eq!(
+            notes,
+            vec![
+                ("north".to_string(), "read and tell".to_string()),
+                ("east".to_string(), "fight; hunts until dawn".to_string()),
+                ("west".to_string(), "dig".to_string()),
+                (
+                    "up".to_string(),
+                    "level 120, yours 60: short of it".to_string()
+                ),
+            ]
+        );
+        assert_eq!(
+            trim_for("travel", arrive),
+            "You go east. The Threshold.\nFor you, now: Nothing hunts here.\nOn the ground: 2 things."
+        );
+        // The room's own page keeps them, and a refusal that names the doors.
+        assert!(trim_for("look", arrive).contains("Exits: north (Lantern Row: read and tell)"));
+        // The sentence last in its line, and one with nothing after a door's word.
+        assert_eq!(
+            trim_for("travel", "You go up. The Stair. Exits: down.\nA slip."),
+            "You go up. The Stair.\nA slip."
+        );
+        assert!(exits("There are no exits here").is_none());
     }
 
     #[test]
