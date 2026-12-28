@@ -519,7 +519,9 @@ async fn run(socket: WebSocket, s: Shared) {
                                 w.begin_unit();
                                 crate::disremembered::tutorial::UNSENT.with(|u| u.set(auto));
                                 crate::disremembered::combat::ROUND_DONE.with(|c| c.set(false));
+                                crate::disremembered::lean::PHONE.with(|p| p.set(lean));
                                 let p = crate::net::compiled_passage(&mut w, &s, &mut budget, &name, kind, crate::gate::Via::Session, &command, &args);
+                                crate::disremembered::lean::PHONE.with(|p| p.set(false));
                                 crate::disremembered::tutorial::UNSENT.with(|u| u.set(false));
                                 w.end_unit();
                                 let mut v = crate::net::passage_json(&p);
@@ -608,7 +610,7 @@ async fn run(socket: WebSocket, s: Shared) {
                                 if lean && !auto {
                                     for key in ["summary", "error"] {
                                         if let Some(t) = v[key].as_str() {
-                                            v[key] = json!(crate::disremembered::lean::trim(t));
+                                            v[key] = json!(crate::disremembered::lean::trim_for(&command, t));
                                         }
                                     }
                                 }

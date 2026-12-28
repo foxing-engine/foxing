@@ -263,6 +263,12 @@ const HUSH: &[(&str, u64, Later)] = &[
         Later::Cut(", and wake you at your door shaken", "."),
     ),
     ("The floor is bare", 1, Later::Drop),
+    // (Three phones, 12-27: fourteen arrivals by night, the same tip on each.)
+    (
+        "Carry a light and your first blow never misses",
+        2,
+        Later::Drop,
+    ),
     // (Watch 172: six `where`s, the same ninety words on each; seventy words of
     // statute on a first kill and every kill after.)
     (
@@ -309,7 +315,7 @@ const HUSH: &[(&str, u64, Later)] = &[
 /// A reply as its sentences, each with the space after it. A sentence ends at a
 /// full stop, a question or a shout that stands outside every bracket, before a
 /// capital, a bracket, a quote or a command; and at the end of a line.
-fn sentences(text: &str) -> Vec<&str> {
+pub(super) fn sentences(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let (mut start, mut depth) = (0usize, 0i32);
     let mut prev = ['\0', '\0'];
@@ -375,6 +381,13 @@ pub fn hush(world: &mut World, actor: &str, summary: &str) -> String {
             continue;
         };
         // Counted one past the full sayings and no further: nothing more to write.
+        // (A phone has each in full once: David, 12-27, "continue to reduce the
+        // word count on the phone version".)
+        let full = &if super::lean::PHONE.with(|p| p.get()) {
+            1
+        } else {
+            *full
+        };
         let n = (heard.get(*key).and_then(Value::as_u64).unwrap_or(0) + 1).min(*full + 1);
         heard.insert((*key).to_string(), json!(n));
         if n <= *full {

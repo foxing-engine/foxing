@@ -48,6 +48,250 @@ const DROPPED: &[&str] = &[
     " It weighs the story against the meaning it keeps too, and says so only if the story is close to it or finds it.",
 ];
 
+thread_local! {
+    /// Set while a phone's own line is run: a rule of the rulebook is said to a
+    /// phone in full once a visit, where a keyboard has some of them twice
+    /// (`short::hush`).
+    pub static PHONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// A phone's second cut (David, 12-27: "we need to continue to reduce the word count
+/// on the phone version"). Three phones' transcripts, 826 replies and 93,000 words:
+/// an arrival was 138 words and a blow 80. What was said over and over is said
+/// short: the buckler's rule at every blow (a tenth of a fight's words), the sizing's
+/// small print, and what a button already offers. A figure, a price and a fall keep
+/// their place; only the words about them go.
+const SWAPPED: &[(&str, &str)] = &[
+    (
+        "your small buckler, square to it, turned a quarter of that and a point more, as it does of a fight's first blow (from a diagonal it turns only the point)",
+        "your buckler turned a quarter and a point",
+    ),
+    (
+        "your small buckler, square to it, turned a quarter of that (from a diagonal it turns nothing)",
+        "your buckler turned a quarter",
+    ),
+    (
+        "your small buckler turned a point of that one, as it does of a fight's first blow",
+        "your buckler turned a point",
+    ),
+    ("your small buckler turned a quarter of that", "your buckler turned a quarter"),
+    // The dock has Retreat, and a read is a button.
+    (" A read is free. `retreat` ends it.", ""),
+    (" Take the time the words want; `retreat` ends the fight.", ""),
+    (" (your short sword lands one more in twenty)", ""),
+    (
+        "yours, unless something joins in; if it went wrong, a fall would take",
+        "yours; a fall would take",
+    ),
+    ("yours, unless something joins in", "yours"),
+    (" A reference slip is pinned here (`read slip`).", " A slip is pinned here."),
+    (" (`look` lists them)", ""),
+    (": `rest` mends it, where nothing hunts you.", "."),
+    (" Struck, one fights like any other.", ""),
+    (
+        " One felled off its hours was caught asleep, and its memory is worth half.",
+        " Off its hours a kill pays half.",
+    ),
+    (", whole and not sized to your level, once a day", ""),
+    (
+        " And one thing is kept for you without your asking: when you go quiet, ",
+        " Kept for you when you go quiet: ",
+    ),
+    (
+        " And one thing is kept for you without your asking: ",
+        " Kept for you as you go: ",
+    ),
+    (", the best memory of this visit, is stored on your shelf as you go, worth ", ", worth "),
+    (", the best memory of this visit, is stored on your shelf, worth ", ", worth "),
+    (
+        ", still the best memory of this visit, is stored on your shelf again, as it was the last time, worth ",
+        ", again, worth ",
+    ),
+    ("; it comes back to your memories with your first command on return.", "."),
+    (
+        ", and keeps to itself unless struck; struck, it would take about ",
+        ", and strikes only if struck: about ",
+    ),
+    // A room walked back into and found as it was: its name. Look is a button.
+    // (One that changed keeps its words: the page marks what came and went by them.)
+    (", as you left it (`look` has the page).", "."),
+    (
+        " `travel` leaves by the door you name; `retreat` leaves by a door the dice pick. Once the first blow lands, only `retreat` leaves, and a read is free.",
+        " After a blow lands only `retreat` leaves, by a door the dice pick.",
+    ),
+    // A fight's first line says it, where there is a fight.
+    (
+        " Once one has seen you, every move you make in the room is answered by one of theirs (a read is free).",
+        "",
+    ),
+    // The hunter's book: a reach is said where it is not the common one.
+    (" It reaches the cells beside it.", ""),
+    ("It reaches the cells beside it; it ", "It "),
+];
+
+/// Stretches a phone is not sent: `(from, to, what stands there instead)`. Each is
+/// what a button offers, or a rule's colour.
+const SPANS: &[(&str, &str, &str)] = &[
+    // The dock's "Step away, to D3: its blow finds no one".
+    (
+        ". It reaches only the cells beside it: `step away` (to ",
+        ") and it finds no one",
+        "",
+    ),
+    (
+        " Won out of doors by night, it is the more vivid for it (",
+        ").",
+        "",
+    ),
+    // The dock's Take.
+    (" behind (item-", " picks it up.", " behind."),
+    (
+        " The Conclave's statute pays you ",
+        " more kills an hour in full.",
+        "",
+    ),
+    (" (left out it would be about ", ")", ""),
+    ("; it is your ", " kind)", ")"),
+    ("You close with it, from ", " to ", "You close in, to "),
+];
+
+/// A sentence with one of these in it is not sent to a phone: the hunter's book
+/// (`bestiary`) keeps what a kind known to you gives.
+const UNSAID: &[&str] = &[": your strikes land surer"];
+
+/// The most rows of a long list a phone is sent (`chunks`).
+const ROWS: usize = 12;
+
+/// The reply to `verb` as a phone is sent it: [`trim`], and what is the verb's own.
+pub fn trim_for(verb: &str, text: &str) -> String {
+    let s = trim(text);
+    match verb {
+        "ladder" => ladder(&s, text).unwrap_or(s),
+        "chunks" | "level" => rows(&s),
+        // The room's own page keeps who was here and what was said.
+        "look" => s,
+        _ => {
+            let s = span(&s, " Remembered here: ", ".", "");
+            match s.find(" Said here lately: ") {
+                Some(a) => {
+                    let end = s[a..].find('\n').map(|e| a + e).unwrap_or(s.len());
+                    format!("{}{}", &s[..a], &s[end..])
+                }
+                None => s,
+            }
+        }
+    }
+}
+
+/// `ladder` on a phone: the count, the errands open now, and when it opens again.
+/// (It was 860 words: every door of the world, done, open and ahead.)
+fn ladder(text: &str, whole: &str) -> Option<String> {
+    let head = text.lines().next()?;
+    let head = &head[..head.find(" ahead.").map(|i| i + 7)?];
+    let open: Vec<String> = text
+        .lines()
+        .filter(|l| l.contains("(OPEN to you"))
+        .map(|l| {
+            let l = l
+                .trim()
+                .replace(" (OPEN to you)", "")
+                .replace("(OPEN to you: ", "(");
+            l.split_whitespace().collect::<Vec<_>>().join(" ")
+        })
+        .collect();
+    // (The clock is in an aside a phone is not sent.)
+    let again = whole
+        .find("opens again at midnight UTC, with the slips: in ")
+        .and_then(|i| {
+            let t = &whole[i + 48..];
+            t.find(".)")
+                .map(|e| format!(" It opens again at midnight UTC, in {}.", &t[..e]))
+        })
+        .unwrap_or_default();
+    Some(if open.is_empty() {
+        format!("{head} Nothing is open to you just now.{again}")
+    } else {
+        format!(
+            "{head} Open to you (the door's level, then the errand):\n{}\n(`where <kind>` gives the way.{again} A wider screen lists every door.)",
+            open.join("\n")
+        )
+    })
+}
+
+/// A list of memories on a phone: its first [`ROWS`] rows, and how many more.
+fn rows(text: &str) -> String {
+    let is_row = |l: &str| l.starts_with("  ") && l.contains(" vividity ");
+    let n = text.lines().filter(|l| is_row(l)).count();
+    if n <= ROWS + 2 {
+        return text.to_string();
+    }
+    let mut seen = 0;
+    let mut out: Vec<String> = Vec::new();
+    for l in text.lines() {
+        if is_row(l) {
+            seen += 1;
+            if seen == ROWS + 1 {
+                out.push(format!(
+                    "({} more, smaller each: a wider screen lists them all.)",
+                    n - ROWS
+                ));
+            }
+            if seen > ROWS {
+                continue;
+            }
+        }
+        out.push(l.to_string());
+    }
+    out.join("\n")
+}
+
+/// `text` with each stretch from `from` to the next `to` (on the same line, and
+/// not far off) replaced by `with`.
+fn span(text: &str, from: &str, to: &str, with: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(a) = rest.find(from) {
+        let after = &rest[a + from.len()..];
+        let Some(z) = after
+            .find(to)
+            .filter(|z| *z < 400 && !after[..*z].contains('\n'))
+        else {
+            out.push_str(&rest[..a + from.len()]);
+            rest = after;
+            continue;
+        };
+        out.push_str(&rest[..a]);
+        out.push_str(with);
+        rest = &after[z + to.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `text` without each ", vividity 0.29" (a kill's line; a list's rows keep theirs).
+fn without_vividity(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(a) = rest.find(", vividity ") {
+        out.push_str(&rest[..a]);
+        let t = &rest[a + 11..];
+        let bytes = t.as_bytes();
+        let mut n = 0;
+        while n < bytes.len()
+            && (bytes[n].is_ascii_digit()
+                || (bytes[n] == b'.' && bytes.get(n + 1).is_some_and(|b| b.is_ascii_digit())))
+        {
+            n += 1;
+        }
+        if n == 0 {
+            out.push_str(", vividity ");
+        }
+        rest = &t[n..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// The reply as a phone is sent it.
 pub fn trim(text: &str) -> String {
     let mut s = asides(text);
@@ -64,6 +308,19 @@ pub fn trim(text: &str) -> String {
     s = s.replace("Sized up, as you stand now: ", "Sized up: ");
     s = s.replace("Sized up, as the fight stands: ", "Sized up: ");
     s = s.replace(", misses counted", "");
+    for (from, to) in SWAPPED {
+        s = s.replace(from, to);
+    }
+    for (from, to, with) in SPANS {
+        s = span(&s, from, to, with);
+    }
+    s = without_vividity(&s);
+    if UNSAID.iter().any(|u| s.contains(u)) {
+        s = super::short::sentences(&s)
+            .into_iter()
+            .filter(|x| !UNSAID.iter().any(|u| x.contains(u)))
+            .collect();
+    }
     walk(&s)
 }
 
@@ -168,12 +425,12 @@ mod tests {
         let kill = "You remember it: a memory, flint, worth 15.0 XP (by the Conclave's statute on kills (`statutes`) a name is paid in full for 20 kills an hour, and half for any past that), vividity 0.20.";
         assert_eq!(
             trim(kill),
-            "You remember it: a memory, flint, worth 15.0 XP, vividity 0.20."
+            "You remember it: a memory, flint, worth 15.0 XP."
         );
         let sized = "Sized up, as you stand now: a hollow falls in about 3 of your blows, misses counted; you fall in about 10 of its, and once a fight is on it lands one when struck and one every 10 seconds besides (yours, unless something joins in; if it went wrong, a fall would take about 35 XP).";
         assert_eq!(
             trim(sized),
-            "Sized up: a hollow falls in about 3 of your blows; you fall in about 10 of its (yours, unless something joins in; if it went wrong, a fall would take about 35 XP)."
+            "Sized up: a hollow falls in about 3 of your blows; you fall in about 10 of its (yours; a fall would take about 35 XP)."
         );
         let once = "(Said once: you hold level 36. Until level 100 a new name is not struck first; at 100 that ends, for good.)";
         assert_eq!(trim(once), once);
@@ -190,5 +447,75 @@ mod tests {
         );
         let one = "You go east. The Reading Pool.";
         assert_eq!(trim(one), one);
+    }
+
+    /// (David, 12-27: "we need to continue to reduce the word count on the phone
+    /// version".) What three phones were sent most often, said short; and every
+    /// figure, price and fall still there.
+    #[test]
+    fn a_blow_and_a_kill_are_said_short_and_keep_their_figures() {
+        let blow = "You close with it, from C3 to D2. The hollow is known to you (4 in your book): your strikes land surer. You hit the bright hollow for 12. The bright hollow (7 left) hits you for 2: 37 → 35 of 44; your small buckler, square to it, turned a quarter of that and a point more, as it does of a fight's first blow (from a diagonal it turns only the point); it draws back: its next blow is a heavy one (up to 10), and the one after it light. It reaches only the cells beside it: `step away` (to B3) and it finds no one.";
+        assert_eq!(
+            trim(blow),
+            "You close in, to D2. You hit the bright hollow for 12. The bright hollow (7 left) hits you for 2: 37 → 35 of 44; your buckler turned a quarter and a point; it draws back: its next blow is a heavy one (up to 10), and the one after it light."
+        );
+        let opens = "The sly wisp answers each move you make with one of its own, and waits while you think. A read is free. `retreat` ends it.";
+        assert_eq!(
+            trim(opens),
+            "The sly wisp answers each move you make with one of its own, and waits while you think."
+        );
+        let kill = "The hermit comes apart. You remember it: a memory, cowslip, worth 6.0 XP (the first hermit you have felled: the first of each kind is paid twice over, once: 6.0, where your level sizes it to 3.0; it is your 20th kind), vividity 0.73, halves every 2h 17m. Won out of doors by night, it is the more vivid for it (0.50 to 0.73). The Conclave's statute pays you 10 more kills an hour in full. That was an errand of the Wrack Line (a door for level 150): 8 XP more, whole and not sized to your level, once a day. It leaves a hermit's shell behind (item-412): `take hermit's shell` picks it up.";
+        assert_eq!(
+            trim(kill),
+            "The hermit comes apart. You remember it: a memory, cowslip, worth 6.0 XP (the first hermit you have felled: the first of each kind is paid twice over, once: 6.0, where your level sizes it to 3.0), halves every 2h 17m. That was an errand of the Wrack Line (a door for level 150): 8 XP more. It leaves a hermit's shell behind."
+        );
+    }
+
+    #[test]
+    fn an_arrival_is_said_short_and_a_fall_is_never_folded() {
+        let arrive = "You go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. `travel` leaves by the door you name; `retreat` leaves by a door the dice pick. Once the first blow lands, only `retreat` leaves, and a read is free. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nFor you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken). Once one has seen you, every move you make in the room is answered by one of theirs (a read is free).\nExits: east (Undertow), up (Cistern Stair). On the ground: 6 things (`look` lists them). You are hurt (17 of 36): `rest` mends it, where nothing hunts you. A reference slip is pinned here (`read slip`). Remembered here: Pnverify, Gnredpollz (passing). Said here lately: Gnredpollz: \"one more\".";
+        let short = trim_for("travel", arrive);
+        assert_eq!(
+            short,
+            "You go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. After a blow lands only `retreat` leaves, by a door the dice pick. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nFor you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken).\nExits: east (Undertow), up (Cistern Stair). On the ground: 6 things. You are hurt (17 of 36). A slip is pinned here."
+        );
+        // The room's own page keeps who was here and what was said.
+        assert!(trim_for("look", arrive).contains("Said here lately"));
+        let known = "You go east. The Mudroom, as you left it (`look` has the page).\nFor you, now: Nothing hunts here. Sized up: a wisp falls in about 1 of your blows (your short sword lands one more in twenty); you fall in about 17 of its (yours, unless something joins in; if it went wrong, a fall would take about 56 XP).";
+        assert_eq!(
+            trim_for("travel", known),
+            "You go east. The Mudroom.\nFor you, now: Nothing hunts here. Sized up: a wisp falls in about 1 of your blows; you fall in about 17 of its (yours; a fall would take about 56 XP)."
+        );
+    }
+
+    #[test]
+    fn a_long_list_is_what_is_open_and_what_is_largest() {
+        let ladder = "The ladder, at level 171: 6 done today, 2 open to you, 27 ahead. Each door has two errands, a teller has fourteen more (`ladder tell` is those alone), and each pays once a day, whole and not sized to your level; `where <kind>` gives the way.\n  50  The Shallows: fell a hollow in the Shallows, 4 XP (OPEN to you)\n  50  The Cistern Stair: fell a dust devil in the Cistern Stair, 4 XP (done today)\n 250  The Ossuary: fell a revenant in the Ossuary, 12 XP (ahead)\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in 6h 37m.)\nThe teller's errands, to any listener:\n  75  The Stile: tell five things that pay, 4 XP (OPEN to you: 2 of 5 so far)\n 125  The Hollow Way: win a flyting, 6 XP (ahead)\nThe teller's ladder, which does not fade: you have told 3 things that paid.";
+        assert_eq!(
+            trim_for("ladder", ladder),
+            "The ladder, at level 171: 6 done today, 2 open to you, 27 ahead. Open to you (the door's level, then the errand):\n50 The Shallows: fell a hollow in the Shallows, 4 XP\n75 The Stile: tell five things that pay, 4 XP (2 of 5 so far)\n(`where <kind>` gives the way. It opens again at midnight UTC, in 6h 37m. A wider screen lists every door.)"
+        );
+        let mut chunks = String::from("Level 167.87, attack 9\n");
+        for i in 0..20 {
+            chunks.push_str(&format!(
+                "  word-{i} hollow  5.{i:02} of 6.00  vividity 0.35 halves every 1h 21m\n"
+            ));
+        }
+        chunks.push_str("Sum: 100.");
+        let short = trim_for("chunks", &chunks);
+        assert_eq!(
+            short.lines().filter(|l| l.contains(" vividity ")).count(),
+            12
+        );
+        assert!(short.contains("(8 more, smaller each: a wider screen lists them all.)"));
+        assert!(short.ends_with("Sum: 100."));
+        let kept = "What does fade: your level. And one thing is kept for you without your asking: when you go quiet, parsley, the best memory of this visit, is stored on your shelf, worth 12 now and about 3 at this hour tomorrow (left out it would be about 0); it comes back to your memories with your first command on return.";
+        assert_eq!(
+            trim_for("waiting", kept),
+            "What does fade: your level. Kept for you when you go quiet: parsley, worth 12 now and about 3 at this hour tomorrow."
+        );
+        // A short list is left alone.
+        let few = "Level 3\n  peat wisp  1.00 of 1.00  vividity 0.35 halves every 1h";
+        assert_eq!(trim_for("chunks", few), few);
     }
 }

@@ -1701,13 +1701,13 @@
     while (i < text.length) { const a = text.indexOf(FOLD_A, i); if (a < 0) { out += fold(text.slice(i)); break; } const z = text.indexOf(FOLD_Z, a); out += fold(text.slice(i, a)); if (z < 0) { out += text.slice(a); break; } out += text.slice(a, z + 1); i = z + 1; }
     return out;
   }
-  /* (Watch 115, a phone, of the replies still too long, news and a story's and `waiting`: "cut each to its first three sentences plus a tap for more".) On a phone a paragraph of seventy words or more is its first three sentences, and the rest is behind "more". What a room means for you now, and a rule said once, are left whole. */
+  /* (Watch 115, a phone, of the replies still too long, news and a story's and `waiting`: "cut each to its first three sentences plus a tap for more".) On a phone a paragraph of seventy words or more is its first three sentences, and the rest is behind "more". What a room means for you now, and a rule said once, are left whole. (David, 12-27: "we need to continue to reduce the word count on the phone version": a phone's screen held 2,134 words over twenty lines. Fifty words now, and its first two sentences.) */
   function longs(text) {
     return text.split("\n").map((para) => {
-      if (para.includes(FOLD_A) || /^\s*(For you, now|\(Said once)/.test(para) || (para.match(/\S+/g) || []).length < 70) return para;
+      if (para.includes(FOLD_A) || /^\s*(For you, now|\(Said once)/.test(para) || (para.match(/\S+/g) || []).length < 50) return para;
       let at = 0, n = 0; const re = /[.!?]["\u201d)]?\s+(?=[A-Z"\u201c(])/g; let m;
-      while (n < 3 && (m = re.exec(para))) { at = m.index + m[0].length; n++; }
-      if (n < 3 || para.length - at < 80) return para;
+      while (n < 2 && (m = re.exec(para))) { at = m.index + m[0].length; n++; }
+      if (n < 2 || para.length - at < 80) return para;
       return para.slice(0, at).replace(/\s+$/, "") + FOLD_A + " " + para.slice(at) + FOLD_Z;
     }).join("\n");
   }
