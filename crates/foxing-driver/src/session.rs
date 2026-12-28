@@ -621,6 +621,16 @@ async fn run(socket: WebSocket, s: Shared) {
                                             v[key] = json!(crate::disremembered::lean::trim_for(&command, t));
                                         }
                                     }
+                                    // The strip a phone holds "For you, now" in says what
+                                    // the reply says: it was the room's own words, whole,
+                                    // over a reply that had been cut (12-28: a sizing said
+                                    // once a visit, and still in the strip at every arrival).
+                                    if let Some(now) = v["result"]["now"].as_str() {
+                                        let said = v["summary"].as_str().and_then(|t| {
+                                            t.lines().find_map(|l| l.trim_start().strip_prefix("For you, now: ")).map(str::to_string)
+                                        });
+                                        v["result"]["now"] = json!(said.unwrap_or_else(|| crate::disremembered::lean::trim(now)));
+                                    }
                                 }
                                 v
                             };

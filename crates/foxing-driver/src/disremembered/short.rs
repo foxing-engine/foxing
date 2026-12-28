@@ -208,6 +208,23 @@ const HUSH: &[(&str, u64, Later)] = &[
         2,
         Later::Say("It is night and you carry no light: two of your blows in three land."),
     ),
+    // (A phone's walk by night, 12-28: the lit room's sentence, 27 words, at every
+    // arrival; and a thing awake on the Threshold's floor, 25 words, at each of four.)
+    (
+        "It is night, and you see by",
+        2,
+        Later::Cut(", where two in three would in the dark", "."),
+    ),
+    (
+        "Something lying here is awake: take it",
+        2,
+        Later::Say("Something lying here is awake."),
+    ),
+    (
+        "Something lying here is awake and has settled",
+        2,
+        Later::Say("Something lying here is awake and has settled."),
+    ),
     (
         "Together: a story told while one of them stands by",
         1,
@@ -420,6 +437,10 @@ pub fn hush(world: &mut World, actor: &str, summary: &str) -> String {
         match later {
             Later::Drop => {
                 if tail.contains('\n') {
+                    // (No space left hanging at the line's end.)
+                    while out.ends_with(' ') {
+                        out.pop();
+                    }
                     out.push('\n');
                 }
             }

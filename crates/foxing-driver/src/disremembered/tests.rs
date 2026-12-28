@@ -675,6 +675,15 @@ fn the_rulebook_is_said_in_full_and_then_hushed() {
         "The Shallows. Its first blow is 12 seconds off or more: attack first, or leave before it lands. Exits: south.",
         "{cut}"
     );
+    // A sentence cut where its rule begins keeps its figure.
+    let lit = "The Fogbank. It is night, and you see by the light that is here: three of your blows in four land, where two in three would in the dark. (A light carried does one thing more: by it the first blow of a fight does not miss.) Exits: south.";
+    assert_eq!(hush(&mut w, "dave", lit), lit);
+    assert_eq!(hush(&mut w, "dave", lit), lit);
+    let third = hush(&mut w, "dave", lit);
+    assert!(
+        third.starts_with("The Fogbank. It is night, and you see by the light that is here: three of your blows in four land. "),
+        "{third}"
+    );
     // An aside in brackets is taken out of a sentence that is news, and the news stands.
     let kill = "You fell the moth: a memory, elm, worth 2.0 XP (by the Conclave's statute on kills (`statutes`) a name is paid in full for 30 kills an hour, and half for any past that; a fight that cost you something is paid whole whatever the count), vividity 0.24. Exits: south.";
     assert_eq!(hush(&mut w, "dave", kill), kill);
