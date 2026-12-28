@@ -145,6 +145,7 @@ const SPANS: &[(&str, &str, &str)] = &[
     ),
     // The dock's Take.
     (" behind (item-", " picks it up.", " behind."),
+    (" behind: `take ", " picks it up.", " behind."),
     (
         " The Conclave's statute pays you ",
         " more kills an hour in full.",
@@ -209,7 +210,20 @@ fn ladder(text: &str, whole: &str) -> Option<String> {
         })
         .unwrap_or_default();
     Some(if open.is_empty() {
-        format!("{head} Nothing is open to you just now.{again}")
+        // (A new name's ladder: "0 open to you, 49 ahead", and what is nearest.)
+        let next = text
+            .lines()
+            .find(|l| l.trim_end().ends_with("(ahead)"))
+            .map(|l| {
+                let l = l.trim().trim_end_matches(" (ahead)");
+                let l = l.split_whitespace().collect::<Vec<_>>().join(" ");
+                match l.split_once(' ') {
+                    Some((level, errand)) => format!(" The nearest, at level {level}: {errand}."),
+                    None => String::new(),
+                }
+            })
+            .unwrap_or_default();
+        format!("{head} Nothing is open to you just now.{next}{again}")
     } else {
         format!(
             "{head} Open to you (the door's level, then the errand):\n{}\n(`where <kind>` gives the way.{again} A wider screen lists every door.)",
@@ -469,6 +483,10 @@ mod tests {
             trim(kill),
             "The hermit comes apart. You remember it: a memory, cowslip, worth 6.0 XP (the first hermit you have felled: the first of each kind is paid twice over, once: 6.0, where your level sizes it to 3.0), halves every 2h 17m. That was an errand of the Wrack Line (a door for level 150): 8 XP more. It leaves a hermit's shell behind."
         );
+        assert_eq!(
+            trim("The wisp comes apart. It leaves a wisp ember behind: `take wisp ember` picks it up."),
+            "The wisp comes apart. It leaves a wisp ember behind."
+        );
     }
 
     #[test]
@@ -494,6 +512,11 @@ mod tests {
         assert_eq!(
             trim_for("ladder", ladder),
             "The ladder, at level 171: 6 done today, 2 open to you, 27 ahead. Open to you (the door's level, then the errand):\n50 The Shallows: fell a hollow in the Shallows, 4 XP\n75 The Stile: tell five things that pay, 4 XP (2 of 5 so far)\n(`where <kind>` gives the way. It opens again at midnight UTC, in 6h 37m. A wider screen lists every door.)"
+        );
+        let new = "The ladder, at level 21: 0 done today, 0 open to you, 49 ahead. Each door has two errands.\n  50  The Shallows: fell a hollow in the Shallows, 4 XP (ahead)\n  75  The Stile: fell a sigh in the Sighing Meadow, 4 XP (ahead)\n(A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in 18h 35m.)";
+        assert_eq!(
+            trim_for("ladder", new),
+            "The ladder, at level 21: 0 done today, 0 open to you, 49 ahead. Nothing is open to you just now. The nearest, at level 50: The Shallows: fell a hollow in the Shallows, 4 XP. It opens again at midnight UTC, in 18h 35m."
         );
         let mut chunks = String::from("Level 167.87, attack 9\n");
         for i in 0..20 {
