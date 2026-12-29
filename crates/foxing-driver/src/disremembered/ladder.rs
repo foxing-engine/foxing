@@ -824,7 +824,18 @@ pub fn pick(
             return Some(e);
         }
     }
-    open.into_iter().filter(|e| !off(&key(e))).find(has_way)
+    // (Watch 184, a hunter: "arrive Overdue Desk, an errand bookworm standing:
+    // card `travel north` (the next errand)".) An open errand of the room the
+    // name stands in is before a higher one a walk away.
+    let mut open: Vec<&'static Errand> = open.into_iter().filter(|e| !off(&key(e))).collect();
+    if let Some(i) = open
+        .iter()
+        .position(|e| here.is_some() && super::rooms::room_by_key(world, e.at) == here)
+    {
+        let e = open.remove(i);
+        open.insert(0, e);
+    }
+    open.into_iter().find(has_way)
 }
 
 fn whole(world: &World, citizen: EntityId) -> bool {

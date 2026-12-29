@@ -570,8 +570,15 @@ impl Meter {
             Meter::Plain(_) => Some(pay_range(world, Some(actor), false)),
             _ => None,
         };
+        // (Watch 184, a phone, twice: the card "double: 3.5 XP in all" and the
+        // writing sheet "double: 3 XP in all" on one screen: the sheet's figure
+        // was the whole points under.) To the half point, as the card says it.
+        let double = {
+            let (lo, hi) = pay_halves(world, Some(actor), true);
+            json!([lo, hi])
+        };
         json!({"state": state, "until": ms.map(|ms| world.now().0 + ms), "said": self.said(world, actor),
-               "lo": range.map(|r| r.0), "hi": range.map(|r| r.1), "double": pay_range(world, Some(actor), true)})
+               "lo": range.map(|r| r.0), "hi": range.map(|r| r.1), "double": double})
     }
 }
 

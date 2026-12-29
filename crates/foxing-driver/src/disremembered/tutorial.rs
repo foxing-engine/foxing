@@ -495,7 +495,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     }
     if [
         "wants", "slips", "lore", "recipes", "mine", "satchel", "letters", "chunks", "rest",
-        "session", "waiting", "deeds", "company", "where", "hunt", "ladder",
+        "session", "waiting", "deeds", "company", "where", "hunt", "ladder", "audience",
     ]
     .contains(&verb)
     {
@@ -3248,6 +3248,45 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         );
         here_n += 1;
     }
+    // (Watch 184, two seats: on the Bog's tussock, its clock running, the card
+    // was "travel The Orchard Wall" for a story and a six-step walk that asked a
+    // second tap: 9 hit points and a buckler.) On the bog the card is one step
+    // off it: the next step of what it was walking, or the nearest quiet door.
+    if on_bog && !hurt && combat::engaged_with(world, f.citizen).is_none() {
+        let doors: Vec<String> = room
+            .map(|r| super::rooms::exits_of(world, r).into_keys().collect())
+            .unwrap_or_default();
+        let step = out.iter().position(|(l, _)| {
+            l.strip_prefix("travel ")
+                .is_some_and(|d| doors.iter().any(|x| x == d))
+        });
+        match (step, room.and_then(|r| {
+            super::rooms::exits_of(world, r)
+                .into_iter()
+                .find(|(_, to)| combat::hunter_in(world, *to).is_none() && !super::tide::flooded(world, *to))
+        })) {
+            (Some(i), _) => {
+                let mut idea = out.remove(i);
+                idea.1 = format!("The bog takes whoever lingers here: walk on. {}", idea.1);
+                out.insert(0, idea);
+            }
+            (None, Some((dir, to))) => out.insert(
+                0,
+                (
+                    format!("travel {dir}"),
+                    format!(
+                        "The bog takes whoever lingers here: walk on. {} is {}, where nothing hunts just now.",
+                        {
+                            let mut c = dir.chars();
+                            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+                        },
+                        super::plain_str(world, to, super::ROOM, "name").unwrap_or("the next room"),
+                    ),
+                ),
+            ),
+            _ => {}
+        }
+    }
     // Watch 61, the Shallows after dark, two hollows hunting: the card said
     // `read water`, then `recipes candle`. "No fight, no leaving." Where something
     // hunts and this name is not in the fight yet, the first word is the fight if it
@@ -3695,7 +3734,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     continue;
                 }
                 let toll = if hunters > 0 {
-                    format!(" {hunters} hunt{} on the way and each takes its one blow as you pass: {least:.0} to {most:.0} in all, of the {hp:.0} you have.", if hunters == 1 { "s" } else { "" })
+                    format!(" {hunters} hunt{} on the way and each takes its one blow as you pass: about {least:.0} to {most:.0} in all, of the {hp:.0} you have, as the way stands now (what comes into it before you do strikes too).", if hunters == 1 { "s" } else { "" })
                 } else {
                     String::new()
                 };
@@ -4645,6 +4684,11 @@ const ORDER: &[Row] = &[
     (0, "badly hurt: how long until whole", |s| {
         s.line == "rest" && s.peril
     }),
+    (
+        5,
+        "a room that takes from whoever stands: the step off it",
+        |s| s.why.starts_with("The bog takes whoever lingers here"),
+    ),
     (10, "a word in hand, to its hearer", |s| {
         s.why.contains("You carry a word from ")
     }),
@@ -4688,6 +4732,13 @@ const ORDER: &[Row] = &[
     (80, "a list, or a room's plaque", |s| {
         matches!(s.line, "lore" | "slips" | "recipes" | "waiting")
             || s.why.contains("(Offered once a room.)")
+    }),
+    // (Watches 181 to 184, four seats: "You keep no room" over open errands; a
+    // hunter's card was `travel "The Mudroom"` in 97 of its 614 readings, once at
+    // 16 of 47.) A room to dig or to raise is a thing for when nothing nearer
+    // is: behind what pays, before a list.
+    (78, "a room of your own, to dig or to raise", |s| {
+        s.why.starts_with("You keep no room") || s.why.contains(", your room, is ")
     }),
     (85, "a walk back, with nothing new", |s| {
         s.why.contains("(You left it ")
@@ -4995,6 +5046,9 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
         for (line, why) in [
             ("hunt", "Nothing within a walk worth its steps is on the card just now. This is the hunting board: three fights that are your size, what each pays, and the way to each."),
             ("ladder", "Nothing within a walk worth its steps is on the card just now. This lists the errands open to you: each pays once a day, and says where."),
+            // (Watch 184, a first-timer: no card for two minutes after a sheet,
+            // the two lists above both read inside three.)
+            ("audience", "Nothing within a walk worth its steps is on the card just now. This is the audience board: the listeners near you that would pay for a story, what each wants, and the walk."),
         ] {
             if !did_lately(world, name, line, 180_000) {
                 return json!({"line": line, "why": why, "n": 1, "of": 1});

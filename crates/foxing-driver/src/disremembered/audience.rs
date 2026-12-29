@@ -139,14 +139,31 @@ pub fn register(world: &mut World) {
                 .take(NAMED)
                 .enumerate()
                 .map(|(i, s)| {
+                    // (Watches 183 and 184, three phones: the board's `story
+                    // Gilder "…"` tapped five rooms from Gilder: a sheet, twenty
+                    // words, "There is no Gilder here".) The line that tells is
+                    // said of a listener that stands here; of one that does not,
+                    // the line that walks there (a room whose name is its own).
+                    let line = if s.way.is_empty() {
+                        format!("`story {} \"…\"`", s.name)
+                    } else if w
+                        .store
+                        .of_kind("room")
+                        .filter(|r| super::plain_str(w, r.id, super::ROOM, "name") == Some(s.room.as_str()))
+                        .count()
+                        == 1
+                    {
+                        format!("`travel \"{}\"` walks there, and it is told where it stands", s.room)
+                    } else {
+                        "It is told where it stands".to_string()
+                    };
                     format!(
-                        "{}. {} {}: wants a story about {} [{}]. `story {} \"…\"`.",
+                        "{}. {} {}: wants a story about {} [{}]. {line}.",
                         i + 1,
                         s.name,
                         walk(s),
                         s.want,
-                        s.said,
-                        s.name
+                        s.said
                     )
                 })
                 .collect();

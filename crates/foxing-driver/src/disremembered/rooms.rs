@@ -2630,7 +2630,17 @@ pub fn describe_as(
                                     } else {
                                         ""
                                     };
-                                    format!("{}{wet}", super::daynight::exit_gloss(world, to))
+                                    // (Watch 184, two seats: "before the Bog the
+                                    // dock said only `west Bog of Second Thoughts`";
+                                    // "late for planning".) And when it is the bog.
+                                    let bog = if plain_str(world, to, ROOM, "key")
+                                        == Some(super::trail::BOG)
+                                    {
+                                        "; it takes from whoever stands: cross, do not stop"
+                                    } else {
+                                        ""
+                                    };
+                                    format!("{}{wet}{bog}", super::daynight::exit_gloss(world, to))
                                 })
                                 .unwrap_or_default()
                             ),
