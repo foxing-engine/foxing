@@ -710,6 +710,28 @@ pub fn set_note(world: &mut World, name: &str, key: &str, v: Value) {
     let _ = write(world, name, st);
 }
 
+/// A thing the card had put by (shown, and passed over) is put by no longer.
+pub fn un_put_by(world: &mut World, name: &str, key: &str) {
+    let mut st = state(world, name);
+    let line = st["untaken"][key]["line"].as_str().map(str::to_string);
+    let mut changed = false;
+    for map in ["heldoff", "untaken"] {
+        if let Some(m) = st[map].as_object_mut() {
+            changed |= m.remove(key).is_some();
+        }
+    }
+    if let Some(l) = line {
+        for map in ["passed", "downed"] {
+            if let Some(m) = st[map].as_object_mut() {
+                changed |= m.remove(&l).is_some();
+            }
+        }
+    }
+    if changed {
+        let _ = write(world, name, st);
+    }
+}
+
 /// Whether this name read a list (or `session`) within the last `ms`.
 pub fn did_lately(world: &World, name: &str, verb: &str, ms: i64) -> bool {
     state(world, name)["did"][verb]
@@ -3241,7 +3263,17 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 ),
             ),
         );
-    } else if hurt && (!rested || hp < max * 0.4) && !hunted_here && !hurts_here {
+    } else if hurt
+        && (!rested || hp < max * 0.4)
+        && !hunted_here
+        && !hurts_here
+        // (Watch 185, a keyboard that audits the card: "arrive Open Mic (walked
+        // for Corran): card = rest (20 of 42)", and it mended as the story was
+        // told.) A listener a name has walked to is told hurt as well as whole:
+        // `rest` leads over it only under two fifths.
+        && !(hp >= max * 0.4
+            && held_key(&st, world.now().0).is_some_and(|h| h.starts_with("aud:")))
+    {
         // (First, of everything: Watch 60's card sent a name at 6 of 30 to a fight.)
         out.insert(
             0,

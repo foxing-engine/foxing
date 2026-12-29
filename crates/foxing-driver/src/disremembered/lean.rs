@@ -282,6 +282,17 @@ pub fn exits(text: &str) -> Option<(std::ops::Range<usize>, DoorNotes)> {
                 }
             })
             .collect();
+        // (Watch 185, a phone: "a dust devil hunts there; hunts until dusk" on one
+        // door's button.) One hunting, said once.
+        let mut note = note;
+        if let (Some(i), Some(j)) = (
+            note.iter().position(|p| p.ends_with(" hunts there")),
+            note.iter().position(|p| p.starts_with("hunts until ")),
+        ) {
+            let until = note[j].trim_start_matches("hunts ").to_string();
+            note[i] = format!("{} {until}", note[i]);
+            note.remove(j);
+        }
         if !note.is_empty() {
             notes.push((via.to_string(), note.join("; ")));
         }

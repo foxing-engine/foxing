@@ -538,6 +538,13 @@ pub fn on_kill(
     let mut changes = BTreeMap::new();
     changes.insert("ladder".to_string(), Field::Plain(Value::Object(map)));
     super::set_citizen_fields(world, actor, citizen, changes)?;
+    // (Watch 185, two seats: "Next open to you: a lanternfly in Lantern Row",
+    // and the card never offered it: it had been shown earlier, passed over, and
+    // put by for its twenty minutes.) What the world has just named as next is
+    // put by no longer.
+    if let Some(n) = next_for(world, actor) {
+        super::tutorial::un_put_by(world, actor, &key(n));
+    }
     let next = next_for(world, actor)
         .map(|n| {
             format!(
@@ -819,8 +826,14 @@ pub fn pick(
         // (Watch 184, a hunter at level 25: "Next open to you: a lanternfly" in
         // the kill's reply, and no errand on the card: three levels to spare is
         // a tenth of that door.) A hundredth of the door and a fifth, 3 at most.
+        // (Watch 185: an errand one step off, its door just reached, and the
+        // card walked three steps for sheets.) A level does not fade shut in
+        // three steps: the spare is asked of a longer walk.
         level_of(e) + (level_of(e) * 0.012).clamp(0.3, CARD_SPARE) <= level
             || super::rooms::room_by_key(world, e.at) == here
+            || super::rooms::room_by_key(world, e.at)
+                .and_then(|to| way_to(world, actor, to))
+                .is_some_and(|w| w.len() <= 3)
     };
     let mut open: Vec<&'static Errand> = all()
         .into_iter()
