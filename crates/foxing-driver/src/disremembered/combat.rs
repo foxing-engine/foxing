@@ -2848,7 +2848,11 @@ pub fn size_up(
     // (Watch 68: and counted too darkly against one already hurt, "12 blows" that
     // were 7: the arm is not asleep for the first blows of a fight. The numbing
     // lengthens what is left after two.)
-    let clean = chp / (mine * to_hit(world, citizen));
+    // (Watch 182, a phone: a picnicker "falls in about 1 more of your blows",
+    // with the arm asleep: it took 3.) An arm asleep now strikes half, now.
+    let asleep =
+        plain_num(world, citizen, BODY, "numb_until").is_some_and(|u| u > world.now().0 as f64);
+    let clean = chp / (mine * if asleep { 0.5 } else { 1.0 } * to_hit(world, citizen));
     let rounds = (clean + (numb - 1.0) * (clean - 2.0).max(0.0))
         .ceil()
         .max(1.0);

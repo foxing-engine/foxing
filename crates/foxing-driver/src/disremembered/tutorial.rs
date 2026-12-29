@@ -1039,7 +1039,19 @@ fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::l
             return HeldNow::Gone(format!("{who} has had its stories of you for now"));
         }
         let room = world.store.entity(creature).and_then(|c| c.parent);
-        let said = meter.said(world, name);
+        // (Watch 182, a phone: "double: 3 in all" on the card after a wanted
+        // story was told, against "until that creature takes a story of yours":
+        // true, and unexplained.) Why it is double again is said with it.
+        let said = if matches!(meter, super::exchange::Meter::Double)
+            && super::exchange::told_this_hour(world, name, creature)
+        {
+            format!(
+                "{}; double again, because your last story was weighed against what it wanted, free, and fell short",
+                meter.said(world, name)
+            )
+        } else {
+            meter.said(world, name)
+        };
         if room.is_some() && room == here {
             return HeldNow::Do(
                 format!("story {who} \""),
@@ -1872,6 +1884,36 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
     // (Watch 172: a name walked to a room of its own choosing, by name, and the
     // card still held the walk it had taken up: "it wants me back".) A walk sent to
     // another room by its name sets a held walk down.
+    // (Watch 182, a keyboard: "`travel north` (errand) then `travel south` (flee),
+    // back and forth", into a censor that strikes from anywhere: whole, the room
+    // sized "yours" and the errand walked in; struck on arrival it was "not yours
+    // as you stand" and the card walked out; mended, in again.) A name that
+    // leaves a hunted room hurt has that room's errands put by for five minutes.
+    if verb == "travel" && refused.is_none() {
+        let hurt = combat::hp(world, f.citizen) < combat::max_hp(world, f.citizen) * 0.7;
+        let from = world.came_from(name).filter(|from| {
+            Some(*from) != super::rooms::room_of(world, f.citizen)
+                && combat::hunter_in(world, *from).is_some()
+        });
+        if let (true, Some(from)) = (hurt, from) {
+            let mut st = state(world, name);
+            let t = world.now().0;
+            let mut changed = false;
+            let from_key = plain_str(world, from, ROOM, "key")
+                .unwrap_or("")
+                .to_string();
+            for k in errands_at(&from_key) {
+                st["heldoff"][k.as_str()] = json!(t + FLED_MS);
+                if st["held"]["key"].as_str() == Some(k.as_str()) {
+                    st["held"] = Value::Null;
+                }
+                changed = true;
+            }
+            if changed {
+                let _ = write(world, name, st);
+            }
+        }
+    }
     // (Watch 182, a keyboard: "did what it said (tell Pncurlewzq a word; They
     // hear you.) card STILL tell Pncurlewzq".) The word a lead asked for, sent, is
     // the lead answered: it steps behind at once.
@@ -4889,6 +4931,26 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     json!({"line": all[0].0, "why": super::called::an_said(&all[0].1), "n": turned % all.len() + 1, "of": all.len()})
 }
 
+/// How long the errands of a hunted room a name left hurt are put by.
+const FLED_MS: i64 = 5 * 60_000;
+
+/// The keys of the errands that are fought in a room.
+fn errands_at(room_key: &str) -> Vec<String> {
+    super::ladder::all()
+        .into_iter()
+        .filter(|e| e.at == room_key)
+        .map(super::ladder::key)
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn a_rooms_errands_are_known_by_its_key() {
+    assert_eq!(errands_at("cistern"), vec!["cistern".to_string()]);
+    assert!(errands_at("proof-room").contains(&"mezzanine".to_string()));
+    assert!(errands_at("threshold").is_empty());
+}
+
 /// How long a thing shown and not taken stays put by before it may come back to
 /// a card that has nothing better.
 const PUT_BY_MS: i64 = 60_000;
@@ -5505,7 +5567,10 @@ pub fn register(world: &mut World) {
                 if turn || args.str("another").is_some_and(|a| a.trim().starts_with("card")) {
                     let said = match now["line"].as_str() {
                         Some(l) => format!("`{}`: {} {}", written(l), now["why"].as_str().unwrap_or(""), counted(&now)),
-                        None => "`look`.".to_string(),
+                        // (Watch 182, three seats: "`next another` answered only
+                        // `look.`", a minute lost each.) With nothing on the card,
+                        // the three lists that always have something are named.
+                        None => "The card has nothing from where you stand just now. `ladder` lists the errands open to you, `hunt` the fights that are your size, and `wants` who would hear a story.".to_string(),
                     };
                     return Ok(Outcome::new(said, json!({"tutorial": st, "idea": now})));
                 }

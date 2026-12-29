@@ -236,7 +236,9 @@ fn settle(
         .filter(|m| !story.to_lowercase().contains(&m.to_lowercase()));
     let lacked = missing
         .as_deref()
-        .map(|m| format!(" What it did not find in it: {m}."))
+        // (Watch 182: "What it did not find in it: the last of.", a part of the
+        // want's words read as a broken sentence.) The words are quoted.
+        .map(|m| format!(" What it did not find in it: \u{201c}{m}\u{201d}."))
         .unwrap_or_default();
     let mut changes = BTreeMap::new();
     changes.insert("wanting".into(), json!(l));
