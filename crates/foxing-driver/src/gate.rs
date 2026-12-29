@@ -797,6 +797,9 @@ const AFTER_DEATH: &[&str] = &[
     "more", "look", "chunks", "map", "time", "rest", "board", "statutes", "palace", "satchel",
     "log", "recipes", "help", "commands", "read", "wants", "mine", "where", "check", "session",
     "messages", "news",
+    // (Watch 180, the gate: "only reads run after a fall", and `next` and
+    // `bestiary`, which are reads, did not.)
+    "next", "bestiary", "ladder", "waiting", "hunt", "company", "lore", "slips",
 ];
 
 /// Compile a terminal line (`attack the wisp`) into a REQUEST from `actor` to `world`:

@@ -5512,9 +5512,15 @@ pub fn register(world: &mut World, curves: Curves) {
                         return Ok(out);
                     }
                 }
+                // (Watch 180, the gate, its one fall: `stance step`, two `attack`s in
+                // a message, a heavy blow shown by the first that no step cleared,
+                // and the second struck into it: "the quickstart says such an attack
+                // is held". The hold was for a name with no stance. A stance of
+                // `step` with no step to take is held as well; only `stance stand`
+                // strikes through.)
                 if TELLING.with(|c| c.get()).is_none()
                     && !sure
-                    && stance.is_empty()
+                    && stance != "stand"
                     && by_turns(w, &ctx.actor)
                     && engaged_with(w, f.citizen) == Some(creature)
                     && through_the_gate(w, &ctx.actor)

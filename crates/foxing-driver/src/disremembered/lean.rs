@@ -112,7 +112,9 @@ const SWAPPED: &[(&str, &str)] = &[
     ("; it comes back to your memories with your first command on return.", "."),
     (
         ", and keeps to itself unless struck; struck, it would take about ",
-        ", and strikes only if struck: about ",
+        // (Watch 180, an editor, twice: "159 of your blows and fells you in about
+        // 6": a sentence with its verb cut out.)
+        ", and strikes only if struck: it would take about ",
     ),
     // A room walked back into and found as it was: its name. Look is a button.
     // (One that changed keeps its words: the page marks what came and went by them.)
