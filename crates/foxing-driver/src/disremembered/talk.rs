@@ -267,10 +267,19 @@ pub fn register(world: &mut World, curves: super::Curves) {
                     )
                 {
                     let mut out = w.call(ctx, "story", &json!([who, text]))?;
-                    out.summary = format!(
-                        "(Taken as a story: {name} has one wanted and its hour with you is open, and a dozen words or more said to it then are a story told. `story {name} \"…\"` is the same thing; a shorter `tell` is only talk.) {}",
-                        out.summary
-                    );
+                    // (Watch 183, a teller: the whole of this on every telling,
+                    // fifty-nine times.) Said whole once a day, and after in three words.
+                    let day = w.now().0.div_euclid(86_400_000);
+                    let said = super::tutorial::state(w, &ctx.actor)["told_as_story"].as_i64() == Some(day);
+                    out.summary = if said {
+                        format!("(Taken as a story.) {}", out.summary)
+                    } else {
+                        super::tutorial::set_note(w, &ctx.actor, "told_as_story", json!(day));
+                        format!(
+                            "(Taken as a story: {name} has one wanted and its hour with you is open, and a dozen words or more said to it then are a story told. `story {name} \"…\"` is the same thing; a shorter `tell` is only talk.) {}",
+                            out.summary
+                        )
+                    };
                     return Ok(out);
                 }
                 w.note(

@@ -428,7 +428,24 @@ pub fn register(world: &mut World) {
                 ));
             }
             let top: Vec<&Lead> = leads.iter().take(3).collect();
-            let lines: Vec<String> = top.iter().enumerate().map(|(i, l)| format!("{}. {}.", i + 1, lead_said(l))).collect();
+            // (Watches 183 and 184, three phones: "the hunting board: three targets,
+            // NO button to walk to any": the way is said door by door, in a bracket
+            // a phone folds.) A lead two steps off or more, in a room whose name is
+            // its own, has the one line that walks there, which a page makes a button.
+            let walk = |l: &Lead| -> String {
+                let one = w
+                    .store
+                    .of_kind("room")
+                    .filter(|r| plain_str(w, r.id, super::ROOM, "name") == Some(l.room_name.as_str()))
+                    .count()
+                    == 1;
+                if l.way.len() >= 2 && one {
+                    format!(" `travel \"{}\"` walks there.", l.room_name)
+                } else {
+                    String::new()
+                }
+            };
+            let lines: Vec<String> = top.iter().enumerate().map(|(i, l)| format!("{}. {}.{}", i + 1, lead_said(l), walk(l))).collect();
             Ok(Outcome::new(
                 format!(
                     "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is about: it is sized to your level as you stand, and past the hour's count of kills paid in full a kill pays half unless it is a first of its kind. \"Yours\" means you would win it, counting your blows against its blows, before tricks and unlucky misses. `look <kind>` in its room says more.)",

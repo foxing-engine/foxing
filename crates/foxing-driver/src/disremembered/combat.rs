@@ -2856,6 +2856,20 @@ pub fn size_up(
     let rounds = (clean + (numb - 1.0) * (clean - 2.0).max(0.0))
         .ceil()
         .max(1.0);
+    // (Watches 182 and 183, three seats: "6 of your blows, 6 of its (close: an
+    // even fight)" in the cover, where its blows did 1 to 3; and errands `ladder`
+    // called "not yours" that the cover won.) A kind that strikes from afar
+    // lands half on a name that stands in the cover, and the count says so.
+    let covered = super::grid::on()
+        && plain_str(world, creature, CREATURE, "name")
+            .is_some_and(|k| super::grid::reach(k) == super::grid::RANGED)
+        && engaged_with(world, citizen) == Some(creature)
+        && super::grid::cover_of(world, citizen).is_some_and(|(me, cover)| me == cover);
+    let its = if covered {
+        its * super::grid::COVER_TIMES
+    } else {
+        its
+    };
     let stand = (hp(world, citizen) / (its * maw)).ceil().max(1.0);
     (rounds, stand)
 }
@@ -6267,7 +6281,8 @@ pub fn register(world: &mut World, curves: Curves) {
                     format!(" (by the Conclave's statute on kills (`statutes`) a name is paid in full for {kill_cap} kills an hour{cap_whence}, and half for any past that; a fight that cost you something, one whose memory comes at vividity 0.5 or more, is paid whole whatever the count)")
                 } else if kills_this_hour + 1 < kill_cap && kills_this_hour + 1 >= kill_cap.saturating_sub(5) {
                     // (Watch 102: "the kill line could show N of 20".)
-                    format!(" (kill {} of the {kill_cap} an hour that pay in full)", kills_this_hour + 1)
+                    // (Watches 182 and 183, three seats: "a hidden cap on kills, first heard at kill 20".) What the count is of.
+                    format!(" (kill {} of the {kill_cap} an hour that pay in full: past that a kill pays half, until your first kill of the hour is an hour old)", kills_this_hour + 1)
                 } else if kills_this_hour + 1 == kill_cap {
                     format!(" (that was your {} kill of the hour, the last the Conclave's statute on kills pays in full: the next pay half until your first kill of this hour is an hour old)", super::namery::ordinal(kill_cap))
                 } else if over_kill_cap {

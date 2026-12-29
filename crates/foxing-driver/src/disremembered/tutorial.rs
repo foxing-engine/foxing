@@ -569,7 +569,14 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
         && combat::sized_up(world, f.citizen, f.window, room).is_some()
     {
         first = Some(("spared", "(Said once: nothing strikes a new name first. For your first hour here, or until you hold level [[leave.ends_at_level]], a creature hits back only when you hit it. After that, what hunts comes for whoever stays in its room; each room's `look` says what hunts in it, and each door says so before you go through.)".to_string()));
-    } else if !has("near100") && young && (30.0..100.0).contains(&level) {
+    } else if !has("near100")
+        && young
+        && (30.0..100.0).contains(&level)
+        // (Watches 183 and 184, two seats: "the level-40 new-name notice said
+        // TWICE in one reply", this and the fight's own "You are at level 40…".)
+        // The one the fight has said is the one said.
+        && super::plain_num(world, f.citizen, super::CITIZEN, "leave_warned").is_none()
+    {
         // (Watch 65, a keeper by night: a 39 XP errand took her from 37 past 100,
         // "a line I was never told about". Said from level 30, and before the word
         // about the name, which can wait a line.)

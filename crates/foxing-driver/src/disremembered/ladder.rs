@@ -765,6 +765,10 @@ fn way_by(world: &World, actor: &str, to: EntityId, quiet: bool) -> Option<Vec<S
     seen.get(&to).cloned()
 }
 
+/// The most level a name has to have to spare over an errand's door before the
+/// card walks it there (see `pick`).
+const CARD_SPARE: f64 = 3.0;
+
 /// The card's line for it.
 /// D187 a (David, 12-21: "d187:a"): the card holds one errand until it is done
 /// or dismissed. (Watch 155, every seat: with two errands open the card named
@@ -772,9 +776,6 @@ fn way_by(world: &World, actor: &str, to: EntityId, quiet: bool) -> Option<Vec<S
 /// walk was dropped halfway for a listener or a slip.) The errand the card
 /// would name: the held one while it is still open and has a way, and else the
 /// highest open one that is not set down (`off`).
-/// The level a name has to spare over an errand's door before the card walks it there.
-const CARD_SPARE: f64 = 3.0;
-
 pub fn pick(
     world: &World,
     actor: &str,
@@ -789,7 +790,11 @@ pub fn pick(
     // level to spare for, or stands in the room of.
     let here = super::rooms::room_of(world, f.citizen);
     let spare = |e: &&'static Errand| {
-        level_of(e) + CARD_SPARE <= level || super::rooms::room_by_key(world, e.at) == here
+        // (Watch 184, a hunter at level 25: "Next open to you: a lanternfly" in
+        // the kill's reply, and no errand on the card: three levels to spare is
+        // a tenth of that door.) A hundredth of the door and a fifth, 3 at most.
+        level_of(e) + (level_of(e) * 0.012).clamp(0.3, CARD_SPARE) <= level
+            || super::rooms::room_by_key(world, e.at) == here
     };
     let mut open: Vec<&'static Errand> = all()
         .into_iter()

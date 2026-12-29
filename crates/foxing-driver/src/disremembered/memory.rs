@@ -963,7 +963,20 @@ pub fn register(world: &mut World, curves: Curves) {
             let text = if rows.is_empty() {
                 format!("Your palace is empty. The shelf holds {limit:.0} at most, by the Conclave's statute.")
             } else {
-                format!("Palace, {on_shelf:.2} on the shelf of {limit:.0} the statute allows\n{}", rows_text(&rows).join("\n"))
+                // (Watches 182 to 184, three phones: "20 XP shelved… no button
+                // anywhere: only typed `reminisce`".) The line that takes each down
+                // is said with the shelf, and a page makes a button of it.
+                let down: Vec<String> = rows
+                    .iter()
+                    .filter_map(|r| r["id"].as_u64())
+                    .take(4)
+                    .map(|id| format!("`reminisce {}`", super::called::chunk_word(w, EntityId(id))))
+                    .collect();
+                format!(
+                    "Palace, {on_shelf:.2} on the shelf of {limit:.0} the statute allows\n{}\nTo take one down, at what it is worth now: {}.",
+                    rows_text(&rows).join("\n"),
+                    down.join(", ")
+                )
             };
             Ok(Outcome::new(
                 text,
