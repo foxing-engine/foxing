@@ -563,7 +563,7 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     // Watch 171: the card as a keyboard met it, a held listener's, which R594 let
     // by because it did not know the wording for a listener's.
     use super::tutorial::walk_stays;
-    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.";
+    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. You have set out on this, so the card keeps to it until the listener is told; `next another` drops it.";
     assert!(!walk_stays("travel south", held, false));
     // One that pays its steps stays, and not while something hunts the room.
     let near = "Gurney wants a story of yours [from you: double: 3 to 8 in all, by its words], 2 steps off.";
@@ -1722,7 +1722,7 @@ fn players_dig_rooms_that_fade_but_stay() {
     );
     assert!(
         out.summary
-            .starts_with("You dig down with the memory of hydra."),
+            .starts_with("You dig down with the memory of hydra ("),
         "{}",
         out.summary
     );
@@ -4606,9 +4606,9 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
         "{dlo} {dhi} {plo} {phi}"
     );
     let double = if dlo == dhi {
-        format!("rom you: double: {dlo} in all, by its words")
+        format!("rom you: double: {dlo} XP in all, by its words")
     } else {
-        format!("rom you: double: {dlo} to {dhi} in all, by its words")
+        format!("rom you: double: {dlo} to {dhi} XP in all, by its words")
     };
     assert!(looked.contains(&format!("[f{double}]")), "{looked}");
     let wants = ok(&mut w, "dave", "wants", json!([]));
@@ -4647,7 +4647,7 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let wants = ok(&mut w, "dave", "wants", json!([]));
     assert!(
         wants.summary.contains(&format!(
-            "[from you: plain, once: {prange}, and double again at {turns} (60m)]"
+            "[from you: plain, once: {prange} XP, and double again at {turns} (60m)]"
         )),
         "{}",
         wants.summary
@@ -4667,7 +4667,7 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let look = ok(&mut w, "dave", "look", json!([]));
     assert!(
         look.summary.contains(&format!(
-            "(From you: plain, once: {prange}, and double again at "
+            "(From you: plain, once: {prange} XP, and double again at "
         )),
         "{}",
         look.summary
@@ -4675,7 +4675,7 @@ fn a_creatures_hour_is_an_hour_and_one_meter_says_it() {
     let waiting = ok(&mut w, "dave", "waiting", json!([]));
     assert!(
         waiting.summary.contains(&format!(
-            "(from you: plain, once: {prange}, and double again at "
+            "(from you: plain, once: {prange} XP, and double again at "
         )),
         "{}",
         waiting.summary
@@ -26668,7 +26668,7 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     assert!(tutorial::ideas(&w, "dave").iter().all(|(l, y)| {
         (l == "story Wimble \"")
             == y.ends_with(
-                "You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.",
+                "You have set out on this, so the card keeps to it until the listener is told; `next another` drops it.",
             )
             || y.contains("Wimble")
     }));
@@ -26717,9 +26717,9 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     .unwrap();
     combat::HEAVY_IN_TESTS.with(|c| c.set(true));
     let held_fight =
-        "You sent the card's line for this, so the card keeps to it until the fight is fought; `next another` drops it.";
+        "You have set out on this, so the card keeps to it until the fight is fought; `next another` drops it.";
     let held_listener =
-        "You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.";
+        "You have set out on this, so the card keeps to it until the listener is told; `next another` drops it.";
     // A fight of the board's, held, in its own room: the blow is the card's.
     let mut st = tutorial::state(&w, "dave");
     st["held"] = json!({"key": "hunt:ragpicker", "at": w.now().0});

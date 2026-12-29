@@ -1078,6 +1078,9 @@ pub fn register(world: &mut World, curves: super::Curves) {
             let hl = chunk_half_life(w, chunk);
             // Read before the chunk is spent: the reply once said vividity 0.00 of a 0.65.
             let viv = plain_num(w, chunk, CHUNK, "vividity").unwrap_or(0.0);
+            // (Watch 182, two seats: "This spends kelp" on the card, then "You dig
+            // with the memory of lanternfly": one memory under two names.)
+            let word = super::called::chunk_word(w, chunk);
             let source = plain_str(w, chunk, CHUNK, "source")
                 .unwrap_or("something")
                 .to_string();
@@ -1164,7 +1167,7 @@ pub fn register(world: &mut World, curves: super::Curves) {
             super::craft::commonplace(w, &ctx.actor, f.citizen, &format!("{} dug {name}, {exit} of {}, with the memory of {source}.", ctx.actor, super::plain_str(w, here, super::ROOM, "name").unwrap_or("somewhere")));
             Ok(Outcome::new(
                 format!(
-                    "You dig {exit} with the memory of {source}. {name} opens: bare walls, yours, remembered for now. You still stand in {here_name}; `travel {exit}` goes in, and the way back is {}. Left alone it is half forgotten every {} (the pace of the memory that dug it, vividity {viv:.2}); a visit remembers it whole, and a memory given to it inside (`remember <a memory's word> here`) is what makes a room last.",
+                    "You dig {exit} with the memory of {source} ({word}, as `chunks` listed it). {name} opens: bare walls, yours, remembered for now. You still stand in {here_name}; `travel {exit}` goes in, and the way back is {}. Left alone it is half forgotten every {} (the pace of the memory that dug it, vividity {viv:.2}); a visit remembers it whole, and a memory given to it inside (`remember <a memory's word> here`) is what makes a room last.",
                     opposite(&exit),
                     humane(hl),
                     viv = viv,

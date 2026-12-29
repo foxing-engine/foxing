@@ -531,18 +531,18 @@ impl Meter {
                 let (lo, hi) = (half_said(lo), half_said(hi));
                 // (Watch 164, every seat: "3 to 3 in all", a range of one number.)
                 if lo == hi {
-                    format!("from you: double: {lo} in all, by its words")
+                    format!("from you: double: {lo} XP in all, by its words")
                 } else {
-                    format!("from you: double: {lo} to {hi} in all, by its words")
+                    format!("from you: double: {lo} to {hi} XP in all, by its words")
                 }
             }
             Meter::Plain(ms) => {
                 let (lo, hi) = pay_range(world, Some(actor), false);
                 if lo == hi {
-                    format!("from you: plain, once: {lo}, and double again at {}", when(ms))
+                    format!("from you: plain, once: {lo} XP, and double again at {}", when(ms))
                 } else {
                     format!(
-                        "from you: plain, once: {lo} to {hi}, and double again at {}",
+                        "from you: plain, once: {lo} to {hi} XP, and double again at {}",
                         when(ms)
                     )
                 }

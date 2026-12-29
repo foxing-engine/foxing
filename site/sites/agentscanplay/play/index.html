@@ -1111,7 +1111,8 @@
   /* (Watch 181, shot 178: two doors with their warnings were two rows of the dock.) A door's button is at most half the row; what does not fit of its small line ends in an ellipsis. */
   #thumb-dock .td-row .tb.go { max-width: calc(50% - 3px); min-width: 0; }
   #thumb-dock .td-row .tb.go > span { min-width: 0; overflow: hidden; }
-  #thumb-dock .td-row .tb.go small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (Watch 182, a designer: "Shallows · asks lev…": the level and the hazard were what the ellipsis took.) A door's small line runs to two lines before it is cut. */
+  #thumb-dock .td-row .tb.go small { overflow: hidden; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
   #thumb-dock .td-row:last-child { margin-bottom: 2px; }
   #thumb-dock .td-lab { flex: none; width: 34px; font-size: 10.5px; letter-spacing: .04em; color: var(--dim); text-transform: lowercase; }
   .tb { font: inherit; font-size: 14.5px; line-height: 1.15; color: var(--ink); background: #1b2533; border: 1px solid #36445a; border-radius: 10px; padding: 8px 12px; min-height: 42px; min-width: 44px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -1149,7 +1150,7 @@
   #thumb-write .tw-head b { flex: 1; font-size: 16px; color: var(--vellum); }
   #thumb-write .tw-why { color: var(--dim); font-size: 13px; margin: 0 0 8px; }
   /* (12-14, concise on a phone: a sheet's own words are two lines, and a tap has the rest. A question the sheet is the answer to, a riddle or a slip's, is never cut.) */
-  #thumb-write .tw-why.blurb:not(.open), #thumb-sheet .ts-sub:not(.open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  /* (Watches 180 to 182, six seats: a sheet's rule or price cut at two lines, "…you stand i…", "(15…", "looking through one costs…".) A sheet says its rule in five lines before it folds. */ #thumb-write .tw-why.blurb:not(.open), #thumb-sheet .ts-sub:not(.open) { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
   #thumb-write textarea { font: inherit; font-size: 17px; line-height: 1.4; color: var(--ink); background: var(--night); border: 1px solid #3a4960; border-radius: 10px; padding: 10px 12px; min-height: 104px; max-height: 34vh; resize: none; width: 100%; box-sizing: border-box; }
   #thumb-write .tw-open { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; scrollbar-width: none; }
   #thumb-write .tw-open[hidden] { display: none; }
@@ -1704,7 +1705,7 @@
     /* (Watch 164: "the one thing needed is buried"; David, 12-23.) A reply that opens IN SHORT is that line, and the rest behind "the rest", on any screen. */
     /* D203 a (David, 12-28): on a phone a kill and a story are their IN SHORT line, and all the rest behind "the rest". What stays in view beside it: a loss (Watch 179: a footpad's IN SHORT without "0.8 XP gone") and a blow on the reader. */
     { const m = /^IN SHORT: [^\n]*\n/.exec(text || ""); if (m) { const phone = document.body.classList.contains("thumb"); const rest = phone ? unfolded(text.slice(m[0].length)) : text.slice(m[0].length); const n = (rest.match(/\S+/g) || []).length;
-      if (phone ? n >= 12 : (n >= 60 && !rest.includes(FOLD_A))) { const kept = !phone ? "" : rest.split(/(?<=[.!?])\s+/).filter(x => /\b(gone|lighter|you lose|lost|costs? you|spends?|spent|took from you|a fall|fell you|leaves your level)\b|hits you for|\u2192 \d+ of \d+|its next blow|\bshoves?\b|\bsweeps?\b/i.test(x)).map(x => x.trim()).join(" "); return m[0] + (kept ? kept + "\n" : "") + FOLD_A + rest + FOLD_Z; } } }
+      if (phone ? n >= 12 : (n >= 60 && !rest.includes(FOLD_A))) { const kept = !phone ? [] : rest.split(/(?<=[.!?])\s+/).filter(x => /\b(gone|lighter|you lose|lost|costs? you|spends?|spent|took from you|a fall|fell you|leaves your level)\b|hits you for|\u2192 \d+ of \d+|its next blow|\bshoves?\b|\bsweeps?\b/i.test(x)).map(x => x.trim()); /* (Watch 182, two phones: "the footpad theft prints twice", "Even as it comes apart…" above the fold and again under it.) What is kept in view is not said again behind the fold. */ let under = rest; for (const x of kept) under = under.replace(x, ""); under = under.replace(/[ \t]{2,}/g, " ").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim(); const keptSaid = kept.join(" "); return m[0] + (keptSaid ? keptSaid + "\n" : "") + ((under.match(/\S+/g) || []).length >= 6 ? FOLD_A + under + FOLD_Z : under); } } }
     if (!text || !document.body.classList.contains("thumb")) return text;
     const fold = (t) => t.replace(/( ?)\(([^()\n\u2063\u2064]{70,})\)/g, (whole, sp, inner) => /\b(costs?|spends?|spent|falls?|fell|loses?|lost|takes?|pays?|paid|worth|anyway)\b/i.test(inner) ? whole : FOLD_A + sp + "(" + inner + ")" + FOLD_Z);
     if (!text.includes(FOLD_A)) return longs(fold(text));
@@ -2589,7 +2590,7 @@
     // On a phone the row is a button, and says what the tap does (Watch 45: a tap
     // meant for a word walked seven rooms).
     el.textContent = thumb.on()
-      ? " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? (mine ? "you are here" : dry ? "here: a story now would pay you nothing" : "here: tap to tell it a story") : "tap to walk there, " + way.length + " step" + (way.length === 1 ? "" : "s"))
+      ? /* (Watch 182, two phones: "— tap to walk there, 6 steps", a dash with nothing before it: on a phone this is a button of its own.) */ "" + (!way ? "no way you remember" : way.length === 0 ? (mine ? "you are here" : dry ? "here: a story now would pay you nothing" : "here: tap to tell it a story") : "tap to walk there, " + way.length + " step" + (way.length === 1 ? "" : "s"))
       : " \u2014 " + (!way ? "no way you remember" : way.length === 0 ? "here" : way.length + " step" + (way.length === 1 ? "" : "s") + ": " + way.join(", "));
     // (A note that no tap answers is not drawn as a button.)
     if (thumb.on() && (!way || (way.length === 0 && mine))) el.classList.add("flat");
@@ -2606,10 +2607,10 @@
     const at = !m.until ? "" : new Date(upTo).getTimezoneOffset() === 0 ? utcAt(upTo) : mine + ", " + utcAt(upTo);
     const left = m.until ? Math.max(1, Math.ceil((m.until - Date.now()) / 60000)) : 0;
     /* D140 a (David, 12-11): the bracket carries what its word comes to, for twelve different words to sixty. */
-    const dbl = Array.isArray(m.double) ? ": " + (m.double[0] === m.double[1] ? m.double[0] : m.double[0] + " to " + m.double[1]) + " in all, by its words" : "";
+    const dbl = Array.isArray(m.double) ? ": " + (m.double[0] === m.double[1] ? m.double[0] : m.double[0] + " to " + m.double[1]) + " XP in all, by its words" : "";
     if (m.until && m.until <= Date.now()) return "from you: double" + dbl;
     return m.state === "double" ? "from you: double" + dbl
-      : m.state === "plain" ? "from you: plain, once" + (m.lo != null ? ": " + (m.lo === m.hi ? m.lo : m.lo + " to " + m.hi) : "") + "; double again at " + at + " (" + left + "m)"
+      : m.state === "plain" ? "from you: plain, once" + (m.lo != null ? ": " + (m.lo === m.hi ? m.lo : m.lo + " to " + m.hi) + " XP" : "") + "; double again at " + at + " (" + left + "m)"
       : m.state === "nothing" ? "from you: nothing until " + at + " (" + left + "m)"
       : m.state === "full" ? "from anyone: nothing until " + at + " (" + left + "m), it has heard its 6 for the hour" : "";
   }
@@ -3458,7 +3459,9 @@
       if (/"A Name"\s*$/.test(fill) || /""\s*$/.test(fill)) return openWrite(fill, target);
       if (/"\s*$/.test(fill) && (fill.match(/"/g) || []).length % 2 === 1) return openWrite(fill, target);
       // (Watch 87, a phone: `study ink "<your answer>"` was a chip that only filled the prompt, and the prompt is two taps away. A line that ends in a quoted blank is written on the writing sheet.)
-      if (document.body.classList.contains("thumb") && (m = /^([^"<]*)"<[^>"]*>"\s*$/.exec(fill))) return openWrite(m[1] + '"', target);
+      /* (Watch 182, a phone: the dock's `tell taster "..."` was sent as it stood: three dots told to the Dregs-Taster, and its once-a-day taste spent on them. "No button spends anything without a sheet.") Dots between quotes are a blank, as a bracketed word is. */
+      if (document.body.classList.contains("thumb") && (m = /^([^"<]*)"(?:<[^>"]*>|\.{3}|\u2026)"\s*$/.exec(fill))) return openWrite(m[1] + '"', target);
+      if ((m = /^([^"<]*)"(?:\.{3}|\u2026)"\s*$/.exec(fill))) return typeIt(m[1] + '"');
       if (/[<]/.test(fill) || /\s$/.test(fill)) return typeIt(fill);
       send(fill);
     }
@@ -3702,7 +3705,7 @@
       for (const l of lines.slice(from)) for (const c of l.querySelectorAll(".cmd")) {
         const t = (c.textContent || "").replace(/^`|`$/g, "").trim();
         // (Watches 91 and 92, phones: `study coat "<your answer>"` was left off the dock for its blank, and the coat's riddle had no button to answer by. A line that ends in a quoted blank is offered: its tap opens the writing sheet.)
-        const blank = /^[^"<>]*"<[^>"]*>"$/.test(t);
+        const blank = /^[^"<>]*"(?:<[^>"]*>|\.{3}|\u2026)"$/.test(t);
         if (!t || t.length > 44 || (/[<>\u2026]/.test(t) && !blank) || out.includes(t)) continue;
         out.push(t);
       }
@@ -4145,6 +4148,8 @@
     const pastFirstHour = () => { const me = subs.me && subs.me.root, cz = me && me.components && me.components["disremembered.citizen"]; return !!(cz && cz.named_at && Date.now() - cz.named_at > 3600000); };
     const afterRoad = (t) => !t.view && ((Array.isArray(t.done) && t.done.length > 0) || !!t.skipped || myLevel >= 20 || pastFirstHour());
     let ideaAskedAt = 0;
+    /* (Watch 182, a phone that taps the big button, four times, its worst: "take key" became "travel halt", "travel up" became "attack dust devil" and the tap began a fight, "flyting" became "solve" and the insult went in as a slip's answer. Each turn came from the page's own asking, a second or more after the reply, and inside five seconds of the reader's last line, where no guard looked.) What turned the card: the reply to a line sent ("reply"), the reader's own turn ("turn"), or the page asking by itself ("ask"). */
+    let cardBy = "";
     // (Watch 62: the card said "retreat … you have 7" at 3 of 33: it was asked after each thing sent, and a creature strikes between them. In a fight the card is asked again whenever what you have changes; out of one, when you become hurt or whole.)
     const hurtKey = () => { const b = subs.me && subs.me.root && subs.me.root.components && subs.me.root.components["disremembered.body"]; if (!b) return ""; const hp = timed(b.hp), max = Number(b.max_hp) || 0; return b.engaged ? "f" + Math.round(hp) : (max && hp < max * 0.7 ? "h" : "w"); };
     /* David, 12-13: "let's work on the stale cards" (Watch 105: twelve of one seat's thirty-one confusions; a flyting offered at a name flyted already, an echo's half after it was ended, a want after it was met). The card was asked only after something the name itself sent, or on a change of room, of what it held, or of how hurt it was. It is asked too when a name comes into the room or leaves it, when word reaches the name from the world or another name, and every half minute it sits. */
@@ -4166,7 +4171,7 @@
       // (Watch 58: at level 45 the card asked "which road?" again for the first seconds of every page, until what is next had come back. It waits for that, six seconds at most.)
       if (!idea && !ideaAskedAt) { ideaAskedAt = Date.now(); setTimeout(() => { try { render(); } catch (e) {} }, 6100); }
       ideaTimer = setTimeout(() => {
-        wsCommand("next", [turn ? "another" : "card over"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { idea = i; render(); } else if (!turn && r && r.ok && idea) { /* (Watch 181.) Asked, and nothing to suggest: the old card goes. */ idea = null; render(); } }).catch(() => {});
+        wsCommand("next", [turn ? "another" : "card over"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { cardBy = turn ? "turn" : "ask"; idea = i; render(); } else if (!turn && r && r.ok && idea) { /* (Watch 181.) Asked, and nothing to suggest: the old card goes. */ idea = null; render(); } }).catch(() => {});
       }, turn ? 0 : 1200);
     }
     // (Watch 95, two seats: a road's card stayed up through a fight and kept `attack` off it until `tutorial skip`; and a typed `next another` turned nothing while a road's step was on the card. In a fight, and after a typed `next` until the road's step changes, the card is what next.)
@@ -4175,7 +4180,8 @@
     // D157 a: a road's step passed by six times stays passed until the road moves on; a line of the card's own is turned from as the button turns it.
     /* (Watch 173, a phone, three times: "You are in a fight" on the card after another name had felled the creature: no line of the reader's own had gone since, so the card was never asked again.) */ window.__cardAsk = () => { try { askIdea(false); } catch (e) {} };
     window.__turnCard = () => { try { const t = tut(); if (t && t.view && t.view.line && !overRoad(t)) roadPassed = t.view.line; } catch (e) {} askIdea(true); };
-    function tutShowing(t) { if (!t.view && afterRoad(t) && !idea && (!ideaAskedAt || Date.now() - ideaAskedAt < 6000)) return false; return !!(t.view || (!t.skipped && tutLeft(t).length) || (afterRoad(t) && idea)); }
+    /* (Watch 182, three seats: at level 164 "Your first hours… tutorial", with only skip, "once while hurt", and after skip no card at all: where the world had nothing to suggest, the card fell back to the question a new name is asked.) Past its roads a name's card is what next, or nothing; the roads are asked of a name that is new. */
+    function tutShowing(t) { if (!t.view && afterRoad(t)) return !!idea; return !!(t.view || (!t.skipped && tutLeft(t).length)); }
     function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); return !!actor && !state.hidden && !allDone(); }
     function renderTut(t) {
       // A step written before memories had words still names one by its number.
@@ -4212,6 +4218,8 @@
         const whole = !/</.test(t.view.line);
         $("first-do").hidden = false;
         $("first-do").textContent = whole ? "do it" : "fill it in";
+        /* (Watch 182, a phone, its first two minutes: a road's walk asked "tap to go" and was redrawn as "do it" with only the dashes left: "the first button I was told to press looked broken".) The asking stays on the button while it is asked. */
+        { const m = /^(\d+) steps?\b/.exec($("first-why").textContent || ""); if (m && doNow.farLine === t.view.line && Date.now() < (doNow.farUntil || 0)) { const tw = ((/^travel\s+"?([^"]+?)"?(?:\s+anyway)?$/i.exec(t.view.line) || [])[1] || "").replace(/^The /, ""); $("first-do").textContent = "walk " + m[1] + " steps" + (tw ? " to " + tw.slice(0, 22) : "") + "? tap to go"; } else $("first-do").classList.remove("asks"); }
         $("first-do").title = whole ? "Send this line as it stands" : "Put this line in the prompt, for you to finish";
         list.classList.remove("roads");
         $("first-now").dataset.line = t.view.line; $("first-now").dataset.whole = whole ? "1" : "0"; $("first-now").dataset.step = "tutorial";
@@ -4325,11 +4333,11 @@
     }
     // (Watch 68, a phone: "the card turned under my thumb": read as a way out, tapped as `attack`, with a fight begun in between. A line that has just changed is shown to have, and takes no tap for a moment.)
     let cardWas = "", cardChangedAt = 0, verbTurnedAt = 0, verbOkFor = "", verbFrom = "", readLine = "";
-    new MutationObserver(() => { const now = $("first-code").textContent; if (now !== cardWas) { /* (Watch 164, two keyboards: "travel north" read, "attack sigh" pressed four seconds on; "travel east" became "attack", 4 hp. A card whose VERB turns with no command of the reader's behind it asks a second press for six seconds.) */ if ((now.trim().split(/\s+/)[0] || "") !== (cardWas.trim().split(/\s+/)[0] || "") && cardWas && Date.now() - lastOwnAt > 5000 /* (Watch 172, a phone: "The card changed while you read", of the card its own tap had just turned: the reply was two seconds coming.) */) { verbTurnedAt = Date.now(); verbOkFor = ""; verbFrom = cardWas; } /* (Watch 178, two seats: "The card changed while you read: it now says lore", of a card that said lore before and after with another line between for a moment; R606 kept only the line before the last turn.) What the reader had time to read is the last line that stood a second and more. */ if (cardWas && Date.now() - cardChangedAt >= 1200) readLine = cardWas; cardWas = now; cardChangedAt = Date.now(); const f = $("first"); f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash"); /* (Watches 155 and 156: "the card read rest; my tap ran travel gate". A card that turns with no command of the reader's behind it says so on its button for five seconds.) */ if (Date.now() - lastOwnAt > 4000) { const d = $("first-do"); if (d && !d.dataset.held && !d.dataset.turned) { const was = d.textContent; d.dataset.turned = "1"; d.textContent = "changed: " + was; setTimeout(() => { delete d.dataset.turned; if (d.textContent === "changed: " + was) d.textContent = was; }, 5000); } } } }).observe($("first-code"), { childList: true, characterData: true, subtree: true });
+    new MutationObserver(() => { const now = $("first-code").textContent; if (now !== cardWas) { /* (Watch 164, two keyboards: "travel north" read, "attack sigh" pressed four seconds on; "travel east" became "attack", 4 hp. A card whose VERB turns with no command of the reader's behind it asks a second press for six seconds.) */ if ((now.trim().split(/\s+/)[0] || "") !== (cardWas.trim().split(/\s+/)[0] || "") && cardWas && cardBy !== "turn" && (cardBy === "ask" || Date.now() - lastOwnAt > 5000) /* (Watch 172, a phone: "The card changed while you read", of the card its own tap had just turned: the reply was two seconds coming.) */) { verbTurnedAt = Date.now(); verbOkFor = ""; verbFrom = cardWas; } /* (Watch 178, two seats: "The card changed while you read: it now says lore", of a card that said lore before and after with another line between for a moment; R606 kept only the line before the last turn.) What the reader had time to read is the last line that stood a second and more. */ if (cardWas && Date.now() - cardChangedAt >= 1200) readLine = cardWas; cardWas = now; cardChangedAt = Date.now(); const f = $("first"); f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash"); /* (Watches 155 and 156: "the card read rest; my tap ran travel gate". A card that turns with no command of the reader's behind it says so on its button for five seconds.) */ if (Date.now() - lastOwnAt > 4000) { const d = $("first-do"); if (d && !d.dataset.held && !d.dataset.turned) { const was = d.textContent; d.dataset.turned = "1"; d.textContent = "changed: " + was; setTimeout(() => { delete d.dataset.turned; if (d.textContent === "changed: " + was) d.textContent = was; }, 5000); } } } }).observe($("first-code"), { childList: true, characterData: true, subtree: true });
     function doNow() {
       if (Date.now() - cardChangedAt < (document.body.classList.contains("thumb") || window.innerWidth < 700 ? 1600 : 800)) { /* Watch 136, a phone: three taps of "do it" on a card that turned under the thumb walked into a room that hunts. A thumb is given longer. */ /* (Watch 69, a phone: "a 'do it' tapped just after the card changed did nothing, silently".) */ const d = $("first-do"); if (!d.dataset.held) { d.dataset.held = "1"; d.textContent = "it changed: tap again"; setTimeout(() => { delete d.dataset.held; if (d.textContent === "it changed: tap again") d.textContent = $("first-now").dataset.whole === "1" ? "do it" : "start it"; }, 1100); } return; }
       const box = $("first-now"); const line = box.dataset.line || ""; if (!line) return;
-      if (Date.now() - verbTurnedAt < 2500 /* (Watch 179, five times at one keyboard: "it now says X", of a card that had said X for some seconds: six seconds was long enough to have read the new line. A press inside two and a half was aimed at the old one.) */ && verbOkFor !== line && /* (Watch 177, a phone, twice: "The card changed while you read: it now says attack wisp", of a card that had said attack wisp before and after: it had turned away and come back.) */ $("first-code").textContent !== verbFrom && $("first-code").textContent !== readLine) { verbOkFor = line; const d = $("first-do"); const was = d.textContent.replace(/^changed: /, ""); d.textContent = "now: " + line.slice(0, 22) + "; again?"; print("The card changed while you read: it now says " + line + ". Press again to do that.", "sys"); setTimeout(() => { if (/again\?$/.test(d.textContent)) d.textContent = was; }, 6000); return; }
+      if (Date.now() - verbTurnedAt < (document.body.classList.contains("thumb") ? 4500 : 2500) /* (Watch 179, five times at one keyboard: "it now says X", of a card that had said X for some seconds: six seconds was long enough to have read the new line. A press inside two and a half was aimed at the old one.) */ && verbOkFor !== line && /* (Watch 177, a phone, twice: "The card changed while you read: it now says attack wisp", of a card that had said attack wisp before and after: it had turned away and come back.) */ $("first-code").textContent !== verbFrom && $("first-code").textContent !== readLine) { verbOkFor = line; const d = $("first-do"); const was = d.textContent.replace(/^changed: /, ""); d.textContent = "now: " + line.slice(0, 22) + "; again?"; print("The card changed while you read: it now says " + line + ". Press again to do that.", "sys"); setTimeout(() => { if (/again\?$/.test(d.textContent)) d.textContent = was; }, 6000); return; }
       // (Watch 95, a phone: "do it" tapped three times as the card changed walked six rooms. A walk taken from the card holds the button until it has had time to land.)
       // (Watches 95 and 114, phones: "four blind do-it taps… ended walking me six rooms, no confirm". A row asks before a walk of more than three steps (D137 a); so does the card. The second tap, on the same line, goes.)
       if (/^(travel|go)\b/.test(line) && document.body.classList.contains("thumb")) { const m = /^(\d+) steps?\b/.exec($("first-why").textContent || ""); const d = $("first-do");
@@ -4379,13 +4387,13 @@
       // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
       if (command !== "next") { ideaOverRoad = ""; lastOwnAt = Date.now(); }
       // (David, 12-14, the phone: the card "pointed at things already done" for the seconds between a reply and the next line coming back, Watches 107 to 114. The world sends the card's next line with the reply itself; the page asks only where a reply came without one.)
-      if (command !== "next" && command !== "tutorial" && body && body.card && body.card.line) { clearTimeout(ideaTimer); ideaLastAsk = Date.now(); idea = body.card; try { render(); } catch (e) {} }
+      if (command !== "next" && command !== "tutorial" && body && body.card && body.card.line) { clearTimeout(ideaTimer); ideaLastAsk = Date.now(); cardBy = "reply"; idea = body.card; try { render(); } catch (e) {} }
       /* (Watch 181, a keyboard's eighteen dead cards: "when nothing replaces the card, an old one stays on screen", through rooms: hurt, walked to the Watch-fire as the card said, and the card still said `travel east`, which from there is the Ossuary.) A reply that says the world has nothing to suggest puts the old card away. */
       else if (command !== "next" && command !== "tutorial" && body && body.card && body.card.none) { clearTimeout(ideaTimer); ideaLastAsk = Date.now(); idea = null; try { render(); } catch (e) {} }
       else if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
       if (!body || !body.ok) return;
       // (Watch 94, a keyboard: the card says "`next another` turns to the next", and typed four times it changed nothing on the card: only the card's own arrow moved it. A typed `next` that answers with an idea is the card's idea too.)
-      if (command === "next" && body.result && body.result.idea && body.result.idea.line) { try { idea = body.result.idea; const t1 = tut(); if (t1 && t1.view && t1.view.line) ideaOverRoad = t1.view.line; render(); } catch (e) {} }
+      if (command === "next" && body.result && body.result.idea && body.result.idea.line) { try { cardBy = "turn"; idea = body.result.idea; const t1 = tut(); if (t1 && t1.view && t1.view.line) ideaOverRoad = t1.view.line; render(); } catch (e) {} }
       const text = String(body.summary || "");
       if (command === "look") tick("look");
       // R22: the east step is east (or the Fogbank reached), not any door.

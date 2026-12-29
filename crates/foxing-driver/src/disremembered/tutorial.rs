@@ -371,8 +371,11 @@ fn shown(world: &World, name: &str, p: &Path, i: usize) -> (String, String) {
         }
         ("keep", 3) => {
             let door = free_door(world, name);
+            // (Watch 182, a phone: "`dig pnredstartzq kelp` pre-fills kelp, my
+            // biggest memory then, saying pay with your smallest": the line named
+            // the oldest memory held.) The least, as the reason says.
             let chunk = find_citizen(world, name)
-                .and_then(|f| world.store.children(f.window).next().map(|c| c.id))
+                .and_then(|f| super::memory::least(world, f.window).map(|c| c.0))
                 .map(|c| super::called::chunk_word(world, c))
                 .unwrap_or_else(|| "<a memory of yours>".to_string());
             line = format!("dig {door} {chunk} \"<a name for your room>\"");
@@ -879,7 +882,7 @@ const HELD_LET_GO_MS: i64 = 5 * 60_000;
 
 /// The words a held listener's card ends with.
 const AUD_HELD_SAYS: &str =
-    "You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.";
+    "You have set out on this, so the card keeps to it until the listener is told; `next another` drops it.";
 
 /// "Wimble", of "The audience board's first: Wimble in The Kept House, …", or of
 /// "3 steps. Wimble the housekeeper is there and wants a story about …".
@@ -1108,7 +1111,7 @@ const ARRIVED_MS: i64 = 120_000;
 
 /// The words a held fight of the hunting board's ends with.
 const HUNT_HELD_SAYS: &str =
-    "You sent the card's line for this, so the card keeps to it until the fight is fought; `next another` drops it.";
+    "You have set out on this, so the card keeps to it until the fight is fought; `next another` drops it.";
 
 /// "longsight", of "The hunting board (`hunt` lists three): a longsight in …".
 fn hunt_of(why: &str) -> Option<String> {
@@ -1562,6 +1565,13 @@ fn onward(world: &World, name: &str, key: &str) -> Option<String> {
             let open = doors.iter().rev().find(|(_, asks)| *asks <= level);
             let shut = doors.iter().find(|(_, asks)| *asks > level);
             Some(match (open, shut) {
+                // (Watch 182, two seats: "The door for you is the Shallows (it asks
+                // 50)" at 167 and 171, "a wrong goal".) A door a name has twice the
+                // level for is behind it, and is said so.
+                (Some((n, asks)), Some((m, more))) if level >= asks * 2.0 => format!(
+                    "Your level is {level:.0}. On the hunter's road {n} (it asks {asks:.0}) is well behind you, and the next door, {m}, asks {more:.0}: you are {:.0} short of it. Until then `hunt` lists the fights that are your size.{beyond}",
+                    more - level
+                ),
                 (Some((n, asks)), Some((m, more))) => format!(
                     "Your level is {level:.0}. The door for you is {n} (it asks {asks:.0}): `travel \"{n}\"`, and `look` there sizes up the fight first. The next, {m}, asks {more:.0}.{beyond}"
                 ),
@@ -1862,6 +1872,21 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
     // (Watch 172: a name walked to a room of its own choosing, by name, and the
     // card still held the walk it had taken up: "it wants me back".) A walk sent to
     // another room by its name sets a held walk down.
+    // (Watch 182, a keyboard: "did what it said (tell Pncurlewzq a word; They
+    // hear you.) card STILL tell Pncurlewzq".) The word a lead asked for, sent, is
+    // the lead answered: it steps behind at once.
+    if matches!(verb.as_str(), "tell" | "flyting") && refused.is_none() {
+        let mut st = state(world, name);
+        let answered = line
+            .split_whitespace()
+            .nth(1)
+            .zip(st["lead"]["line"].as_str())
+            .is_some_and(|(to, who)| to.eq_ignore_ascii_case(who));
+        if answered && st["lead"]["sent"].as_u64().unwrap_or(0) < 2 {
+            st["lead"]["sent"] = json!(2);
+            let _ = write(world, name, st);
+        }
+    }
     if verb == "travel" && refused.is_none() {
         if let Some(to) = line
             .split_once('"')
@@ -2883,6 +2908,11 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 // listener the card is walking to is held as an errand is.
                 match out.iter_mut().find(|(l, _)| *l == idea.0) {
                     Some(same) if idea.0.starts_with("travel ") => same.1 = idea.1,
+                    // (Watch 182, a phone: "Ysolde is here and wants a story about
+                    // the last of something (…). The audience board's first: Ysolde
+                    // here wants a story about the last of something […]": the same
+                    // want, twice on one card.) The room has said it.
+                    Some(same) if same.1.contains(" is here and wants a story about ") => {}
                     Some(same) => same.1 = format!("{} {}", same.1, idea.1),
                     None => out.push(idea),
                 }
@@ -3337,6 +3367,17 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         })
         .and_then(|r| super::daynight::room_note(world, r));
         if let Some(h) = hour {
+            // (Watch 182, two phones: "Its hollows hunt by night and are asleep
+            // now: safer, and worth half. The hollows here hunt by night and not
+            // now…", one thing said twice on one card.) The room's own note is
+            // the fuller, and stands alone.
+            if h.contains("and not now") {
+                if let Some(at) = d.1.find(" Its ") {
+                    if d.1[at..].ends_with("are asleep now: safer, and worth half.") {
+                        d.1.truncate(at);
+                    }
+                }
+            }
             d.1 = format!("{} {h}", d.1);
         }
     }
@@ -4403,6 +4444,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // struck: the heavy blow it showed never comes.
         } else if matches!(next.as_deref(), Some(combat::HEAVY) | Some(combat::TRICK))
             && !super::reading::is_told(&kind)
+            // (Watch 182: "one strike of yours that lands fells it first", of THE
+            // TWOFOLD, which no one name fells: 6 hit points and a retreat.)
+            && !super::company::is_twofold(world, creature)
             && off <= super::grid::my_reach(world, f.citizen)
             && world
                 .store
@@ -4839,7 +4883,10 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     // every line turned from in twenty minutes, in whatever room. It counts the
     // turns taken where the name stands, since it came or its state changed.)
     let turned = st["turns"].as_u64().unwrap_or(0) as usize;
-    json!({"line": all[0].0, "why": all[0].1, "n": turned % all.len() + 1, "of": all.len()})
+    // (Watch 182, two seats: "Something HUNTS there (a hourhand)", "a axolotl", on
+    // the card: its reason went out as it was written, past the mending every
+    // reply gets.)
+    json!({"line": all[0].0, "why": super::called::an_said(&all[0].1), "n": turned % all.len() + 1, "of": all.len()})
 }
 
 /// How long a thing shown and not taken stays put by before it may come back to

@@ -111,7 +111,7 @@ pub fn assess(world: &World, room: EntityId) -> Option<Tend> {
         points += 1;
         has.push("something stands in it".to_string());
     } else {
-        wants.push("something standing in it (a lamp, a visitor book: `recipes`)".to_string());
+        wants.push("something standing in it (a lamp or a visitor book, which is made in the room itself from one memory of any worth: `craft lamp <a memory's word>` there; `recipes` has the rest)".to_string());
     }
     // Watch 51: an invited creature "comes at once and stays", and the room fell a
     // rung, unannounced, each time it walked out on an errand. It lives here while

@@ -874,7 +874,7 @@ pub fn held_now(world: &World, actor: &str, held: &str) -> HeldNow {
 
 /// The words a held errand's card ends with, and the table's row knows it by.
 pub const HELD_SAYS: &str =
-    "You sent the card's line for this, so the card keeps to it until the errand is paid; `next another` drops it.";
+    "You have set out on this, so the card keeps to it until the errand is paid; `next another` drops it.";
 
 pub fn card(
     world: &World,
