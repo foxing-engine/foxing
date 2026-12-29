@@ -1140,7 +1140,7 @@ pub fn after(world: &mut World, name: &str, verb: &str, result: &Value) {
     }
     // A counted teller's errand whose door the level has just reached is paid now,
     // not at the next telling (Watch 163).
-    super::ladder::on_told(world, name, "");
+    super::ladder::look_again(world, name);
     // D187 a, rebuilt: the hold, kept as each command is done. It is let go when
     // the held thing says it is gone (paid, told, felled, barred), when twenty
     // minutes have passed, or when `next` sets it down; and taken up when the

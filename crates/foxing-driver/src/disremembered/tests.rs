@@ -26322,6 +26322,32 @@ fn a_teller_has_a_board_and_errands_of_its_own() {
     );
 }
 
+/// Watch 180 (a phone): "tell five things that pay, today" stood at "0 of 5 so
+/// far" and was paid a minute later by `read table`. R610 had counted a telling
+/// each time the counted errands were looked at, which is after every command.
+#[test]
+fn a_command_that_tells_nothing_is_not_a_thing_told() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 200.0, 1.0, &curves()).unwrap();
+    for _ in 0..8 {
+        ok(&mut w, "dave", "look", json!([]));
+        super::tutorial::after(&mut w, "dave", "look", &json!(null));
+        ladder::look_again(&mut w, "dave");
+    }
+    assert!(
+        !ladder::done(&w, f.citizen, "wing-wrack/t"),
+        "eight looks are not five tellings"
+    );
+    for _ in 0..4 {
+        memory::told(&mut w, "dave");
+    }
+    assert!(!ladder::done(&w, f.citizen, "wing-wrack/t"), "four told");
+    memory::told(&mut w, "dave");
+    assert!(ladder::done(&w, f.citizen, "wing-wrack/t"), "five told");
+}
+
 /// L2k: a telling that paid is kept as a piece; a piece is retold in a line, to a
 /// listener once; it grows by its listeners; and it is taught to a name standing by.
 #[test]

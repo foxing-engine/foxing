@@ -290,6 +290,19 @@ pub fn tells_open(world: &World, actor: &str) -> Vec<(String, f64)> {
 /// A thing told that paid, as the ladder sees it: the teller's errand of its
 /// form, and the counted ones, where the name's level has opened them.
 pub fn on_told(world: &mut World, actor: &str, form: &str) {
+    tells(world, actor, form, true);
+}
+
+/// The counted errands looked at again, with nothing told: when a command is
+/// done, and at a kill, so one whose door the level has just reached is paid then.
+/// (Watch 180, a phone: "tell five things that pay, today" at "0 of 5 so far",
+/// paid a minute later by `read table`, and the night before. R610 counted a
+/// telling at every look, so any five commands were five things told.)
+pub fn look_again(world: &mut World, actor: &str) {
+    tells(world, actor, "", false);
+}
+
+fn tells(world: &mut World, actor: &str, form: &str, a_telling: bool) {
     let Some(f) = find_citizen(world, actor) else {
         return;
     };
@@ -297,7 +310,7 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
     let curves = Curves::from_env();
     // How many told today, and how many of this form, kept beside the errands done.
     let session = day(world);
-    let told = {
+    let told = if a_telling {
         let mut map = done_map(world, f.citizen);
         let had = told_today(world, f.citizen);
         map.insert("n/all".to_string(), json!([session, had + 1]));
@@ -305,6 +318,8 @@ pub fn on_told(world: &mut World, actor: &str, form: &str) {
         changes.insert("ladder".to_string(), Field::Plain(Value::Object(map)));
         let _ = super::set_citizen_fields(world, actor, f.citizen, changes);
         had + 1
+    } else {
+        told_today(world, f.citizen)
     };
     let of_form = if form.is_empty() {
         0
@@ -496,7 +511,7 @@ pub fn on_kill(
     // (Watch 151, two seats: "tell five things that pay, this visit (OPEN to you)"
     // with six told, and it paid on a seventh: a counted errand was looked at only
     // when a thing was told.) A kill that lifts a level looks at them too.
-    on_told(world, actor, "");
+    look_again(world, actor);
     let here = plain_str(world, room, ROOM, "key")
         .unwrap_or("")
         .to_string();
