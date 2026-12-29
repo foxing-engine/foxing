@@ -3509,7 +3509,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 .unwrap_or_default();
             if n == here_name {
                 out.push(("mine".into(), format!("{n} is {rung} and can stand higher.{want} This says how it stands and how long it holds.")));
-            } else {
+            // (Watches 182 and 183, a phone, eight cards and four walks, one
+            // through four hunting rooms: "travel Pull Rates… wants something
+            // standing in it", of a name that carried nothing to stand there.)
+            // The walk is offered where the name can do what the room wants.
+            } else if !want.contains("something standing in it")
+                || super::craft::holds_a_fixtures_materials(world, f.citizen)
+            {
                 out.push((
                     format!("travel \"{n}\""),
                     format!("{n}, your room, is {rung} and can stand higher.{want}"),
@@ -4164,7 +4170,17 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         });
         if let Some(lead) = company_lead {
             out.retain(|(l, _)| *l != lead.0);
-            out.insert(0, lead);
+            // (Watch 183, a phone: walked three steps for Fulwell's story, and
+            // on arrival "tell Pnwagtailzq …", another tester standing there:
+            // "card changed".) What the name has set out on stands before a word
+            // to whoever is by; a flyting thrown at it is answered first all the
+            // same, having a clock.
+            if held_key(&st, world.now().0).is_some() && !lead.1.contains("flytes you") {
+                let at = 1.min(out.len());
+                out.insert(at, lead);
+            } else {
+                out.insert(0, lead);
+            }
         }
         // (Watch 120: a word in hand stands in place of any other line that is the
         // same walk.)

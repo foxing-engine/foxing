@@ -2151,6 +2151,16 @@ pub fn describe_as(
     // What this room means for the one looking, just now: gathered as the page is
     // made, and set down as one paragraph after the room's first sentence.
     let mut now: Vec<String> = Vec::new();
+    // (Watch 183, a phone: "You go west. The Bog of Second Thoughts." and nothing
+    // more; thirty seconds on it took 8 hit points and a buckler, "never told
+    // before": the warning is in the room's description, which a short arrival
+    // does not say.) A room that takes from whoever stands in it says so first.
+    if plain_str(world, room, ROOM, "key") == Some(super::trail::BOG) {
+        now.push(format!(
+            "THE BOG TAKES WHOEVER LINGERS: after about {} seconds standing here it costs you a fifth of your hit points and may keep one thing you carry (it lies on the tussocks after). Cross; do not stand.",
+            super::trail::BOG_SECONDS
+        ));
+    }
     // Standing here is remembering it: the mini-map is what you have seen.
     super::atlas::mark_seen(world, actor, room)?;
     // D30: and standing with a giver is having its word.

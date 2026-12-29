@@ -1661,6 +1661,29 @@ pub fn price_said(x: f64) -> String {
     }
 }
 
+/// Whether this name carries every material of some thing that stands in a room
+/// (a lamp's ember and water, a bell's key and thread).
+pub fn holds_a_fixtures_materials(world: &World, citizen: EntityId) -> bool {
+    let Some(s) = world
+        .store
+        .children(citizen)
+        .find(|e| e.kind == "satchel")
+        .map(|e| e.id)
+    else {
+        return false;
+    };
+    let carried: Vec<&str> = world
+        .store
+        .children(s)
+        .filter(|e| e.kind == "item")
+        .filter_map(|e| plain_str(world, e.id, ITEM, "name"))
+        .collect();
+    RECIPES
+        .iter()
+        .filter(|r| r.fixed)
+        .any(|r| r.of.iter().all(|m| carried.contains(m)))
+}
+
 pub fn carries(world: &World, citizen: EntityId, recipe: &str) -> Option<EntityId> {
     let satchel = world
         .store

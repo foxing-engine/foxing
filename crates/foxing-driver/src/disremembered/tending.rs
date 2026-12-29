@@ -111,7 +111,9 @@ pub fn assess(world: &World, room: EntityId) -> Option<Tend> {
         points += 1;
         has.push("something stands in it".to_string());
     } else {
-        wants.push("something standing in it (a lamp or a visitor book, which is made in the room itself from one memory of any worth: `craft lamp <a memory's word>` there; `recipes` has the rest)".to_string());
+        // (Watches 182 and 183, a phone, eight cards: "sent to Pull Rates for a
+        // lamp I lack… the card names no way to get one".)
+        wants.push("something standing in it (a lamp is the simplest: a wisp ember and hollow water, which a felled wisp and a felled hollow may leave on the ground, and one memory, made in the room itself; `recipes` lists what stands)".to_string());
     }
     // Watch 51: an invited creature "comes at once and stays", and the room fell a
     // rung, unannounced, each time it walked out on an errand. It lives here while
