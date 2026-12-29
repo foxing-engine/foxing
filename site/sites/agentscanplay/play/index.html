@@ -1817,9 +1817,12 @@
   let saidRunEl = null, saidRunAt = 0, saidRunFoot = false;
   function settleLog(el, cls) {
     if (cls === "you") youAt = Date.now();
+    /* (Watch 185, a phone: R630's verdict still "opened on page 7 of 14, at the SECOND PRIZE paragraph; the successful verdict was above, not on screen": the second paragraph was taller than the window, and a tall line is read from its own top.) The run a line belongs to is known before any rule looks at the line, and a tall line in a run the world began is read from the run's first. */
+    const thumbRun = el && cls !== "you" && document.body.classList.contains("thumb");
+    if (thumbRun) { if (Date.now() - saidRunAt > 4000) { saidRunEl = el; saidRunFoot = log.scrollHeight - el.offsetHeight - log.scrollTop - log.clientHeight <= 60; } saidRunAt = Date.now(); }
     if (el && cls !== "you" && el.offsetHeight > log.clientHeight * 0.85) {
       const prev = el.previousElementSibling;
-      headEl = prev && prev.classList.contains("you") ? prev : el; headAt = Date.now();
+      headEl = prev && prev.classList.contains("you") ? prev : (thumbRun && Date.now() - youAt >= 6000 && saidRunEl && saidRunEl.isConnected ? saidRunEl : el); headAt = Date.now();
     } else if (el && (cls === "you" || Date.now() - headAt > 3000)) headEl = null;
     /* (Watch 181, three phones: "walk reply opens page 14 of 18"; "kill reply opens past IN SHORT"; "long ones open scrolled past For you, now".) A reply that comes as several short lines was followed to its last one. On a phone, what is said in the six seconds after a line of the reader's own is read from that line down, once it is taller than the window. */
     if (el && cls !== "you" && !headEl && document.body.classList.contains("thumb") && Date.now() - youAt < 6000) {
@@ -1828,8 +1831,6 @@
     }
     /* (Watches 182 to 184, four phones: "the verdict opened at page 7 of 8", "5/7", "page 13 of 19: place lost": a story's verdict comes a minute after the telling, in several lines, and each was followed to the last.) What the world says by itself, in a run of lines, to a reader who was at the foot of the page, is read from its first line once it is taller than the window. */
     if (el && cls !== "you" && document.body.classList.contains("thumb")) {
-      if (Date.now() - saidRunAt > 1500) { saidRunEl = el; saidRunFoot = log.scrollHeight - el.offsetHeight - log.scrollTop - log.clientHeight <= 60; }
-      saidRunAt = Date.now();
       if (!headEl && Date.now() - youAt >= 6000 && saidRunFoot && saidRunEl && saidRunEl.isConnected && saidRunEl !== el) {
         const top = saidRunEl.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
         if (log.scrollHeight - top > log.clientHeight + 8) { headEl = saidRunEl; headAt = Date.now(); }
@@ -3322,6 +3323,8 @@
       [/^tell /, (t) => ["Say something to " + t, "A word to them alone. Another name has it at once, wherever they are. A named creature answers in a line; the six who keep the Kept House answer at once and again a minute later. More > Messages keeps what was said.", 0]],
       /* Watch 103, three seats: "A flyting's line is 3 to 120 characters", learned only by a refusal; and "lost 25 to 23 with no way to see why". */
       [/^flyting /, (t) => ["A line against " + t, "One line of plain words, 3 to 120 characters. It scores a point for each different word (15 at most), 3 if their name is in it, one for each pair of neighbors that start alike (5 at most), a little for your standing, and a die. A creature answers at once; another name has ten minutes, from wherever they stand, and both of you are paid when they answer. One face is flyted once in half an hour, and a name in its first hour not at all. A few words are the gate's own and are refused in a line (gate, decay, bleed among them): say it another way.", 0, 120]],
+      /* (Watch 184, a teller on a phone: the ballad's sheet said "Write it in your own words", fifty words were written, and then "A ballad names who did it and what fell".) */
+      [/^ballad /, (t) => ["A ballad for " + t, "A ballad is of a DEED the world still has by heart (More > Deeds and falls lists them): name who did it and what fell, in a dozen words or more of your own. A listener hears one ballad of yours a day; it pays half again what a story does.", 0]],
       [/^say /, () => ["Say to the room", "Everyone here hears it.", 0]],
       [/^describe /, () => ["Describe this room", "What a visitor reads when they look. It is yours to write.", 0]],
       [/^append /, () => ["Write in the book", "A line under the others, signed with your name.", 0]],
@@ -3559,11 +3562,12 @@
     let doorsNow = [], solveNoun = "slip";
     async function reads() {
       const r = await asked("read", ["here"]); const list = (r && r.result && r.result.readable) || [];
-      const words = list.map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(Boolean);
+      /* (Watch 185, a tester of every button: in the Specimen Hall, "The sheet" showed the hall's card and "Answer the sheet" opened a sheet with no question: the hall's line says "`read sheet` in a cabinet".) What is read in another room is no button here. */
+      const words = list.map(x => (/`read ([^`]+)`(?! in a cabinet)/.exec(String(x)) || [])[1]).filter(Boolean);
       // (Watch 57: a folio is studied, a slip and a sheet are answered, and a thumb typed all three.)
       const folio = list.some(x => /`study folio`/.test(String(x)));
       // (Watch 61: "a slip already answered still offered `Answer the slip`".)
-      const asks = list.filter(x => !/answered today|which you have read/.test(String(x))).map(x => (/`read ([^`]+)`/.exec(String(x)) || [])[1]).filter(w => /^(slip|sheet)$/.test(w || ""));
+      const asks = list.filter(x => !/answered today|which you have read/.test(String(x))).map(x => (/`read ([^`]+)`(?! in a cabinet)/.exec(String(x)) || [])[1]).filter(w => /^(slip|sheet)$/.test(w || ""));
       if (!words.length && !doorsNow.length && !folio && !list.some(x => /`study [a-z]/.test(String(x)))) return send("read here");
       openSheet("Read", doorsNow.length ? "What stands here to be read, and what is behind each door: looking through one costs nothing." : "What stands here to be read.", (body) => {
         for (const w of words) { const b = btn("The " + w, "", "\u25A4"); b.addEventListener("click", () => send("read " + w)); body.append(b); }
@@ -3839,7 +3843,8 @@
           // (Watch 52: the warning was one line in the words, and the next tap on the same big button went through: two falls at 4 hit points. While its next blow could be the last, the button says so, and asks for a second tap.)
           let armed = false;
           // D167 a (David, 12-15): in a fight you strike what is beside you. When it is further off, the big button is the step in.
-          const far = st.off > 1 && !told;
+          /* (Watch 185, a hunter on a phone, its worst: a sweep stepped out of, the creature OPEN, and the one red button read "Step in, 5 cells off": the step spent the opening, and the next blows took 23.) An open creature is struck: `attack` walks in and strikes, and the button says so. */
+          const far = st.off > 1 && !told && !st.open;
           if (far) { b.querySelector("span:not(.ic)").textContent = "Step in"; const sm = b.querySelector("small") || b.appendChild(document.createElement("small")); sm.textContent = st.off + " cells off"; }
           b.addEventListener("click", () => { if (far) return send("step closer"); if (st.peril && !told && !armed) { armed = true; b.querySelector("span:not(.ic)").textContent = "Tap again to strike"; const sm = b.querySelector("small"); if (sm) sm.textContent = "its next blow could fell you; a retreat draws one too"; setTimeout(() => { armed = false; if (b.isConnected) { b.querySelector("span:not(.ic)").textContent = "Attack " + onYou.name; if (sm) sm.textContent = "its next blow could fell you"; } }, 5000); return; } /* (D104 b: the world asks the word `anyway` at the edge, once a fight; the second tap is that word.) */ if (st.peril && !told && armed) return send("attack anyway"); act(a.fill, onYou.name); }); r.append(b); }
         /* Watches 132 and 133: "the retreat button promised a leaving and gave a step". */ const rt = btn("Retreat", "back", "↩︎", "any door") /* Watch 134: the longer line under it widened the button and Attack lay over it. */; /* (Watch 156, a phone: "Retreat to a door" five times, a step and then "Nothing was done". The world asks twice where a blow would follow the step; the button's second tap within twenty seconds of that asking is the `anyway`.) */ rt.addEventListener("click", async () => { const again = window.__rtAsked && Date.now() - window.__rtAsked < 20000; window.__rtAsked = 0; busy(); closeSheet(); closeWrite(); tab(""); const r = await run("retreat", again ? ["anyway"] : []); if (r && !r.ok && /retreat anyway/i.test(String(r.error || ""))) { window.__rtAsked = Date.now(); print("Tap Retreat again to go all the same.", "sys"); } }); r.append(rt);
@@ -3937,6 +3942,8 @@
   // ---- what you can do here: the verbs the room offers, as buttons ----
   const myPieces = { list: [], last: false, at: 0, busy: false };
   const retoldToday = new Set();
+  /* (Watch 184: "Ballad for X" offered and refused, "has had a ballad of you today", at three listeners.) A listener sung to from this tab today has no ballad button. */
+  const balladToday = new Set();
   /* A chip that changes the repertoire asks the world again at the next draw. */
   document.addEventListener("click", (e) => { const t = e.target && e.target.closest && e.target.closest("button"); const lab = t ? String(t.textContent || "") : ""; if (/^(retell |keep that telling|ballad for |story )/.test(lab)) { myPieces.at = 0; if (/^keep that telling/.test(lab)) myPieces.last = false; const m = /^retell \S+ to (.+)$/.exec(lab); if (m) retoldToday.add(m[1].trim()); } }, true);
   function freshPieces() {
@@ -4071,7 +4078,7 @@
             /* (Watch 151, a phone: the chip was always the oldest piece, so one reached eleven listeners and three stayed at none; and it stayed after the listener's one retelling of the day was spent, six refused taps.) The piece fewest have heard, and no chip at a listener that has had a retelling from this tab today. */
             if (!(myPieces.spent || []).map(String).includes(String(n.id))) for (const pc of ps.filter(pc => pc && pc.name && !(pc.heard_ids || []).map(String).includes(String(n.id))).sort((x, y) => (x.heard || 0) - (y.heard || 0)).slice(0, 1)) add("retell " + pc.name + " to " + mind.name, "retell " + pc.name + " " + mind.name);
             if (myPieces.last) add("keep that telling as a piece", "piece ");
-            add("ballad for " + mind.name, 'ballad ' + mind.name + ' "'); }
+            if (!balladToday.has(String(mind.name).toLowerCase())) add("ballad for " + mind.name, 'ballad ' + mind.name + ' "'); }
         } else if (c.name === "echo") {
           add("story echo", 'story echo "');
         } else if (WALKERS.test(c.name || "")) {
@@ -4410,6 +4417,7 @@
       // (Watch 60: the card said `wants` again after `wants`, and `travel "The Shallows"` in the Shallows: it was asked only when the room or what is held changed. It is asked after every thing sent.)
       if (command !== "next") { ideaOverRoad = ""; lastOwnAt = Date.now(); }
       if (command !== "next" && command !== "tutorial") window.__replyAt = Date.now();
+      if (command === "ballad" && args && args[0] && body && (body.ok || /has had a ballad of you today/.test(String(body.error || "")))) { try { balladToday.add(String(args[0]).toLowerCase()); } catch (e) {} }
       // (David, 12-14, the phone: the card "pointed at things already done" for the seconds between a reply and the next line coming back, Watches 107 to 114. The world sends the card's next line with the reply itself; the page asks only where a reply came without one.)
       if (command !== "next" && command !== "tutorial" && body && body.card && body.card.line) { clearTimeout(ideaTimer); ideaLastAsk = Date.now(); cardBy = "reply"; idea = body.card; try { render(); } catch (e) {} }
       /* (Watch 181, a keyboard's eighteen dead cards: "when nothing replaces the card, an old one stays on screen", through rooms: hurt, walked to the Watch-fire as the card said, and the card still said `travel east`, which from there is the Ossuary.) A reply that says the world has nothing to suggest puts the old card away. */

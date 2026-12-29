@@ -1075,7 +1075,7 @@ fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::l
             && super::exchange::told_this_hour(world, name, creature)
         {
             format!(
-                "{}; double again, because your last story was weighed against what it wanted, free, and fell short",
+                "{}; double again: your last story was weighed, free, against the meaning it keeps under its want, and its hour with you begins with the next",
                 meter.said(world, name)
             )
         } else {
@@ -1930,6 +1930,23 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
             Some(*from) != super::rooms::room_of(world, f.citizen)
                 && combat::hunter_in(world, *from).is_some()
         });
+        // (Watch 185, a phone: a held fight's way ran through a room under water;
+        // there the card said "travel north: YOU ARE UNDER WATER", and back north
+        // "travel south… keeps to it until the fight is fought": five taps, two
+        // laps and a half.) What was held when a name walks out of the water is
+        // put by for five minutes: its way is under the tide.
+        if let Some(wet) = world.came_from(name).filter(|from| {
+            Some(*from) != super::rooms::room_of(world, f.citizen)
+                && super::tide::flooded(world, *from)
+        }) {
+            let _ = wet;
+            let mut st = state(world, name);
+            if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
+                st["heldoff"][k.as_str()] = json!(world.now().0 + FLED_MS);
+                st["held"] = Value::Null;
+                let _ = write(world, name, st);
+            }
+        }
         if let (true, Some(from)) = (hurt, from) {
             let mut st = state(world, name);
             let t = world.now().0;
@@ -3332,6 +3349,9 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if let Some(r) = room.filter(|r| {
         combat::hunter_in(world, *r).is_some()
             && !combat::sheltered(world, f.citizen)
+            // (Watch 185, a new name: the card "what hunts here… comes for
+            // whoever stays" beside the room's "not you yet".)
+            && !combat::spared(world, f.citizen)
             && combat::engaged_with(world, f.citizen).is_none()
     }) {
         let n = here_n.min(out.len());
@@ -4776,7 +4796,8 @@ const ORDER: &[Row] = &[
     // 16 of 47.) A room to dig or to raise is a thing for when nothing nearer
     // is: behind what pays, before a list.
     (78, "a room of your own, to dig or to raise", |s| {
-        s.why.starts_with("You keep no room") || s.why.contains(", your room, is ")
+        // (Watch 185: a walk's reason opens "3 steps. You keep no room".)
+        s.why.contains("You keep no room") || s.why.contains(", your room, is ")
     }),
     (85, "a walk back, with nothing new", |s| {
         s.why.contains("(You left it ")
