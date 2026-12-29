@@ -4206,7 +4206,8 @@
     window.__turnCard = () => { try { const t = tut(); if (t && t.view && t.view.line && !overRoad(t)) roadPassed = t.view.line; } catch (e) {} askIdea(true); };
     /* (Watch 182, three seats: at level 164 "Your first hours… tutorial", with only skip, "once while hurt", and after skip no card at all: where the world had nothing to suggest, the card fell back to the question a new name is asked.) Past its roads a name's card is what next, or nothing; the roads are asked of a name that is new. */
     function tutShowing(t) { if (!t.view && afterRoad(t)) return !!idea; return !!(t.view || (!t.skipped && tutLeft(t).length)); }
-    function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); return !!actor && !state.hidden && !allDone(); }
+    // (Watch 186, two phones, after a reload: the card read "remember <chunk> wisp" and "dig nook <chunk> "A Name"" with "changed: start it", for the seconds before the name's own record came: the eight local steps, drawn for a name the world had not yet spoken for.) Until that record comes there is no card.
+    function showing() { const t = tut(); if (t) return !!actor && !state.hidden && tutShowing(t); if (!(subs.me && subs.me.root)) return false; return !!actor && !state.hidden && !allDone(); }
     function renderTut(t) {
       // A step written before memories had words still names one by its number.
       if (t.view && /chunk-\d+/.test(t.view.line || "")) t = Object.assign({}, t, { view: Object.assign({}, t.view, { line: t.view.line.replace(/chunk-(\d+)/g, (_, id) => chunkWord(id)) }) });
