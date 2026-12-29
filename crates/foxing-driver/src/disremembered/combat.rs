@@ -6473,8 +6473,9 @@ pub fn register(world: &mut World, curves: Curves) {
                     let Some(o) = super::find_citizen(w, name) else { continue };
                     if *h < HELPER_FLOOR {
                         narrate(w, name, format!(
-                            "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took under a tenth of it, which earns no share (a creature two names struck pays each the share its own blows took).",
-                            ctx.actor
+                            "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took under a tenth of it, which earns no share (a creature two names struck pays each the share its own blows took).{}",
+                            ctx.actor,
+                            super::ladder::unpaid_said(w, name, &cname, room)
                         ));
                         continue;
                     }
@@ -6484,8 +6485,9 @@ pub fn register(world: &mut World, curves: Curves) {
                     let c = super::memory::earn_chunk(w, name, o.window, &cname, theirs, base_vividity, &curves)?;
                     let capped = if due > theirs_cap + 0.5 { format!(" (the share was {due:.0}; one pays at most your level plus {KILL_PAY_OVER_LEVEL:.0})") } else { String::new() };
                     narrate(w, name, format!(
-                        "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took {:.0}% of it, so that share is yours, plus a fifth more for fighting together: chunk-{} worth {theirs:.1} XP{capped}. It does not count toward your kills of the hour.",
-                        ctx.actor, pct(*h), c.0
+                        "Word from {room_name}: the {cname} you struck came apart under {}'s hand. Your blows took {:.0}% of it, so that share is yours, plus a fifth more for fighting together: chunk-{} worth {theirs:.1} XP{capped}. It does not count toward your kills of the hour.{}",
+                        ctx.actor, pct(*h), c.0,
+                        super::ladder::unpaid_said(w, name, &cname, room)
                     ));
                     shared_with.push(json!({"name": name, "chunk": c.0, "xp": (theirs * 10.0).round() / 10.0}));
                 }

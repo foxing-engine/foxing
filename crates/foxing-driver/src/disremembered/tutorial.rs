@@ -1827,7 +1827,13 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
         if let (Some(k), false) = (key, shown.is_empty()) {
             let off = st["heldoff"][k.as_str()].as_i64().is_some_and(|u| u > t);
             if same_line(line, &shown) {
-                if st["held"].is_null() && !off {
+                // (Watch 184, a teller on a phone: walked four steps on the card
+                // for Fulwell, and on arrival "travel gate… What level 250 is
+                // for", eight steps: an errand held and waiting had the card back
+                // the moment it could.) The card's line for another thing, sent,
+                // is that thing taken up: what was held before is let go.
+                let other = st["held"]["key"].as_str().is_some_and(|h| h != k);
+                if (st["held"].is_null() || other) && !off {
                     st["held"] = json!({"key": k, "at": t});
                     // The way is worked once, here, and kept.
                     if let (Some(r), Some((to, w))) = (

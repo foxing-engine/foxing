@@ -765,6 +765,32 @@ fn way_by(world: &World, actor: &str, to: EntityId, quiet: bool) -> Option<Vec<S
     seen.get(&to).cloned()
 }
 
+/// What a helper is told of an errand a shared kill did not pay: the errand is
+/// to fell the kind, and the one who fells it is paid. (Watches 181 and 184: "an
+/// errand's 6 XP went unpaid without a word when another tester finished my
+/// drowned".)
+pub fn unpaid_said(world: &World, actor: &str, kind: &str, room: EntityId) -> String {
+    let Some(f) = find_citizen(world, actor) else {
+        return String::new();
+    };
+    let level = super::memory::level(world, f.window).round();
+    all()
+        .into_iter()
+        .find(|e| {
+            e.kind == kind
+                && super::rooms::room_by_key(world, e.at) == Some(room)
+                && level_of(e) <= level
+                && !done(world, f.citizen, &key(e))
+        })
+        .map(|e| {
+            format!(
+                " (The errand of {} is to fell a {kind} by your own hand, so this one does not pay it: another {kind} comes back, and the errand stays open.)",
+                room_named(world, e.door)
+            )
+        })
+        .unwrap_or_default()
+}
+
 /// The most level a name has to have to spare over an errand's door before the
 /// card walks it there (see `pick`).
 const CARD_SPARE: f64 = 3.0;

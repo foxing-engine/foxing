@@ -109,7 +109,11 @@ fn walk(s: &Seat) -> String {
 /// "never right for a teller"; the honest line was "idea 5 of 8".)
 pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
     let seats = board(world, actor);
-    let s = seats.iter().find(|s| s.pay > 0.0)?;
+    // (Watches 183 and 184, three seats: told, and paid, and "the card re-offers
+    // the same listener at plain", five times on one phone; a plain telling
+    // wants the want's own words, and one without them was refused.) The card's
+    // listener is one whose hour is open at double; the board lists the rest.
+    let s = seats.iter().find(|s| s.pay > 0.0 && s.state == "double")?;
     let why = format!(
         "The audience board's first: {} {} wants a story about {} [{}]. (`audience` is the board; `pieces` your repertoire, and a piece is retold in one line.)",
         s.name,
