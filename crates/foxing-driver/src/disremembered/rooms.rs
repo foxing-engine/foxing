@@ -4265,9 +4265,16 @@ pub fn register(world: &mut World) {
                 } else {
                     super::daynight::without_clause(&lives)
                 };
+                // (Watch 180, the gate: `look east` into a flooded room said
+                // "Nothing in it hunts" and not a word of the water.)
+                let wet = if super::tide::flooded(w, to) {
+                    " IT IS UNDER WATER NOW: after half a minute there the water hurts whoever stays."
+                } else {
+                    ""
+                };
                 return Ok(Outcome::new(
                     format!(
-                        "Through {exit}: {name}.{door} {lives}.{sized}{hour} (Looking costs nothing; `travel {exit}` goes through.)"
+                        "Through {exit}: {name}.{wet}{door} {lives}.{sized}{hour} (Looking costs nothing; `travel {exit}` goes through.)"
                     ),
                     json!({"exit": exit, "to": to.0, "room_name": name}),
                 ));

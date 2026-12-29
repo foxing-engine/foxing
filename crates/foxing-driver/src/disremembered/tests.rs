@@ -23499,6 +23499,68 @@ fn a_line_the_card_led_with_five_times_untaken_is_passed_by() {
     assert!(later.iter().any(|(l, _)| *l == lead), "{later:?}");
 }
 
+/// Watch 180 (a keyboard that did only what the card said): `study folio` sent
+/// as the card asked, nine times, and the card unchanged. What the card asked for
+/// and got goes to the back; a blow, a walk and a telling are sent again.
+#[test]
+fn what_the_card_asked_for_and_got_leaves_the_card() {
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let t0 = Timestamp(1_000_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::grown(&mut w, "dave");
+    let f = find_citizen(&w, "dave").unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 30.0, 0.5, &curves()).unwrap();
+    w.tick();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    admin(&mut w, "dave", "bring", json!(["dave", "mezzanine"]));
+    // The card asks for it (as the page's card would have noted it)...
+    let shows = |w: &mut World, line: &str| {
+        let mut st = super::tutorial::state(w, "dave");
+        st["idea_last"] = json!(line);
+        st["idea_key"] = Value::Null;
+        super::tutorial::write(w, "dave", st).unwrap();
+    };
+    assert!(super::tutorial::ideas(&w, "dave")
+        .iter()
+        .any(|(l, _)| l == "study folio"));
+    shows(&mut w, "study folio");
+    // ...and gets it: it goes to the back, as a line turned from does.
+    ok(&mut w, "dave", "study", json!(["folio"]));
+    super::tutorial::sent(&mut w, "dave", "study folio", None);
+    assert!(super::tutorial::state(&w, "dave")["passed"]["study folio"].is_i64());
+    assert_ne!(super::tutorial::ideas(&w, "dave")[0].0, "study folio");
+    // A walk the card asks for is not set down by its first step.
+    shows(&mut w, "travel \"The Mudroom\"");
+    super::tutorial::sent(&mut w, "dave", "travel \"The Mudroom\"", None);
+    assert!(super::tutorial::state(&w, "dave")["passed"]["travel \"The Mudroom\""].is_null());
+}
+
+/// Watch 180 (all four seats): midnight UTC opened the errands again and nothing
+/// said so. The day that turns while a name is in the world is said, once.
+#[test]
+fn midnight_is_said_once_to_a_name_in_the_world() {
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let t0 = Timestamp(86_400_000 * 100 + 23 * 3_600_000);
+    let mut w = open(tempfile::tempdir().unwrap().path(), t0);
+    login(&mut w, "dave", "test", PASS).unwrap();
+    super::tutorial::sent(&mut w, "dave", "look", None);
+    let before = narrative(&w, "dave", 0).join("\n");
+    w.fixed_now = Some(t0.plus(Duration::seconds(2 * 3600)));
+    super::tutorial::sent(&mut w, "dave", "look", None);
+    let after = narrative(&w, "dave", 0).join("\n");
+    assert!(!before.contains("Midnight UTC has struck"), "{before}");
+    assert!(after.contains("Midnight UTC has struck"), "{after}");
+    super::tutorial::sent(&mut w, "dave", "look", None);
+    assert_eq!(
+        narrative(&w, "dave", 0)
+            .join("\n")
+            .matches("Midnight UTC has struck")
+            .count(),
+        1
+    );
+}
+
 #[test]
 fn a_turn_from_a_line_since_gone_shows_what_is_now_first() {
     let t0 = Timestamp(1_000_000);

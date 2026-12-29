@@ -1124,7 +1124,27 @@ pub fn cap_reply(reply: &str) -> (String, Vec<String>) {
         // What this answer kept back that cost the name something is said here.
         let mut said: Vec<String> = Vec::new();
         for t in &rest[from..] {
-            for sentence in t.split_inclusive(['.', '!', '?']) {
+            // (Watch 180, the gate: "8 XP gone up the bank with it", of a loss of
+            // 3.8: the sentence was cut at its figure's point.) A sentence ends at
+            // a stop that a space or the end follows.
+            let mut from = 0;
+            let mut sentences: Vec<&str> = Vec::new();
+            let bytes = t.as_bytes();
+            for (i, c) in t.char_indices() {
+                if matches!(c, '.' | '!' | '?')
+                    && bytes
+                        .get(i + 1)
+                        .map(|b| b.is_ascii_whitespace())
+                        .unwrap_or(true)
+                {
+                    sentences.push(&t[from..=i]);
+                    from = i + 1;
+                }
+            }
+            if from < t.len() {
+                sentences.push(&t[from..]);
+            }
+            for sentence in sentences {
                 let sentence = sentence.trim().trim_start_matches('…').trim();
                 if said.len() < 3 && COSTS.iter().any(|c| sentence.contains(c)) {
                     said.push(sentence.to_string());

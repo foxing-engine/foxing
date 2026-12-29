@@ -1725,6 +1725,24 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
         return;
     };
     let verb = line.split_whitespace().next().unwrap_or("").to_lowercase();
+    // (Watch 180, all four seats: "midnight reopened errands without saying so".)
+    // The day that turns while a name is in the world is said, once.
+    {
+        let today = super::ladder::day(world);
+        let mut st = state(world, name);
+        let seen = st["day_seen"].as_f64();
+        if seen != Some(today) {
+            st["day_seen"] = json!(today);
+            let _ = write(world, name, st);
+            if seen.is_some_and(|d| d < today) {
+                combat::narrate(
+                    world,
+                    name,
+                    "(Midnight UTC has struck: every errand of the ladder is open again, and twelve new slips are pinned. `ladder` lists what is open to you.)",
+                );
+            }
+        }
+    }
     // D193 a (David, 12-26): the card holds only what the name pressed or sent,
     // and shows the rest once. The card's own line, sent: what it was for is
     // taken up (a listener, a board fight, an errand). Another line sent, and no
@@ -1779,10 +1797,16 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
             }
         } else if !shown.is_empty()
             && same_line(line, &shown)
-            && (crate::gate::READ_VERBS.contains(&verb.as_str())
-                || combat::READS.contains(&verb.as_str())
-                || ANSWERED.contains(&verb.as_str())
-                || verb == "rest")
+            // (Watch 180, a keyboard that did only what the card said, its whole
+            // log: `study folio`, `lore`, `tell <a name>` and a road's reads sent as
+            // asked, and the card unchanged for up to 2m 20s: only a read was let
+            // go.) Whatever the card asked for and got goes to the back, but a move
+            // of a fight, a walk and a telling, which are sent again.
+            && !matches!(
+                verb.as_str(),
+                "attack" | "step" | "retreat" | "travel" | "story" | "stance"
+            )
+            && !shown.trim_end().ends_with('"')
         {
             // (Watch 178, a name that played by the card alone: "slips" stayed
             // after it was done twice, "read water (Offered once a room.)" after
