@@ -328,7 +328,7 @@ const STAYS: &[&str] = &[
 /// but for what [`STAYS`]. A room not seen this visit says that `look` has more.
 fn arrival(s: &str, whole: &str) -> String {
     let Some((r, _)) = exits(s) else {
-        return s.to_string();
+        return now_first(s);
     };
     let line_end = s[r.end..].find('\n').map(|i| r.end + i).unwrap_or(s.len());
     let page = &s[r.end..line_end];
@@ -346,12 +346,42 @@ fn arrival(s: &str, whole: &str) -> String {
     }
     let head = &s[..r.start];
     let tail = &s[line_end..];
-    if kept.is_empty() {
+    let out = if kept.is_empty() {
         // The line is gone, and the blank line that set it off.
         format!("{}{}", head.trim_end_matches(['\n', ' ']), tail)
     } else {
         format!("{head}{}{tail}", kept.join(" "))
+    };
+    now_first(&out)
+}
+
+/// D204 c (David, 12-28): "put 'For you, now' first in an arrival, above the
+/// room's name". Watch 180, a phone: three lines to read in under the picture, a
+/// new room's own sentence filling them, and whether the room was safe a page
+/// down: "safe without scrolling: 9 rooms of 18". A reply that opens IN SHORT
+/// keeps that line first (the page folds the rest under it, and keeps a fall in
+/// view).
+fn now_first(s: &str) -> String {
+    if s.starts_with("IN SHORT: ") {
+        return s.to_string();
     }
+    let lines: Vec<&str> = s.split('\n').collect();
+    let Some(i) = lines.iter().position(|l| l.starts_with("For you, now: ")) else {
+        return s.to_string();
+    };
+    if i == 0 {
+        return s.to_string();
+    }
+    let mut out: Vec<&str> = Vec::with_capacity(lines.len());
+    out.push(lines[i]);
+    out.extend(
+        lines
+            .iter()
+            .enumerate()
+            .filter(|(k, _)| *k != i)
+            .map(|(_, l)| *l),
+    );
+    out.join("\n")
 }
 
 /// `ladder` on a phone: the count, the errands open now, and when it opens again.
@@ -679,14 +709,14 @@ mod tests {
         let short = trim_for("travel", arrive);
         assert_eq!(
             short,
-            "You go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. After a blow lands only `retreat` leaves, by a door the dice pick. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nFor you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken).\nYou are hurt (17 of 36)."
+            "For you, now: Sized up: 2 hunt here (2 drowned), and come one after another. Together they fall in about 8 of your blows; you fall in about 7 of theirs (not yours as you stand: felling them all costs you about 48 hit points, and you have 39; a fall here would take about 21 XP of the 134 you hold, and wake you at your door shaken).\nYou go west. 2 drowned have seen you. Their first blows are 12 seconds off or more: attack first, or leave before it lands. After a blow lands only `retreat` leaves, by a door the dice pick. The Cistern, not as you left it: a silverfish is here now (`look` has the page).\nYou are hurt (17 of 36)."
         );
         // The room's own page keeps who was here and what was said.
         assert!(trim_for("look", arrive).contains("Said here lately"));
         let known = "You go east. The Mudroom, as you left it (`look` has the page).\nFor you, now: Nothing hunts here. Sized up: a wisp falls in about 1 of your blows (your short sword lands one more in twenty); you fall in about 17 of its (yours, unless something joins in; if it went wrong, a fall would take about 56 XP).";
         assert_eq!(
             trim_for("travel", known),
-            "You go east. The Mudroom.\nFor you, now: Nothing hunts here. Sized up: a wisp falls in about 1 of your blows; you fall in about 17 of its (yours; a fall would take about 56 XP)."
+            "For you, now: Nothing hunts here. Sized up: a wisp falls in about 1 of your blows; you fall in about 17 of its (yours; a fall would take about 56 XP).\nYou go east. The Mudroom."
         );
     }
 
@@ -707,7 +737,7 @@ mod tests {
         );
         assert_eq!(
             trim_for("travel", arrive),
-            "You go east. The Threshold.\nFor you, now: Nothing hunts here.\n(`look` has the rest of the room.)"
+            "For you, now: Nothing hunts here.\nYou go east. The Threshold.\n(`look` has the rest of the room.)"
         );
         // The room's own page keeps them, and a refusal that names the doors.
         assert!(trim_for("look", arrive).contains("Exits: north (Lantern Row: read and tell)"));
@@ -743,13 +773,13 @@ mod tests {
         let full = "You go north. Lantern Row. A row of lamps, lit by nobody.\n\nFor you, now: Nothing hunts here.\n\nExits: south (Threshold), east (Stacks: read and tell). On the ground: 3 things (`look` lists them). Here: Lorrin the mothwing, tinker. The Docent, Hollis Quire, is here: a stooped figure with ink to the elbows. A bell hangs in the works on two ropes, hung for two ringers. The water is at the sill, and coming in. Lorrin wants a story about \"a key\" (From you: double: 3).\nAn errand of Lantern Row is open to you.";
         assert_eq!(
             trim_for("travel", full),
-            "You go north. Lantern Row. A row of lamps, lit by nobody.\nFor you, now: Nothing hunts here.\nThe water is at the sill, and coming in. (`look` has the rest of the room.)\nAn errand of Lantern Row is open to you."
+            "For you, now: Nothing hunts here.\nYou go north. Lantern Row. A row of lamps, lit by nobody.\nThe water is at the sill, and coming in. (`look` has the rest of the room.)\nAn errand of Lantern Row is open to you."
         );
         // A room found as it was: its name, and what it means.
         let known = "You go south. The Threshold, as you left it (`look` has the page).\n\nFor you, now: Nothing hunts here.\n\nExits: north (Lantern Row). Here: tinker. A slip is pinned here (`read slip`).";
         assert_eq!(
             trim_for("travel", known),
-            "You go south. The Threshold.\nFor you, now: Nothing hunts here."
+            "For you, now: Nothing hunts here.\nYou go south. The Threshold."
         );
         // One that changed says what, and that `look` has the page.
         let changed = "You go south. The Threshold, not as you left it: a census taker is here now (`look` has the page).\n\nExits: north (Lantern Row). Here: tinker, census taker.";
@@ -757,6 +787,12 @@ mod tests {
             trim_for("travel", changed),
             "You go south. The Threshold, not as you left it: a census taker is here now (`look` has the page)."
         );
+        // D204 c: "For you, now" is first, above the way in and the room's name;
+        // a reply that opens IN SHORT keeps that line first.
+        assert!(trim_for("travel", full)
+            .starts_with("For you, now: Nothing hunts here.\nYou go north. Lantern Row."));
+        let fled = "IN SHORT: Out of the fight, by the north door, to the Shallows.\nYou retreat.\nFor you, now: Nothing hunts here.";
+        assert_eq!(trim_for("retreat", fled), fled);
         // `look` is the page, whole.
         assert!(trim_for("look", full).contains("A bell hangs in the works"));
     }
