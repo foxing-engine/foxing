@@ -3036,7 +3036,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // and doable is the card, after a teller's listener and before the rest.
             // (Watch 151: the errand's card walked a name at 23 of 45 into the
             // Cistern, and the safety card walked it out: a loop, and a fall.)
-            if !hurt {
+            // (Watches 184 to 186, five seats: after a kill "Next open to you: a
+            // lanternfly in Lantern Row", and the card a walk for sheets or a room
+            // to dig: under seven tenths, which is where most fights leave a name,
+            // no errand was the card's at all, and a `rest` read once is not read
+            // again for three minutes.) An errand is sized as the name stands
+            // (one that is not its own as it stands is not picked), and a room
+            // left hurt has its errand put by: so an errand is the card's from
+            // half the name's hit points, where the safety card's own line is.
+            if !hurt || hp >= max * 0.5 {
                 // (Watch 152, three seats: the errand's card dropped after a step
                 // or two for a listener's, "about 30 story trips for about 30 XP",
                 // with sixteen errands open.) The errand is first, the listener next.
