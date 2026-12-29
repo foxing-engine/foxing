@@ -1848,6 +1848,20 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
                 if !stands && !off && !to.is_empty() {
                     st["held"] = json!({"key": key, "at": world.now().0, "why": format!("The walk to {to} that you set out on.")});
                     let _ = write(world, name, st);
+                } else if stands {
+                    // (Watch 180, three seats: "walked 3 steps for a proofreader;
+                    // the arrival card said `travel south`"; "for Fulwell's story:
+                    // on arrival, `travel over`".) A walk by a room's name that
+                    // came the whole way in one line was never held, so nothing
+                    // said it had arrived, and an errand elsewhere took the card.
+                    // It has arrived: what the room offers leads.
+                    if let Some(room) = super::rooms::room_of(world, f.citizen)
+                        .and_then(|r| plain_str(world, r, ROOM, "name"))
+                        .map(str::to_string)
+                    {
+                        st["arrived"] = json!({"room": room, "at": world.now().0});
+                        let _ = write(world, name, st);
+                    }
                 }
             }
         }

@@ -23536,6 +23536,49 @@ fn what_the_card_asked_for_and_got_leaves_the_card() {
     assert!(super::tutorial::state(&w, "dave")["passed"]["travel \"The Mudroom\""].is_null());
 }
 
+/// Watch 180 (three seats): a walk by a room's name that came the whole way in
+/// one line was not known to have arrived, and an errand elsewhere took the card
+/// from what the name had walked there for.
+#[test]
+fn a_walk_by_name_that_arrives_gives_the_room_the_card() {
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "travel", json!(["The Fogbank"]));
+    super::tutorial::sent(&mut w, "dave", "travel \"The Fogbank\"", None);
+    let st = super::tutorial::state(&w, "dave");
+    assert_eq!(st["arrived"]["room"], "The Fogbank", "{st}");
+    assert!(st["held"].is_null(), "{st}");
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watch 179 and 180 (an editor on a phone, twice): `waiting` was "one blob". On a
+/// phone what is kept of the level is first, and what waits is a line each, the
+/// first three; a keyboard has the paragraph it had.
+#[test]
+fn a_phones_waiting_is_what_is_kept_then_a_line_for_each_thing() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    super::memory::earn_chunk(&mut w, "dave", f.window, "moth", 30.0, 0.5, &curves()).unwrap();
+    w.tick();
+    let wide = super::tomorrow::said_with(&w, "dave", true).unwrap();
+    assert!(wide.contains("What is waiting for you: "), "{wide}");
+    assert!(!wide.contains('\n'), "{wide}");
+    super::lean::PHONE.with(|p| p.set(true));
+    let phone = super::tomorrow::said_with(&w, "dave", true).unwrap();
+    super::lean::PHONE.with(|p| p.set(false));
+    assert!(
+        phone.starts_with("Of your level, 30 now, you keep about "),
+        "{phone}"
+    );
+    assert!(phone.contains("\nWaiting for you:\n\u{b7} "), "{phone}");
+    assert!(
+        phone.lines().filter(|l| l.starts_with('\u{b7}')).count() <= 3,
+        "{phone}"
+    );
+}
+
 /// Watch 180 (all four seats): midnight UTC opened the errands again and nothing
 /// said so. The day that turns while a name is in the world is said, once.
 #[test]

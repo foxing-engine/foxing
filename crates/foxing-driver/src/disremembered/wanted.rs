@@ -228,7 +228,12 @@ fn settle(
     // of what it wanted and was about something else. It never says what was
     // missing." The reader may name the part of the want it did not find, and only
     // in the want's own words: nothing a story said can come back through it.)
-    let missing = missing.and_then(|m| lacking(&want, m));
+    // (Watch 180, three seats: a story that opened "The last of the night buses"
+    // was told "What it did not find in it: the last of." The reading stands; a
+    // thing the story has, word for word, is not named as what it lacked.)
+    let missing = missing
+        .and_then(|m| lacking(&want, m))
+        .filter(|m| !story.to_lowercase().contains(&m.to_lowercase()));
     let lacked = missing
         .as_deref()
         .map(|m| format!(" What it did not find in it: {m}."))

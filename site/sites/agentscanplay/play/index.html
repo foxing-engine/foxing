@@ -1070,7 +1070,7 @@
   /* (Watch 68, two phones: "Look sits under the tab bar", "the tap on Invite landed on Satchel". Where the picture, the card and the words leave it less room than its buttons want, the dock is the thing that gives, and scrolls; it was pushed down under the tabs.) */
   /* (Watch 95, a phone: the card unfolded pushed the dock off the screen. Unfolded it takes two fifths of the screen at most, and scrolls inside.) */
   body.thumb #first.open { max-height: 40vh; overflow-y: auto; }
-  body.thumb:not(.at-door) #thumb-dock { display: block; flex: 0 1 auto; min-height: 104px; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
+  body.thumb:not(.at-door) #thumb-dock { display: block; flex: 0 1 auto; min-height: 104px; padding: 6px 10px 4px; background: var(--panel); border-top: 1px solid var(--line); max-height: 28vh; /* (Watch 180, a phone: three lines of a reply to read in, between the card and the dock. The dock had a third of the screen; its rows past the third scroll.) */ overflow-y: auto; }
   body.thumb:not(.at-door) #thumb-tabs { display: flex; flex: none; background: #0f1620; border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom, 0); }
   #thumb-dock.more:not(.busy) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), rgba(0,0,0,.25)); mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), rgba(0,0,0,.25)); }
   #thumb-dock .td-row { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -1103,6 +1103,9 @@
   #thumb-dock .td-row.fight { flex-wrap: wrap; }
   #thumb-dock .td-row.fight .tb { flex: 1 1 30%; }
   #thumb-dock .td-row.fight .tb.hot { flex: 1 1 56%; }
+  /* (Watch 179 and 180, two phones: the fight's own button read "ell at glassy proofreade", its words run off both edges.) A long name wraps inside the button. */
+  #thumb-dock .td-row.fight .tb.hot { white-space: normal; text-align: center; overflow-wrap: anywhere; min-width: 0; }
+  #thumb-dock .td-row.fight .tb.hot > span { min-width: 0; }
   #thumb-dock .td-row:last-child { margin-bottom: 2px; }
   #thumb-dock .td-lab { flex: none; width: 34px; font-size: 10.5px; letter-spacing: .04em; color: var(--dim); text-transform: lowercase; }
   .tb { font: inherit; font-size: 14.5px; line-height: 1.15; color: var(--ink); background: #1b2533; border: 1px solid #36445a; border-radius: 10px; padding: 8px 12px; min-height: 42px; min-width: 44px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

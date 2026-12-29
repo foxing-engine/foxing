@@ -504,6 +504,33 @@ pub fn said_with(world: &World, actor: &str, with_fade: bool) -> Option<String> 
     } else {
         ""
     };
+    // (Watch 179 and 180, an editor on a phone, twice: "`waiting`: one blob, not
+    // clear; want 'Tomorrow: …' first". On a phone: what is kept of the level
+    // first (D194 a), then what does not fade, then what waits, a line each and
+    // the first three; a wider screen has them all.)
+    if super::lean::PHONE.with(|p| p.get()) {
+        let mut out: Vec<String> = Vec::new();
+        if !fades.trim().is_empty() {
+            out.push(fades.trim().to_string());
+        }
+        if !kept_said.trim().is_empty() {
+            out.push(kept_said.trim().to_string());
+        }
+        out.push("Waiting for you:".to_string());
+        for l in lines.iter().take(3) {
+            out.push(format!("\u{b7} {l}."));
+        }
+        if lines.len() > 3 {
+            out.push(format!(
+                "({} more: a wider screen lists them.)",
+                lines.len() - 3
+            ));
+        }
+        if !passing.is_empty() {
+            out.push(passing.trim().to_string());
+        }
+        return Some(out.join("\n"));
+    }
     Some(format!(
         "{kept_said}What is waiting for you: {}.{fades}{passing}",
         lines.join(". ")
