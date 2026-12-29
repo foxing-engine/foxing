@@ -1814,6 +1814,7 @@
   // asked for it), not its tail: on a phone `lore` showed only its last paragraph.
   // What is said in the next moments (the Docent's word after it) does not pull it away.
   let headEl = null, headAt = 0, youAt = 0;
+  let saidRunEl = null, saidRunAt = 0, saidRunFoot = false;
   function settleLog(el, cls) {
     if (cls === "you") youAt = Date.now();
     if (el && cls !== "you" && el.offsetHeight > log.clientHeight * 0.85) {
@@ -1824,6 +1825,15 @@
     if (el && cls !== "you" && !headEl && document.body.classList.contains("thumb") && Date.now() - youAt < 6000) {
       const you = [...log.querySelectorAll(".line.you")].pop();
       if (you) { const top = you.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop; if (log.scrollHeight - top > log.clientHeight + 8) { headEl = you; headAt = Date.now(); } }
+    }
+    /* (Watches 182 to 184, four phones: "the verdict opened at page 7 of 8", "5/7", "page 13 of 19: place lost": a story's verdict comes a minute after the telling, in several lines, and each was followed to the last.) What the world says by itself, in a run of lines, to a reader who was at the foot of the page, is read from its first line once it is taller than the window. */
+    if (el && cls !== "you" && document.body.classList.contains("thumb")) {
+      if (Date.now() - saidRunAt > 1500) { saidRunEl = el; saidRunFoot = log.scrollHeight - el.offsetHeight - log.scrollTop - log.clientHeight <= 60; }
+      saidRunAt = Date.now();
+      if (!headEl && Date.now() - youAt >= 6000 && saidRunFoot && saidRunEl && saidRunEl.isConnected && saidRunEl !== el) {
+        const top = saidRunEl.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
+        if (log.scrollHeight - top > log.clientHeight + 8) { headEl = saidRunEl; headAt = Date.now(); }
+      }
     }
     // D112: a reader part-way through a reply on a phone keeps the page they are on; what the room says meanwhile is added below, and the pager counts it.
     const midway = el && cls !== "you" && !headEl && document.body.classList.contains("thumb") && log.scrollHeight - el.offsetHeight - log.scrollTop - log.clientHeight > 60;
