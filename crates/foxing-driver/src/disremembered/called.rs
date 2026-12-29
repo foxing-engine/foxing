@@ -386,8 +386,15 @@ pub fn an_said(text: &str) -> String {
             || low.starts_with("umb");
         // A lone letter or a mark is not a word ("a a", "a {i|e}").
         let word = after.chars().take_while(|c| c.is_alphabetic()).count() >= 2;
+        // (Watch 182: "An An at the front has been used so often its point is
+        // rounded", of the wooden letters.) After "an" or "the" an A is the letter,
+        // and no article.
+        let letter = rest[..at]
+            .rsplit(|c: char| !c.is_alphabetic())
+            .next()
+            .is_some_and(|w| matches!(w.to_lowercase().as_str(), "an" | "the" | "letter"));
         out.push_str(&rest[..at + len - 1]);
-        if vowel && word {
+        if vowel && word && !letter {
             out.push('n');
         }
         out.push(' ');
@@ -395,6 +402,19 @@ pub fn an_said(text: &str) -> String {
     }
     out.push_str(rest);
     out[1..].to_string()
+}
+
+#[cfg(test)]
+#[test]
+fn the_letter_a_is_no_article() {
+    assert_eq!(
+        an_said("An A at the front has worn."),
+        "An A at the front has worn."
+    );
+    assert_eq!(
+        an_said("A erratum and a hourhand."),
+        "An erratum and an hourhand."
+    );
 }
 
 /// A room's name inside a sentence: "in the Fogbank", not "in The Fogbank". The

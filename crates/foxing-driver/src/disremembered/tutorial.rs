@@ -1525,27 +1525,54 @@ fn onward(world: &World, name: &str, key: &str) -> Option<String> {
             let level = super::memory::level(world, f.window);
             // The fighter's road, door by door.
             let road = ["shallows", "ossuary", "gallery", "oubliette"];
-            let doors: Vec<(String, f64)> = road
+            // (Watch 182, a keyboard at level 262: "The door for you is the
+            // Ossuary (it asks 250)" and on arrival "4 revenants… not yours as you
+            // stand: felling them all costs you about 192 hit points, and you have
+            // 56"; fled, and `next` said the Ossuary again.) The door for a name is
+            // the deepest its level opens whose room is its own as it stands; a
+            // deeper one that is open and not yet its own is said as that.
+            let doors: Vec<(String, f64, bool)> = road
                 .iter()
                 .filter_map(|k| {
                     let r = super::rooms::room_by_key(world, k)?;
                     Some((
                         plain_str(world, r, ROOM, "name")?.to_string(),
                         super::rooms::gate_of(world, r)?,
+                        combat::sized_up_hunt(world, f.citizen, f.window, r)
+                            .is_some_and(|(_, _, not_yours)| not_yours),
                     ))
                 })
+                .collect();
+            let beyond = doors
+                .iter()
+                .rev()
+                .find(|(_, asks, _)| *asks <= level)
+                .filter(|(_, _, not_yours)| *not_yours)
+                .map(|(n, asks, _)| {
+                    format!(
+                        " {n} (it asks {asks:.0}) is open to your level too, but what hunts there together is not yours as you stand: its door says what it would cost."
+                    )
+                })
+                .unwrap_or_default();
+            let doors: Vec<(String, f64)> = doors
+                .into_iter()
+                .filter(|(_, asks, not_yours)| *asks > level || !*not_yours)
+                .map(|(n, asks, _)| (n, asks))
                 .collect();
             let open = doors.iter().rev().find(|(_, asks)| *asks <= level);
             let shut = doors.iter().find(|(_, asks)| *asks > level);
             Some(match (open, shut) {
                 (Some((n, asks)), Some((m, more))) => format!(
-                    "Your level is {level:.0}. The door for you is {n} (it asks {asks:.0}): `travel \"{n}\"`, and `look` there sizes up the fight first. The next, {m}, asks {more:.0}."
+                    "Your level is {level:.0}. The door for you is {n} (it asks {asks:.0}): `travel \"{n}\"`, and `look` there sizes up the fight first. The next, {m}, asks {more:.0}.{beyond}"
+                ),
+                (Some((n, asks)), None) if !beyond.is_empty() => format!(
+                    "Your level is {level:.0}. The door for you is {n} (it asks {asks:.0}): `travel \"{n}\"`, and `look` there sizes up the fight first.{beyond}"
                 ),
                 (Some((n, asks)), None) => format!(
                     "Your level is {level:.0}, and every door on the hunter's road is yours: {n} (it asks {asks:.0}) is the deepest, `travel \"{n}\"`."
                 ),
                 (None, Some((m, more))) => format!(
-                    "Your level is {level:.0}. The Fogbank's wisps are your size: `travel \"The Fogbank\"` and `attack wisp`. The first door, {m}, asks {more:.0}."
+                    "Your level is {level:.0}. The Fogbank's wisps are your size: `travel \"The Fogbank\"` and `attack wisp`. The first door, {m}, asks {more:.0}.{beyond}"
                 ),
                 (None, None) => return None,
             })
@@ -1755,7 +1782,19 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
         let mut st = state(world, name);
         let t = world.now().0;
         let shown = st["idea_last"].as_str().unwrap_or("").to_string();
-        let key = st["idea_key"].as_str().map(str::to_string);
+        let mut key = st["idea_key"].as_str().map(str::to_string);
+        // A thing put by, shown all the same and now taken up, is put by no more.
+        if key.is_none() && !shown.is_empty() && same_line(line, &shown) {
+            if let Some(k) = st["idea_put_by"].as_str().map(str::to_string) {
+                for map in ["heldoff", "untaken"] {
+                    if let Some(m) = st[map].as_object_mut() {
+                        m.remove(&k);
+                    }
+                }
+                st["idea_put_by"] = Value::Null;
+                key = Some(k);
+            }
+        }
         if let (Some(k), false) = (key, shown.is_empty()) {
             let off = st["heldoff"][k.as_str()].as_i64().is_some_and(|u| u > t);
             if same_line(line, &shown) {
@@ -1792,6 +1831,9 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
                 // across rooms": the line is another in every room, and the thing
                 // is the same.) The thing is set down with its line.
                 st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
+                // (And it is known as a thing shown and not taken, which comes
+                // back when the card has nothing better: see `put_by_back`.)
+                st["untaken"][k.as_str()] = json!({"at": t, "line": shown});
                 st["idea_key"] = Value::Null;
                 let _ = write(world, name, st);
             }
@@ -2433,7 +2475,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                         let word = super::called::chunk_word(world, *id);
                         (
                             format!("remember {word} here"),
-                            format!("This spends {word}, worth {v:.1} of your level {level:.1}: it is left in this room of yours, and gone from you. It halves every {}{} `chunks` lists the others.", combat::human(*h), if *enough { ", which added to the room's own is enough: the least you hold that is." } else { ": added to the room's own that is not yet enough, and none you hold is; this lasts longest, and the room will want more after it." }),
+                            format!("This spends {word}, worth {v:.1} of your level {level:.1}: it is left in this room of yours, and gone from you. It halves every {}{} `chunks` lists the others.", combat::human(*h), if *enough { ", slow enough to keep this room standing, and it is the least you hold that would." } else { ": that is too quick to keep this room standing, and so is every memory you hold; this lasts longest, and the room will want more after it." }),
                         )
                     })
                 }).flatten();
@@ -4800,6 +4842,110 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     json!({"line": all[0].0, "why": all[0].1, "n": turned % all.len() + 1, "of": all.len()})
 }
 
+/// How long a thing shown and not taken stays put by before it may come back to
+/// a card that has nothing better.
+const PUT_BY_MS: i64 = 60_000;
+
+/// Housekeeping: what the card says when it has nothing to do with the world
+/// about the name (a list, a plaque, its own room's standing, a room to dig).
+fn housekeeping(line: &str, why: &str) -> bool {
+    matches!(
+        line,
+        "lore" | "slips" | "recipes" | "waiting" | "look" | "mine"
+    ) || why.contains("(Offered once a room.)")
+        || why.contains("You keep no room")
+        || why.contains("(You left it ")
+        || why.contains(", your room, is ")
+}
+
+/// Where the card would say nothing or only housekeeping: the errands, listeners
+/// and fights shown and not taken ([`PUT_BY_MS`] ago or more) are no longer put
+/// by. Whether anything came back.
+fn put_by_back(st: &mut Value, now: &Value, another: bool, t: i64) -> bool {
+    // (And the same Watch: `next another` at a slip, "the same card again, with 9
+    // errands open in ladder. Only walking away changes it".) Asked for another
+    // where the card has one idea, it is bare too.
+    let bare = match (now["line"].as_str(), now["why"].as_str()) {
+        (Some(l), Some(y)) => housekeeping(l, y) || (another && now["of"].as_u64() == Some(1)),
+        _ => true,
+    };
+    if !bare {
+        return false;
+    }
+    let back: Vec<(String, String)> = st["untaken"]
+        .as_object()
+        .map(|m| {
+            m.iter()
+                .filter(|(_, v)| v["at"].as_i64().is_some_and(|a| t - a >= PUT_BY_MS))
+                .map(|(k, v)| (k.clone(), v["line"].as_str().unwrap_or("").to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    for (k, line) in &back {
+        for map in ["heldoff", "untaken"] {
+            if let Some(m) = st[map].as_object_mut() {
+                m.remove(k);
+            }
+        }
+        for map in ["passed", "downed"] {
+            if let Some(m) = st[map].as_object_mut() {
+                m.remove(line);
+            }
+        }
+    }
+    !back.is_empty()
+}
+
+#[cfg(test)]
+#[test]
+fn what_was_shown_and_not_taken_comes_back_to_a_bare_card() {
+    let t = 10_000_000;
+    let put = |at: i64| {
+        json!({
+            "heldoff": {"wrack/k": at + PASSED_MS},
+            "untaken": {"wrack/k": {"at": at, "line": "travel north"}},
+            "passed": {"travel north": at, "lore": at},
+            "downed": {"travel north": at},
+        })
+    };
+    // Something worth doing is on the card: nothing comes back.
+    let mut st = put(t - 5 * 60_000);
+    assert!(!put_by_back(
+        &mut st,
+        &json!({"line": "attack wisp", "why": "Sized up: a wisp.", "of": 1}),
+        false,
+        t
+    ));
+    assert!(st["heldoff"]["wrack/k"].is_i64());
+    // Asked for another where that is the one idea: it comes back.
+    assert!(put_by_back(
+        &mut st,
+        &json!({"line": "solve \"", "why": "A slip.", "of": 1}),
+        true,
+        t
+    ));
+    assert!(st["heldoff"]["wrack/k"].is_null());
+    // Put by a moment ago: not yet.
+    let mut st = put(t - 10_000);
+    assert!(!put_by_back(&mut st, &Value::Null, false, t));
+    // A bare card, or housekeeping, a minute on: it is back, and its line is not held against it.
+    for now in [
+        Value::Null,
+        json!({"line": "travel \"The Mudroom\"", "why": "You keep no room. In the Mudroom one memory digs you one."}),
+    ] {
+        let mut st = put(t - 61_000);
+        assert!(put_by_back(&mut st, &now, false, t));
+        assert!(
+            st["heldoff"]["wrack/k"].is_null() && st["untaken"]["wrack/k"].is_null(),
+            "{st}"
+        );
+        assert!(
+            st["passed"]["travel north"].is_null() && st["passed"]["lore"].is_i64(),
+            "{st}"
+        );
+    }
+}
+
 /// The card's count, said after its line. (Watch 63, the gate: "(idea 1 of 1;
 /// `next another` turns to the next.)", asked twice, was the same line twice.)
 fn counted(now: &Value) -> String {
@@ -5196,7 +5342,18 @@ pub fn register(world: &mut World) {
                         write(w, &name, st.clone())?;
                     }
                 }
-                let now = idea(w, &name, &st);
+                let mut now = idea(w, &name, &st);
+                // (Watch 182, a keyboard with four errands open: "no card at all on
+                // screen"; "`next another`: look."; "travel The Mudroom (You keep no
+                // room): I have 4 open errands". D193 a shows an errand once and
+                // puts it by for twenty minutes if another line is sent; a few
+                // minutes of play put every errand by, and the card was housekeeping
+                // or nothing.) When the card has nothing, or only housekeeping, what
+                // was shown and not taken a minute ago or more comes back.
+                if put_by_back(&mut st, &now, turn, w.now().0) {
+                    write(w, &name, st.clone())?;
+                    now = idea(w, &name, &st);
+                }
                 // D156 a: the first time another name in the room leads the card is
                 // kept, with nothing yet sent since.
                 if now["why"].as_str().is_some_and(|y| y.contains(LEAD_SAYS)) {
@@ -5220,9 +5377,29 @@ pub fn register(world: &mut World) {
                     .and_then(|y| hold_key_of(w, &name, &st, w.now().0, y))
                     .map(Value::String)
                     .unwrap_or(Value::Null);
-                if now["line"].is_string() && (now["line"] != st["idea_last"] || would != st["idea_key"]) {
+                // (Watch 182, a phone: `travel "The Lamp Table"`, for Fidelle's
+                // wanted story, shown three times and passed over, then taken:
+                // "on arrival the card is `story lampmoth`, Fidelle forgotten". A
+                // listener put by was still the card's line where nothing else
+                // was, and taken up it was not held.) What the line is for is
+                // noted though it is put by, so that taking it up takes it up.
+                let put_by = if would.is_null() {
+                    now["why"]
+                        .as_str()
+                        .and_then(|y| aud_of(y).map(|n| format!("aud:{n}")))
+                        .map(Value::String)
+                        .unwrap_or(Value::Null)
+                } else {
+                    Value::Null
+                };
+                if now["line"].is_string()
+                    && (now["line"] != st["idea_last"]
+                        || would != st["idea_key"]
+                        || put_by != st["idea_put_by"])
+                {
                     st["idea_last"] = now["line"].clone();
                     st["idea_key"] = would;
+                    st["idea_put_by"] = put_by;
                     write(w, &name, st.clone())?;
                 }
                 if !card {

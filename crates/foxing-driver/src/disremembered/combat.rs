@@ -3151,10 +3151,9 @@ pub fn sized_up(
             // three lanternflies that fell in a blow each: the line sizes the
             // hardest thing in the room and spoke for all of it.)
             "Sized up, as you stand now: {} is more than you can fell yet, and keeps to itself unless struck; struck, it would take about {rounds:.0} of your blows and fells you in about {stand:.0} of its{}",
-            {
-                let mut ch = who.chars();
-                ch.next().map(|f| f.to_uppercase().collect::<String>() + ch.as_str()).unwrap_or_default()
-            },
+            // (Watch 182, a phone: "Sized up: A lamt is more than you can fell
+            // yet", a capital in the middle of the line.)
+            who,
             fall_said(world, citizen, window, verdict)
         ));
     }
@@ -3191,7 +3190,12 @@ pub fn sized_up(
         // first telling", 8 hit points.) A trick is part of the price here as it is
         // of a thing fought by the blade.
         let trick = super::stacks::trick_of(world, c.0)
-            .map(|t| format!(". It has a trick: {}", super::stacks::trick_said(t)))
+            .map(|t| {
+                format!(
+                    ". It has a trick: {}",
+                    super::stacks::trick_said_of(world, c.0, t)
+                )
+            })
             .unwrap_or_default();
         return Some(format!(
             "Sized up, as you stand now: {who} is fought by telling, not by the blade, which lands a quarter on it (`story {} \"…\"`, of a fight you remember, naming what you fought); you fall in about {stand:.0} of its blows{clock}{mine}{trick}",
@@ -3234,12 +3238,15 @@ pub fn sized_up(
             match (held.first(), held.last()) {
                 (Some(lo), Some(hi)) => format!(
                     "; and it has a trick: {} (the memories you hold now are worth {lo:.0} to {hi:.0} each)",
-                    super::stacks::trick_said(t)
+                    super::stacks::trick_said_of(world, c.0, t)
                 ),
-                _ => format!("; and it has a trick: {}", super::stacks::trick_said(t)),
+                _ => format!("; and it has a trick: {}", super::stacks::trick_said_of(world, c.0, t)),
             }
         }
-        Some(t) => format!("; and it has a trick: {}", super::stacks::trick_said(t)),
+        Some(t) => format!(
+            "; and it has a trick: {}",
+            super::stacks::trick_said_of(world, c.0, t)
+        ),
         None => String::new(),
     };
     // (Watches 155 and 156: "The shell took that one, all but a point of it", an
@@ -3270,7 +3277,7 @@ pub fn sized_up(
             others.push_str(&format!(
                 "; and the {} here has a trick too: {}",
                 o.1,
-                super::stacks::trick_said(t)
+                super::stacks::trick_said_of(world, o.0, t)
             ));
         }
     }
@@ -5145,6 +5152,30 @@ pub fn register(world: &mut World, curves: Curves) {
                             if asked == kind {
                                 here.iter()
                                     .find(|o| o.0 != c && o.1 == kind && super::mind::name(w, o.0).is_none() && !super::mind::shaken(w, o.0) && super::kindle::born_at(w, o.0).is_none())
+                                    .map(|o| o.0)
+                                    .or(Some(c))
+                            } else {
+                                Some(c)
+                            }
+                        }
+                        // (Watch 182, a keyboard on an errand: the card's `attack
+                        // revenant` in the Ossuary chose THE TWOFOLD, "alone you can
+                        // wound it and no more", with three plain revenants beside
+                        // it.) A kind's bare name is one of its plain ones, where
+                        // one stands; the twofold is taken by its own word.
+                        Some(c) if super::company::is_twofold(w, c) && super::mind::name(w, c).is_none() => {
+                            let kind = plain_str(w, c, CREATURE, "name").unwrap_or("").to_string();
+                            let asked = name.trim().trim_start_matches("the ").to_lowercase();
+                            if asked == kind {
+                                here.iter()
+                                    .find(|o| {
+                                        o.0 != c
+                                            && o.1 == kind
+                                            && super::mind::name(w, o.0).is_none()
+                                            && !super::mind::shaken(w, o.0)
+                                            && !super::company::is_twofold(w, o.0)
+                                            && super::kindle::born_at(w, o.0).is_none()
+                                    })
                                     .map(|o| o.0)
                                     .or(Some(c))
                             } else {

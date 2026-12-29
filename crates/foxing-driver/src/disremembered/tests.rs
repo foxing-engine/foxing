@@ -622,7 +622,7 @@ fn a_phone_has_what_keeps_to_itself_sized_once_a_visit_for_each_kind() {
     let dir = tempfile::tempdir().unwrap();
     let mut w = open(dir.path(), Timestamp(1_000_000));
     login(&mut w, "dave", "test", PASS).unwrap();
-    let moth = "You go east. The Threshold.\nFor you, now: Nothing hunts here. Sized up, as you stand now: A mothhousekeeper is more than you can fell yet, and keeps to itself unless struck; struck, it would take about 141 of your blows and fells you in about 5 of its; a fall here would take no memory.\nExits: west.";
+    let moth = "You go east. The Threshold.\nFor you, now: Nothing hunts here. Sized up, as you stand now: a mothhousekeeper is more than you can fell yet, and keeps to itself unless struck; struck, it would take about 141 of your blows and fells you in about 5 of its; a fall here would take no memory.\nExits: west.";
     let copyist = moth.replace("mothhousekeeper", "mothcopyist");
     PHONE.with(|p| p.set(true));
     let first = hush(&mut w, "dave", moth);
@@ -638,17 +638,17 @@ fn a_phone_has_what_keeps_to_itself_sized_once_a_visit_for_each_kind() {
         "{second}"
     );
     assert!(
-        other.contains("A mothcopyist is more than you can fell yet"),
+        other.contains("a mothcopyist is more than you can fell yet"),
         "{other}"
     );
     assert!(
-        looked.contains("A mothhousekeeper is more than you can fell yet"),
+        looked.contains("a mothhousekeeper is more than you can fell yet"),
         "{looked}"
     );
     // A keyboard: every arrival, as it was.
     login(&mut w, "erin", "test", PASS).unwrap();
     hush(&mut w, "erin", moth);
-    assert!(hush(&mut w, "erin", moth).contains("A mothhousekeeper is more than you can fell yet"));
+    assert!(hush(&mut w, "erin", moth).contains("a mothhousekeeper is more than you can fell yet"));
 }
 
 /// David, 12-24 ("compress while still being whimsical"): a rule's sentence is said
@@ -26847,6 +26847,96 @@ fn a_held_walk_ends_at_its_door_and_the_room_has_the_card() {
             .all(|(_, y)| !y.contains("What level ")),
         "{:?}",
         tutorial::ideas(&w, "dave")
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// (Watch 182: the card's `attack revenant` chose THE TWOFOLD, with plain
+/// revenants beside it.) A kind's bare name is a plain one of the kind, where
+/// one stands.
+#[test]
+fn a_kinds_bare_name_is_not_the_twofold_where_a_plain_one_stands() {
+    use super::company;
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    admin(&mut w, "dave", "bring", json!(["tyler", "fogbank"]));
+    let here = rooms::room_by_key(&w, "fogbank").unwrap();
+    // The room's own are cleared, so the twofold is the first of its kind.
+    for c in combat::creatures_in(&w, here) {
+        w.record(
+            foxing_log::Actor::Driver,
+            StoreEvent::EntityRemoved { id: c.0 },
+        )
+        .unwrap();
+    }
+    let mut two = None;
+    for i in 0..40 {
+        w.seed(900 + i);
+        let c = combat::spawn_one(&mut w, here, combat::def_by_key("hollow").unwrap()).unwrap();
+        company::arrived(&mut w, here, c, "hollow").unwrap();
+        if company::is_twofold(&w, c) {
+            two = Some(c);
+            break;
+        }
+        w.record(
+            foxing_log::Actor::Driver,
+            StoreEvent::EntityRemoved { id: c },
+        )
+        .unwrap();
+    }
+    let two = two.expect("a twofold comes with two names awake");
+    let plain = combat::spawn_one(&mut w, here, combat::def_by_key("hollow").unwrap()).unwrap();
+    assert!(!company::is_twofold(&w, plain));
+    let f = find_citizen(&w, "dave").unwrap();
+    let _ = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "attack",
+        json!(["hollow"]),
+    );
+    assert_eq!(
+        combat::engaged_with(&w, f.citizen),
+        Some(plain),
+        "the plain hollow, and not the twofold ({})",
+        two.0
+    );
+}
+
+/// (Watch 182, a phone: a listener's walk shown three times and passed over, then
+/// taken with "do it": "on arrival the card is `story lampmoth`, Fidelle
+/// forgotten".) A thing put by that the card shows all the same is held when its
+/// line is sent.
+#[test]
+fn a_thing_put_by_and_then_taken_up_is_held() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let t = w.now().0;
+    let mut st = tutorial::state(&w, "dave");
+    st["held"] = Value::Null;
+    st["heldoff"] = json!({"aud:Fidelle": t + 600_000});
+    st["untaken"] = json!({"aud:Fidelle": {"at": t, "line": "travel \"The Lamp Table\""}});
+    st["idea_last"] = json!("travel \"The Lamp Table\"");
+    st["idea_key"] = Value::Null;
+    st["idea_put_by"] = json!("aud:Fidelle");
+    tutorial::write(&mut w, "dave", st).unwrap();
+    // A read leaves it as it was.
+    tutorial::sent(&mut w, "dave", "look", None);
+    let st = tutorial::state(&w, "dave");
+    assert!(
+        st["held"].is_null() && st["heldoff"]["aud:Fidelle"].is_i64(),
+        "{st}"
+    );
+    // The card's line, sent: taken up, and put by no more.
+    tutorial::sent(&mut w, "dave", "travel \"The Lamp Table\"", None);
+    let st = tutorial::state(&w, "dave");
+    assert_eq!(st["held"]["key"], "aud:Fidelle", "{st}");
+    assert!(
+        st["heldoff"]["aud:Fidelle"].is_null() && st["untaken"]["aud:Fidelle"].is_null(),
+        "{st}"
     );
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }

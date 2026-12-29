@@ -1206,7 +1206,7 @@ pub fn register(world: &mut World) {
                 if free_miss(w, &name, s.key) {
                     return Ok(Outcome::new(
                         format!(
-                            "That is not it, and a first miss at the keyboard costs nothing: {} hears you again at once. The next miss today shuts it for {} minutes. The answer is in the world, not on this page.",
+                            "That is not it, and a first miss costs nothing: {} hears you again at once. The next miss today shuts it for {} minutes. The answer is in the world, not on this page.",
                             s.title,
                             retry_ms(w, &name, RETRY_MS) / 60_000
                         ),

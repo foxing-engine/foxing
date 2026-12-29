@@ -3146,14 +3146,14 @@ pub fn describe_as(
                             match (held.first(), held.last()) {
                                 (Some(lo), Some(hi)) => format!(
                                     "; {} (of what you hold now, a tenth is {:.1} to {:.1} a time)",
-                                    super::stacks::trick_said(t),
+                                    super::stacks::trick_said_of(world, cid, t),
                                     lo / 10.0,
                                     hi / 10.0
                                 ),
-                                _ => format!("; {}", super::stacks::trick_said(t)),
+                                _ => format!("; {}", super::stacks::trick_said_of(world, cid, t)),
                             }
                         }
-                        Some(t) => format!("; {}", super::stacks::trick_said(t)),
+                        Some(t) => format!("; {}", super::stacks::trick_said_of(world, cid, t)),
                         None => String::new(),
                     },
                 };

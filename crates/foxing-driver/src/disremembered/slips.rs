@@ -765,7 +765,7 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
         if super::lore::free_miss(world, &ctx.actor, &format!("slip:{}", slip.room)) {
             return Ok(Outcome::new(
                 format!(
-                    "That is not what the world says just now. {} A first miss at the keyboard costs nothing: the slip hears you again at once. The next miss today is paid for in time. Where a reader might look: {}.",
+                    "That is not what the world says just now. {} A first miss costs nothing: the slip hears you again at once. The next miss today is paid for in time. Where a reader might look: {}.",
                     missed(&asked, text),
                     asked.look
                 ),

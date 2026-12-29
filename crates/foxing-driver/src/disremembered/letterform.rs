@@ -458,7 +458,7 @@ fn solve(
         // A first mistake at the keyboard is free, as at a slip.
         if super::lore::free_miss(world, &ctx.actor, &format!("sheet:{}", s.room)) {
             return Ok(Outcome::new(
-                "That is not what the sheet hides, and a first miss at the keyboard costs nothing: it hears you again at once. Look at how it is set, not at what it says.".to_string(),
+                "That is not what the sheet hides, and a first miss costs nothing: it hears you again at once. Look at how it is set, not at what it says.".to_string(),
                 json!({"specimen": i + 1, "right": false, "free": true}),
             ));
         }
@@ -961,7 +961,7 @@ fn hell_solve(
     if norm(text) != d.answer {
         if super::lore::free_miss(world, &ctx.actor, &format!("sheet:hellbox:{day}")) {
             return Ok(Outcome::new(
-                "That is not what the sheet hides, and a first miss at the keyboard costs nothing. Look at how it is set, not at what it says.".to_string(),
+                "That is not what the sheet hides, and a first miss costs nothing. Look at how it is set, not at what it says.".to_string(),
                 json!({"specimen": 9, "right": false, "free": true}),
             ));
         }

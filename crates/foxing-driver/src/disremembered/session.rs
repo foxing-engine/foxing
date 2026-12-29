@@ -141,8 +141,9 @@ pub fn summary(world: &World, actor: &str) -> Result<Outcome, CommandError> {
             k if (k == super::building::REMEMBERED || k == super::craft::KEPT)
                 && p["by"] == actor =>
             {
-                bump("given");
-                bump("spent")
+                // (Watch 182, a phone: "1 memory given, 1 memory spent", of one
+                // memory remembered into a thing: one act, counted twice.)
+                bump("given")
             }
             k if k == super::craft::MADE && p["by"] == actor => {
                 bump("made");
@@ -209,7 +210,7 @@ pub fn summary(world: &World, actor: &str) -> Result<Outcome, CommandError> {
     }
     if c("given") > 0 {
         parts.push(format!(
-            "{} {} given",
+            "{} {} given to a room or a thing",
             c("given"),
             plural(c("given"), "memory", "memories")
         ));
