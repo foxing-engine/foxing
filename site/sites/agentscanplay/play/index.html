@@ -3742,6 +3742,8 @@
       const go = [], here = new Map(), does = [];
       for (const e of entries) {
         if (/^→ /.test(e.label)) { go.push(e); continue; }
+        /* (Watch 181, a speedrunner on a phone: seventeen Take buttons filled a fight's dock, and a tap on one drew a blow nothing had warned of.) In a fight the ground's things are not on the dock: they are there when it is over. */
+        if (st.fight && /^take /.test(e.label)) continue;
         const m = /^(?:on you: )?(attack|story|tell|take|read|append|remember →|ask the) (.+?)( \(on you\))?$/.exec(e.label);
         if (m && !/^(look|map|chunks|rest|retreat)$/.test(e.label)) {
           // The Reading Rooms' kinds are fought by telling: the chip says "tell", its
