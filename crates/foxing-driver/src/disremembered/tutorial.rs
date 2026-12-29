@@ -1924,8 +1924,13 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
     // sized "yours" and the errand walked in; struck on arrival it was "not yours
     // as you stand" and the card walked out; mended, in again.) A name that
     // leaves a hunted room hurt has that room's errands put by for five minutes.
-    if verb == "travel" && refused.is_none() {
-        let hurt = combat::hp(world, f.citizen) < combat::max_hp(world, f.citizen) * 0.7;
+    // (Watch 186, a phone: a fight retreated from at more than seven tenths, and
+    // in the next two rooms "travel west… an engrosser… keeps to it until the
+    // fight is fought": "the card sends me straight back in".) A retreat that
+    // left the room says the same as leaving it hurt, whatever is left of the name.
+    let fled = verb == "retreat" && combat::engaged_with(world, f.citizen).is_none();
+    if (verb == "travel" || fled) && refused.is_none() {
+        let hurt = fled || combat::hp(world, f.citizen) < combat::max_hp(world, f.citizen) * 0.7;
         let from = world.came_from(name).filter(|from| {
             Some(*from) != super::rooms::room_of(world, f.citizen)
                 && combat::hunter_in(world, *from).is_some()
