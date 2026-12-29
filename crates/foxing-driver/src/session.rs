@@ -579,7 +579,7 @@ async fn run(socket: WebSocket, s: Shared) {
                                 if !auto && !matches!(command.as_str(), "next" | "tutorial" | "quit" | "login") {
                                     w.begin_unit();
                                     crate::disremembered::tutorial::UNSENT.with(|u| u.set(true));
-                                    let card_args = json!(["card"]);
+                                    let card_args = json!(["card over"]);
                                     let c = crate::net::compiled_passage(&mut w, &s, &mut budget, &name, kind, crate::gate::Via::Session, "next", &card_args);
                                     crate::disremembered::tutorial::UNSENT.with(|u| u.set(false));
                                     w.end_unit();
@@ -598,6 +598,12 @@ async fn run(socket: WebSocket, s: Shared) {
                                                 v["card"]["why"] = json!(y);
                                             }
                                         }
+                                    } else if cj["ok"] == true {
+                                        // (Watch 181: "when nothing replaces the card,
+                                        // an old one stays on screen".) With nothing to
+                                        // suggest, the reply says so, and the page puts
+                                        // the old card away.
+                                        v["card"] = json!({"none": true});
                                     }
                                 }
                                 // (And the card the page asks for itself, the same.)

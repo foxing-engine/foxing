@@ -438,7 +438,7 @@ fn ladder(text: &str, whole: &str) -> Option<String> {
         format!("{at}: errands that pay, each once a day, by the level a door asks. None is open to you yet.{next}{again}")
     } else {
         format!(
-            "{head} Open to you (the door's level, then the errand):\n{}\n(`where <kind>` gives the way.{again} A wider screen lists every door.)",
+            "{head} Open to you (the door's level, then the errand):\n{}\n(`where <kind>` gives the way.{again})",
             open.join("\n")
         )
     })
@@ -457,10 +457,7 @@ fn rows(text: &str) -> String {
         if is_row(l) {
             seen += 1;
             if seen == ROWS + 1 {
-                out.push(format!(
-                    "({} more, smaller each: a wider screen lists them all.)",
-                    n - ROWS
-                ));
+                out.push(format!("({} more, smaller each.)", n - ROWS));
             }
             if seen > ROWS {
                 continue;
@@ -804,7 +801,7 @@ mod tests {
         let ladder = "The ladder, at level 171: 6 done today, 2 open to you, 27 ahead. Each door has two errands, a teller has fourteen more (`ladder tell` is those alone), and each pays once a day, whole and not sized to your level; `where <kind>` gives the way.\n  50  The Shallows: fell a hollow in the Shallows, 4 XP (OPEN to you)\n  50  The Cistern Stair: fell a dust devil in the Cistern Stair, 4 XP (done today)\n 250  The Ossuary: fell a revenant in the Ossuary, 12 XP (ahead)\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in 6h 37m.)\nThe teller's errands, to any listener:\n  75  The Stile: tell five things that pay, 4 XP (OPEN to you: 2 of 5 so far)\n 125  The Hollow Way: win a flyting, 6 XP (ahead)\nThe teller's ladder, which does not fade: you have told 3 things that paid.";
         assert_eq!(
             trim_for("ladder", ladder),
-            "The ladder, at level 171: 6 done today, 2 open to you, 27 ahead. Open to you (the door's level, then the errand):\n50 The Shallows: fell a hollow in the Shallows, 4 XP\n75 The Stile: tell five things that pay, 4 XP (2 of 5 so far)\n(`where <kind>` gives the way. It opens again at midnight UTC, in 6h 37m. A wider screen lists every door.)"
+            "The ladder, at level 171: 6 done today, 2 open to you, 27 ahead. Open to you (the door's level, then the errand):\n50 The Shallows: fell a hollow in the Shallows, 4 XP\n75 The Stile: tell five things that pay, 4 XP (2 of 5 so far)\n(`where <kind>` gives the way. It opens again at midnight UTC, in 6h 37m.)"
         );
         let new = "The ladder, at level 21: 0 done today, 0 open to you, 49 ahead. Each door has two errands.\n  50  The Shallows: fell a hollow in the Shallows, 4 XP (ahead)\n  75  The Stile: fell a sigh in the Sighing Meadow, 4 XP (ahead)\n(A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in 18h 35m.)";
         assert_eq!(
@@ -823,7 +820,7 @@ mod tests {
             short.lines().filter(|l| l.contains(" vividity ")).count(),
             12
         );
-        assert!(short.contains("(8 more, smaller each: a wider screen lists them all.)"));
+        assert!(short.contains("(8 more, smaller each.)"));
         assert!(short.ends_with("Sum: 100."));
         let kept = "What does fade: your level. And one thing is kept for you without your asking: when you go quiet, parsley, the best memory of this visit, is stored on your shelf, worth 12 now and about 3 at this hour tomorrow (left out it would be about 0); it comes back to your memories with your first command on return.";
         assert_eq!(

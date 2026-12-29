@@ -563,7 +563,7 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     // Watch 171: the card as a keyboard met it, a held listener's, which R594 let
     // by because it did not know the wording for a listener's.
     use super::tutorial::walk_stays;
-    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. You took this up from the card, which keeps to it until the listener is told; `next another` drops it.";
+    let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.";
     assert!(!walk_stays("travel south", held, false));
     // One that pays its steps stays, and not while something hunts the room.
     let near = "Gurney wants a story of yours [from you: double: 3 to 8 in all, by its words], 2 steps off.";
@@ -23536,6 +23536,24 @@ fn what_the_card_asked_for_and_got_leaves_the_card() {
     assert!(super::tutorial::state(&w, "dave")["passed"]["travel \"The Mudroom\""].is_null());
 }
 
+/// Watch 181 (a keyboard's eighteen dead cards): a name on a road and whole got no
+/// idea with its reply, and the page kept the last one it had. The page's card
+/// asks for the idea whatever road is underfoot.
+#[test]
+fn the_pages_card_has_an_idea_on_a_road_too() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "tutorial", json!(["hunt"]));
+    let plain = ok(&mut w, "dave", "next", json!(["card"]));
+    assert!(
+        plain.result["idea"]["line"].is_null(),
+        "on a road, the road's step: {}",
+        plain.summary
+    );
+    let over = ok(&mut w, "dave", "next", json!(["card over"]));
+    assert!(over.result["idea"]["line"].is_string(), "{}", over.summary);
+}
+
 /// Watch 180 (three seats): a walk by a room's name that came the whole way in
 /// one line was not known to have arrived, and an errand elsewhere took the card
 /// from what the name had walked there for.
@@ -23573,10 +23591,13 @@ fn a_phones_waiting_is_what_is_kept_then_a_line_for_each_thing() {
         "{phone}"
     );
     assert!(phone.contains("\nWaiting for you:\n\u{b7} "), "{phone}");
+    // Three in view; the rest behind the page's "more".
+    let shown = phone.split(super::called::FOLD).next().unwrap_or("");
     assert!(
-        phone.lines().filter(|l| l.starts_with('\u{b7}')).count() <= 3,
+        shown.lines().filter(|l| l.starts_with('\u{b7}')).count() <= 3,
         "{phone}"
     );
+    assert!(!phone.contains("wider screen"), "{phone}");
 }
 
 /// Watch 180 (all four seats): midnight UTC opened the errands again and nothing
@@ -26647,7 +26668,7 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     assert!(tutorial::ideas(&w, "dave").iter().all(|(l, y)| {
         (l == "story Wimble \"")
             == y.ends_with(
-                "You took this up from the card, which keeps to it until the listener is told; `next another` drops it.",
+                "You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.",
             )
             || y.contains("Wimble")
     }));
@@ -26696,9 +26717,9 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     .unwrap();
     combat::HEAVY_IN_TESTS.with(|c| c.set(true));
     let held_fight =
-        "You took this up from the card, which keeps to it until the fight is fought; `next another` drops it.";
+        "You sent the card's line for this, so the card keeps to it until the fight is fought; `next another` drops it.";
     let held_listener =
-        "You took this up from the card, which keeps to it until the listener is told; `next another` drops it.";
+        "You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.";
     // A fight of the board's, held, in its own room: the blow is the card's.
     let mut st = tutorial::state(&w, "dave");
     st["held"] = json!({"key": "hunt:ragpicker", "at": w.now().0});

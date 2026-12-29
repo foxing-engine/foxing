@@ -1106,6 +1106,12 @@
   /* (Watch 179 and 180, two phones: the fight's own button read "ell at glassy proofreade", its words run off both edges.) A long name wraps inside the button. */
   #thumb-dock .td-row.fight .tb.hot { white-space: normal; text-align: center; overflow-wrap: anywhere; min-width: 0; }
   #thumb-dock .td-row.fight .tb.hot > span { min-width: 0; }
+  /* (Watch 181, a phone, shot 010: a story of the reader's own, echoed above its answer, took four of the window's five lines.) On a phone the echo of what was sent is one line. */
+  body.thumb #log .line.you { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  /* (Watch 181, shot 178: two doors with their warnings were two rows of the dock.) A door's button is at most half the row; what does not fit of its small line ends in an ellipsis. */
+  #thumb-dock .td-row .tb.go { max-width: calc(50% - 3px); min-width: 0; }
+  #thumb-dock .td-row .tb.go > span { min-width: 0; overflow: hidden; }
+  #thumb-dock .td-row .tb.go small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #thumb-dock .td-row:last-child { margin-bottom: 2px; }
   #thumb-dock .td-lab { flex: none; width: 34px; font-size: 10.5px; letter-spacing: .04em; color: var(--dim); text-transform: lowercase; }
   .tb { font: inherit; font-size: 14.5px; line-height: 1.15; color: var(--ink); background: #1b2533; border: 1px solid #36445a; border-radius: 10px; padding: 8px 12px; min-height: 42px; min-width: 44px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -1804,12 +1810,18 @@
   // A reply taller than the transcript is shown from its head (with the line that
   // asked for it), not its tail: on a phone `lore` showed only its last paragraph.
   // What is said in the next moments (the Docent's word after it) does not pull it away.
-  let headEl = null, headAt = 0;
+  let headEl = null, headAt = 0, youAt = 0;
   function settleLog(el, cls) {
+    if (cls === "you") youAt = Date.now();
     if (el && cls !== "you" && el.offsetHeight > log.clientHeight * 0.85) {
       const prev = el.previousElementSibling;
       headEl = prev && prev.classList.contains("you") ? prev : el; headAt = Date.now();
     } else if (el && (cls === "you" || Date.now() - headAt > 3000)) headEl = null;
+    /* (Watch 181, three phones: "walk reply opens page 14 of 18"; "kill reply opens past IN SHORT"; "long ones open scrolled past For you, now".) A reply that comes as several short lines was followed to its last one. On a phone, what is said in the six seconds after a line of the reader's own is read from that line down, once it is taller than the window. */
+    if (el && cls !== "you" && !headEl && document.body.classList.contains("thumb") && Date.now() - youAt < 6000) {
+      const you = [...log.querySelectorAll(".line.you")].pop();
+      if (you) { const top = you.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop; if (log.scrollHeight - top > log.clientHeight + 8) { headEl = you; headAt = Date.now(); } }
+    }
     // D112: a reader part-way through a reply on a phone keeps the page they are on; what the room says meanwhile is added below, and the pager counts it.
     const midway = el && cls !== "you" && !headEl && document.body.classList.contains("thumb") && log.scrollHeight - el.offsetHeight - log.scrollTop - log.clientHeight > 60;
     if (headEl && headEl.isConnected) log.scrollTop += headEl.getBoundingClientRect().top - log.getBoundingClientRect().top - 4;
@@ -4152,7 +4164,7 @@
       // (Watch 58: at level 45 the card asked "which road?" again for the first seconds of every page, until what is next had come back. It waits for that, six seconds at most.)
       if (!idea && !ideaAskedAt) { ideaAskedAt = Date.now(); setTimeout(() => { try { render(); } catch (e) {} }, 6100); }
       ideaTimer = setTimeout(() => {
-        wsCommand("next", [turn ? "another" : "card"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { idea = i; render(); } }).catch(() => {});
+        wsCommand("next", [turn ? "another" : "card over"], true).then((r) => { const i = r && r.result && r.result.idea; if (i && i.line) { idea = i; render(); } else if (!turn && r && r.ok && idea) { /* (Watch 181.) Asked, and nothing to suggest: the old card goes. */ idea = null; render(); } }).catch(() => {});
       }, turn ? 0 : 1200);
     }
     // (Watch 95, two seats: a road's card stayed up through a fight and kept `attack` off it until `tutorial skip`; and a typed `next another` turned nothing while a road's step was on the card. In a fight, and after a typed `next` until the road's step changes, the card is what next.)
@@ -4366,6 +4378,8 @@
       if (command !== "next") { ideaOverRoad = ""; lastOwnAt = Date.now(); }
       // (David, 12-14, the phone: the card "pointed at things already done" for the seconds between a reply and the next line coming back, Watches 107 to 114. The world sends the card's next line with the reply itself; the page asks only where a reply came without one.)
       if (command !== "next" && command !== "tutorial" && body && body.card && body.card.line) { clearTimeout(ideaTimer); ideaLastAsk = Date.now(); idea = body.card; try { render(); } catch (e) {} }
+      /* (Watch 181, a keyboard's eighteen dead cards: "when nothing replaces the card, an old one stays on screen", through rooms: hurt, walked to the Watch-fire as the card said, and the card still said `travel east`, which from there is the Ossuary.) A reply that says the world has nothing to suggest puts the old card away. */
+      else if (command !== "next" && command !== "tutorial" && body && body.card && body.card.none) { clearTimeout(ideaTimer); ideaLastAsk = Date.now(); idea = null; try { render(); } catch (e) {} }
       else if (command !== "next" && command !== "tutorial" && $("first").classList.contains("idea")) askIdea(false);
       if (!body || !body.ok) return;
       // (Watch 94, a keyboard: the card says "`next another` turns to the next", and typed four times it changed nothing on the card: only the card's own arrow moved it. A typed `next` that answers with an idea is the card's idea too.)

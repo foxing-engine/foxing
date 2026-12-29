@@ -520,10 +520,19 @@ pub fn said_with(world: &World, actor: &str, with_fade: bool) -> Option<String> 
         for l in lines.iter().take(3) {
             out.push(format!("\u{b7} {l}."));
         }
+        // (Watch 181, a phone: "'(2 more: a wider screen lists them.)' I have no
+        // wider screen.") The rest are behind the page's "more".
         if lines.len() > 3 {
+            let rest: Vec<String> = lines
+                .iter()
+                .skip(3)
+                .map(|l| format!("\u{b7} {l}."))
+                .collect();
             out.push(format!(
-                "({} more: a wider screen lists them.)",
-                lines.len() - 3
+                "{}{}{}",
+                super::called::FOLD,
+                rest.join("\n"),
+                super::called::UNFOLD
             ));
         }
         if !passing.is_empty() {

@@ -879,7 +879,7 @@ const HELD_LET_GO_MS: i64 = 5 * 60_000;
 
 /// The words a held listener's card ends with.
 const AUD_HELD_SAYS: &str =
-    "You took this up from the card, which keeps to it until the listener is told; `next another` drops it.";
+    "You sent the card's line for this, so the card keeps to it until the listener is told; `next another` drops it.";
 
 /// "Wimble", of "The audience board's first: Wimble in The Kept House, …", or of
 /// "3 steps. Wimble the housekeeper is there and wants a story about …".
@@ -1108,7 +1108,7 @@ const ARRIVED_MS: i64 = 120_000;
 
 /// The words a held fight of the hunting board's ends with.
 const HUNT_HELD_SAYS: &str =
-    "You took this up from the card, which keeps to it until the fight is fought; `next another` drops it.";
+    "You sent the card's line for this, so the card keeps to it until the fight is fought; `next another` drops it.";
 
 /// "longsight", of "The hunting board (`hunt` lists three): a longsight in …".
 fn hunt_of(why: &str) -> Option<String> {
@@ -4971,6 +4971,17 @@ pub fn register(world: &mut World) {
             // gave "Step 5 of 5: describe" for a room described twice.) A road
             // whose last step is true already is walked, and is not begun again.
             if at + 1 == p.steps.len() && at > 0 && (p.steps[at].done)(w, &name, "", &Value::Null) {
+                // (Watch 181, a phone: the card said "You set the read road down
+                // at step 5 of 5. This takes it up there", `do it` said "walked
+                // already... Nothing is begun", and the card said it again, "again
+                // and again".) A road found walked is no longer one set down.
+                {
+                    let mut st = state(w, &name);
+                    if st["at"][p.key].as_u64().is_some_and(|n| n > 0) {
+                        st["at"][p.key] = json!(0);
+                        write(w, &name, st)?;
+                    }
+                }
                 return Ok(Outcome::new(
                     format!(
                         "The {}'s road is walked already: every one of its {} steps is a thing you have done. Nothing is begun. `next` says what is worth doing now, and `tutorial` lists the other roads.",
@@ -5051,13 +5062,22 @@ pub fn register(world: &mut World) {
                 combat::hp(w, f.citizen) < combat::max_hp(w, f.citizen) * 0.7
             });
             // (Watch 62: "a tutorial step overrode `rest` at 7/36".)
-            if st["path"].as_str().and_then(path).is_none() || turn || fighting || hurt_now {
+            // (Watch 181, a keyboard's eighteen dead cards and a phone's: "an old
+            // card outlives room changes"; "hurt, do it, arrive at the Watch-fire,
+            // card still `travel east`", and the second press went on to the
+            // Ossuary. A name on a road got an idea only in a fight or badly hurt;
+            // whole again, the world sent the road's step and no idea, and the page,
+            // which shows ideas over a road its name has passed by, kept the last
+            // one it had, for minutes and through rooms.) The page's card asks for
+            // the idea whatever road is underfoot, and chooses which to show.
+            let over = args.str("another").is_some_and(|a| a.trim() == "card over");
+            if st["path"].as_str().and_then(path).is_none() || turn || fighting || hurt_now || over {
                 // Watch 51 (the gate): every plain `next` turned the list, and the
                 // place in it carried from room to room, so "from where you stand"
                 // was luck: six rooms with a creature wanting a story gave `slips`.
                 // In a new room the list starts at its top, which is what is here.
                 let here = find_citizen(w, &name).and_then(|f| super::rooms::room_of(w, f.citizen)).map(|r| r.0);
-                let card = args.str("another").is_some_and(|a| a.trim() == "card");
+                let card = args.str("another").is_some_and(|a| a.trim().starts_with("card"));
                 let moved = st["idea_at"].as_u64() != here;
                 // Watch 61: hurt at 15 of 30 the list began at "idea 4 of 11", and
                 // `rest`, its first line, was never the one said. When a fight begins
@@ -5258,7 +5278,7 @@ pub fn register(world: &mut World) {
                 if moved || turn || !card {
                     write(w, &name, st.clone())?;
                 }
-                if turn || args.str("another").is_some_and(|a| a.trim() == "card") {
+                if turn || args.str("another").is_some_and(|a| a.trim().starts_with("card")) {
                     let said = match now["line"].as_str() {
                         Some(l) => format!("`{}`: {} {}", written(l), now["why"].as_str().unwrap_or(""), counted(&now)),
                         None => "`look`.".to_string(),
