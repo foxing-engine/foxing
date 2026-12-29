@@ -495,7 +495,7 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
     }
     if [
         "wants", "slips", "lore", "recipes", "mine", "satchel", "letters", "chunks", "rest",
-        "session", "waiting", "deeds", "company", "where",
+        "session", "waiting", "deeds", "company", "where", "hunt", "ladder",
     ]
     .contains(&verb)
     {
@@ -1924,8 +1924,12 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
             .nth(1)
             .zip(st["lead"]["line"].as_str())
             .is_some_and(|(to, who)| to.eq_ignore_ascii_case(who));
-        if answered && st["lead"]["sent"].as_u64().unwrap_or(0) < 2 {
-            st["lead"]["sent"] = json!(2);
+        if answered && st["lead"]["answered"] != json!(true) {
+            st["lead"]["sent"] = json!(st["lead"]["sent"].as_u64().unwrap_or(0).max(2));
+            // (Watch 183: "tell Pnverify repeated after I did it, no arrow": a
+            // lead that had stepped behind was still the card where nothing else
+            // was.) Answered, it is off the card for its half hour.
+            st["lead"]["answered"] = json!(true);
             let _ = write(world, name, st);
         }
     }
@@ -3132,6 +3136,14 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         st["at"][p.key]
             .as_u64()
             .filter(|n| *n > 0)
+            // (Watch 183, a phone: "keep road… step 4 of 5" on the card all
+            // session; tapped, "all 5 done".) A road whose steps left are all
+            // things the name has done is not one to take up.
+            .filter(|n| {
+                !p.steps[(*n as usize).min(p.steps.len())..]
+                    .iter()
+                    .all(|s| (s.done)(world, name, "", &Value::Null))
+            })
             .map(|n| (p.key, n))
     }) {
         let idea = (
@@ -4168,6 +4180,14 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     .as_i64()
                     .is_some_and(|a| world.now().0 - a < LEAD_MS)
         });
+        let company_lead = company_lead.filter(|lead| {
+            !(st["lead"]["answered"] == json!(true)
+                && st["lead"]["line"].as_str() == lead.0.split_whitespace().nth(1)
+                && st["lead"]["at"]
+                    .as_i64()
+                    .is_some_and(|a| world.now().0 - a < LEAD_MS)
+                && !lead.1.contains("flytes you"))
+        });
         if let Some(lead) = company_lead {
             out.retain(|(l, _)| *l != lead.0);
             // (Watch 183, a phone: walked three steps for Fulwell's story, and
@@ -4935,6 +4955,25 @@ fn written(line: &str) -> String {
 fn idea(world: &World, name: &str, st: &Value) -> Value {
     let all = ideas(world, name);
     if all.is_empty() {
+        // (Watches 182 and 183, four seats: "no card after a right answer (80
+        // s)", "after slips (90 s until I left)", "the big button works until it
+        // vanishes".) With nothing to suggest from where the name stands, the
+        // card is one of the two lists that always hold something to do, each
+        // once in three minutes; a list is the name's to choose from (D191 a: the
+        // card itself takes up no walk that pays under a point a step).
+        let fighting = find_citizen(world, name)
+            .is_some_and(|f| combat::engaged_with(world, f.citizen).is_some());
+        if !combat::heavy_rolls() || fighting {
+            return Value::Null;
+        }
+        for (line, why) in [
+            ("hunt", "Nothing within a walk worth its steps is on the card just now. This is the hunting board: three fights that are your size, what each pays, and the way to each."),
+            ("ladder", "Nothing within a walk worth its steps is on the card just now. This lists the errands open to you: each pays once a day, and says where."),
+        ] {
+            if !did_lately(world, name, line, 180_000) {
+                return json!({"line": line, "why": why, "n": 1, "of": 1});
+            }
+        }
         return Value::Null;
     }
     // (Watch 62, the gate: "the `idea N of M` counter starts at 2 or 3". It counted

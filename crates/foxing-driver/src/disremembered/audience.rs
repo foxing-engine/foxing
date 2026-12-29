@@ -178,7 +178,7 @@ pub fn register(world: &mut World) {
                         .join("; ")
                 ));
             }
-            lines.push("(A listener hears one wanted story an hour from a name at double pay and one more at plain; a ballad, a jest and a eulogy are each heard once a day; `wants all` is every listener in the world, and `help meter` the brackets.)".to_string());
+            lines.push("(A listener hears one wanted story an hour from a name at double pay and one more at plain, but a listener that keeps a meaning weighs your first against it, free, and hears the next at double too; a ballad, a jest and a eulogy are each heard once a day; `wants all` is every listener in the world, and `help meter` the brackets.)".to_string());
             let rows: Vec<Value> = seats
                 .iter()
                 .map(|s| json!({"name": s.name, "room": s.room, "want": s.want, "way": s.way, "state": s.state, "pay": s.pay, "until": s.until}))

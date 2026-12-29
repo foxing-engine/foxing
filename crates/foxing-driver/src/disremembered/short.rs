@@ -92,9 +92,27 @@ pub fn headline(verb: &str, result: &Value, summary: &str) -> Option<String> {
         }
         "flyting" => {
             let (mine, theirs) = (num("mine")?, num("theirs")?);
+            // (Watch 183, a teller: "IN SHORT: Flyting WON: your line 20, theirs
+            // 19." and the memory it paid only under the fold; Watch 182: "Flyting
+            // lost: 19, 19", a tie unexplained.) What it paid, and whose a tie is.
+            let paid = summary
+                .find(" worth ")
+                .and_then(|i| {
+                    let tail = &summary[i + " worth ".len()..];
+                    let end = tail.find(" XP")?;
+                    tail[..end].trim().parse::<f64>().ok()
+                })
+                .map(|x| format!(" It paid {x:.0} XP."))
+                .unwrap_or_default();
+            let won = result["won"] == true;
             Some(format!(
-                "Flyting {}: your line {mine:.0}, theirs {theirs:.0}.",
-                if result["won"] == true { "WON" } else { "lost" }
+                "Flyting {}: your line {mine:.0}, theirs {theirs:.0}.{}{paid}",
+                if won { "WON" } else { "lost" },
+                if !won && (mine - theirs).abs() < 0.5 {
+                    " (A tie is not a win: it goes to the other line.)"
+                } else {
+                    ""
+                }
             ))
         }
         "retreat" => {
