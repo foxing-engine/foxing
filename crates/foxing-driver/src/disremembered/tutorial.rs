@@ -2707,8 +2707,18 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // and again", and "never offered a cabinet", the only thing that earns
         // there. The next sheet unread is a door off this hall.
         if super::letterform::look_line(world, name, r).is_some() {
-            if let Some((cab, sheet)) = super::letterform::next_unread(world, name)
+            // (Watches 182 and 183, a phone: "walked for sheets, 0 of 3": the
+            // hall offered only the first sheet unsolved, and that one turned
+            // from, or shut for a wrong answer, left the hall with `lore`.) The
+            // first sheet unsolved whose walk has not been turned from.
+            if let Some((cab, sheet)) = super::letterform::unread_sheets(world, name)
+                .into_iter()
                 .filter(|s| plain_str(world, r, ROOM, "key") != Some(s.room))
+                .find(|s| {
+                    super::rooms::room_by_key(world, s.room)
+                        .and_then(|c| plain_str(world, c, ROOM, "name"))
+                        .is_some_and(|n| !st["passed"][format!("travel \"{n}\"")].is_i64())
+                })
                 .and_then(|s| {
                     Some((
                         plain_str(
@@ -3211,7 +3221,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             (
                 format!("travel {dir}"),
                 format!(
-                    "You are hurt ({hp_up:.0} of {max:.0}), and this is no room to mend in: {}. {} is {}, where nothing hunts: `rest` there.",
+                    "You are hurt ({hp_up:.0} of {max:.0}), and this is no room to mend in: {}. {} is {}, where nothing hunts: there you mend as time passes, whatever else you do (`rest` says how long).",
                     if on_bog { "the bog takes a fifth of your hit points each time it takes a liking to whoever stands on it" } else if room.is_some_and(|r| super::tide::flooded(world, r)) { "nothing mends under water" } else { "what hunts here comes back, and comes for whoever stays" },
                     { let mut c = dir.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default() },
                     super::plain_str(world, to, super::ROOM, "name").unwrap_or("a quieter room"),
@@ -3555,7 +3565,16 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // (Watch 48: "eight sheets" was still offered to a name that had read all eight.)
     let unread = super::letterform::unread(world, name);
     let in_archive = room.is_some_and(|r| super::letterform::look_line(world, name, r).is_some());
-    if !in_archive && unread > 0 {
+    // (And the hall is not walked to for sheets whose walks have all been turned
+    // from: it would arrive with no sheet on the card.)
+    let a_sheet_to_walk_to = super::letterform::unread_sheets(world, name)
+        .into_iter()
+        .any(|s| {
+            super::rooms::room_by_key(world, s.room)
+                .and_then(|c| plain_str(world, c, ROOM, "name"))
+                .is_some_and(|n| !st["passed"][format!("travel \"{n}\"")].is_i64())
+        });
+    if !in_archive && unread > 0 && a_sheet_to_walk_to {
         out.push((
             "travel \"The Specimen Hall\"".into(),
             format!("The LetterForm Archive: {unread} sheet{} you have not read, each a word hidden in how it is set. A sheet solved is a memory.", if unread == 1 { "" } else { "s" }),

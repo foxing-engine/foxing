@@ -234,12 +234,16 @@ pub fn unread(world: &World, actor: &str) -> usize {
     })
 }
 
-/// The first sheet this name has not read (the card, standing in the hall, says its
-/// cabinet).
-pub fn next_unread(world: &World, actor: &str) -> Option<&'static Sheet> {
-    let f = find_citizen(world, actor)?;
+/// Every sheet this name has not solved, in the archive's order.
+pub fn unread_sheets(world: &World, actor: &str) -> Vec<&'static Sheet> {
+    let Some(f) = find_citizen(world, actor) else {
+        return Vec::new();
+    };
     let done = mine(world, f.citizen).done;
-    SHEETS.iter().find(|s| !done.iter().any(|d| d == s.room))
+    SHEETS
+        .iter()
+        .filter(|s| !done.iter().any(|d| d == s.room))
+        .collect()
 }
 
 /// For `look`: the sheet in this cabinet, or the hall's tally.

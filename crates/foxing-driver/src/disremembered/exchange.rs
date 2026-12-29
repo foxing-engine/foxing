@@ -488,7 +488,9 @@ pub fn pay_halves(world: &World, actor: Option<&str>, wanted: bool) -> (f64, f64
                 .floor()
                 / 2.0
         } else {
-            plain.round().max(1.0)
+            // (Watch 183, a teller, twice: "plain, once: 2 XP" paid 1.5: a half
+            // was rounded up here as it once was above.) What is paid, or under.
+            ((plain * 2.0).floor() / 2.0).max(1.0)
         }
     };
     (one(12.0), one(60.0))
