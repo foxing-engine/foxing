@@ -23891,7 +23891,7 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
     // 4". The level said for tomorrow counts what is kept.)
     assert!(
         said.contains(&format!(
-            " of that is {word}, stored on your shelf for you, and "
+            " of that is {word}, which is put on your shelf for you when you go quiet, and "
         )),
         "{said}"
     );

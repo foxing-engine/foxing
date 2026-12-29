@@ -489,7 +489,7 @@ pub fn said_with(world: &World, actor: &str, with_fade: bool) -> Option<String> 
         // window, so the level said for tomorrow counts it.)
         match &forecast {
             Some((word, _, kept, left)) if kept - left >= 0.5 => format!(
-                " Of your level, {has:.0} now, you keep about {:.0} by this hour tomorrow, left alone: {kept:.0} of that is {word}, stored on your shelf for you, and {more}. An evening wins the rest back.{shelved}",
+                " Of your level, {has:.0} now, you keep about {:.0} by this hour tomorrow, left alone: {kept:.0} of that is {word}, which is put on your shelf for you when you go quiet, and {more}. An evening wins the rest back.{shelved}",
                 (then - left + kept).max(0.0)
             ),
             _ => format!(

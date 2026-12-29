@@ -3387,36 +3387,41 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // that said `rest`, the only quiet door being a deeper one.)
             // (A door that would clear its throat at this name is walked with
             // `anyway`, and comes after one that would not.)
-            let mut ways: Vec<(bool, bool, i64, String, String)> = super::rooms::exits_of(world, r)
-                .into_iter()
-                .filter(|(_, to)| combat::hunter_in(world, *to).is_none())
-                // (Watch 174, twice: "south ... where nothing hunts just now, and
-                // where what you have lost mends": the Bog, which took a fifth of
-                // the name in nineteen seconds.) A room that hurts whoever stays
-                // is no quiet door.
-                .filter(|(_, to)| {
-                    super::plain_str(world, *to, super::ROOM, "key") != Some(super::trail::BOG)
-                        && !super::tide::flooded(world, *to)
-                })
-                .filter_map(|(dir, to)| {
-                    Some((
-                        super::rooms::first_stop(
-                            world,
-                            f.citizen,
-                            f.window,
-                            r,
-                            std::slice::from_ref(&dir),
-                        )
-                        .is_some(),
-                        !super::atlas::has_seen(world, f.citizen, to),
-                        super::rooms::gate_of(world, to).unwrap_or(0.0).round() as i64,
-                        dir,
-                        plain_str(world, to, ROOM, "name")?.to_string(),
-                    ))
-                })
-                .collect();
+            let mut ways: Vec<(bool, bool, i64, String, String, bool)> =
+                super::rooms::exits_of(world, r)
+                    .into_iter()
+                    .filter(|(_, to)| combat::hunter_in(world, *to).is_none())
+                    // (Watch 174, twice: "south ... where nothing hunts just now, and
+                    // where what you have lost mends": the Bog, which took a fifth of
+                    // the name in nineteen seconds.) A room that hurts whoever stays
+                    // is no quiet door.
+                    .filter(|(_, to)| {
+                        super::plain_str(world, *to, super::ROOM, "key") != Some(super::trail::BOG)
+                            && !super::tide::flooded(world, *to)
+                    })
+                    .filter_map(|(dir, to)| {
+                        Some((
+                            super::rooms::first_stop(
+                                world,
+                                f.citizen,
+                                f.window,
+                                r,
+                                std::slice::from_ref(&dir),
+                            )
+                            .is_some(),
+                            !super::atlas::has_seen(world, f.citizen, to),
+                            super::rooms::gate_of(world, to).unwrap_or(0.0).round() as i64,
+                            dir,
+                            plain_str(world, to, ROOM, "name")?.to_string(),
+                            // (Watches 182 and 185, two seats: "where what you have
+                            // lost mends", and on arrival "this is no room to mend
+                            // in": a room whose hunters were away, and come back.)
+                            !combat::room_hunts(world, to),
+                        ))
+                    })
+                    .collect();
             ways.sort();
-            if let Some((stops, _, gate, dir, to)) = ways.into_iter().next() {
+            if let Some((stops, _, gate, dir, to, mends)) = ways.into_iter().next() {
                 let sized = combat::sized_up(world, f.citizen, f.window, r)
                     .map(|s| format!(" {s}."))
                     .unwrap_or_default();
@@ -3433,7 +3438,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                                 let mut c = dir.chars();
                                 c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
                             },
-                            if hurt { ", and where what you have lost mends" } else { "" },
+                            if hurt && mends { ", and where what you have lost mends" } else { "" },
                             if stops { format!(" (its door is for about level {gate}, and `anyway` is the word that walks through it all the same: it is the one quiet door here)") } else { String::new() }
                         ),
                     ),
