@@ -25664,6 +25664,34 @@ fn a_stance_is_said_once_and_an_attack_at_a_showing_is_the_step() {
     grid::ON_IN_TESTS.with(|c| c.set(false));
 }
 
+/// Watches 186 and 187: a phone's reload in a fight cost one or two blows, every
+/// time, and once a fall. The page's own `away` was a move. It is a read: the
+/// creature answers none.
+#[test]
+fn a_page_going_dark_in_a_fight_draws_no_blow() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    combat::TURNS_IN_TESTS.with(|c| c.set(true));
+    combat::end_leave(&mut w, "dave", me);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    combat::fill(&mut w, fog).unwrap();
+    ok(&mut w, "dave", "attack", json!([]));
+    assert!(combat::engaged_with(&w, me).is_some());
+    let before = combat::hp(&w, me);
+    // A thing done that is no read is answered (the rule D169 b set).
+    assert!(!combat::READS.contains(&"give"));
+    for _ in 0..2 {
+        ok(&mut w, "dave", "away", json!([]));
+        let round = combat::gate_round(&mut w, &Curves::from_env(), "dave", "away");
+        assert!(matches!(round, Ok(None)), "{round:?}");
+    }
+    assert_eq!(combat::hp(&w, me), before);
+    assert!(combat::engaged_with(&w, me).is_some());
+    combat::TURNS_IN_TESTS.with(|c| c.set(false));
+}
+
 /// L1h and L1g (David, 12-17): the hunting board names what is near and what it
 /// pays; the Watch-fire closes a bite; a fight of a name's own steadies it.
 #[test]
