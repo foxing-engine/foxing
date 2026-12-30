@@ -1215,6 +1215,8 @@
     #scene { padding: 0; }
     /* The picture edge to edge: at 27vh it was drawn 290 wide in a 390 screen. */
     #main:not(.collapsed):not(.strip) #scene { max-height: calc((100vw - 22px) * 0.55 + 34px); }
+    /* D207 b (David, 12-29: "d207:b"; Watches 181 to 186, a designer twice and a reader: with the picture whole a reply had 2.5 to 5 lines, "shut the picture first"). On a phone the picture opens low, about 110 px: its top band and the head of the room. A tap on it, or on its bar, is the whole picture; in a fight it is whole by itself, where the cells are what is played. */
+    #main.low:not(.collapsed):not(.strip) #scene { max-height: 110px; }
     header:has(#settings-menu:not([hidden])) ~ #main #fold, header:has(#panels-menu:not([hidden])) ~ #main #fold { visibility: hidden; }
     #main:not(.collapsed) #split { height: 0; padding: 0; position: relative; z-index: 6; border: 0; background: none; overflow: visible; }
     #main:not(.collapsed) #split::before { display: none; }
@@ -5946,11 +5948,22 @@
     /* Watch 70, a newcomer's phone: a 21-page `wants` under the whole picture ("P7: FALSE"). D136 a folds the picture for a reply of more than three pages unless it is being kept open, and a name that answered "Show me" at the door is kept open for good: so the fold reached returning names and no newcomer who had asked for the picture. The decision has one exception, a tap on the picture's bar, for the room; `byHand` is that tap, and "Show me" no longer stands in for it. */
     let byHand = false;
     const roomName = () => { const r = subs.room && subs.room.root; const c = r && r.components && r.components["disremembered.room"]; return (c && c.name) || ""; };
+    // D207 b: low unless it was tapped whole (remembered) or a fight is on.
+    let tall = false; try { tall = localStorage.getItem("disremembered.picTall") === "1"; } catch (e) {}
+    const setTall = (on) => { tall = on; try { localStorage.setItem("disremembered.picTall", on ? "1" : "0"); } catch (e) {} };
+    const fightingNow = () => { const r = subs.me && subs.me.root; const b = r && r.components && r.components["disremembered.body"]; return !!(b && b.engaged); };
     function foldLabel() {
       const on = main.classList.contains("collapsed");
+      const low = phone.matches && !!actor && !tall && !fightingNow();
+      if (low !== main.classList.contains("low")) { main.classList.toggle("low", low); const sc = $("scene"); if (sc) sc.scrollTop = 0; }
       const name = phone.matches && on ? roomName() : "";
-      fold.textContent = on ? (phone.matches ? "picture \u25b8" + (name ? "  \u00b7  " + name : "") : "scene \u25b8") : (phone.matches ? "picture \u25be" : "scene \u25be");
+      fold.textContent = on ? (phone.matches ? "picture \u25b8" + (name ? "  \u00b7  " + name : "") : "scene \u25b8") : (phone.matches ? (low ? "more picture \u25be" : "picture \u25b4") : "scene \u25be");
     }
+    // A tap on the low picture is the whole of it; the tap does nothing else.
+    $("scene").addEventListener("click", (e) => {
+      if (!phone.matches || document.body.dataset.tab || !main.classList.contains("low") || main.classList.contains("collapsed") || main.classList.contains("strip")) return;
+      e.stopPropagation(); e.preventDefault(); setTall(true); foldLabel();
+    }, true);
     function autoFold(on) {
       if (!actor || !phone.matches) return;
       if (on && (keepOpen || main.classList.contains("collapsed") || main.classList.contains("strip"))) { if (on && !keepOpen) auto = true; return; }
@@ -6010,6 +6023,9 @@
       if (main.classList.contains("strip") && !main.classList.contains("collapsed")) { auto = false; keepOpen = true; byHand = true; main.classList.remove("strip"); foldLabel(); return; }
       const open = main.classList.contains("collapsed");
       if (auto && open) { auto = false; keepOpen = true; byHand = true; main.classList.remove("collapsed"); fold.setAttribute("aria-expanded", "true"); foldLabel(); return; }
+      // D207 b: shut, then low, then whole, then shut.
+      if (phone.matches && !open && main.classList.contains("low")) { setTall(true); foldLabel(); return; }
+      if (phone.matches && open) setTall(false);
       auto = false; if (!open) pin(false); setFolded(!open); foldLabel();
     });
     // The story keeps its last line in view when the furniture under it grows (the verb

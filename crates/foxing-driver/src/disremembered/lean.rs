@@ -104,9 +104,9 @@ const SWAPPED: &[(&str, &str)] = &[
         " Kept for you as you go: ",
     ),
     (", the best memory of this visit, is stored on your shelf as you go, worth ", ", worth "),
-    (", the best memory of this visit, is stored on your shelf, worth ", ", worth "),
+    (", the best memory of this visit, will be put on your shelf, worth ", ", worth "),
     (
-        ", still the best memory of this visit, is stored on your shelf again, as it was the last time, worth ",
+        ", still the best memory of this visit, will be put on your shelf again, as it was the last time, worth ",
         ", again, worth ",
     ),
     ("; it comes back to your memories with your first command on return.", "."),
@@ -833,7 +833,7 @@ mod tests {
         );
         assert!(short.contains("(8 more, smaller each.)"));
         assert!(short.ends_with("Sum: 100."));
-        let kept = "What does fade: your level. And one thing is kept for you without your asking: when you go quiet, parsley, the best memory of this visit, is stored on your shelf, worth 12 now and about 3 at this hour tomorrow (left out it would be about 0); it comes back to your memories with your first command on return.";
+        let kept = "What does fade: your level. And one thing is kept for you without your asking: when you go quiet, parsley, the best memory of this visit, will be put on your shelf, worth 12 now and about 3 at this hour tomorrow (left out it would be about 0); it comes back to your memories with your first command on return.";
         assert_eq!(
             trim_for("waiting", kept),
             "What does fade: your level. Kept for you when you go quiet: parsley, worth 12 now and about 3 at this hour tomorrow."

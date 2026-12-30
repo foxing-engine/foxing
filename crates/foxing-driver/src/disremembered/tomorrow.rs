@@ -339,6 +339,24 @@ pub fn fade_said(world: &World, actor: &str) -> bool {
     super::tutorial::note(world, actor, "fade_said").as_i64() == Some(visit)
 }
 
+/// D206 a: the bare figure of the overnight fade, for `help fade` and under
+/// `chunks`: what a level of five or more comes to by this hour tomorrow, left
+/// alone, with what a night's keep puts by counted in.
+pub fn figure_said(world: &World, actor: &str) -> Option<String> {
+    let f = find_citizen(world, actor)?;
+    let (has, then, _) = fade(world, f.window);
+    if has < 5.0 {
+        return None;
+    }
+    let then = match super::nightkeep::forecast(world, actor) {
+        Some((_, _, kept, left)) if kept - left >= 0.5 => (then - left + kept).max(0.0),
+        _ => then,
+    };
+    Some(format!(
+        "Left alone, your level of {has:.0} would be about {then:.0} by this hour tomorrow."
+    ))
+}
+
 /// Marks the overnight fade as said for this visit.
 pub fn mark_fade_said(world: &mut World, actor: &str) {
     let visit = find_citizen(world, actor)
@@ -392,9 +410,9 @@ pub fn said_with(world: &World, actor: &str, with_fade: bool) -> Option<String> 
         (None, Some((word, v, kept, left))) => format!(
             " And one thing is kept for you without your asking: when you go quiet, {word}, {}, worth {v:.0} now and about {kept:.0} at this hour tomorrow (left out it would be about {left:.0}); it comes back to your memories with your first command on return.",
             if super::nightkeep::again(world, actor) {
-                "still the best memory of this visit, is stored on your shelf again, as it was the last time"
+                "still the best memory of this visit, will be put on your shelf again, as it was the last time"
             } else {
-                "the best memory of this visit, is stored on your shelf"
+                "the best memory of this visit, will be put on your shelf"
             }
         ),
         (None, None) if shelf < 0.5 => {
@@ -472,30 +490,50 @@ pub fn said_with(world: &World, actor: &str, with_fade: bool) -> Option<String> 
             super::called::listed(&keeps.iter().map(String::as_str).collect::<Vec<_>>())
         )
     };
-    // D194 a (David, 12-26): what is KEPT is said first ("you keep N of M by this
-    // hour tomorrow; a shelf keeps more"), and once a visit. Every seat of six
-    // Watches read "282 now and about 6 at this hour tomorrow" as the reason not
-    // to come back.
+    // D194 a (David, 12-26): what is KEPT is said first, and once a visit. D206 a
+    // (David, 12-29): "keep the rule and say it from the other end". Every seat
+    // of nine Watches read "Of your level, 229 now, you keep about 4 by this hour
+    // tomorrow" as the reason not to come back ("what is the point of level"),
+    // and it was the first line of a phone's `waiting`. What stays is said first
+    // (the name, the room, the stories creatures hold, the makings), then that
+    // the level is what fades and what an evening does about it, in this visit's
+    // own figures; the bare figure is in `help fade` and under `chunks`.
     let more = if super::is_passing(world, f.citizen) {
-        "a kept name's shelf keeps more: `keep` is free"
+        "A kept name's shelf keeps more of it: `keep` is free"
     } else {
-        "a shelf keeps more: `shelve <memory>`"
+        "A shelf keeps more of it: `shelve <memory>`"
     };
     let fades = if !with_fade {
         shelved
     } else if has >= 5.0 {
-        // (Watch 69, a phone and a keyboard: "your level, 176 now and about 1…
-        // tomorrow" beside "velvet… about 4". What is kept comes back into the
-        // window, so the level said for tomorrow counts it.)
-        match &forecast {
-            Some((word, _, kept, left)) if kept - left >= 0.5 => format!(
-                " Of your level, {has:.0} now, you keep about {:.0} by this hour tomorrow, left alone: {kept:.0} of that is {word}, which is put on your shelf for you when you go quiet, and {more}. An evening wins the rest back.{shelved}",
-                (then - left + kept).max(0.0)
-            ),
-            _ => format!(
-                " Of your level, {has:.0} now, you keep about {then:.0} by this hour tomorrow, left alone ({more}). An evening wins the rest back.{shelved}"
-            ),
-        }
+        let then = match &forecast {
+            Some((_, _, kept, left)) if kept - left >= 0.5 => (then - left + kept).max(0.0),
+            _ => then,
+        };
+        let how = if then < has * 0.25 {
+            "most of it is gone"
+        } else if then < has * 0.6 {
+            "it is well down"
+        } else {
+            "it is a little down"
+        };
+        // What this visit did, where it did enough to be worth the saying.
+        let at = super::plain_num(world, f.citizen, super::CITIZEN, "session_at")
+            .unwrap_or(world.now().0 as f64) as i64;
+        let level0 =
+            super::plain_num(world, f.citizen, super::CITIZEN, "session_level").unwrap_or(0.0);
+        let here = (world.now().0 - at).max(0);
+        let won = if has - level0 >= 5.0 && here >= 5 * 60_000 {
+            format!(
+                ": this visit took you from {level0:.0} to {has:.0} in {}",
+                super::combat::human(here)
+            )
+        } else {
+            String::new()
+        };
+        format!(
+            " Your level is what fades: left alone, {how} by this hour tomorrow, and an evening wins it back{won}. {more} (`help fade` has the figure).{shelved}"
+        )
     } else {
         shelved
     };
@@ -510,11 +548,12 @@ pub fn said_with(world: &World, actor: &str, with_fade: bool) -> Option<String> 
     // the first three; a wider screen has them all.)
     if super::lean::PHONE.with(|p| p.get()) {
         let mut out: Vec<String> = Vec::new();
-        if !fades.trim().is_empty() {
-            out.push(fades.trim().to_string());
-        }
+        // D206 a: what stays, then what fades.
         if !kept_said.trim().is_empty() {
             out.push(kept_said.trim().to_string());
+        }
+        if !fades.trim().is_empty() {
+            out.push(fades.trim().to_string());
         }
         out.push("Waiting for you:".to_string());
         for l in lines.iter().take(3) {

@@ -1701,6 +1701,13 @@ pub(crate) fn walk_stays(line: &str, why: &str, hunts_here: bool) -> bool {
 /// once: A"), the most it says. Nothing where the reason gives no such figures: a
 /// walk the card cannot size is left on it.
 pub(crate) fn worth_the_walk(why: &str) -> Option<bool> {
+    let (steps, pay) = walk_figures(why)?;
+    Some(steps < 2.0 || pay >= steps)
+}
+
+/// A walk's own figures, read from its reason: its steps and the least it says
+/// it pays. Nothing where the reason gives no such figures.
+pub(crate) fn walk_figures(why: &str) -> Option<(f64, f64)> {
     let num = |t: &str| {
         t.trim_matches(|c: char| !c.is_ascii_digit() && c != '.')
             .parse::<f64>()
@@ -1727,7 +1734,7 @@ pub(crate) fn worth_the_walk(why: &str) -> Option<bool> {
         .or_else(|| after("plain, once: "))
         // (Watch 172: "3 steps. ... finding the word is a memory, 2 to you".)
         .or_else(|| after("is a memory, "))?;
-    Some(steps < 2.0 || pay >= steps)
+    Some((steps, pay))
 }
 
 /// How long a line the world refused, or a read it has just answered, is kept off
@@ -2217,7 +2224,40 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
     {
         let hunts_here = here.is_some_and(|r| combat::hunter_in(world, r).is_some())
             && !combat::sheltered(world, f.citizen);
+        // D205 a (David, 12-29: "d205:a"; Watches 182 to 186: with its near
+        // things done a name's card was `slips` and `lore`, or a list, "while
+        // Hobart stood 2 steps off at double" and errands were open across the
+        // map). The walks the rule above sets aside for their pay are kept by, and
+        // where nothing is left on the card but housekeeping and lists, the best
+        // of them (the most a step) is offered whatever it pays a step, with its
+        // figures said. D191 a holds wherever anything else is on the card.
+        let mut thin: Vec<(f64, String, String)> = Vec::new();
+        if !hunts_here {
+            for (l, y) in out.iter().filter(|(l, y)| !walk_stays(l, y, false)) {
+                if let Some((steps, pay)) = walk_figures(y) {
+                    thin.push((pay / steps.max(1.0), l.clone(), y.clone()));
+                }
+            }
+        }
         out.retain(|(l, y)| walk_stays(l, y, hunts_here));
+        if out.iter().all(|(l, y)| housekeeping(l, y)) {
+            thin.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+            if let Some((_, l, y)) = thin.into_iter().next() {
+                let fig = walk_figures(&y)
+                    .map(|(steps, pay)| {
+                        format!(
+                            " (Nothing nearer is on the card, so it offers this for all that it pays under a point a step: {steps:.0} steps for about {} XP.)",
+                            if (pay - pay.round()).abs() < 0.05 {
+                                format!("{pay:.0}")
+                            } else {
+                                format!("{pay:.1}")
+                            }
+                        )
+                    })
+                    .unwrap_or_default();
+                out.insert(0, (l, format!("{y}{fig}")));
+            }
+        }
         // (Watch 174, three seats: the walk to the Mudroom to dig a room, led with
         // `anyway` through "28 to 36 in all, of the 38 you have", and offered at 13
         // hit points with a hollow hunting.) A room to dig is no errand to bleed for:

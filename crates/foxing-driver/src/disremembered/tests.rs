@@ -565,6 +565,9 @@ fn a_walk_is_taken_up_where_it_pays_a_point_a_step() {
     use super::tutorial::walk_stays;
     let held = "Lorrin wants a story of yours [from you: double: 3 in all, by its words], 4 steps off. You have set out on this, so the card keeps to it until the listener is told; `next another` drops it.";
     assert!(!walk_stays("travel south", held, false));
+    // D205 a: its figures are read for the card that offers it where nothing
+    // else is on it.
+    assert_eq!(super::tutorial::walk_figures(held), Some((4.0, 3.0)));
     // One that pays its steps stays, and not while something hunts the room.
     let near = "Gurney wants a story of yours [from you: double: 3 to 8 in all, by its words], 2 steps off.";
     assert!(walk_stays("travel out", near, false));
@@ -23587,7 +23590,9 @@ fn a_phones_waiting_is_what_is_kept_then_a_line_for_each_thing() {
     let phone = super::tomorrow::said_with(&w, "dave", true).unwrap();
     super::lean::PHONE.with(|p| p.set(false));
     assert!(
-        phone.starts_with("Of your level, 30 now, you keep about "),
+        phone.starts_with(
+            "What does not fade overnight: your name.\nYour level is what fades: left alone, "
+        ),
         "{phone}"
     );
     assert!(phone.contains("\nWaiting for you:\n\u{b7} "), "{phone}");
@@ -23880,7 +23885,7 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
     let said = ok(&mut w, "dave", "waiting", json!([])).summary;
     let word = super::called::chunk_word(&w, big);
     assert!(
-        said.contains(&format!("when you go quiet, {word}, the best memory of this visit, is stored on your shelf, worth 60 now and about ")),
+        said.contains(&format!("when you go quiet, {word}, the best memory of this visit, will be put on your shelf, worth 60 now and about ")),
         "{said}"
     );
     assert!(
@@ -23889,12 +23894,17 @@ fn the_best_of_a_visit_is_put_by_for_a_kept_name() {
     );
     // (Watch 69: "your level, 176 now and about 1… tomorrow" beside "velvet… about
     // 4". The level said for tomorrow counts what is kept.)
+    // D206 a: the level's fade is said after what stays and without the bare
+    // figure, which `help fade` has, what is kept counted in it.
     assert!(
-        said.contains(&format!(
-            " of that is {word}, which is put on your shelf for you when you go quiet, and "
-        )),
+        said.contains("Your level is what fades: left alone, ")
+            && !said.contains("you keep about "),
         "{said}"
     );
+    let fig = super::tomorrow::figure_said(&w, "dave").unwrap();
+    assert!(fig.starts_with("Left alone, your level of "), "{fig}");
+    let helped = ok(&mut w, "dave", "help", json!(["fade"])).summary;
+    assert!(helped.ends_with(&fig), "{helped}");
     // A night: the room lets the name go, and the best of the visit is put by.
     w.fixed_now = Some(t0.plus(Duration::seconds(12 * 60)));
     w.tick();
@@ -23964,7 +23974,8 @@ fn what_is_waiting_is_said_with_its_hours() {
             && t.summary.contains(
                 "The door of The Shallows is for level 50 or so, and you are 10 short of it"
             )
-            && t.summary.contains("Of your level, 40 now, you keep about "),
+            && t.summary.contains("Your level is what fades: left alone, ")
+            && !t.summary.contains("you keep about "),
         "{}",
         t.summary
     );

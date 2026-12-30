@@ -902,7 +902,11 @@ pub fn register(world: &mut World, curves: Curves) {
                         .map(|h| format!(" {h}."))
                         .unwrap_or_default(),
                     rows_text(&rows).join("\n"),
-                    super::called::folded(&rate)
+                    // D206 a: the bare figure of a night, under the fold.
+                    super::called::folded(&match super::tomorrow::figure_said(w, &ctx.actor) {
+                        Some(fig) => format!("{rate} {fig}"),
+                        None => rate.clone(),
+                    })
                 )
             };
             // Watch 27: nothing said which word of a row is the one to type. Once a session.

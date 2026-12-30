@@ -418,6 +418,16 @@ fn glossary(world: &World, actor: &str, word: &str) -> Option<String> {
         ) {
             return Some(format!("{said}{}", pairs_to_you(world, actor)));
         }
+        // D206 a: the bare figure of a night, where it is asked for.
+        if matches!(
+            w,
+            "fade" | "fading" | "decay" | "halves" | "halving" | "half-life" | "forgetting"
+        ) {
+            return Some(match super::tomorrow::figure_said(world, actor) {
+                Some(fig) => format!("{said} {fig}"),
+                None => said.to_string(),
+            });
+        }
         if matches!(w, "meter" | "double" | "plain" | "brackets") {
             let rate = super::economy::rate(world, "pay");
             let (_, times) = super::exchange::telling_now(world);
