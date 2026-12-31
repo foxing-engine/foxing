@@ -3277,13 +3277,31 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             }
             _ => None,
         };
-        carry_lead = Some((
+        // (Watch 188, the obedient player, seven turns: "travel The Lamp Table",
+        // ten steps, stopped at a room of three drowned ("66 hp to fell them, I
+        // had 29"), "travel down", and the Lamp Table again.) A word is not
+        // carried by the card down a way that would stop the walk, nor far by a
+        // hurt name.
+        let barred = match (room, at) {
+            (Some(h), Some(r)) if h != r => {
+                let hl = super::Curves::from_env().active_half_life.0 as f64;
+                super::atlas::best_way(world, f.citizen, h, r, hl).is_some_and(|w| {
+                    super::rooms::first_stop(world, f.citizen, f.window, h, &w.0).is_some()
+                })
+            }
+            _ => false,
+        };
+        let hurt_far = combat::hp(world, f.citizen) < combat::max_hp(world, f.citizen) * 0.7
+            && steps.is_some_and(|n| n > CARRY_NEAR);
+        if !barred && !hurt_far {
+            carry_lead = Some((
             line,
             match steps {
                 Some(n) if n > CARRY_NEAR => format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. {who} is {n}{CARRY_FAR}; standing with it, `tell {who} \"{w}\"` delivers the word (a carry pays by how far)."),
                 _ => format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. This is the way to {who}; standing with it, `tell {who} \"{w}\"` delivers the word (a carry pays by how far)."),
             },
         ));
+        }
     }
     // X14: out of doors by night with nothing to see by, the thing to do here is to
     // know it, and what mends it: after what the room itself offers, and not in a fight.
@@ -5244,7 +5262,10 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
                 return json!({"line": line, "why": why, "n": 1, "of": 1});
             }
         }
-        return Value::Null;
+        // (Watch 188, the obedient player, twice: "no card at all" for ninety
+        // seconds after the audience board, all three read inside three
+        // minutes: "game over?") There is always a card.
+        return json!({"line": "ladder", "why": "Nothing new is on the card since you read the boards: what pays is on those three, the errands here, `hunt` (the fights) and `audience` (the listeners). A walk on any of them is yours to choose.", "n": 1, "of": 1});
     }
     // (Watch 62, the gate: "the `idea N of M` counter starts at 2 or 3". It counted
     // every line turned from in twenty minutes, in whatever room. It counts the

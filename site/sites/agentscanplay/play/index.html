@@ -3313,7 +3313,7 @@
       [/^story (the )?echo\b/i, () => ["Half a story for the echo", "The echo takes a story only in two voices. Begin one, or end the one it is holding: eight words or more. It will not take the ending from the voice that began, and when a second name ends it you are both paid, once a day.", 8]],
       [/^story /, (t0) => { const t = keyOf(t0); return /^the |^[a-z]/.test(t) && !wantsBy[t] && !/\bbench\b/.test(t)
         ? ["Tell the " + t.replace(/^the /, "") + " of a fight", "This kind is fought by telling. Tell it of a fight you still remember, naming what you fought: a dozen words or more, in sentences." + (/proofreader/.test(t) ? " A proofreader hits a point harder for each word of four letters or more that you repeat, so do not say a thing twice." : ""), 12]
-        : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (a hint at what it keeps, not words to copy)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]; }],
+        : ["A story for " + t, (wantsBy[t] ? "It wants a story about " + wantsBy[t] + " (have that in it, and be about it: its words alone will not do)." + (meterOf(t) ? " Now, " + meterOf(t) + "." : " A story it wants is paid twice.") + " " : "") + "Tell it something that happened, in your own words: a dozen words or more.", 12]; }],
       /* (Watches 105 to 114, phones: a far room by name and `where` were typed, there being no button: the Wishing Well, the stair, a name's room.) */
       [/^name /, () => ["Name it", "A thing of yours that holds enough memory takes a name, and is known by it after.", 0]],
       [/^travel\s*$/, () => ["Walk to a room by name", "Its name as the world writes it: The Wishing Well, the Mudroom, the Fogbank. The world walks you by the doors you remember or the signs give, and stops where it would stop anyone: at a door that asks a level, or where something hunts.", 0]],
@@ -4226,7 +4226,7 @@
         if (document.body.classList.contains("thumb") && $("first").classList.contains("open")) { $("first").classList.remove("open"); $("first-more").textContent = "\u25be"; $("first-more").setAttribute("aria-expanded", "false"); }
         $("first-count").textContent = idea.of > 1 ? "what next \u00b7 " + idea.n + " of " + idea.of : "what next";
         // (Watch 61: "the turn-arrow never changed the card in any of about 7 taps": it was the only idea there was.)
-        $("first-else").hidden = !(idea.of > 1);
+        $("first-else").hidden = false; /* (Watch 188, the obedient player: "the card's only button: do it", at a walk that was stopped each time, seven turns. One idea can be turned from as well as five.) */
         const whole = (idea.line.match(/"/g) || []).length % 2 === 0;
         $("first-code").textContent = whole ? idea.line : idea.line.replace(/\s*"$/, " \u2026");
         // (Watch 87, a phone: "(`read slip` says its question again…)" on the card, backticks and all.)
