@@ -3205,22 +3205,45 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // Watch 57: a teller with a word in hand, a four-leg chain worth 201 XP ahead of it,
     // was offered the Mudroom and the slips: "the best second-hour content hidden from
     // the card". A word a creature has given this name to carry is the nearest errand.
-    let carried: Option<(String, String, String)> = world.store.of_kind("creature").find_map(|c| {
-        let giver = super::mind::name(world, c.id)?;
-        let e = super::errand::of(world, c.id)?;
-        let (w, to) = (e.word?, e.word_to?);
-        // (Not one this name has carried already: the word stays the giver's a while.)
-        let done = super::lately::events(world, super::errand::DONE)
-            .iter()
-            .any(|ev| {
-                ev.kind == super::errand::DONE
-                    && ev.payload["errand"] == "word"
-                    && ev.payload["creature"] == c.id.0
-                    && ev.payload["want"].as_str() == Some(w.as_str())
-                    && ev.payload["from"].as_str() == Some(name)
-            });
-        (!done && super::errand::heard(world, c.id, name)).then_some((giver, w, to))
-    });
+    // (Watch 188, a writer: at Sallow with the word for it, "card: Fell a
+    // picnicker; only by typing `tell` did it deliver": the first word found was
+    // an older one, for a creature far off.) Of the words in hand, the one whose
+    // hearer is nearest.
+    let hl_carry = super::Curves::from_env().active_half_life.0 as f64;
+    let mut carried_all: Vec<(String, String, String)> = world
+        .store
+        .of_kind("creature")
+        .filter_map(|c| {
+            let giver = super::mind::name(world, c.id)?;
+            let e = super::errand::of(world, c.id)?;
+            let (w, to) = (e.word?, e.word_to?);
+            // (Not one this name has carried already: the word stays the giver's a while.)
+            let done = super::lately::events(world, super::errand::DONE)
+                .iter()
+                .any(|ev| {
+                    ev.kind == super::errand::DONE
+                        && ev.payload["errand"] == "word"
+                        && ev.payload["creature"] == c.id.0
+                        && ev.payload["want"].as_str() == Some(w.as_str())
+                        && ev.payload["from"].as_str() == Some(name)
+                });
+            (!done && super::errand::heard(world, c.id, name)).then_some((giver, w, to))
+        })
+        .collect();
+    let far_of = |to: &str| -> usize {
+        let who = to.split_whitespace().next().unwrap_or("");
+        match (
+            room,
+            super::mind::find_named(world, who).and_then(|(_, r)| r),
+        ) {
+            (Some(h), Some(r)) if h == r => 0,
+            (Some(h), Some(r)) => super::atlas::best_way(world, f.citizen, h, r, hl_carry)
+                .map_or(usize::MAX, |w| w.0.len()),
+            _ => usize::MAX,
+        }
+    };
+    carried_all.sort_by_key(|(_, _, to)| far_of(to));
+    let carried = carried_all.into_iter().next();
     if let Some((giver, w, to)) = carried {
         let who = to.split_whitespace().next().unwrap_or("it").to_string();
         // (Watch 63's harness, on a phone: `where Hesper`, done, and the card said

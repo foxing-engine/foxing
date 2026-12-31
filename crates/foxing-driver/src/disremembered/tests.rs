@@ -21257,7 +21257,7 @@ fn a_want_is_read_by_what_a_story_is_about() {
     let said = narrative(&w, "tyler", head).join(" ");
     assert!(
         said.contains(
-            "was about something else. What it did not find in it: \u{201c}would not go out\u{201d}. It keeps"
+            "was about something else. It did not find the story to be about \u{201c}would not go out\u{201d}: the words were there, and the story was of something else. It keeps"
         ),
         "{said}"
     );

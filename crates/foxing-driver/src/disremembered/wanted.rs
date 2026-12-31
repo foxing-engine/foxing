@@ -238,7 +238,10 @@ fn settle(
         .as_deref()
         // (Watch 182: "What it did not find in it: the last of.", a part of the
         // want's words read as a broken sentence.) The words are quoted.
-        .map(|m| format!(" What it did not find in it: \u{201c}{m}\u{201d}."))
+        // (Watch 188, a writer: "it had the words of what it wanted… What it
+        // did not find in it: “the last of”": "had the words, or lacked them?")
+        // What was not found is what the story was to be ABOUT.
+        .map(|m| format!(" It did not find the story to be about \u{201c}{m}\u{201d}: the words were there, and the story was of something else."))
         .unwrap_or_default();
     let mut changes = BTreeMap::new();
     changes.insert("wanting".into(), json!(l));
