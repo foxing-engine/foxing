@@ -1659,6 +1659,13 @@ pub const READS: &[&str] = &[
     "say",
     "quit",
     "login",
+    // (Watches 186 and 187, a phone on a patchy signal: hit points lost on 23 of
+    // 23 reloads in a fight, one of them a fall, "with no blow line anywhere";
+    // none on 9 out of one. The page says `away` by itself as it goes dark (D93 b:
+    // "at no parting blow"), once as it hides and once as it closes, and since
+    // D169 b each was a move, answered by a blow into a reply no page was left to
+    // show. A page going dark is no move.)
+    "away",
 ];
 
 thread_local! {
