@@ -3437,14 +3437,20 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     // was "travel The Orchard Wall" for a story and a six-step walk that asked a
     // second tap: 9 hit points and a buckler.) On the bog the card is one step
     // off it: the next step of what it was walking, or the nearest quiet door.
-    if on_bog && !hurt && combat::engaged_with(world, f.citizen).is_none() {
+    // (Watch 188, a phone, hurt on the bog: the card was "travel The Specimen
+    // Hall", a walk that asked a second tap; "pulled under: 10 HP and my short
+    // sword".) A hurt name too, and for it the quiet door before any walk.
+    if on_bog && combat::engaged_with(world, f.citizen).is_none() {
         let doors: Vec<String> = room
             .map(|r| super::rooms::exits_of(world, r).into_keys().collect())
             .unwrap_or_default();
-        let step = out.iter().position(|(l, _)| {
-            l.strip_prefix("travel ")
-                .is_some_and(|d| doors.iter().any(|x| x == d))
-        });
+        let step = out
+            .iter()
+            .position(|(l, _)| {
+                l.strip_prefix("travel ")
+                    .is_some_and(|d| doors.iter().any(|x| x == d))
+            })
+            .filter(|_| !hurt);
         match (step, room.and_then(|r| {
             super::rooms::exits_of(world, r)
                 .into_iter()
@@ -4544,6 +4550,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     || y.contains("hunts here")
                     || y.contains("no room to mend in")
                     || y.contains("You are back")
+                    || y.starts_with("The bog takes")
                 {
                     return true;
                 }

@@ -65,7 +65,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # (12-31: a build with a new schema field wakes with no checkpoint and replays
+    # the whole log, 6.6 million events in ten minutes; the script waits twelve for
+    # /health, and this job's ten cancelled it as it finished.) Past the script's wait.
+    timeout-minutes: 20
     env:
       GAME_HOST: ${{ secrets.GAME_HOST }}
       GAME_USER: ${{ vars.VPS_USER || 'starsailor' }}
