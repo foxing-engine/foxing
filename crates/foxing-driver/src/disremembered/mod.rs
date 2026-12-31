@@ -766,6 +766,9 @@ pub fn schemas() -> Vec<ComponentSchema> {
             .field("held_until", FieldKind::Plain, Visibility::Owner)
             .field("held_said", FieldKind::Plain, Visibility::Owner)
             .field("moved_said", FieldKind::Plain, Visibility::Owner)
+            // What a name stepped back from in silence, for the page that was not
+            // there to be told.
+            .field("stepped_back", FieldKind::Plain, Visibility::Owner)
             // C6: the kinds this name has felled, for the book's "first of a kind".
             .field("felled_kinds", FieldKind::Plain, Visibility::Owner)
             // D79: the names this one has cotton in its ear for.

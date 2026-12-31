@@ -449,7 +449,11 @@ fn ladder(text: &str, whole: &str) -> Option<String> {
             })
             .unwrap_or_default();
         let at = head.split(':').next().unwrap_or("The ladder");
-        format!("{at}: errands that pay, each once a day, by the level a door asks. None is open to you yet.{next}{again}")
+        // (Watch 188, a writer on a phone: "None is open to you yet. The nearest
+        // opens at level 50: fell a hollow", "a teller has no errands"; she typed
+        // `ladder tell` "from outside knowledge".)
+        let (tl, tw) = super::ladder::first_tell();
+        format!("{at}: errands that pay, each once a day, by the level a door asks. None is open to you yet.{next} A teller's first opens at level {tl:.0}: {tw} (`ladder tell` lists a teller's fourteen).{again}")
     } else {
         format!(
             "{head} Open to you (the door's level, then the errand):\n{}\n(`where <kind>` gives the way.{again})",
@@ -820,7 +824,11 @@ mod tests {
         let new = "The ladder, at level 21: 0 done today, 0 open to you, 49 ahead. Each door has two errands.\n  50  The Shallows: fell a hollow in the Shallows, 4 XP (ahead)\n  75  The Stile: fell a sigh in the Sighing Meadow, 4 XP (ahead)\n(A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in 18h 35m.)";
         assert_eq!(
             trim_for("ladder", new),
-            "The ladder, at level 21: errands that pay, each once a day, by the level a door asks. None is open to you yet. The nearest opens at level 50: The Shallows: fell a hollow in the Shallows, 4 XP."
+            format!(
+                "The ladder, at level 21: errands that pay, each once a day, by the level a door asks. None is open to you yet. The nearest opens at level 50: The Shallows: fell a hollow in the Shallows, 4 XP. A teller's first opens at level {:.0}: {} (`ladder tell` lists a teller's fourteen).",
+                crate::disremembered::ladder::first_tell().0,
+                crate::disremembered::ladder::first_tell().1
+            )
         );
         let mut chunks = String::from("Level 167.87, attack 9\n");
         for i in 0..20 {

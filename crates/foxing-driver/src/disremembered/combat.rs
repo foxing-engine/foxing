@@ -1437,6 +1437,15 @@ fn idle_steps_back(
     let from = super::mind::display(world, creature);
     let slow = unhurried(world, actor);
     leave_fight(world, actor, citizen)?;
+    // (Watch 188, a phone on a patchy signal: back after twenty-two seconds, "the
+    // page shows the room, no word that I stepped back".) Kept for a page that is
+    // not there to hear it: see `hold_on_login`.
+    away_set(
+        world,
+        citizen,
+        "stepped_back",
+        json!({"from": from, "at": world.now().0}),
+    );
     away_set(
         world,
         citizen,
@@ -7047,6 +7056,31 @@ const LOGIN_HOLD_AGAIN_MS: i64 = 5 * 60_000;
 
 pub fn hold_on_login(world: &mut World, citizen: EntityId) {
     if engaged_with(world, citizen).is_none() {
+        // A fight that ended in the page's absence is said to the page that comes.
+        let stepped = world
+            .store
+            .entity(citizen)
+            .and_then(|e| e.components.get(super::CITIZEN))
+            .and_then(|c| match c.fields.get("stepped_back") {
+                Some(Field::Plain(v)) => Some(v.clone()),
+                _ => None,
+            });
+        if let Some(v) = stepped.filter(|v| {
+            v["at"]
+                .as_i64()
+                .is_some_and(|at| world.now().0 - at < 10 * 60_000)
+        }) {
+            let from = v["from"].as_str().unwrap_or("it").to_string();
+            away_set(world, citizen, "stepped_back", Value::Null);
+            away_set(
+                world,
+                citizen,
+                "moved_said",
+                json!(format!(
+                    "While your page was away you said nothing for twenty seconds, so you stepped back from {from}, free of charge: no parting blow. That fight is over."
+                )),
+            );
+        }
         return;
     }
     let now = world.now().0;
@@ -7076,12 +7110,20 @@ pub fn take_hold_line(world: &mut World, actor: &str) -> Option<String> {
     let left = plain_num(world, f.citizen, super::CITIZEN, "held_until")
         .map(|t| ((t as i64 - world.now().0) / 1000).max(1))
         .unwrap_or(1);
+    let it = match super::mind::name(world, creature) {
+        Some(_) => super::mind::display(world, creature),
+        None => format!("The {}", super::mind::display(world, creature)),
+    };
+    // (Watch 188, a phone: "holds its blows for 14 more seconds" beside "it
+    // strikes once for every move you make, never while you read or think": "a
+    // clock still runs?") By turns there is no clock to hold.
+    if by_turns(world, actor) {
+        return Some(format!(
+            "You are back in the middle of a fight. {it} strikes only in answer to a move of yours, so there is no hurry: `attack`, or `retreat`."
+        ));
+    }
     Some(format!(
-        "You are back in the middle of a fight. {} holds its blows for {left} more second{} while you find your feet: `attack`, or `retreat`.",
-        match super::mind::name(world, creature) {
-            Some(_) => super::mind::display(world, creature),
-            None => format!("The {}", super::mind::display(world, creature)),
-        },
+        "You are back in the middle of a fight. {it} holds its blows for {left} more second{} while you find your feet: `attack`, or `retreat`.",
         if left == 1 { "" } else { "s" }
     ))
 }
@@ -7129,6 +7171,17 @@ pub fn away(world: &World, citizen: EntityId) -> bool {
 
 /// A name that moves or strikes is back, whatever its page said.
 pub fn back(world: &mut World, citizen: EntityId) {
+    // (A name that has moved since was there to be told it had stepped back.)
+    if world
+        .store
+        .entity(citizen)
+        .and_then(|e| e.components.get(super::CITIZEN))
+        .is_some_and(
+            |c| matches!(c.fields.get("stepped_back"), Some(Field::Plain(v)) if !v.is_null()),
+        )
+    {
+        away_set(world, citizen, "stepped_back", Value::Null);
+    }
     if plain_num(world, citizen, super::CITIZEN, "away_until").is_some_and(|t| t > 0.0)
         || plain_num(world, citizen, super::CITIZEN, "away_at").is_some_and(|t| t > 0.0)
     {

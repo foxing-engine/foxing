@@ -2241,7 +2241,18 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                 }
             }
         }
-        out.retain(|(l, y)| walk_stays(l, y, hunts_here));
+        // (Watch 188, the obedient player, twice: the card's own last walk taken
+        // up, "travel out… keeps to it until the errand is paid", nine steps; two
+        // steps on, in the Specimen Hall, "travel Case Room" for a 1 XP sheet:
+        // "9-step errand became 8 and was dropped again".) A walk the name has
+        // set out on is not set aside for its pay on the way: D191 a is about
+        // what the card takes up, and this was taken up.
+        let set_out = |y: &str| {
+            y.ends_with(super::ladder::HELD_SAYS)
+                || y.ends_with(AUD_HELD_SAYS)
+                || y.ends_with(HUNT_HELD_SAYS)
+        };
+        out.retain(|(l, y)| walk_stays(l, y, hunts_here) || (!hunts_here && set_out(y)));
         if out.iter().all(|(l, y)| housekeeping(l, y)) {
             thin.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
             if let Some((_, l, y)) = thin.into_iter().next() {
@@ -3764,7 +3775,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     if !in_archive && unread > 0 && a_sheet_to_walk_to {
         out.push((
             "travel \"The Specimen Hall\"".into(),
-            format!("The LetterForm Archive: {unread} sheet{} you have not read, each a word hidden in how it is set. A sheet solved is a memory.", if unread == 1 { "" } else { "s" }),
+            format!("{HALL_WALK}{unread} sheet{} you have not read, each a word hidden in how it is set. A sheet solved is a memory.", if unread == 1 { "" } else { "s" }),
         ));
     }
     if known < all {
@@ -4873,9 +4884,16 @@ const ORDER: &[Row] = &[
     (38, "no memory held: the smallest fight", |s| {
         s.why.starts_with("You hold no memory") || s.why.contains(". You hold no memory")
     }),
+    // (Watch 188, the auditor: 14 of her first 30 WORSE cards were "travel
+    // Specimen Hall, 7 steps (sheets)" or `slips` while a listener at double stood
+    // five steps off. A listener's walk that pays under a point a step is set
+    // aside (D191 a); the walk to the hall's sheets, which pay 1 apiece, was not,
+    // and so stood over it.) The hall's walk is a list like the slips': where
+    // nothing but lists is left, D205 a's best walk leads them.
     (80, "a list, or a room's plaque", |s| {
         matches!(s.line, "lore" | "slips" | "recipes" | "waiting")
             || s.why.contains("(Offered once a room.)")
+            || s.why.starts_with(HALL_WALK)
     }),
     // (Watches 181 to 184, four seats: "You keep no room" over open errands; a
     // hunter's card was `travel "The Mudroom"` in 97 of its 614 readings, once at
@@ -4900,6 +4918,7 @@ const ORDER: &[Row] = &[
 ];
 
 /// The words by which a row knows its line.
+const HALL_WALK: &str = "The LetterForm Archive: ";
 /// A word in hand leads the card while its hearer is this near, in steps.
 const CARRY_NEAR: usize = 2;
 const CARRY_FAR: &str = " steps off, so the card leaves the carrying until nothing nearer is on it";
@@ -5249,6 +5268,7 @@ fn housekeeping(line: &str, why: &str) -> bool {
         || why.contains("(You left it ")
         || why.contains(", your room, is ")
         || why.contains(CARRY_FAR)
+        || why.starts_with(HALL_WALK)
 }
 
 /// Where the card would say nothing or only housekeeping: the errands, listeners

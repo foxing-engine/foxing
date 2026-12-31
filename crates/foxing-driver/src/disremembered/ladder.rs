@@ -267,6 +267,15 @@ fn tell_level(door: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// The teller's errand a name meets first: the level that opens it, and what it is.
+pub fn first_tell() -> (f64, &'static str) {
+    TELLS
+        .iter()
+        .map(|t| (tell_level(t.0), t.2))
+        .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+        .unwrap_or((0.0, ""))
+}
+
 pub fn tell_prize(door: &str) -> f64 {
     (tell_level(door) * PRIZE_SHARE).round().max(PRIZE_LEAST)
 }
