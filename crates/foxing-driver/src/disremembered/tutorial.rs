@@ -2272,6 +2272,15 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                     })
                     .unwrap_or_default();
                 out.insert(0, (l, format!("{y}{fig}")));
+            } else if !hunts_here {
+                // (Watch 189, a teller: "travel The Specimen Hall, 6 steps…
+                // sheets", with ten listeners at double: none of them was a walk
+                // the card had made, so none was there to be brought back.)
+                if let Some(best) = boards_best(world, name, &st) {
+                    if !out.iter().any(|(l, _)| *l == best.0) {
+                        out.insert(0, best);
+                    }
+                }
             }
         }
         // (Watch 174, three seats: the walk to the Mudroom to dig a room, led with
@@ -4917,6 +4926,14 @@ const ORDER: &[Row] = &[
     // put the errand first by hand, and each was undone by the sort (Watches 152
     // to 154). An errand's walk stands under what hunts here and over what the
     // room and the names in it offer; a teller's listener next.
+    // (Watches 187 to 189, the auditor and a writer, eleven times: "Kept House,
+    // Wimble at double in the room: card `travel out… Fell a footpad`, 5
+    // steps".) A listener at double where the name stands is before a walk the
+    // name has not set out on. (A held walk is put over this row by the hold's
+    // rule: that is D208's to change.)
+    (31, "a listener at double, in the room", |s| {
+        s.here && s.line.starts_with("story ") && s.why.contains("double: ")
+    }),
     (32, "a door's errand: the next step of its walk", |s| {
         s.why.contains("What level ")
     }),
@@ -5274,49 +5291,8 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
         // nothing else, the card takes the best the boards have, whatever it
         // pays a step: an errand, then a listener, then a fight; the lists only
         // where the boards are bare.
-        if let Some(f) = find_citizen(world, name) {
-            let (hp, max) = (
-                combat::hp(world, f.citizen),
-                combat::max_hp(world, f.citizen),
-            );
-            let now_ms = world.now().0;
-            let turned = |l: &str| {
-                st["passed"][l]
-                    .as_i64()
-                    .is_some_and(|t| now_ms - t < PASSED_MS)
-                    || st["tried"][card_key(l).as_str()]["at"]
-                        .as_i64()
-                        .is_some_and(|t| now_ms - t < TRIED_MS)
-            };
-            let until = st["heldoff"].clone();
-            let off = move |k: &str| until[k].as_i64().is_some_and(|t| t > now_ms);
-            let errand = (hp >= max * 0.5)
-                .then(|| super::ladder::card(world, name, None, &off))
-                .flatten();
-            let listener = super::audience::card_any(world, name);
-            let fight = (hp >= max * 0.7)
-                .then(|| {
-                    super::hunter::board(world, name)
-                        .into_iter()
-                        .find(|l| !l.way.is_empty() && l.mine <= l.its && l.pack == 0)
-                        .map(|l| {
-                            (
-                                format!("travel {}", l.way[0]),
-                                format!(
-                                    "The hunting board (`hunt` lists three): {}.",
-                                    super::hunter::lead_said(&l)
-                                ),
-                            )
-                        })
-                })
-                .flatten();
-            if let Some((line, why)) = [errand, listener, fight]
-                .into_iter()
-                .flatten()
-                .find(|(l, _)| !turned(l))
-            {
-                return json!({"line": line, "why": super::called::an_said(&format!("{why} (Nothing nearer is on the card, so it offers this from the boards.)")), "n": 1, "of": 1});
-            }
+        if let Some((line, why)) = boards_best(world, name, st) {
+            return json!({"line": line, "why": why, "n": 1, "of": 1});
         }
         for (line, why) in [
             ("hunt", "Nothing within a walk worth its steps is on the card just now. This is the hunting board: three fights that are your size, what each pays, and the way to each."),
@@ -5342,6 +5318,63 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     // the card: its reason went out as it was written, past the mending every
     // reply gets.)
     json!({"line": all[0].0, "why": super::called::an_said(&all[0].1), "n": turned % all.len() + 1, "of": all.len()})
+}
+
+/// D205 a, where no walk of the card's own making is left: the best the three
+/// boards have for this name, whatever it pays a step: an errand as the ladder
+/// picks it, then the audience board's first that would pay at all, then the
+/// hunting board's first that is the name's to win; nothing turned from or just
+/// tried, no errand under half the name's hit points and no fight under seven
+/// tenths.
+fn boards_best(world: &World, name: &str, st: &Value) -> Option<(String, String)> {
+    let f = find_citizen(world, name)?;
+    let (hp, max) = (
+        combat::hp(world, f.citizen),
+        combat::max_hp(world, f.citizen),
+    );
+    let now_ms = world.now().0;
+    let turned = |l: &str| {
+        st["passed"][l]
+            .as_i64()
+            .is_some_and(|t| now_ms - t < PASSED_MS)
+            || st["tried"][card_key(l).as_str()]["at"]
+                .as_i64()
+                .is_some_and(|t| now_ms - t < TRIED_MS)
+    };
+    let until = st["heldoff"].clone();
+    let off = move |k: &str| until[k].as_i64().is_some_and(|t| t > now_ms);
+    let errand = (hp >= max * 0.5)
+        .then(|| super::ladder::card(world, name, None, &off))
+        .flatten();
+    let listener = super::audience::card_any(world, name);
+    let fight = (hp >= max * 0.7)
+        .then(|| {
+            super::hunter::board(world, name)
+                .into_iter()
+                .find(|l| !l.way.is_empty() && l.mine <= l.its && l.pack == 0)
+                .map(|l| {
+                    (
+                        format!("travel {}", l.way[0]),
+                        format!(
+                            "The hunting board (`hunt` lists three): {}.",
+                            super::hunter::lead_said(&l)
+                        ),
+                    )
+                })
+        })
+        .flatten();
+    [errand, listener, fight]
+        .into_iter()
+        .flatten()
+        .find(|(l, _)| !turned(l))
+        .map(|(l, why)| {
+            (
+                l,
+                super::called::an_said(&format!(
+                    "{why} (Nothing nearer is on the card, so it offers this from the boards.)"
+                )),
+            )
+        })
 }
 
 /// How long the errands of a hunted room a name left hurt are put by.
