@@ -128,6 +128,25 @@ pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
     })
 }
 
+/// The board's first listener that would pay at all, double or plain: for a
+/// card that has nothing else (see `tutorial::idea`).
+pub fn card_any(world: &World, actor: &str) -> Option<(String, String)> {
+    let seats = board(world, actor);
+    let s = seats.iter().find(|s| s.pay > 0.0)?;
+    let why = format!(
+        "The audience board's first: {} {} wants a story about {} [{}]. (`audience` is the board.)",
+        s.name,
+        walk(s),
+        s.want,
+        s.said
+    );
+    Some(if s.way.is_empty() {
+        (format!("story {} \"", s.name), why)
+    } else {
+        (format!("travel {}", s.way[0]), why)
+    })
+}
+
 pub fn register(world: &mut World) {
     world.register(
         CommandSpec::new(
