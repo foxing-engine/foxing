@@ -2239,6 +2239,12 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
         let mut thin: Vec<(f64, String, String)> = Vec::new();
         if !hunts_here {
             for (l, y) in out.iter().filter(|(l, y)| !walk_stays(l, y, false)) {
+                // (Watch 190, a keyboard: "Nothing nearer is on the card", of a
+                // walk to a sheet that paid 1, with a bookworm two steps off
+                // that paid 6.) A sheet's walk is not the best walk there is.
+                if y.contains(" is under glass in ") {
+                    continue;
+                }
                 if let Some((steps, pay)) = walk_figures(y) {
                     thin.push((pay / steps.max(1.0), l.clone(), y.clone()));
                 }
@@ -2936,8 +2942,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                     && !super::kindle::born_at(world, c.0)
                         .is_some_and(|b| world.now().0 - b < super::kindle::GRACE_MS)
             });
+        // (Watch 190, a hunter: "about ten times at half to seven tenths with
+        // prey in the room: the card offered the fight 0 times". R649 let such a
+        // fight through the card's last filter, and it was never made: it is
+        // made here from half, where the sizing below is as the name stands.)
         if fightable
-            && !hurt
+            && (!hurt || hp >= max * 0.5)
             && combat::shaken(world, f.citizen).is_none()
             && combat::engaged_with(world, f.citizen).is_none()
         {
@@ -4538,9 +4548,13 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // sized its own; under half, nothing that hurts.
             let half = hp >= max * 0.5;
             out.retain(|(l, y)| {
+                // (And an errand's own blow, in its room: R633 made an errand the
+                // card's from half, and its `attack` was still taken off here.)
                 if half
                     && !y.contains("not yours as you stand")
-                    && (y.contains("(yours") || y.starts_with("The hunting board ("))
+                    && (y.contains("(yours")
+                        || y.starts_with("The hunting board (")
+                        || y.contains("What level "))
                 {
                     return true;
                 }

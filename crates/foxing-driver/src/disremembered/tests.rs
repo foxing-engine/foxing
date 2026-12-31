@@ -723,6 +723,50 @@ fn a_long_reply_has_one_line_first_and_a_word_is_said_once() {
     assert!(super::short::gloss(&mut w, "dave", "It is sized again.").is_none());
 }
 
+/// Watch 190, a hunter: between half and seven tenths of its hit points, with
+/// prey in the room that was sized its own, the card offered the fight no time in
+/// ten. From half the fight in the room is on the card; under half it is not.
+#[test]
+fn from_half_its_hit_points_a_name_is_offered_the_fight_in_the_room() {
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let me = find_citizen(&w, "dave").unwrap().citizen;
+    // (A name with a few memories: at none, a wisp at six tenths is "close: an
+    // even fight", which the card does not offer hurt, and should not.)
+    admin(&mut w, "dave", "earn", json!(["wisp", 15, 0.9]));
+    combat::end_leave(&mut w, "dave", me);
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let fog = rooms::room_of(&w, me).unwrap();
+    combat::fill(&mut w, fog).unwrap();
+    let max = combat::max_hp(&w, me);
+    let fights = |w: &World| {
+        super::tutorial::ideas(w, "dave")
+            .iter()
+            .any(|(l, _)| l == "attack" || l.starts_with("attack "))
+    };
+    assert!(
+        fights(&w),
+        "whole: {:?}",
+        super::tutorial::ideas(&w, "dave")
+    );
+    combat::commit_hp(&mut w, me, (max * 0.6).ceil()).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    assert!(
+        fights(&w),
+        "at six tenths: {:?} SIZED {:?}",
+        super::tutorial::ideas(&w, "dave"),
+        combat::sized_up(&w, f.citizen, f.window, fog)
+    );
+    combat::commit_hp(&mut w, me, (max * 0.4).floor()).unwrap();
+    assert!(
+        !fights(&w),
+        "at four tenths: {:?}",
+        super::tutorial::ideas(&w, "dave")
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
 /// Watch 164, the clarity hunt's first theme: a card line the world refuses stayed
 /// on the card (`attack` at 8 hp, three times; `where Pettifer`, again and again).
 /// THE LAST RULE: what the world has just refused in this room is off the card for
