@@ -3292,7 +3292,7 @@
     const on = () => mq.matches && !off;
     const dock = $("thumb-dock"), tabs = $("thumb-tabs"), sheet = $("thumb-sheet"), veil = $("thumb-veil"), write = $("thumb-write");
     /* (Watches 72 and 73, phones: "the dock's recipes button turned into rest between taps, so my tap walked me through a door I never chose".) A tap that lands within a third of a second of the dock being redrawn with other buttons was aimed at what was there before, and is not taken. */
-    let dockAt = 0;
+    let dockAt = 0, dockQuiet = 0;
     dock.addEventListener("click", (e) => { if (Date.now() - dockAt < 330) { e.stopPropagation(); e.preventDefault(); } }, true);
     const dockMore = () => { dockAt = Date.now(); dock.scrollTop = 0; requestAnimationFrame(() => dock.classList.toggle("more", dock.scrollHeight - dock.clientHeight - dock.scrollTop > 8)); };
     dock.addEventListener("scroll", () => dock.classList.toggle("more", dock.scrollHeight - dock.clientHeight - dock.scrollTop > 8), { passive: true });
@@ -3744,6 +3744,8 @@
     new MutationObserver(() => { if (!on()) return; clearTimeout(logT); logT = setTimeout(() => acts(lastEntries, lastSt), 300); }).observe($("log"), { childList: true });
     // The dock, from what the room offers (the same list the chips are made of).
     function acts(entries, st) {
+      // (Watch 187, a phone: "Attack hermit", tapped again as the last blow landed; the fight was over, the same spot was the north door, and the second tap left the room at 10 of 43.) For a moment after a fight ends the dock, which has just become the room's, takes no tap.
+      if (lastSt && lastSt.fight && !st.fight) dockQuiet = Math.max(dockQuiet, Date.now() + 1200);
       dugRoom = !!st.dug; lastEntries = entries; lastSt = st;
       if (!on()) return;
       // Watch 46: the row kept the last room's commands after a walk that printed no
@@ -3897,7 +3899,6 @@
     }
     document.addEventListener("thumb-room", () => { if (on() && document.body.dataset.tab) tab(""); });
     // (Watches 106 to 110, phones: a tap on the map walks, and the page turns to the room; "the next tap lands on an exit", the dock having come up under a thumb still on the map. For a moment after the page turns by itself the dock takes no tap.)
-    let dockQuiet = 0;
     dock.addEventListener("click", (e) => { if (Date.now() < dockQuiet) { e.stopPropagation(); e.preventDefault(); } }, true);
     if (mq.addEventListener) mq.addEventListener("change", sync);
     sync();

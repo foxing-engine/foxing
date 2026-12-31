@@ -1770,7 +1770,9 @@ fn hold_key_of(world: &World, name: &str, st: &Value, t: i64, why: &str) -> Opti
     } else if let Some(k) = hunt_of(why) {
         Some(format!("hunt:{k}"))
     } else if why.contains("What level ") {
-        super::ladder::pick(world, name, None, &off).map(super::ladder::key)
+        // The errand the reason names; the ladder's pick only where it names none.
+        super::ladder::key_in(world, why)
+            .or_else(|| super::ladder::pick(world, name, None, &off).map(super::ladder::key))
     } else {
         None
     };
@@ -3221,9 +3223,26 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         } else {
             format!("where {who}")
         };
+        // (Watch 187, the auditor, 14 of 40 WORSE cards: a word for a creature
+        // seven steps off led the card over errands of 4 to 13 XP and listeners
+        // in the room, "walked twice, 7 steps, 1 XP each", and was back a minute
+        // after it was turned from.) A word in hand leads where its hearer is
+        // here or two steps off. Farther, it is a walk like another, and a thin
+        // one: it stands with the lists, and says how far.
+        let steps = match (room, at) {
+            (Some(h), Some(r)) if h == r => Some(0),
+            (Some(h), Some(r)) => {
+                let hl = super::Curves::from_env().active_half_life.0 as f64;
+                super::atlas::best_way(world, f.citizen, h, r, hl).map(|w| w.0.len())
+            }
+            _ => None,
+        };
         carry_lead = Some((
             line,
-            format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. This is the way to {who}; standing with it, `tell {who} \"{w}\"` delivers the word (a carry pays by how far)."),
+            match steps {
+                Some(n) if n > CARRY_NEAR => format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. {who} is {n}{CARRY_FAR}; standing with it, `tell {who} \"{w}\"` delivers the word (a carry pays by how far)."),
+                _ => format!("You carry a word from {giver} for {to}: \u{201c}{w}\u{201d}. This is the way to {who}; standing with it, `tell {who} \"{w}\"` delivers the word (a carry pays by how far)."),
+            },
         ));
     }
     // X14: out of doors by night with nothing to see by, the thing to do here is to
@@ -4805,6 +4824,9 @@ const ORDER: &[Row] = &[
         "a room that takes from whoever stands: the step off it",
         |s| s.why.starts_with("The bog takes whoever lingers here"),
     ),
+    (79, "a word in hand, its hearer far off", |s| {
+        s.why.contains("You carry a word from ") && s.why.contains(CARRY_FAR)
+    }),
     (10, "a word in hand, to its hearer", |s| {
         s.why.contains("You carry a word from ")
     }),
@@ -4872,6 +4894,9 @@ const ORDER: &[Row] = &[
 ];
 
 /// The words by which a row knows its line.
+/// A word in hand leads the card while its hearer is this near, in steps.
+const CARRY_NEAR: usize = 2;
+const CARRY_FAR: &str = " steps off, so the card leaves the carrying until nothing nearer is on it";
 const DOOR_NEARLY: &str = "a few good fights, wanted stories or carries from here";
 const DOOR_NEXT: &str = "the next door down, and a thing to climb for";
 const PAYS_BEST: &str = "a win is remembered by how close the fight was";
@@ -5217,6 +5242,7 @@ fn housekeeping(line: &str, why: &str) -> bool {
         || why.contains("You keep no room")
         || why.contains("(You left it ")
         || why.contains(", your room, is ")
+        || why.contains(CARRY_FAR)
 }
 
 /// Where the card would say nothing or only housekeeping: the errands, listeners

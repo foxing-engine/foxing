@@ -939,6 +939,26 @@ pub fn held_now(world: &World, actor: &str, held: &str) -> HeldNow {
     }
 }
 
+/// Which errand a card's reason is the reason of: the one whose door, kind and
+/// room it names. (Watch 187, a phone, twice, three turns each: "travel south…
+/// keeps to it until the errand is paid", and one room on "travel north… keeps
+/// to it until the errand is paid". A step of a held errand's walk, sent from
+/// the card, was read as the taking up of whichever errand the ladder would
+/// pick afresh, which in each of two rooms was the other's.)
+pub fn key_in(world: &World, why: &str) -> Option<String> {
+    all()
+        .into_iter()
+        .find(|e| {
+            why.contains(&format!(
+                "an errand of {}. Fell a {} in {}: ",
+                room_named(world, e.door),
+                kind_said(e.kind),
+                room_named(world, e.at)
+            ))
+        })
+        .map(key)
+}
+
 /// The words a held errand's card ends with, and the table's row knows it by.
 pub const HELD_SAYS: &str =
     "You have set out on this, so the card keeps to it until the errand is paid; `next another` drops it.";
