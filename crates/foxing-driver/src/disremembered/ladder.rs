@@ -677,6 +677,20 @@ fn soft_bar(world: &World, f: &super::Found, e: &Errand) -> Option<String> {
     // 258, and each room "not yours as you stand": one creature that does not
     // hunt is sized by no door.) The one to fell, sized as the name stands.
     if !super::reading::is_told(e.kind) {
+        // (Watches 188 and 189, two phones: ten steps on the card to the Ossuary,
+        // and there "A revenant here is THE TWOFOLD, which falls only to two
+        // names striking it": "walked 10 steps to an unbeatable".) Where every
+        // one of the kind in its room is a twofold, the errand is not one name's.
+        let kin: Vec<_> = super::combat::creatures_in(world, room)
+            .into_iter()
+            .filter(|c| c.1 == e.kind && super::mind::name(world, c.0).is_none())
+            .collect();
+        if !kin.is_empty() && kin.iter().all(|c| super::company::is_twofold(world, c.0)) {
+            return Some(format!(
+                "the {} there is a twofold, which falls only to two names striking it",
+                e.kind
+            ));
+        }
         let one = super::combat::creatures_in(world, room)
             .into_iter()
             .filter(|c| {
@@ -887,7 +901,16 @@ pub fn pick(
     // (Watch 184, a hunter: "arrive Overdue Desk, an errand bookworm standing:
     // card `travel north` (the next errand)".) An open errand of the room the
     // name stands in is before a higher one a walk away.
-    let mut open: Vec<&'static Errand> = open.into_iter().filter(|e| !off(&key(e))).collect();
+    // (Watch 189, three seats, each one's first change: "an open errand in the
+    // room beats any reading or walk"; "sheets over the open errand underfoot".)
+    // An errand shown and not taken is put by for twenty minutes, wherever the
+    // name goes: not in the room its creature stands in.
+    let mut open: Vec<&'static Errand> = open
+        .into_iter()
+        .filter(|e| {
+            !off(&key(e)) || (here.is_some() && super::rooms::room_by_key(world, e.at) == here)
+        })
+        .collect();
     if let Some(i) = open
         .iter()
         .position(|e| here.is_some() && super::rooms::room_by_key(world, e.at) == here)

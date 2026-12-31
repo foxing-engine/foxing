@@ -4230,7 +4230,8 @@
         const whole = (idea.line.match(/"/g) || []).length % 2 === 0;
         $("first-code").textContent = whole ? idea.line : idea.line.replace(/\s*"$/, " \u2026");
         // (Watch 87, a phone: "(`read slip` says its question again…)" on the card, backticks and all.)
-        const ideaWhy = String(idea.why || "").replace(/`/g, "");
+        // (Watches 187 to 189, five phones: "next another drops it" on the card: "reads as broken English", "no button says that". On a phone the turn is the arrow beside the card.)
+        const ideaWhy = String(idea.why || "").replace(/`/g, "").replace(/;? ?next another drops it\./g, document.body.classList.contains("thumb") ? "; \u21bb beside the card drops it." : "; next another drops it.").replace(/^; /, "");
         if ($("first-why").textContent !== ideaWhy) $("first-why").classList.remove("open");
         $("first-why").textContent = ideaWhy;
         $("first-do").hidden = false; $("first-do").textContent = whole ? "do it" : "write it";

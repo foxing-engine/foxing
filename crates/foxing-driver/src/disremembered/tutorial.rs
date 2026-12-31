@@ -4530,7 +4530,20 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         // card offers a hurt name out of a fight is what does not hurt: no fight
         // begun, by the blade or by telling.
         if hurt {
+            // (Watch 189, a hunter on a phone, eight times: "lanternflies stand
+            // here, no fight offered", "arrived to fight hollows: read water",
+            // "at 27 of 41 the card: sheets, 7 steps". A fight is sized as the
+            // name stands, and an errand has been the card's from half since
+            // R633.) From half its hit points a name is offered the fight that is
+            // sized its own; under half, nothing that hurts.
+            let half = hp >= max * 0.5;
             out.retain(|(l, y)| {
+                if half
+                    && !y.contains("not yours as you stand")
+                    && (y.contains("(yours") || y.starts_with("The hunting board ("))
+                {
+                    return true;
+                }
                 // (Watch 158: at 16 of 45, "travel up" to hunt a mothwing.)
                 let begins_fight = y.starts_with("The hunting board")
                     || l.starts_with("attack ")
