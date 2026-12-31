@@ -622,6 +622,56 @@ pub(super) fn listener(
     })
 }
 
+/// A teller's errand the card can name where its listener stands (Watches 186
+/// and 187, the auditor and a phone: "jest, ballad and eulogy errands, 15 XP,
+/// were never offered", "errands unmet: no button"). A ballad or a eulogy whose
+/// errand the name's level has opened, a named creature here that has had none
+/// of this name today, and a deed of the name's own to make it of: the line that
+/// opens the writing, and a reason that says what must be in it.
+pub fn errand_here(world: &World, actor: &str) -> Option<(String, String)> {
+    let f = find_citizen(world, actor)?;
+    let here = room_of(world, f.citizen).ok()?;
+    let deed = deeds(world)
+        .into_iter()
+        .find(|d| !d.fall && d.by == actor)?;
+    let what = deed
+        .name
+        .clone()
+        .unwrap_or_else(|| format!("the {}", deed.what));
+    for (form, verb, rule) in [
+        ("ballad", "sing", "names who did a deed and what fell"),
+        ("eulogy", "speak", "names a thing felled today"),
+    ] {
+        let Some(prize) = super::ladder::tell_open(world, actor, form) else {
+            continue;
+        };
+        let Some(name) = combat::creatures_in(world, here).into_iter().find_map(|c| {
+            let n = mind::name(world, c.0)?;
+            (!mind::shaken(world, c.0)
+                && !combat::is_aggressive(world, c.0)
+                && last_did(world, actor, &format!("{form}:{}", (c.0).0)).is_none())
+            .then_some(n)
+        }) else {
+            continue;
+        };
+        let a = if form == "eulogy" {
+            "a eulogy"
+        } else {
+            "a ballad"
+        };
+        return Some((
+            format!("{form} {name} \""),
+            format!(
+                "A teller's errand is open to you: {verb} a named creature {a} ({prize:.0} XP, whole, once a day, over what {a} itself pays: half again a story). {name} is here and has had none of you today. It {rule}: yours will do, so have \u{201c}{actor}\u{201d} and \u{201c}{}\u{201d} in it ({actor} felled {what} in {}), in {} different words or more.",
+                deed.name.as_deref().unwrap_or(&deed.what),
+                deed.room,
+                super::exchange::MIN_WORDS
+            ),
+        ));
+    }
+    None
+}
+
 /// Pay a form: the teller's memory, the listener's half, and the count.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn pay(

@@ -97,7 +97,10 @@ const SWAPPED: &[(&str, &str)] = &[
     (", whole and not sized to your level, once a day", ""),
     (
         " And one thing is kept for you without your asking: when you go quiet, ",
-        " Kept for you when you go quiet: ",
+        // (Watch 187, three phones: "Kept for you when you go quiet", and after
+        // a break "Your palace is empty": what is put by comes back to a name's
+        // memories with its first word, which the short line had cut.)
+        " Kept while you are away, and back among your memories at your first word: ",
     ),
     (
         " And one thing is kept for you without your asking: ",
@@ -836,7 +839,7 @@ mod tests {
         let kept = "What does fade: your level. And one thing is kept for you without your asking: when you go quiet, parsley, the best memory of this visit, will be put on your shelf, worth 12 now and about 3 at this hour tomorrow (left out it would be about 0); it comes back to your memories with your first command on return.";
         assert_eq!(
             trim_for("waiting", kept),
-            "What does fade: your level. Kept for you when you go quiet: parsley, worth 12 now and about 3 at this hour tomorrow."
+            "What does fade: your level. Kept while you are away, and back among your memories at your first word: parsley, worth 12 now and about 3 at this hour tomorrow."
         );
         // A short list is left alone.
         let few = "Level 3\n  peat wisp  1.00 of 1.00  vividity 0.35 halves every 1h";

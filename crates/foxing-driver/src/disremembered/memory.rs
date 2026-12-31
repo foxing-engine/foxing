@@ -965,7 +965,9 @@ pub fn register(world: &mut World, curves: Curves) {
             let on_shelf: f64 = rows.iter().filter_map(|r| r["value"].as_f64()).sum();
             let limit = super::conclave::statute(w, "shelf_limit");
             let text = if rows.is_empty() {
-                format!("Your palace is empty. The shelf holds {limit:.0} at most, by the Conclave's statute.")
+                // (Watch 187, three seats: "Your palace is empty", and nothing
+                // of how a thing comes to be on it.)
+                format!("Your palace is empty. `shelve <memory>` puts one of your memories on it (`chunks` lists them): there it fades about five times slower and counts for no level, and `reminisce <memory>` takes it down. What is kept for you while you are away is back among your memories by now. The shelf holds {limit:.0} at most, by the Conclave's statute.")
             } else {
                 // (Watches 182 to 184, three phones: "20 XP shelved… no button
                 // anywhere: only typed `reminisce`".) The line that takes each down

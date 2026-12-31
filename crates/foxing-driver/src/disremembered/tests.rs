@@ -17846,6 +17846,20 @@ fn a_teller_has_five_forms_a_standing_and_marks_that_can_be_struck() {
     }
     let d = ok(&mut w, "tyler", "deeds", json!([]));
     assert!(d.summary.contains("dave felled a wisp"), "{}", d.summary);
+    // The card names a teller's errand where its listener stands, to a name
+    // with a deed of its own to make it of; and to no name without one.
+    assert!(super::bard::errand_here(&w, "tyler").is_none());
+    if super::ladder::tell_open(&w, "dave", "ballad").is_some()
+        && rooms::room_of(&w, find_citizen(&w, "dave").unwrap().citizen)
+            == w.store.entity(a).unwrap().parent
+    {
+        let (line, why) = super::bard::errand_here(&w, "dave").unwrap();
+        assert!(line.starts_with("ballad ") && line.ends_with('"'), "{line}");
+        assert!(
+            why.contains("\u{201c}dave\u{201d}") && why.contains("\u{201c}wisp\u{201d}"),
+            "{why}"
+        );
+    }
     // A ballad wants the deed named.
     let err = call(
         &mut w,

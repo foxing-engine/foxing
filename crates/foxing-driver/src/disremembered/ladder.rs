@@ -287,6 +287,18 @@ pub fn tells_open(world: &World, actor: &str) -> Vec<(String, f64)> {
     out.into_iter().map(|(_, w, p)| (w, p)).collect()
 }
 
+/// The teller's errand of one plain form (a ballad, a eulogy), where the name's
+/// level has opened it and it is not done this visit: its prize.
+pub fn tell_open(world: &World, actor: &str, form: &str) -> Option<f64> {
+    let f = find_citizen(world, actor)?;
+    let level = super::memory::level(world, f.window).round();
+    TELLS
+        .iter()
+        .find(|t| t.1 == form)
+        .filter(|t| tell_level(t.0) <= level && !done(world, f.citizen, &format!("{}/t", t.0)))
+        .map(|t| tell_prize(t.0))
+}
+
 /// A thing told that paid, as the ladder sees it: the teller's errand of its
 /// form, and the counted ones, where the name's level has opened them.
 pub fn on_told(world: &mut World, actor: &str, form: &str) {

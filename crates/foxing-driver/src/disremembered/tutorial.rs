@@ -3156,6 +3156,12 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 ));
             }
         }
+        // A teller's errand whose listener stands here, with a deed to make it of.
+        if combat::engaged_with(world, f.citizen).is_none() {
+            if let Some(idea) = super::bard::errand_here(world, name) {
+                out.push(idea);
+            }
+        }
         // And every room of the world's own has one thing in it worth a read (a
         // card, a board, a heap): said once for each room, after what else is here.
         // (The Sidings' timetable, the Mezzanine's card, the Proof Room's galleys:
@@ -4688,7 +4694,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 let n = super::grid::dist(me, cov);
                 Some((
                     format!("step {}", super::grid::name(super::grid::toward(me, cov))),
-                    format!("The {kind} strikes from anywhere, and only the cover at {} stops it: you are {n} step{} from it, and it may strike on each step of the way. In the cover it must come beside you, where you can strike it.", super::grid::name(cov), if n == 1 { "" } else { "s" }),
+                    format!("The {kind} strikes from anywhere, and only the cover at {} answers it: you are {n} step{} from it, and it may strike on each step of the way. In the cover it must come beside you, where the cover takes half of each blow and you can strike it.", super::grid::name(cov), if n == 1 { "" } else { "s" }),
                 ))
             }
         // (Watch 172, a phone at 4 hit points: "step closer" on the card put the

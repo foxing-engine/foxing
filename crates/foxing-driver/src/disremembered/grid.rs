@@ -1048,9 +1048,9 @@ pub fn step_to(
             let (r, d) = (reach(&kind), dist(to, of_creature(world, c)));
             if r >= RANGED {
                 if to == cover(room) {
-                    format!(" In the cover: the {kind} cannot strike you here from afar, and must come beside you.")
+                    format!(" In the cover: the {kind} cannot strike you here from afar, and must come beside you, where the cover takes half of each blow and you can strike it.")
                 } else {
-                    format!(" STILL IN ITS REACH: the {kind} strikes from anywhere, and only the cover at {} stops it: it cannot strike into the cover from afar.", name(cover(room)))
+                    format!(" STILL IN ITS REACH: the {kind} strikes from anywhere, and only the cover at {} answers it: it cannot strike into the cover from afar, and beside you there the cover takes half of each blow.", name(cover(room)))
                 }
             } else if d <= r {
                 format!(
