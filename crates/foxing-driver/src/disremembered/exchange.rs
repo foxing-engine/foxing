@@ -1383,7 +1383,7 @@ pub fn register(world: &mut World, curves: Curves) {
             let keeps_said = if rules_first {
                 format!(
                     "{display} keeps {}, {:.1}, as its own memory of the story.",
-                    if (face - paid).abs() < 0.05 { "half as much" } else { "half of what the story came to before your level sized your part" },
+                    if (face - paid).abs() < 0.05 { "half as much" } else { "half of the story\u{2019}s worth before it was sized to your level (nothing is taken from your pay)" },
                     face / 2.0
                 ) + if repeats == 0 {
                     // (Watches 106 and 107: "a like story paid half, said after". Watch 109, three

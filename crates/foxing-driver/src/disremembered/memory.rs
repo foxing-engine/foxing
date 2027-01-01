@@ -280,10 +280,10 @@ fn told_counted(world: &mut World, actor: &str) {
             world,
             actor,
             format!(
-                "(A thing told is sized by your level, as any earning is, and then by your rung as a teller, which does not fade: that was your {} told in all, and your rung pays {} times{}.)",
+                "(What a telling pays is sized by your level, as any earning is, and then multiplied by your rank as a teller, which does not fade: that was the {} thing you have told, and your rank multiplies by {}{}.)",
                 super::namery::ordinal(n as usize),
                 tale_rung(world, actor),
-                next.map(|r| format!("; at {} told you are {}, and it is {}", r.0, r.2, r.1)).unwrap_or_default()
+                next.map(|r| format!("; at {} told you are {}, and it multiplies by {}", r.0, r.2, r.1)).unwrap_or_default()
             ),
         );
     }

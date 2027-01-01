@@ -502,8 +502,8 @@ pub fn register(world: &mut World) {
             let r = rung(w, &ctx.actor);
             let standing = match (r, TITLES.get(r)) {
                 (0, Some((need, t))) => format!("No rank yet as a hunter: {worthy} in your book, and a {t} has {need} kinds. Every kind counts, once: a kind new to you brings the next rank one nearer, and is paid twice over."),
-                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. Your standing adds {} to the kills an hour that are paid in full.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), RUNG_KILLS * r),
-                (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. Your standing adds {} to the kills an hour that are paid in full.", TITLES[r - 1].1, RUNG_KILLS * r),
+                (r, Some((need, t))) => format!("You are a {}, the {} rung of {}: {worthy} kinds in your book, and a {t} has {need}. A name is paid in full for {} kills an hour, and half for any past that: your rank as a hunter adds {} of those.", TITLES[r - 1].1, super::namery::ordinal(r), TITLES.len(), super::conclave::statute(w, "kill_cap") as usize + RUNG_KILLS * r, RUNG_KILLS * r),
+                (r, None) => format!("You are a {}, the last rung: {worthy} kinds in your book. A name is paid in full for {} kills an hour, and half for any past that: your rank as a hunter adds {} of those.", TITLES[r - 1].1, super::conclave::statute(w, "kill_cap") as usize + RUNG_KILLS * r, RUNG_KILLS * r),
             };
             // (Watch 140, a phone: "no way by thumb to name a kind not yet in the
             // book", and three seats moved most by a first of a kind.) The book

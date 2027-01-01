@@ -1535,6 +1535,46 @@ pub(super) fn hunts_on(world: &World, from: EntityId, path: &[String]) -> String
     }
 }
 
+/// What a walk by a room's name would do for this name as it stands, in a
+/// sentence. (Watch 190, three seats: "`travel \"<Room>\"` walks the whole way",
+/// of walks that water, a level's door and a room "not yours as you stand" each
+/// stopped: "FALSE".) The walk is tried dry: where it would stop is said, and
+/// the word that walks on; only a way that is open is "the whole way".
+pub(crate) fn walk_said(
+    world: &World,
+    citizen: EntityId,
+    window: EntityId,
+    from: EntityId,
+    path: &[String],
+    room_name: &str,
+) -> String {
+    let mut at = from;
+    for step in path {
+        let Some(&to) = rooms::exits_of(world, at).get(step) else {
+            break;
+        };
+        if super::tide::flooded(world, to) && !super::tide::flooded(world, at) {
+            return format!(
+                "`travel \"{room_name}\"` walks as far as the water: {} is under water now, and the walk does not step into it.",
+                plain_str(world, to, ROOM, "name").unwrap_or("a room on the way")
+            );
+        }
+        at = to;
+    }
+    match rooms::first_stop(world, citizen, window, from, path) {
+        Some((door, need)) if need > 0.0 => format!(
+            "`travel \"{room_name}\"` stops at the door of {door}, which is for level {need:.0} or so; `travel \"{room_name}\" anyway` walks the whole way."
+        ),
+        Some((door, need)) if need > -0.5 => format!(
+            "`travel \"{room_name}\"` stops before {door}, which is not yours as you stand; `travel \"{room_name}\" anyway` walks on all the same."
+        ),
+        Some((door, _)) => format!(
+            "`travel \"{room_name}\"` stops in {door}, where something hunts; `travel \"{room_name}\" anyway` walks on through, for a blow from each hunter that notices you."
+        ),
+        None => format!("`travel \"{room_name}\"` walks the whole way."),
+    }
+}
+
 fn said_way(world: &World, from: EntityId, path: &[String]) -> String {
     // A wicket on the way asks a word; said here so the walk is not stopped by
     // surprise (a visitor was).
@@ -1618,15 +1658,21 @@ pub fn register(world: &mut World, curves: Curves) {
                 if let Some((name, at)) = at {
                     let cap = { let mut c = name.clone(); if let Some(f0) = c.get(..1) { c = format!("{}{}", f0.to_uppercase(), &c[1..]); } c };
                     let room_name = plain_str(w, at, ROOM, "name").unwrap_or("a room").to_string();
+                    let route = super::errand::route(w, here, at);
                     let way = if here == at {
                         "it is here".to_string()
                     } else {
-                        super::errand::route(w, here, at)
+                        route
+                            .as_ref()
                             .map(|r| format!("from here: {}", r.join(", ")))
                             .unwrap_or_else(|| format!("`travel \"{room_name}\"` walks there"))
                     };
+                    let walk = match route.filter(|_| here != at) {
+                        Some(r) => format!(" ({})", walk_said(w, f.citizen, f.window, here, &r, &room_name).trim_end_matches('.')),
+                        None => String::new(),
+                    };
                     return Ok(Outcome::new(
-                        format!("{cap} is in {room_name}; {way}. (`travel \"{room_name}\"` walks the whole way.)"),
+                        format!("{cap} is in {room_name}; {way}.{walk}"),
                         json!({"who": who, "present": true, "room": at.0, "room_name": room_name}),
                     ));
                 }
@@ -1766,7 +1812,19 @@ pub fn register(world: &mut World, curves: Curves) {
                 let said = match &best {
                     Some((r, p, signed)) if p.is_empty() && !standing_here => format!("{} live in {}, and come back when felled: here, but none stands here now; one comes back in a while, or walks in from the next room.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?")),
                     Some((r, p, signed)) if p.is_empty() => format!("{} live in {}, and come back when felled: here.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?")),
-                    Some((r, p, signed)) => format!("{} live in {}, and come back when felled; {} {}. `travel \"{}\"` walks the whole way.", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?"), if *signed { "you have not walked it, but the signs say" } else { "the way from here, as you remember it, is" }, said_way(w, here, p), plain_str(w, *r, ROOM, "name").unwrap_or("?")),
+                    Some((r, p, signed)) => format!("{} live in {}, and come back when felled; {} {}. {}", super::combat::plural(&kind), plain_str(w, *r, ROOM, "name").unwrap_or("?"), if *signed { "you have not walked it, but the signs say" } else { "the way from here, as you remember it, is" }, said_way(w, here, p), {
+                        // (Watch 190, a phone: `where revenant`, eight steps, and at
+                        // their end "THE TWOFOLD, which falls only to two names
+                        // striking it": "told after 8 steps".) Where every one of the
+                        // kind in that room is a twofold, the way there says so.
+                        let kin: Vec<_> = super::combat::creatures_in(w, *r).into_iter().filter(|c| c.1 == kind && super::mind::name(w, c.0).is_none()).collect();
+                        let twofold = if !kin.is_empty() && kin.iter().all(|c| super::company::is_twofold(w, c.0)) {
+                            format!(" The {kind} there now is a twofold, which falls only to two names striking it: alone you can wound it and no more.")
+                        } else {
+                            String::new()
+                        };
+                        format!("{}{twofold}", walk_said(w, f.citizen, f.window, here, p, plain_str(w, *r, ROOM, "name").unwrap_or("?")))
+                    }),
                     None => format!("{} live in {}, and come back when felled.", super::combat::plural(&kind), homes.join(" and ")),
                 };
                 return Ok(Outcome::new(format!("{crier_away}{said}"), json!({"who": kind, "homes": homes, "room": best.as_ref().map(|b| b.0 .0), "way": best.as_ref().map(|b| b.1.clone()), "signed": best.as_ref().is_some_and(|b| b.2)})));

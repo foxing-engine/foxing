@@ -483,7 +483,13 @@ pub fn firsts(world: &mut World, name: &str, verb: &str, summary: &str) -> Optio
             .as_str()
             .and_then(|l| l.split_whitespace().next())
             .map(str::to_string);
-        let fought = (verb == "attack" || verb == "retreat")
+        // (Watch 190: and a telling, in a fight by telling. A card turned there
+        // led with `retreat` for the rest of the fight, where a blade's card
+        // came back at the next blow.)
+        let telling = verb == "story"
+            && find_citizen(world, name)
+                .is_some_and(|f| combat::engaged_with(world, f.citizen).is_some());
+        let fought = (verb == "attack" || verb == "retreat" || telling)
             && st["passed"].as_object().is_some_and(|m| !m.is_empty());
         if said_verb.is_some_and(|v| v != verb || verb == "attack") || fought {
             st["idea_said"] = Value::Null;
@@ -816,7 +822,7 @@ pub fn question(st: &Value) -> String {
         "{lead}: {}. Each pays a small memory. `tutorial skip` and I say no more; `tutorial` brings it back.{}",
         offers.join("; "),
         // Watch 43: a wanderer found `travel <a room's name>` at minute fifty.
-        if done.is_empty() { " (Worth knowing from the first: a room's name in place of an exit walks the whole way there, `travel \"The Fogbank\"`, and `back` retraces your steps.)" } else { "" }
+        if done.is_empty() { " (Worth knowing from the first: a room's name in place of an exit walks there in one line, `travel \"The Fogbank\"`, and `back` retraces your steps.)" } else { "" }
     )
 }
 
@@ -1867,7 +1873,10 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
                 // the moment it could.) The card's line for another thing, sent,
                 // is that thing taken up: what was held before is let go.
                 let other = st["held"]["key"].as_str().is_some_and(|h| h != k);
-                if (st["held"].is_null() || other) && !off {
+                // (Watch 190, a keyboard: "You have set out on this": "I had
+                // only rested". A rest the card asked for before an errand's
+                // walk takes up no errand.)
+                if (st["held"].is_null() || other) && !off && verb != "rest" {
                     st["held"] = json!({"key": k, "at": t});
                     // The way is worked once, here, and kept.
                     if let (Some(r), Some((to, w))) = (
@@ -2376,8 +2385,12 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
             }
             if !low.contains("hunt") {
                 if let Some(h) = combat::hunter_in(world, to) {
+                    // (Watch 190, a keyboard: "Something HUNTS there (a sigh)":
+                    // "there" was read as the end of a walk, and it is the next
+                    // room.) The room is named.
                     more.push_str(&format!(
-                        " Something HUNTS there (a {}): it strikes whoever stays.",
+                        " Something HUNTS in {} (a {}): it strikes whoever stays.",
+                        plain_str(world, to, ROOM, "name").unwrap_or("the next room"),
                         h.1
                     ));
                 }
@@ -3449,7 +3462,7 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             (
                 "rest".into(),
                 format!(
-                    "You are hurt ({hp_up:.0} of {max:.0}). Time is what mends it, wherever nothing hunts and you are not fighting: this says how long until you are whole (and sending it twice does not hurry it)."
+                    "You are hurt ({hp_up:.0} of {max:.0}). Time is what mends it, wherever nothing hunts and you are not fighting: this says how long until you are at full hit points (and sending it twice does not hurry it)."
                 ),
             ),
         );
@@ -5321,15 +5334,27 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
         if let Some((line, why)) = boards_best(world, name, st) {
             return json!({"line": line, "why": why, "n": 1, "of": 1});
         }
+        // (Watch 190, the obedient player, four times, "FALSE": "Nothing within a
+        // walk worth its steps is on the card just now", with a lamprey a step
+        // off on the very board the card then opened.) The card says what is so:
+        // it has nothing of its own to put first, and a board has the rest; and
+        // under half its hit points, that it leads a name to no fight from there.
+        let low = find_citizen(world, name)
+            .is_some_and(|f| combat::hp(world, f.citizen) < combat::max_hp(world, f.citizen) * 0.5);
+        let lead = if low {
+            "Under half your hit points the card leads you to no fight, though the board still lists them."
+        } else {
+            "The card has nothing of its own to put first just now."
+        };
         for (line, why) in [
-            ("hunt", "Nothing within a walk worth its steps is on the card just now. This is the hunting board: three fights that are your size, what each pays, and the way to each."),
-            ("ladder", "Nothing within a walk worth its steps is on the card just now. This lists the errands open to you: each pays once a day, and says where."),
+            ("hunt", "This is the hunting board: three fights that are your size, what each pays, and the way to each."),
+            ("ladder", "This lists the errands open to you: each pays once a day, and says where."),
             // (Watch 184, a first-timer: no card for two minutes after a sheet,
             // the two lists above both read inside three.)
-            ("audience", "Nothing within a walk worth its steps is on the card just now. This is the audience board: the listeners near you that would pay for a story, what each wants, and the walk."),
+            ("audience", "This is the audience board: the listeners near you that would pay for a story, what each wants, and the walk."),
         ] {
             if !did_lately(world, name, line, 180_000) {
-                return json!({"line": line, "why": why, "n": 1, "of": 1});
+                return json!({"line": line, "why": format!("{lead} {why}"), "n": 1, "of": 1});
             }
         }
         // (Watch 188, the obedient player, twice: "no card at all" for ninety
@@ -5351,8 +5376,7 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
 /// boards have for this name, whatever it pays a step: an errand as the ladder
 /// picks it, then the audience board's first that would pay at all, then the
 /// hunting board's first that is the name's to win; nothing turned from or just
-/// tried, no errand under half the name's hit points and no fight under seven
-/// tenths.
+/// tried, and no errand or fight under half the name's hit points.
 fn boards_best(world: &World, name: &str, st: &Value) -> Option<(String, String)> {
     let f = find_citizen(world, name)?;
     let (hp, max) = (
@@ -5374,7 +5398,11 @@ fn boards_best(world: &World, name: &str, st: &Value) -> Option<(String, String)
         .then(|| super::ladder::card(world, name, None, &off))
         .flatten();
     let listener = super::audience::card_any(world, name);
-    let fight = (hp >= max * 0.7)
+    // (Watch 190, the obedient player at 47 of 70 and 38 of 69: the lists, with
+    // a fight a step off that the board sized its own. R649 gave a name the
+    // fight that is sized its own from half its hit points; the boards' best
+    // still asked seven tenths.)
+    let fight = (hp >= max * 0.5)
         .then(|| {
             super::hunter::board(world, name)
                 .into_iter()

@@ -428,7 +428,7 @@ fn ask(world: &World, actor: &str, f: &Found, slip: &Slip, here: EntityId) -> As
                 .find(|e| e.kind == super::combat::DIED && e.at.0 >= since)
                 .and_then(|e| e.payload["citizen"].as_str().map(str::to_string));
             Asked::named(
-                "A reader asks: the fog and the rooms east of it take names down. Which name fell last (a name like yours, felled by a creature; not a creature felled), anywhere in the world, within the day? If none has, say no one.".to_string(),
+                "A reader asks: the creatures of the fog and the rooms east of it fell names like yours. Which name fell last (a player\u{2019}s name, felled by a creature; not a creature felled), anywhere in the world, within the day? If none has, say no one.".to_string(),
                 // Watch 43: `news` had no falls in it, and "no one" was a guess.
                 "`news` lists the day's falls; if it lists none, no one has fallen, and that is the answer",
                 match last {
@@ -833,7 +833,7 @@ fn answer(world: &mut World, ctx: &CallContext, text: &str) -> Result<Outcome, C
     );
     let n = t.done.len();
     let mut said = format!(
-        "That is what the world says. The desk initials the slip and it is yours to remember: chunk-{} worth {slip_xp:.0} XP. That is {n} of the twelve slips today{}.",
+        "Right: that is what the world says. The desk initials the slip and it is yours to remember: chunk-{} worth {slip_xp:.0} XP. That is {n} of the twelve slips today{}.",
         chunk.0,
         if n < SLIPS.len() { " (`slips` says where the rest are)" } else { "" }
     );

@@ -8641,7 +8641,7 @@ fn nothing_mends_in_a_fight_or_while_bleeding() {
     assert!(
         out.summary
             .contains(&format!("You have {:.0}/30", hp_now.ceil()))
-            && (hp_now > 29.5 || !out.summary.contains("You are whole")),
+            && (hp_now > 29.5 || !out.summary.contains("You are at full hit points")),
         "{hp_now}: {}",
         out.summary
     );
@@ -16389,7 +16389,11 @@ fn a_sheltered_name_is_told_at_seventy_five_that_a_hundred_ends_its_leave() {
     let told = |w: &World| {
         narrative(w, "dave", head)
             .iter()
-            .filter(|l| l.contains("the leave ends for good in the next room you walk into"))
+            .filter(|l| {
+                l.contains(
+                    "that protection is over for good, beginning in the next room you walk into",
+                )
+            })
             .count()
     };
     assert_eq!(told(&w), 0, "not at 50");
@@ -27036,4 +27040,107 @@ fn a_thing_put_by_and_then_taken_up_is_held() {
         "{st}"
     );
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watch 190, a hunter on a phone, twice: six tellings sent as the card asked,
+/// and on the sixth the page turned the card itself (its rule for a card passed
+/// by six times), and `retreat` led the rest of the fight at 46 of 53 with the
+/// erratum at 10. The page no longer turns a card that is being followed; and a
+/// card turned in a telling fight comes back at the next telling, as a blade's
+/// does at the next blow. (With the fight's cells on, as the world has them.)
+#[test]
+fn a_card_turned_in_a_telling_fight_is_the_telling_again_at_the_next_telling() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 200.0, 1.0, &curves()).unwrap();
+    for (k, v) in [("hourhand", 0.9), ("picnicker", 0.95), ("sigh", 0.2)] {
+        admin(&mut w, "dave", "earn", json!([k, 5, v]));
+    }
+    let desk = courthouse_room(&w, "errata-desk").unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(desk),
+        },
+    )
+    .unwrap();
+    combat::fill(&mut w, desk).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    grid::ON_IN_TESTS.with(|c| c.set(true));
+    grid::stand(&mut w, f.citizen, false, desk, (6, 2));
+    for c in combat::creatures_in(&w, desk) {
+        grid::stand(&mut w, c.0, true, desk, (1, 1));
+    }
+    let card = |w: &mut World| {
+        call(w, "dave", ActorKind::Citizen, "next", json!(["card over"]))
+            .unwrap()
+            .result["idea"]["line"]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
+    };
+    let tell = |w: &mut World, tale: &str| {
+        let told = call(
+            w,
+            "dave",
+            ActorKind::Citizen,
+            "story",
+            json!(["erratum", tale]),
+        )
+        .unwrap();
+        tutorial::sent(w, "dave", &format!("story erratum \"{tale}\""), None);
+        tutorial::after(w, "dave", "story", &told.result);
+    };
+    assert_eq!(card(&mut w), "story erratum \"");
+    tell(
+        &mut w,
+        "The sigh came at me 3 times by the gate, and I stepped aside twice before I struck it.",
+    );
+    assert!(combat::engaged_with(&w, f.citizen).is_some());
+    assert_eq!(card(&mut w), "story erratum \"");
+    // Turned by the reader: the way out, which is theirs to ask for.
+    let turned = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "next",
+        json!(["another"]),
+    )
+    .unwrap();
+    assert_eq!(turned.result["idea"]["line"], "retreat");
+    // And the next telling is the card's word again.
+    tell(
+        &mut w,
+        "Who was it that stepped aside from the sigh when the meadow went quiet that evening?",
+    );
+    assert!(combat::engaged_with(&w, f.citizen).is_some());
+    assert_eq!(
+        card(&mut w),
+        "story erratum \"",
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
+    grid::ON_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watch 190, three seats: "`travel "<Room>"` walks the whole way", of walks a
+/// level's door, water and a room "not yours as you stand" each stopped. `where`
+/// says what the walk would do for the name that asks.
+#[test]
+fn where_says_whether_the_walk_would_come_the_whole_way() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let low = ok(&mut w, "dave", "where", json!(["erratum"])).summary;
+    assert!(
+        low.contains("`travel \"The Errata Desk\"` stops at the door of The Mezzanine, which is for level 50 or so; `travel \"The Errata Desk\" anyway` walks the whole way."),
+        "{low}"
+    );
+    admin(&mut w, "dave", "earn", json!(["wisp", 120, 0.9]));
+    let high = ok(&mut w, "dave", "where", json!(["erratum"])).summary;
+    assert!(
+        high.ends_with("`travel \"The Errata Desk\"` walks the whole way."),
+        "{high}"
+    );
 }

@@ -106,7 +106,7 @@ pub fn moves_said(kind: &str) -> Option<&'static str> {
     } else if flanks(kind) {
         Some("it steps round you as it strikes, to put a wall at your back: fight it from the middle of the room, where a step away is always open")
     } else if charges(kind) {
-        Some("its sweep is a charge: it runs the line it showed and ends at the far end of it, and stepped aside from it is spent and open")
+        Some("its sweep is a charge: it runs the line it showed and stops at the far end; step out of that line and it misses, and your next strike cannot miss and lands half again")
     } else if calls(kind) {
         Some("on its third blow it calls a second of its kind, unless your last move was a strike that landed on it: the second is on you when the first falls")
     } else {

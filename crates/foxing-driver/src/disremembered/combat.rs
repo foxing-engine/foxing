@@ -3541,7 +3541,7 @@ fn leave_near(world: &mut World, actor: &str, citizen: EntityId) {
         narrate(
             world,
             actor,
-            format!("You are at level {:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: at {LEAVE_ENDS_AT:.0} the leave ends for good in the next room you walk into, and creatures that hunt strike first from then. A large memory (a carry; a wanted story; a thing done by two; a hard fight) can carry you past it in one step, so it may be the next thing you do. `look` says what hunts in a room, and what it would do to you, before you fight there.", if level.fract() >= 0.95 { level.round() } else { level.floor() }),
+            format!("You are at level {:.0}. A new name is left alone by what hunts for its first hour, or until it reaches level {LEAVE_ENDS_AT:.0}, whichever comes first: from level {LEAVE_ENDS_AT:.0} that protection is over for good, beginning in the next room you walk into, and creatures that hunt strike first from then. A large memory (a carry; a wanted story; a thing done by two; a hard fight) can carry you past it in one step, so it may be the next thing you do. `look` says what hunts in a room, and what it would do to you, before you fight there.", if level.fract() >= 0.95 { level.round() } else { level.floor() }),
         );
     }
 }
@@ -6732,12 +6732,12 @@ let tricked = trick.is_some();
                 Some(super::stacks::Trick::Enter) | Some(super::stacks::Trick::Below) => " It will be whole again by the time you come back; the Conclave keeps its order.".to_string(),
                 _ if chp_now <= 0.0 => String::new(),
                 _ if ckind == super::starfish::KIND => format!(
-                    " It does not mend by the minute: an arm grows back every twenty, left alone{}, and what was cut from it stays cut until then; you are whole in {}.",
+                    " It does not mend by the minute: an arm grows back every twenty, left alone{}, and what was cut from it stays cut until then; you are at full hit points in {}.",
                     super::starfish::next_arm_in(w, creature).map(|ms| format!(" (the next in {})", human(ms))).unwrap_or_default(),
                     human(me_whole_in_ms)
                 ),
                 _ => format!(
-                    " It mends on the world's clock, whole in {}{}; you are whole in {}.",
+                    " It mends on the world's clock, whole in {}{}; you are at full hit points in {}.",
                     super::combat::human(c_whole_in_ms),
                     if c_whole_in_ms < me_whole_in_ms { ", before you are" } else { "" },
                     super::combat::human(me_whole_in_ms)
@@ -6981,8 +6981,8 @@ let tricked = trick.is_some();
                 _ if current < max_hp(w, f.citizen) - 0.5 && super::tide::under(w, f.citizen) => format!("{bandaged}You have {current:.0}/{:.0}. Nothing mends under water: get above it (the Wrack Line is always dry), and it starts.", max_hp(w, f.citizen)),
                 _ if current < max_hp(w, f.citizen) - 0.5 && bleeding.is_some() => format!("{bandaged}You have {current:.0}/{:.0}. You are bleeding: nothing mends for {} more, unless a bandage closes it (`rest` with one carried) or you come to the Watch-fire, which closes it at once.", max_hp(w, f.citizen), human((bleeding.unwrap() as i64) - now.0)),
                 // R56: whole within a half point is whole; the eta rounded up past it.
-                Some(d) if d.0 > 0 && current < max_hp(w, f.citizen) - 0.5 => format!("{bandaged}You rest (time does the mending): you have {current:.0}/{:.0}, and are whole in {}{}.{}", max_hp(w, f.citizen), human(d.0), if keyed(w, f.citizen) { " (half again as fast here, by the keys in your hand: the room is yours)" } else { "" }, match super::rooms::room_of(w, f.citizen).and_then(|r| hunter_in(w, r)) { Some((_, k)) if !spared(w, f.citizen) => format!(" Not here, though: the {k} hunts this room and will be on you before that. `travel` out first."), _ => String::new() }),
-                _ => format!("{bandaged}You have {current:.0}/{:.0}. You are whole.", max_hp(w, f.citizen)),
+                Some(d) if d.0 > 0 && current < max_hp(w, f.citizen) - 0.5 => format!("{bandaged}You rest (time does the mending): you have {current:.0}/{:.0}, and are at full hit points in {}{}.{}", max_hp(w, f.citizen), human(d.0), if keyed(w, f.citizen) { " (half again as fast here, by the keys in your hand: the room is yours)" } else { "" }, match super::rooms::room_of(w, f.citizen).and_then(|r| hunter_in(w, r)) { Some((_, k)) if !spared(w, f.citizen) => format!(" Not here, though: the {k} hunts this room and will be on you before that. `travel` out first."), _ => String::new() }),
+                _ => format!("{bandaged}You have {current:.0}/{:.0}. You are at full hit points.", max_hp(w, f.citizen)),
             };
             // R48: one line with hp, level and what you hit for.
             let level = super::memory::level(w, f.window);

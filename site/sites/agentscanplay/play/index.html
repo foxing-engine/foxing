@@ -3227,7 +3227,7 @@
         "Now: " + level.toFixed(1) + ", fading about " + fallPerHour.toFixed(1) + " an hour (each memory on its own half-life; a vivid one fades slower).\n" +
         "Up: win a fight, tell a story a named creature takes, carry a word. Down: time, a fall, and spending a memory (remember, dig, craft). A memory on the shelf is safe and counts for nothing here.\n" +
         "The bar is the way to your next point of attack, at level " + Math.ceil(to) + "."));
-      const hpLine = b.engaged ? "in a fight" : bleeding ? "bleeding, " + span(b.bleed_until - now) : hp < max - 0.05 && rate > 0 ? "whole in " + span((max - hp) / rate) : hp >= max - 0.5 ? "whole" : "not mending";
+      const hpLine = b.engaged ? "in a fight" : bleeding ? "bleeding, " + span(b.bleed_until - now) : hp < max - 0.05 && rate > 0 ? "full in " + span((max - hp) / rate) : hp >= max - 0.5 ? "full" : "not mending";
       const hpStat = stat("hp", "hit points", hp.toFixed(0), "/" + max, hp / max, hpLine,
         "How much more you can take. At nothing you fall: you wake at the Threshold, shaken, and some of what you remember is gone.\n" +
         "Now: " + hp.toFixed(1) + " of " + max + (rate > 0 ? ", mending " + (rate * 60000).toFixed(1) + " a minute." : hp >= max - 0.5 ? ", whole." : ", not mending: you are in a fight, or a bite is bleeding.") + "\n" +
@@ -3324,7 +3324,7 @@
       [/^tell docent /, () => ["Ask the Docent", "Anything about the world: where a thing is, what a word means, what to do next. The answer finds you in a minute.", 0]],
       [/^tell /, (t) => ["Say something to " + t, "A word to them alone. Another name has it at once, wherever they are. A named creature answers in a line; the six who keep the Kept House answer at once and again a minute later. More > Messages keeps what was said.", 0]],
       /* Watch 103, three seats: "A flyting's line is 3 to 120 characters", learned only by a refusal; and "lost 25 to 23 with no way to see why". */
-      [/^flyting /, (t) => ["A line against " + t, "One line of plain words, 3 to 120 characters. It scores a point for each different word (15 at most), 3 if their name is in it, one for each pair of neighbors that start alike (5 at most), a little for your standing, and a die. A creature answers at once; another name has ten minutes, from wherever they stand, and both of you are paid when they answer. One face is flyted once in half an hour, and a name in its first hour not at all. A few words are the gate's own and are refused in a line (gate, decay, bleed among them): say it another way.", 0, 120]],
+      [/^flyting /, (t) => ["A line against " + t, "One line of plain words, 3 to 120 characters. It scores a point for each different word (15 at most), 3 if their name is in it, one for each pair of neighbors that start alike (5 at most), a little for your standing, and a die. A creature answers at once; another name has ten minutes, from wherever they stand, and both of you are paid when they answer. One face is flyted once in half an hour, and a name in its first hour not at all. A few words are kept for the game's own commands and are refused in a line (gate, decay, bleed among them): say it another way.", 0, 120]],
       /* (Watch 184, a teller on a phone: the ballad's sheet said "Write it in your own words", fifty words were written, and then "A ballad names who did it and what fell".) */
       [/^ballad /, (t) => ["A ballad for " + t, "A ballad is of a DEED the world still has by heart (More > Deeds and falls lists them): name who did it and what fell, in a dozen words or more of your own. A listener hears one ballad of yours a day; it pays half again what a story does.", 0]],
       [/^say /, () => ["Say to the room", "Everyone here hears it.", 0]],
@@ -3369,14 +3369,14 @@
       why += remembered();
       /* (Watch 152, a phone: what a kind fought by telling asks of the next telling was "only in the reply to my last blow and in the card's WHY, which the open sheet covers".) The sheet says it, off the card. */
       why = askLead(prefix) + why;
-      if (/^story /.test(prefix) && !/^story (the )?echo\b/i.test(prefix)) why += " A telling is read as one: small words among the rest (the, and, of, it, was), and a stop now and then.";
+      if (/^story /.test(prefix) && !/^story (the )?echo\b/i.test(prefix)) why += " Write it as sentences, not a list of words: small words among the rest (the, and, of, it, was), and a full stop now and then.";
       writing = { prefix, min, max: max || 0 };
       write.querySelector(".tw-head b").textContent = title; write.querySelector(".tw-why").textContent = why;
       { const y = write.querySelector(".tw-why"); y.classList.add("blurb"); y.classList.remove("open"); }
       ta.value = drafts.get(prefix) || ""; counted(); closeSheet(true);
       /* L2g (three Watches, phones: a refused telling came back in the box and the next was written after it). It comes back selected: typing replaces it, a tap keeps it to mend. */
       if (refusedDrafts.has(prefix)) { refusedDrafts.delete(prefix); requestAnimationFrame(() => { try { ta.select(); } catch (e) {} }); }
-      if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = askLead(prefix) + again[1] + remembered() + (/^story (the )?echo\b/i.test(prefix) ? "" : " A telling is read as one: small words among the rest (the, and, of, it, was), and a stop now and then."); });
+      if (/^story /.test(prefix)) freshWants().then((ok) => { if (!ok || !writing || writing.prefix !== prefix || !hit) return; const again = hit[1](target || prefix.replace(/^\S+\s+/, "").replace(/"/g, "").trim()); write.querySelector(".tw-head b").textContent = again[0]; write.querySelector(".tw-why").textContent = askLead(prefix) + again[1] + remembered() + (/^story (the )?echo\b/i.test(prefix) ? "" : " Write it as sentences, not a list of words: small words among the rest (the, and, of, it, was), and a full stop now and then."); });
       // (Watch 51: "its riddle is in the room's text", and the text on screen was a short look without it. The sheet asks, and shows the riddle.)
       if (/^tell morphos /.test(prefix)) quiet("look").then((r) => { const m = /Its riddle: (\u201c[^\u201d]*\u201d)/.exec(String((r && r.summary) || "")); if (m && writing && writing.prefix === prefix) whyAsked().textContent = "The riddle: " + m[1].replace(/ \/ /g, " / ") + " Its answer is a thing of this world, in a word or two. A right answer climbs a ladder of prizes. A first wrong one costs nothing; a second can cloud most of what you hold for twenty minutes. Saying nothing costs nothing."; }).catch(() => {});
       // P6 (David, 12-08): the question stays on the sheet its answer is written on (a slip's or a sheet's was a tap and a scroll away when the answer was asked for).
@@ -5072,6 +5072,8 @@
     const sec = $("first"); if (!sec || sec.hidden) return;
     const said = (sec.querySelector("code") || sec).textContent;
     if (said !== cardSaid) { cardSaid = said; cardLines = 0; sec.classList.remove("stale"); return; }
+    // (Watch 190, a hunter on a phone, twice: six tellings sent as the card asked, `story erratum "…"`, and on the sixth the card turned itself to `retreat` at 46 of 53 with the erratum at 10: "one tap loses the kill".) A line that IS the card's, sent, is the card followed and not the card passed by; and no fight's card is turned for its reader.
+    try { const own = String(($("first-now") && $("first-now").dataset.line) || "").trim().toLowerCase(), sent = String(input.value || "").trim().toLowerCase(), stem = own.replace(/\s*"$/, ""), v = (x) => x.split(/\s+/)[0]; const r = subs.me && subs.me.root, body = r && r.components && r.components["disremembered.body"]; if ((stem && (sent === own || sent.startsWith(stem))) || (v(own) && v(own) === v(sent)) || (body && body.engaged)) { cardLines = 0; return; } } catch (e) {}
     // D157 a (David, 12-15; Watches 114 and 115, three seats: "a card that never folds"). Six lines sent with the card unchanged and it does not fold any more: it turns to the next thing, as "something else" would.
     if (++cardLines >= 6) { cardLines = 0; try { if (window.__turnCard) window.__turnCard(); } catch (e) {} }
   });
