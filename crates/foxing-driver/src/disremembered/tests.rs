@@ -8051,7 +8051,7 @@ fn where_finds_a_way_you_remember_and_travel_takes_a_room_name() {
     ok(&mut w, "dave", "travel", json!(["west"]));
     let out = ok(&mut w, "dave", "where", json!(["the midden"]));
     assert_eq!(
-        out.summary, "The Midden: the way from here, as you remember it, is 2 steps: east, south. `travel \"The Midden\"` walks it.",
+        out.summary, "The Midden: the way from here, as you remember it, is 2 steps: east, south. `travel \"The Midden\"` walks it, and stops where a door, water or a hunter stops you; with `anyway` it walks on.",
         "{}",
         out.summary
     );
@@ -27126,21 +27126,41 @@ fn a_card_turned_in_a_telling_fight_is_the_telling_again_at_the_next_telling() {
 }
 
 /// Watch 190, three seats: "`travel "<Room>"` walks the whole way", of walks a
-/// level's door, water and a room "not yours as you stand" each stopped. `where`
-/// says what the walk would do for the name that asks.
+/// level's door, water and a room "not yours as you stand" each stopped; and
+/// Watch 191, a wayfinder: "stops at the door of X" of walks that did not set
+/// out, eight times. `where` says the one thing the walk itself knows before its
+/// first step, and the walk then does that.
 #[test]
-fn where_says_whether_the_walk_would_come_the_whole_way() {
+fn where_says_what_the_walk_then_does() {
     let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
     login(&mut w, "dave", "test", PASS).unwrap();
-    let low = ok(&mut w, "dave", "where", json!(["erratum"])).summary;
+    for asked in [json!(["erratum"]), json!(["The Errata Desk"])] {
+        let low = ok(&mut w, "dave", "where", asked.clone()).summary;
+        assert!(
+            low.contains("`travel \"The Errata Desk\"` does not set out as you stand: the door of The Mezzanine, 2 steps on, is for level 50 or so, and yours is 0. `travel \"The Errata Desk\" anyway` walks on through it."),
+            "{asked}: {low}"
+        );
+    }
+    let e = call(
+        &mut w,
+        "dave",
+        ActorKind::Citizen,
+        "travel",
+        json!(["The Errata Desk"]),
+    )
+    .unwrap_err();
     assert!(
-        low.contains("`travel \"The Errata Desk\"` stops at the door of The Mezzanine, which is for level 50 or so; `travel \"The Errata Desk\" anyway` walks the whole way."),
-        "{low}"
+        e.to_string().starts_with(
+            "You do not set out for The Errata Desk: 2 steps on, the door of The Mezzanine"
+        ),
+        "{e}"
     );
     admin(&mut w, "dave", "earn", json!(["wisp", 120, 0.9]));
     let high = ok(&mut w, "dave", "where", json!(["erratum"])).summary;
     assert!(
-        high.ends_with("`travel \"The Errata Desk\"` walks the whole way."),
+        high.ends_with("`travel \"The Errata Desk\"` walks it, and stops where a door, water or a hunter stops you; with `anyway` it walks on."),
         "{high}"
     );
+    assert!(!high.contains("whole way"), "{high}");
+    ok(&mut w, "dave", "travel", json!(["The Errata Desk"]));
 }

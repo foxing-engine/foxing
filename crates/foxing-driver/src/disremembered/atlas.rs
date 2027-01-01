@@ -1535,11 +1535,16 @@ pub(super) fn hunts_on(world: &World, from: EntityId, path: &[String]) -> String
     }
 }
 
-/// What a walk by a room's name would do for this name as it stands, in a
-/// sentence. (Watch 190, three seats: "`travel \"<Room>\"` walks the whole way",
-/// of walks that water, a level's door and a room "not yours as you stand" each
-/// stopped: "FALSE".) The walk is tried dry: where it would stop is said, and
-/// the word that walks on; only a way that is open is "the whole way".
+/// What a walk by a room's name would do, in a sentence. (Watch 190, three seats:
+/// "`travel \"<Room>\"` walks the whole way", of walks that water, a level's door
+/// and a room "not yours as you stand" each stopped. Watch 191, a wayfinder who
+/// asked before fifty walks: R653's guesses were wrong nineteen times: "stops at
+/// the door of X" of walks that never set out, "stops before X" of a room walked
+/// into, "walks it" into three sighs.) One thing is known before a walk, because
+/// the walk itself looks for it before its first step (`rooms::walk`, and this is
+/// that test again): a door further on that is for a higher level than the name
+/// holds, at which the walk does not set out. Anything else is the walk's to say
+/// as it goes, and this says only that it will.
 pub(crate) fn walk_said(
     world: &World,
     citizen: EntityId,
@@ -1548,31 +1553,30 @@ pub(crate) fn walk_said(
     path: &[String],
     room_name: &str,
 ) -> String {
+    let level = super::memory::level(world, window);
+    let passed = rooms::gates_passed(world, citizen);
     let mut at = from;
-    for step in path {
+    for (i, step) in path.iter().enumerate() {
         let Some(&to) = rooms::exits_of(world, at).get(step) else {
             break;
         };
         if super::tide::flooded(world, to) && !super::tide::flooded(world, at) {
-            return format!(
-                "`travel \"{room_name}\"` walks as far as the water: {} is under water now, and the walk does not step into it.",
-                plain_str(world, to, ROOM, "name").unwrap_or("a room on the way")
-            );
+            break;
+        }
+        let key = plain_str(world, to, ROOM, "key").unwrap_or("").to_string();
+        if i > 0 && path.len() > 1 && !passed.contains(&key) {
+            let from_need = rooms::gate_of(world, at).unwrap_or(0.0);
+            if let Some(need) = rooms::gate_of(world, to).filter(|n| *n > level && from_need < *n) {
+                return format!(
+                    "`travel \"{room_name}\"` does not set out as you stand: the door of {}, {i} step{} on, is for level {need:.0} or so, and yours is {level:.0}. `travel \"{room_name}\" anyway` walks on through it.",
+                    plain_str(world, to, ROOM, "name").unwrap_or("a room"),
+                    if i == 1 { "" } else { "s" }
+                );
+            }
         }
         at = to;
     }
-    match rooms::first_stop(world, citizen, window, from, path) {
-        Some((door, need)) if need > 0.0 => format!(
-            "`travel \"{room_name}\"` stops at the door of {door}, which is for level {need:.0} or so; `travel \"{room_name}\" anyway` walks the whole way."
-        ),
-        Some((door, need)) if need > -0.5 => format!(
-            "`travel \"{room_name}\"` stops before {door}, which is not yours as you stand; `travel \"{room_name}\" anyway` walks on all the same."
-        ),
-        Some((door, _)) => format!(
-            "`travel \"{room_name}\"` stops in {door}, where something hunts; `travel \"{room_name}\" anyway` walks on through, for a blow from each hunter that notices you."
-        ),
-        None => format!("`travel \"{room_name}\"` walks the whole way."),
-    }
+    format!("`travel \"{room_name}\"` walks it, and stops where a door, water or a hunter stops you; with `anyway` it walks on.")
 }
 
 fn said_way(world: &World, from: EntityId, path: &[String]) -> String {
@@ -2014,7 +2018,7 @@ pub fn register(world: &mut World, curves: Curves) {
                         p[0]
                     )
                 }
-                Some(p) if p.len() > 1 => format!("{said} `travel \"{name}\"` walks it."),
+                Some(p) if p.len() > 1 => format!("{said} {}", walk_said(w, f.citizen, f.window, here, p, &name)),
                 _ => said,
             };
             // The Watch of 11-22 evening: two folios ask what doors say, and a person
