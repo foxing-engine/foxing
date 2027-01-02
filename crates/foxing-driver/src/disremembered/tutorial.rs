@@ -1989,6 +1989,7 @@ fn ranked(
     // minutes of `ladder`, "yours to choose", to a name that was mending).
     let telling = super::memory::tales_this_visit(world, name) >= 3;
     let hurt_low = hp < max * 0.5;
+    let story_errand = super::ladder::tell_open(world, name, "story");
     for s in super::audience::board(world, name) {
         let key = format!("aud:{}", s.name);
         if s.pay <= 0.0 || (!s.way.is_empty() && barred(&s.way, false, false)) {
@@ -1999,12 +2000,19 @@ fn ranked(
             continue;
         }
         let (line, why) = super::audience::card_of(&s);
+        // The teller's errand for a wanted story, where it is open and the
+        // listener is at double: counted with the listener, and said.
+        let errand = story_errand.filter(|_| s.state == "double");
+        let why = match errand {
+            Some(p) => format!("{why} A teller's errand is open to you too: {p:.0} XP, whole, for the first story today that a named creature wanted."),
+            None => why,
+        };
         things.push(Thing {
             line,
             why,
             // The board's figure is the most it pays; a story is paid by its
             // words, and half of the most is what the card counts on.
-            pay: s.pay * 0.5,
+            pay: s.pay * 0.5 + errand.unwrap_or(0.0),
             steps: s.way.len(),
             key: Some(key),
             way: s.way.clone(),
@@ -2117,6 +2125,48 @@ fn ranked(
             way: Vec::new(),
             fight: false,
         });
+    }
+    // (Watch 193, three seats: "the card led a 1 XP wisp; `retell` in that room
+    // paid a 15 XP errand", "a retelling completed two errands worth 35 XP, and
+    // the card never offered it".) A retelling errand, a piece kept, and a named
+    // listener in the room that has not heard it: one line, and a thing of the
+    // room by what it pays.
+    if let Some(prize) = ["retelling", "retelling*3"]
+        .iter()
+        .find_map(|form| super::ladder::tell_open(world, name, form))
+    {
+        let pieces = super::repertoire::pieces(world, f.citizen);
+        'listeners: for c in combat::creatures_in(world, here) {
+            let Some(listener) = super::mind::name(world, c.0) else {
+                continue;
+            };
+            let full = (0..super::repertoire::RETELLINGS_A_DAY).all(|i| {
+                super::bard::last_did(world, name, &format!("retelling/{i}:{}", (c.0).0)).is_some()
+            });
+            if full {
+                continue;
+            }
+            for p in &pieces {
+                let heard = p["heard"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|x| x.as_u64() == Some((c.0).0)));
+                let Some(piece) = p["name"].as_str().filter(|_| !heard) else {
+                    continue;
+                };
+                things.push(Thing {
+                    line: format!("retell {piece} {listener}"),
+                    why: format!(
+                        "A teller's errand is open to you: retell a piece you keep to a named creature ({prize:.0} XP, whole, once a day, over what the retelling itself pays). {listener} is here and has not heard your piece \u{201c}{piece}\u{201d}: this one line tells it again."
+                    ),
+                    pay: prize + 2.0,
+                    steps: 0,
+                    key: None,
+                    way: Vec::new(),
+                    fight: false,
+                });
+                break 'listeners;
+            }
+        }
     }
     let is_held = |t: &Thing| t.key.is_some() && t.key == held;
     // What the old rules still say: the held thing in its own words, and all
