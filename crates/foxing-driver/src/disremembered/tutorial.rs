@@ -6341,6 +6341,56 @@ fn written(line: &str) -> String {
     }
 }
 
+/// (Watches 194 and 195, phones: "the card's reason is cut to two lines; pay and
+/// blows are cut": a board fight's reason began "The hunting board (`hunt` lists
+/// three): a lanternfly in Lantern Row, 4 steps (`travel out`, `travel hall`…",
+/// and what it paid came after the cut.) The card that is shown says first what
+/// a walk pays and how far it is; the reason follows as it was.
+pub(crate) fn headed(why: &str) -> String {
+    let steps = |text: &str| -> Option<usize> {
+        // ", 4 steps (" of a board's line; "(4 steps)" of an errand's.
+        let at = text.find(" steps").or_else(|| text.find(" step"))?;
+        text[..at]
+            .rsplit(|c: char| !c.is_ascii_digit())
+            .next()?
+            .parse()
+            .ok()
+    };
+    let far = |n: usize| {
+        if n == 1 {
+            "1 step off".to_string()
+        } else {
+            format!("{n} steps off")
+        }
+    };
+    if why.starts_with("The hunting board (`hunt` lists three): ") {
+        let pay = why
+            .split(": about ")
+            .nth(1)
+            .and_then(|r| r.split(" to you").next())
+            .filter(|p| p.len() <= 6);
+        return match (pay, why.contains(" here: about "), steps(why)) {
+            (Some(p), true, _) => format!("About {p} XP, here. {why}"),
+            (Some(p), false, Some(n)) => format!("About {p} XP, {}. {why}", far(n)),
+            _ => why.to_string(),
+        };
+    }
+    if why.starts_with("What level ") {
+        let pay = why
+            .find(" XP, whole")
+            .and_then(|at| why[..at].rsplit(' ').next())
+            .filter(|p| p.parse::<f64>().is_ok());
+        let way = why
+            .find("The way, by doors your level opens: ")
+            .map(|at| &why[at..]);
+        return match (pay, way.and_then(steps)) {
+            (Some(p), Some(n)) => format!("{p} XP, {}. {why}", far(n)),
+            _ => why.to_string(),
+        };
+    }
+    why.to_string()
+}
+
 /// The idea the card shows now: `{line, why, n, of}`.
 fn idea(world: &World, name: &str, st: &Value) -> Value {
     let all = ideas(world, name);
@@ -6421,7 +6471,7 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     // (Watch 182, two seats: "Something HUNTS there (a hourhand)", "a axolotl", on
     // the card: its reason went out as it was written, past the mending every
     // reply gets.)
-    json!({"line": all[0].0, "why": super::called::an_said(&all[0].1), "n": turned % all.len() + 1, "of": all.len()})
+    json!({"line": all[0].0, "why": super::called::an_said(&headed(&all[0].1)), "n": turned % all.len() + 1, "of": all.len()})
 }
 
 /// D205 a, where no walk of the card's own making is left: the best the three

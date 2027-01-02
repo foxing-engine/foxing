@@ -27827,6 +27827,27 @@ fn what_pays_about_nothing_is_no_walk_of_the_cards() {
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
 
+/// Watches 194 and 195, phones: the card's reason is cut to two lines, and a
+/// board fight's pay came after the cut. The card shown says first what a walk
+/// pays and how far it is.
+#[test]
+fn the_card_shown_says_first_what_a_walk_pays_and_how_far() {
+    assert_eq!(
+        tutorial::headed("The hunting board (`hunt` lists three): a lanternfly in Lantern Row, 4 steps (`travel out`, `travel hall`, `travel out`, `travel row`): about 1.2 to you; about 1 of your blows fell it and 30 of its fell you."),
+        "About 1.2 XP, 4 steps off. The hunting board (`hunt` lists three): a lanternfly in Lantern Row, 4 steps (`travel out`, `travel hall`, `travel out`, `travel row`): about 1.2 to you; about 1 of your blows fell it and 30 of its fell you."
+    );
+    assert!(tutorial::headed("The hunting board (`hunt` lists three): a wisp in The Fogbank, 1 step (`travel east`): about 22 to you (all it holds, as the first of its kind); about 2 of your blows fell it and 13 of its fell you.").starts_with("About 22 XP, 1 step off. The hunting board"));
+    assert!(tutorial::headed("The hunting board (`hunt` lists three): a wisp here: about 3 to you; about 2 of your blows fell it and 13 of its fell you.").starts_with("About 3 XP, here. "));
+    assert!(tutorial::headed("What level 250 is for: an errand of The Ossuary. Fell a revenant in The Ossuary: 13 XP, whole, once a day (`ladder` lists every door's). The way, by doors your level opens: `travel north`, `travel north`, `travel east`, `travel east` (4 steps).").starts_with("13 XP, 4 steps off. What level 250 is for"));
+    // What has no walk and no figure is as it was; and the kind is still read.
+    let plain = "A reference slip is pinned here: a reader's question the library pays for.";
+    assert_eq!(tutorial::headed(plain), plain);
+    assert_eq!(
+        tutorial::hunt_of(&tutorial::headed("The hunting board (`hunt` lists three): a shelf mouse in The Reserve, 3 steps (`travel west`, `travel north`, `travel north`): about 1.0 to you; about 1 of your blows fell it and 30 of its fell you.")),
+        Some("shelf mouse".to_string())
+    );
+}
+
 /// Watch 193, the player who only obeys: "about 1 to you", and the kill paid
 /// 0.1. Past the hour's count of kills paid in full a kill pays half, and the
 /// board's figure was the whole. The board's sum is the kill's own, in its order.
