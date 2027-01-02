@@ -128,6 +128,23 @@ pub fn card(world: &World, actor: &str) -> Option<(String, String)> {
     })
 }
 
+/// The card's line and reason for one seat of the board, as `card_any` words
+/// them (D210 a: the ranking in `tutorial` weighs every seat).
+pub fn card_of(s: &Seat) -> (String, String) {
+    let why = format!(
+        "The audience board's first: {} {} wants a story about {} [{}]. (`audience` is the board.)",
+        s.name,
+        walk(s),
+        s.want,
+        s.said
+    );
+    if s.way.is_empty() {
+        (format!("story {} \"", s.name), why)
+    } else {
+        (format!("travel {}", s.way[0]), why)
+    }
+}
+
 /// The board's first listener that would pay at all, double or plain: for a
 /// card that has nothing else (see `tutorial::idea`).
 pub fn card_any(world: &World, actor: &str) -> Option<(String, String)> {

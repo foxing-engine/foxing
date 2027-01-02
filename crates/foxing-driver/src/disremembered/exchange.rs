@@ -190,6 +190,7 @@ pub fn ready_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
 pub fn told_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
     let now = world.now();
     let short = super::wanted::read_short(world, actor, creature);
+    let about = super::wanted::read_about(world, actor, creature);
     let mut misses = 0;
     for e in stories(world).iter().filter(|e| {
         e.kind == STORY
@@ -205,9 +206,12 @@ pub fn told_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
             // A story that struck the word under the others opens the next word: the
             // ladder is three, and an hour between rungs put the top out of a visit.
             continue;
-        } else if e.payload["missed"] == true {
+        } else if e.payload["missed"] == true && !about.iter().any(|t| (e.at.0 - t).abs() <= 2_000)
+        {
             misses += 1;
         } else {
+            // (D209 a: and one that missed the words and was read as the story
+            // it wanted began the hour as any wanted story does.)
             return true;
         }
     }
@@ -218,6 +222,7 @@ pub fn told_this_hour(world: &World, actor: &str, creature: EntityId) -> bool {
 pub fn hour_turns_in(world: &World, actor: &str, creature: EntityId) -> Option<i64> {
     let now = world.now();
     let short = super::wanted::read_short(world, actor, creature);
+    let about = super::wanted::read_about(world, actor, creature);
     let mut plain: Option<i64> = None;
     let mut misses: Vec<i64> = Vec::new();
     for e in stories(world).iter().filter(|e| {
@@ -232,7 +237,8 @@ pub fn hour_turns_in(world: &World, actor: &str, creature: EntityId) -> Option<i
             || e.payload["early"] == true
         {
             continue;
-        } else if e.payload["missed"] == true {
+        } else if e.payload["missed"] == true && !about.iter().any(|t| (e.at.0 - t).abs() <= 2_000)
+        {
             misses.push(left);
         } else {
             plain = Some(plain.map_or(left, |p| p.max(left)));

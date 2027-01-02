@@ -21324,9 +21324,23 @@ fn a_want_is_read_by_what_a_story_is_about() {
     assert_eq!(pend.len(), 1, "{pend:?}");
     let head = events(&w);
     let before = level(&mut w, "dave");
+    // D209 a: a story without the word has begun no hour yet, and begins it
+    // when it is read as the one that was wanted.
+    assert!(matches!(
+        exchange::meter(&w, "dave", rag),
+        exchange::Meter::Double
+    ));
     admin(&mut w, "tyler", "wanted", json!([pend[0]["id"], 3]));
     let said = narrative(&w, "dave", head).join(" ");
     assert!(said.contains("it had none of the words, and it was about a lantern that would not go out all the same"), "{said}");
+    assert!(
+        said.contains("Its hour with you began with that story, so its want is now,"),
+        "{said}"
+    );
+    assert!(!matches!(
+        exchange::meter(&w, "dave", rag),
+        exchange::Meter::Double
+    ));
     assert!(level(&mut w, "dave") > before + 1.0);
     assert!(
         errand::of(&w, rag).map_or(true, |e| e.story.as_deref()
@@ -26752,7 +26766,8 @@ fn a_held_errand_leads_in_its_own_room_and_next_sets_it_down() {
     call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
     let turned = call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
     assert!(
-        !turned.summary.contains("The Mezzanine"),
+        // (D210 a: the door's OTHER errand may be what the card takes up.)
+        !turned.summary.contains("Fell a proofreader"),
         "{}",
         turned.summary
     );
@@ -26871,8 +26886,15 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
         tutorial::state(&w, "dave")["held"]["key"],
         format!("aud:{name}")
     );
-    // `next` shows it, and `next` again sets it down.
+    // (D208 a: a wisp stands here, a fight its own, and is the card's first; the
+    // held walk is next.) `next` shows the wisp, `next` again turns from it to
+    // the held walk, and once more sets that down.
     call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
+    call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
+    assert_eq!(
+        tutorial::state(&w, "dave")["held"]["key"],
+        format!("aud:{name}")
+    );
     call(&mut w, "dave", ActorKind::Citizen, "next", json!([])).unwrap();
     assert!(
         tutorial::state(&w, "dave")["held"].is_null(),
@@ -27163,4 +27185,106 @@ fn where_says_what_the_walk_then_does() {
     );
     assert!(!high.contains("whole way"), "{high}");
     ok(&mut w, "dave", "travel", json!(["The Errata Desk"]));
+}
+
+/// D210 a (David, 01-01: "d210:a"): between fights the card is one ranking of
+/// what the three boards say a name could do: what is in the room and pays,
+/// the best first; then what it has taken up; then the walks, by pay a step;
+/// and a read or a list only after them. D208 a: what stands in the room goes
+/// before a walk the name has set out on, which stays held.
+#[test]
+fn between_fights_the_card_is_one_ranking_of_what_pays() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 80.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in every {
+        let _ = combat::fill(&mut w, r);
+    }
+    let lines = |w: &World| -> Vec<(String, String)> { tutorial::ideas(w, "dave") };
+    let at = |all: &[(String, String)], has: &str| {
+        all.iter()
+            .position(|(l, y)| l.contains(has) || y.contains(has))
+            .unwrap_or(usize::MAX)
+    };
+    // At the Threshold nothing that pays is in the room: the walks lead, by pay
+    // a step (an errand a step off, 4; a hollow two steps off, 8), the shorter
+    // first where they pay the same; and the slip pinned here is after them.
+    let all = lines(&w);
+    assert!(
+        all[0].0 == "travel north" && all[0].1.contains("Fell a lanternfly in Lantern Row: 4 XP"),
+        "{all:?}"
+    );
+    assert!(
+        all[1]
+            .1
+            .starts_with("The hunting board (`hunt` lists three): a hollow"),
+        "{all:?}"
+    );
+    assert!(
+        at(&all, "read slip") > 1 && at(&all, "read slip") < usize::MAX,
+        "{all:?}"
+    );
+    assert!(at(&all, "tutorial hunt") > at(&all, "read slip"), "{all:?}");
+    // The errand is taken up: its first step is sent as the card wrote it.
+    ok(&mut w, "dave", "next", json!(["card over"]));
+    tutorial::sent(&mut w, "dave", "travel north", None);
+    let held = tutorial::state(&w, "dave")["held"]["key"]
+        .as_str()
+        .map(str::to_string);
+    assert!(held.is_some(), "{}", tutorial::state(&w, "dave"));
+    // The name goes another way all the same. In the Fogbank a wisp stands, a
+    // fight its own: the room's before the walk it has set out on, which is next.
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let all = lines(&w);
+    assert!(
+        all[0].0.starts_with("attack") && all[0].1.contains("(yours"),
+        "{all:?}"
+    );
+    assert!(
+        all[1].1.contains("Fell a lanternfly in Lantern Row"),
+        "{all:?}"
+    );
+    // In the Midden another errand's ragpicker stands (D208 a): first, with the
+    // held errand still held, and still held when the blow is sent.
+    ok(&mut w, "dave", "travel", json!(["south"]));
+    let all = lines(&w);
+    assert!(
+        all[0].0 == "attack ragpicker" && all[0].1.contains("Fell a ragpicker in The Midden"),
+        "{all:?}"
+    );
+    assert!(
+        all[1].1.contains("Fell a lanternfly in Lantern Row"),
+        "{all:?}"
+    );
+    ok(&mut w, "dave", "next", json!(["card over"]));
+    tutorial::sent(&mut w, "dave", "attack ragpicker", None);
+    assert_eq!(
+        tutorial::state(&w, "dave")["held"]["key"]
+            .as_str()
+            .map(str::to_string),
+        held
+    );
+    // Turned from, a thing goes behind all that was not.
+    let mut st = tutorial::state(&w, "dave");
+    st["passed"]["attack ragpicker"] = json!(w.now().0);
+    tutorial::write(&mut w, "dave", st).unwrap();
+    let all = lines(&w);
+    assert!(
+        all[0].1.contains("Fell a lanternfly in Lantern Row"),
+        "{all:?}"
+    );
+    assert!(at(&all, "Fell a ragpicker") > at(&all, "read "), "{all:?}");
+    // Under half its hit points a name is walked to no fight and no errand.
+    let max = combat::max_hp(&w, f.citizen);
+    combat::commit_hp(&mut w, f.citizen, (max * 0.4).floor()).unwrap();
+    let all = lines(&w);
+    assert!(
+        !all.iter().any(|(l, y)| l.starts_with("travel")
+            && (y.contains("What level ") || y.contains("The hunting board ("))),
+        "{all:?}"
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }

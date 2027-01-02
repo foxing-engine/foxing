@@ -773,6 +773,15 @@ pub fn why_missed(world: &World, creature: EntityId, text: &str) -> Option<Strin
     } else {
         String::new()
     };
+    // D209 a: the theme is the rule, and the word only the quick way to be
+    // heard. Where stories are being read, a story without the word is not "not
+    // the one it wanted": it is weighed for what it is about.
+    if super::wanted::reading(world) && heard.is_empty() {
+        return Some(format!(
+            "It did not hear its word{} ({listens}), so it weighs the story for what it is about: a minute or so.{turned}",
+            if single { "" } else { "s" }
+        ));
+    }
     Some(format!(
         "Not the one it wanted: it listens for {listens}, and {}{}.{turned}",
         if heard.is_empty() {

@@ -1683,7 +1683,327 @@ fn onward(world: &World, name: &str, key: &str) -> Option<String> {
 /// the card shows one, and "something else" turns to the next.
 pub fn ideas(world: &World, name: &str) -> Vec<(String, String)> {
     let (out, _) = ideas_here(world, name);
-    last_rules(world, name, out)
+    let tiers = TIERS.with(|c| c.borrow().clone());
+    let out = last_rules(world, name, out);
+    ranked(world, name, out, &tiers)
+}
+
+thread_local! {
+    /// The rows of the order's table that `ideas_here` gave its lines, for the
+    /// ranking that comes after it.
+    static TIERS: std::cell::RefCell<Vec<(String, u8)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// A card's lines: each a line to send and its reason.
+type Lines = Vec<(String, String)>;
+
+/// One thing a name could do now that pays: an errand, a listener, a fight.
+struct Thing {
+    line: String,
+    why: String,
+    /// What it would pay, as its board says.
+    pay: f64,
+    /// Doors to it; none where it is in the room.
+    steps: usize,
+    /// What the hold knows it by.
+    key: Option<String>,
+}
+
+/// D210 a (David, 01-01: "d210:a"): between fights the card is ONE ranking.
+/// (Watches 186 to 191, every seat that judged the card, and six loops of fixes
+/// to its forty rules: "put an open errand, a listener or a fight, especially
+/// one in the room, before any walk, a list or a read".) Every thing the three
+/// boards say the name could do now is weighed by what it pays for its steps:
+///
+/// 1. what could hurt the name where it stands (the table's first rows: a
+///    challenge, a bad wound, the bog, a debt, what hunts here);
+/// 2. what is IN THE ROOM and pays: an open errand's creature, a listener, a
+///    fight sized the name's own, the best pay first (D208 a: before a walk the
+///    name has set out on, which stays held and is the card again after);
+/// 3. what the name has taken up (D187 a), until it is done or turned from;
+/// 4. the walks, by pay a step, that pay a point a step or more (D191 a);
+/// 5. what else the room offers (its reads, its slips, its sheets);
+/// 6. a walk that pays under a point a step, said as that (D205 a);
+/// 7. the lists, and what was turned from.
+///
+/// A walk that would be stopped on its way (a door above the name, a room not
+/// its own, a hunter between) is no card: `ladder`, `audience` and `hunt` still
+/// list it. Under half its hit points a name is walked to no fight and no
+/// errand. The old rules still make the lines of 1, 5 and 7, and the held
+/// thing's own words; they no longer choose among errands, listeners and fights.
+fn ranked(
+    world: &World,
+    name: &str,
+    out: Vec<(String, String)>,
+    tiers: &[(String, u8)],
+) -> Vec<(String, String)> {
+    let Some(f) = find_citizen(world, name) else {
+        return out;
+    };
+    if combat::engaged_with(world, f.citizen).is_some() || !combat::heavy_rolls() {
+        return out;
+    }
+    let Some(here) = super::rooms::room_of(world, f.citizen) else {
+        return out;
+    };
+    let st = state(world, name);
+    let now_ms = world.now().0;
+    let (hp, max) = (
+        combat::hp(world, f.citizen),
+        combat::max_hp(world, f.citizen),
+    );
+    let half = hp >= max * 0.5;
+    let tier_of = |l: &str| tiers.iter().find(|x| x.0 == l).map_or(TIER_ELSE, |x| x.1);
+    let turned = |l: &str| {
+        st["passed"][l]
+            .as_i64()
+            .is_some_and(|t| now_ms - t < PASSED_MS)
+            || st["tried"][card_key(l).as_str()]["at"]
+                .as_i64()
+                .is_some_and(|t| now_ms - t < TRIED_MS)
+    };
+    let until = st["heldoff"].clone();
+    let off = move |k: &str| until[k].as_i64().is_some_and(|t| t > now_ms);
+    let held = held_key(&st, now_ms);
+    // (Watch 162: walked to a sheet, and on arrival the button walked out to an
+    // errand.) Where a held walk to a room has just ended, what the room offers
+    // has the card for two minutes, as the old rules left it.
+    if st["arrived"]["at"]
+        .as_i64()
+        .is_some_and(|at| now_ms - at < ARRIVED_MS)
+        && st["arrived"]["room"].as_str() == plain_str(world, here, ROOM, "name")
+    {
+        return out;
+    }
+    // Whether a walk would be stopped before its end (or at its end, where the
+    // end is not a fight the board has sized).
+    let stopped = |way: &[String], end: &str, end_is_fight: bool| {
+        super::rooms::first_stop(world, f.citizen, f.window, here, way)
+            .is_some_and(|(room, need)| !(end_is_fight && room == end && need <= 0.0))
+    };
+    let end_of = |way: &[String]| {
+        let mut at = here;
+        for step in way {
+            match super::rooms::exits_of(world, at).get(step) {
+                Some(&to) => at = to,
+                None => break,
+            }
+        }
+        plain_str(world, at, ROOM, "name").unwrap_or("").to_string()
+    };
+    let mut things: Vec<Thing> = Vec::new();
+    if half {
+        for (e, way) in super::ladder::open_with_ways(world, name) {
+            let key = super::ladder::key(e);
+            if (off(&key) && !way.is_empty()) || stopped(&way, &end_of(&way), true) {
+                continue;
+            }
+            let Some((line, why)) =
+                super::ladder::card_for(world, name, e, held.as_deref().filter(|h| *h == key))
+            else {
+                continue;
+            };
+            if line == "rest" {
+                continue;
+            }
+            things.push(Thing {
+                line,
+                why,
+                pay: super::ladder::prize(e),
+                steps: way.len(),
+                key: Some(key),
+            });
+        }
+    }
+    let leads = super::hunter::board(world, name);
+    // A walk to a listener is a teller's (three told this visit), or anyone's
+    // where no fight and no errand is to be had.
+    let telling = super::memory::tales_this_visit(world, name) >= 3;
+    for s in super::audience::board(world, name) {
+        let key = format!("aud:{}", s.name);
+        if s.pay <= 0.0 || (!s.way.is_empty() && (off(&key) || stopped(&s.way, "", false))) {
+            continue;
+        }
+        if !s.way.is_empty() && !telling && Some(&key) != held.as_ref() {
+            continue;
+        }
+        let (line, why) = super::audience::card_of(&s);
+        things.push(Thing {
+            line,
+            why,
+            // The board's figure is the most it pays; a story is paid by its
+            // words, and half of the most is what the card counts on.
+            pay: s.pay * 0.5,
+            steps: s.way.len(),
+            key: Some(key),
+        });
+    }
+    if half {
+        for l in leads
+            .iter()
+            .filter(|l| !l.way.is_empty() && l.mine <= l.its && l.pack == 0)
+        {
+            let key = format!("hunt:{}", l.kind);
+            if off(&key) || stopped(&l.way, &l.room_name, true) {
+                continue;
+            }
+            things.push(Thing {
+                line: format!("travel {}", l.way[0]),
+                why: super::called::an_said(&format!(
+                    "The hunting board (`hunt` lists three): {}.",
+                    super::hunter::lead_said(l)
+                )),
+                pay: l.pay,
+                steps: l.way.len(),
+                key: Some(key),
+            });
+        }
+    }
+    // The fight in the room, as the old rules sized and worded it.
+    for (l, y) in out
+        .iter()
+        .filter(|(l, y)| l.starts_with("attack") && y.contains("(yours") && !is_goal(y))
+    {
+        let kind = l.strip_prefix("attack").unwrap_or("").trim();
+        let pay = leads
+            .iter()
+            .find(|x| x.way.is_empty() && (kind.is_empty() || x.kind == kind))
+            .map_or(1.0, |x| x.pay);
+        things.push(Thing {
+            line: l.clone(),
+            why: y.clone(),
+            pay,
+            steps: 0,
+            key: None,
+        });
+    }
+    if things.is_empty() {
+        return out;
+    }
+    let is_held = |t: &Thing| t.key.is_some() && t.key == held;
+    // What the old rules still say: the held thing in its own words, and all
+    // that is not an errand's, a listener's or a board fight's.
+    // (A walk to a room, held, is the old rules' own: the boards have no row
+    // for it.)
+    let room_held = held.as_deref().is_some_and(|h| h.starts_with("room:"));
+    let held_board = held
+        .as_deref()
+        .is_some_and(|h| h.starts_with("aud:") || h.starts_with("hunt:"));
+    let held_old = out
+        .iter()
+        .find(|(_, y)| {
+            held.is_some()
+                && (hold_key_of(world, name, &st, now_ms, y) == held
+                    || (room_held && y.contains(ROOM_HELD_SAYS))
+                    || y.contains("You have set out on this, so the card keeps to it until the "))
+        })
+        .cloned();
+    let is_old_held = |l: &str| held_old.as_ref().is_some_and(|h| h.0 == l);
+    // What leads whatever pays: the table's first rows, and a name's very first
+    // fight (it holds no memory: "the smallest fight there is").
+    let first_rows = |l: &str| tier_of(l) <= 30 || tier_of(l) == 38;
+    let safety: Vec<(String, String)> = out
+        .iter()
+        .filter(|(l, y)| first_rows(l) && !is_goal(y) && !is_old_held(l))
+        .cloned()
+        .collect();
+    let (mid, last): (Lines, Lines) = out
+        .iter()
+        .filter(|(l, y)| !first_rows(l) && !is_goal(y) && !is_old_held(l))
+        .cloned()
+        .partition(|(l, _)| tier_of(l) < 78);
+    let (mut back, mut front): (Vec<Thing>, Vec<Thing>) =
+        things.into_iter().partition(|t| turned(&t.line));
+    let by_pay = |a: &Thing, b: &Thing| {
+        b.pay
+            .partial_cmp(&a.pay)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    };
+    let a_step = |t: &Thing| t.pay / t.steps.max(1) as f64;
+    let by_step = |a: &Thing, b: &Thing| {
+        a_step(b)
+            .partial_cmp(&a_step(a))
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.steps.cmp(&b.steps))
+    };
+    front.sort_by(by_step);
+    back.sort_by(by_step);
+    let mut here_now: Vec<Thing> = Vec::new();
+    let mut held_thing: Option<Thing> = None;
+    let mut worth: Vec<Thing> = Vec::new();
+    let mut thin: Vec<Thing> = Vec::new();
+    for t in front {
+        if t.steps == 0 {
+            here_now.push(t);
+        } else if is_held(&t) {
+            held_thing = Some(t);
+        } else if t.steps < 2 || t.pay >= t.steps as f64 {
+            worth.push(t);
+        } else {
+            thin.push(t);
+        }
+    }
+    // A thing taken up and in the room leads what else is in it.
+    here_now.sort_by(|a, b| is_held(b).cmp(&is_held(a)).then(by_pay(a, b)));
+
+    let said = |t: Thing| (t.line, t.why);
+    let mut all: Vec<(String, String)> = safety;
+    // The held thing, where it is to be done in this room, in the old rules' own
+    // words for it (its fight, its telling, a rest before it): first of the room.
+    let held_here = held_old.clone().filter(|old| !old.0.starts_with("travel"));
+    all.extend(held_here.clone());
+    all.extend(here_now.into_iter().map(said));
+    // The held walk: the ranking's, where its way is open; a held walk to a
+    // room, which is the old rules' own.
+    match (held_thing, held_old) {
+        (_, Some(_)) if held_here.is_some() => {}
+        (Some(t), Some(old)) => all.push((t.line, old.1)),
+        (Some(t), None) => all.push(said(t)),
+        // (An errand's walk the ranking has no row for is one that would be
+        // stopped on its way, or is not the name's as it stands: not walked.)
+        (None, Some(old)) if room_held || held_board => all.push(old),
+        _ => {}
+    }
+    all.extend(worth.into_iter().map(said));
+    all.extend(mid);
+    let mut noted = false;
+    for t in thin {
+        let (l, y) = said(t);
+        if noted {
+            all.push((l, y));
+        } else {
+            noted = true;
+            all.push((l, format!("{y} (Nothing nearer is on the card, so it offers this for all that it pays under a point a step.)")));
+        }
+    }
+    all.extend(last);
+    all.extend(back.into_iter().map(said));
+    // What the world refused here just now is said on the card's first line,
+    // whichever line the ranking put there.
+    const REFUSED: &str = " (The world refused `";
+    if let Some(note) = out
+        .iter()
+        .find_map(|(_, y)| y.find(REFUSED).map(|at| y[at..].to_string()))
+    {
+        for (_, y) in all.iter_mut() {
+            if let Some(at) = y.find(REFUSED) {
+                y.truncate(at);
+            }
+        }
+        if let Some(first) = all.first_mut() {
+            first.1.push_str(&note);
+        }
+    }
+    let mut seen: Vec<String> = Vec::new();
+    all.retain(|(l, _)| {
+        if seen.contains(l) {
+            false
+        } else {
+            seen.push(l.clone());
+            true
+        }
+    });
+    all
 }
 
 /// D191 a, the rule itself: whether a card stays on the card. (Watch 171, a
@@ -1876,7 +2196,12 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
                 // (Watch 190, a keyboard: "You have set out on this": "I had
                 // only rested". A rest the card asked for before an errand's
                 // walk takes up no errand.)
-                if (st["held"].is_null() || other) && !off && verb != "rest" {
+                // D208 a (David, 01-01: "d208:a"): what stands in the room goes
+                // first, and the errand the name had set out on "is still held
+                // and is the card again when that is done". A thing done where
+                // the name stands takes up no hold over one already kept; a
+                // walk taken up in its place does.
+                if (st["held"].is_null() || (other && verb == "travel")) && !off && verb != "rest" {
                     st["held"] = json!({"key": k, "at": t});
                     // The way is worked once, here, and kept.
                     if let (Some(r), Some((to, w))) = (
@@ -2426,6 +2751,7 @@ fn filled(mut out: Vec<(String, String)>) -> Vec<(String, String)> {
 /// (a fight, a traveler, a creature that wants a story, a sheet, a slip, a riddle).
 fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
     let mut out: Vec<(String, String)> = Vec::new();
+    TIERS.with(|c| c.borrow_mut().clear());
     let mut here_n = 0usize;
     let mut fight_at: Option<usize> = None;
     let mut fight_easy = false;
@@ -4743,6 +5069,8 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // Where a held walk has just ended, what the room offers leads.
             out.retain(|(_, y)| !is_goal(y));
         }
+        TIERS
+            .with(|c| *c.borrow_mut() = out.iter().map(|(l, y)| (l.clone(), tier(l, y))).collect());
     } else if let Some(creature) =
         combat::engaged_with(world, f.citizen).filter(|_| super::grid::on())
     {

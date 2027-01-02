@@ -1018,6 +1018,44 @@ pub fn card(
     // that has a way by doors that are the name's; one with no way is `ladder`'s
     // to list and not the card's.
     let e = pick(world, actor, held, off)?;
+    card_for(world, actor, e, held)
+}
+
+/// D210 a (David, 01-01: "d210:a"): every errand open to `actor` now that a card
+/// could name, each with its way from where the name stands (empty where it
+/// stands in the errand's room): of its level, not done today, not barred, and
+/// with a way by doors that are the name's. The ranking in `tutorial` weighs
+/// them; `pick` is the one the hold keeps.
+pub fn open_with_ways(world: &World, actor: &str) -> Vec<(&'static Errand, Vec<String>)> {
+    let Some(f) = find_citizen(world, actor) else {
+        return Vec::new();
+    };
+    let level = super::memory::level(world, f.window).round();
+    let here = super::rooms::room_of(world, f.citizen);
+    all()
+        .into_iter()
+        .filter(|e| level_of(e) <= level && !done(world, f.citizen, &key(e)))
+        .filter(|e| not_now_for(world, &f, e).is_none())
+        .filter(|e| hard_bar(world, &f, e).is_none() && soft_bar(world, &f, e).is_none())
+        .filter_map(|e| {
+            let to = super::rooms::room_by_key(world, e.at)?;
+            let way = way_to(world, actor, to)?;
+            // (`pick`'s spare: a level fades as it is walked.)
+            let spare = level_of(e) + (level_of(e) * 0.012).clamp(0.3, CARD_SPARE) <= level
+                || Some(to) == here
+                || way.len() <= 3;
+            spare.then_some((e, way))
+        })
+        .collect()
+}
+
+/// The card's line and reason for one errand, as `card` words them.
+pub fn card_for(
+    world: &World,
+    actor: &str,
+    e: &'static Errand,
+    held: Option<&str>,
+) -> Option<(String, String)> {
     let holds = if held == Some(key(e).as_str()) {
         format!(" {HELD_SAYS}")
     } else {

@@ -193,6 +193,27 @@ pub fn read_short(world: &World, actor: &str, creature: EntityId) -> Vec<i64> {
         .collect()
 }
 
+/// D209 a (David, 01-01: "d209:a"): the theme is the rule. A story that had none
+/// of a want's words, and was read as about it all the same, is the wanted story
+/// like any other, and BEGINS the creature's hour with its teller. (Watches 188
+/// and 189, a writer, 53 tellings: such a story was paid double and began no
+/// hour, so one listener paid double seven times in an hour.) When each such
+/// story of `actor`'s to `creature` was told, in the hour past.
+pub fn read_about(world: &World, actor: &str, creature: EntityId) -> Vec<i64> {
+    let now = world.now().0;
+    super::lately::events(world, READ)
+        .iter()
+        .filter(|e| {
+            e.payload["from"] == actor
+                && e.payload["creature"] == creature.0
+                && e.payload["about"] == true
+                && e.payload["by_words"] == false
+        })
+        .filter_map(|e| e.payload["told_at"].as_i64())
+        .filter(|t| now - t < super::exchange::STORY_COOLDOWN_MS)
+        .collect()
+}
+
 /// The reading is in (or never came: `score` None, and the words decide).
 fn settle(
     world: &mut World,
@@ -287,8 +308,20 @@ fn settle(
                 {
                     super::errand::meet_story(world, &from, creature)?;
                 }
+                // D209 a: and its hour with the teller began with it.
+                let hour = if by_words {
+                    String::new()
+                } else {
+                    match super::exchange::meter(world, &from, creature) {
+                        super::exchange::Meter::Double => String::new(),
+                        m => format!(
+                            " Its hour with you began with that story, so its want is now, {}.",
+                            m.said(world, &from)
+                        ),
+                    }
+                };
                 format!(
-                    "{name} has thought about your story (\"{gist}\"). ON WHAT IT WANTED, the story is successful: {} The rest of a wanted story's pay is yours: a memory, {}, worth {held:.1} XP.",
+                    "{name} has thought about your story (\"{gist}\"). ON WHAT IT WANTED, the story is successful: {} The rest of a wanted story's pay is yours: a memory, {}, worth {held:.1} XP.{hour}",
                     if by_words { format!("it was the one it wanted, a story about {want}.") } else { format!("it had none of the words, and it was about {want} all the same: the one it wanted.") },
                     super::called::chunk_word(world, c)
                 )
