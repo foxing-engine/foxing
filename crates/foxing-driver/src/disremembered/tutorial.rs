@@ -925,12 +925,20 @@ const AUD_HELD_SAYS: &str =
 /// the auditor: "The audience board's first: Sallow": "first is Pettifer".)
 const AUD_OTHER: &str = "On the audience board: ";
 
-fn aud_of(why: &str) -> Option<String> {
+pub(crate) fn aud_of(why: &str) -> Option<String> {
     let name = if let Some((at, lead)) = ["The audience board's first: ", AUD_OTHER]
         .iter()
         .find_map(|lead| why.find(lead).map(|at| (at, *lead)))
     {
-        why[at + lead.len()..].split(" in ").next()
+        // (Watch 198, the auditor: "story Sallow", the arrow, "story Sallow",
+        // ten taps: a listener standing in the room was known by no name here,
+        // so the arrow turned from nothing.) "Sallow here wants…", and "Sallow
+        // in The Parlour, 2 steps…".
+        let rest = &why[at + lead.len()..];
+        match rest.find(" here wants ") {
+            Some(end) if !rest[..end].contains(' ') => Some(&rest[..end]),
+            _ => rest.split(" in ").next(),
+        }
     } else if let Some(end) = why.find(" is there and wants a story about ") {
         why[..end]
             .rsplit(". ")
@@ -1803,6 +1811,9 @@ fn ranked(
             None => since(&st["turned"][t.line.as_str()]),
         };
         by_hand
+            // (The arrow's last resort: a card that came back the same, with
+            // another to show, is turned from by its line whatever it is for.)
+            || since(&st["stuck"][t.line.as_str()])
             || st["tried"][card_key(&t.line).as_str()]["at"]
                 .as_i64()
                 .is_some_and(|at| now_ms - at < TRIED_MS)
@@ -2632,7 +2643,15 @@ fn ranked(
     }
     // The held thing, where it is to be done in this room, in the old rules' own
     // words for it (its fight, its telling, a rest before it): first of the room.
-    let held_here = held_old.clone().filter(|old| !old.0.starts_with("travel"));
+    // (Watch 198, the obedient player: arrived on an even errand, the card's
+    // first line `attack tipstaff`, in the old rules' words: one of five, "not
+    // yours", refused; the next card named the squat one.) Where the ranking
+    // has the held thing in this room, its line is the card's: it names the
+    // one it sized, and says what it is.
+    let held_here = held_old
+        .clone()
+        .filter(|old| !old.0.starts_with("travel"))
+        .filter(|_| !here_now.iter().any(&is_held));
     all.extend(held_here.clone());
     all.extend(here_now.into_iter().map(said));
     all.extend(carry);
@@ -7486,6 +7505,18 @@ pub fn register(world: &mut World) {
                     }
                     write(w, &name, st.clone())?;
                     now = idea(w, &name, &st);
+                    // (And where that is the same card still: by its line.)
+                    if before_turn
+                        .as_deref()
+                        .zip(now["line"].as_str())
+                        .is_some_and(|(a, b)| same_line(a, b))
+                    {
+                        if let Some(l) = now["line"].as_str().map(str::to_string) {
+                            st["stuck"][l.as_str()] = json!(t);
+                            write(w, &name, st.clone())?;
+                            now = idea(w, &name, &st);
+                        }
+                    }
                 }
                 // (Watch 196, the auditor: "slips -> slips: SAME, NOT SAID": the
                 // page asks for the card again after every reply, and that

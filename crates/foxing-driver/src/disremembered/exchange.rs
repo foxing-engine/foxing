@@ -545,7 +545,11 @@ impl Meter {
                 }
             }
             Meter::Plain(ms) => {
-                let (lo, hi) = pay_range(world, Some(actor), false);
+                // (Watch 197, two seats, fourteen tellings: "plain, once: 2
+                // XP", paid 2.5: the plain figure was still cut to a whole
+                // point where the double one says the half, since Watch 172.)
+                let (lo, hi) = pay_halves(world, Some(actor), false);
+                let (lo, hi) = (half_said(lo), half_said(hi));
                 if lo == hi {
                     format!("from you: plain, once: {lo} XP, and double again at {}", when(ms))
                 } else {

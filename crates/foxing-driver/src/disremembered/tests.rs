@@ -28059,6 +28059,50 @@ fn a_memory_an_engrosser_entered_is_on_the_card_when_it_can_come_down() {
     combat::HEAVY_IN_TESTS.with(|x| x.set(false));
 }
 
+/// Watch 198, the auditor: "story Sallow", the arrow, "story Sallow", ten taps
+/// running, with twenty cards behind it. A listener standing in the room was
+/// known to the arrow by no name, so it turned from nothing. With listeners in
+/// the room, forty arrows: never the same card twice running.
+#[test]
+fn the_arrow_turns_from_a_listener_in_the_room() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let (a, _b) = two_named(&mut w, "dave");
+    let an = mind::name(&w, a).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    assert_eq!(
+        tutorial::aud_of(&format!("On the audience board: {an} here wants a story about a door [from you: double: 3 XP in all, by its words]. (`audience` is the board.)")),
+        Some(an.clone())
+    );
+    let first = ok(&mut w, "dave", "next", json!([]));
+    let mut last = (
+        first.result["idea"]["line"]
+            .as_str()
+            .unwrap_or("")
+            .to_string(),
+        first.result["idea"]["why"]
+            .as_str()
+            .unwrap_or("")
+            .to_string(),
+    );
+    for n in 0..40 {
+        let out = ok(&mut w, "dave", "next", json!(["another"]));
+        let line = out.result["idea"]["line"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let why = out.result["idea"]["why"].as_str().unwrap_or("").to_string();
+        let of = out.result["idea"]["of"].as_u64().unwrap_or(0);
+        assert!(
+            of <= 1 || (line.clone(), why.clone()) != last,
+            "arrow {n}: the same card, of {of}: {line}: {why}"
+        );
+        last = (line, why);
+    }
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
 /// Watch 193, the player who only obeys: "about 1 to you", and the kill paid
 /// 0.1. Past the hour's count of kills paid in full a kill pays half, and the
 /// board's figure was the whole. The board's sum is the kill's own, in its order.
