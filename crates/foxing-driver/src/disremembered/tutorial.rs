@@ -1766,11 +1766,16 @@ fn ranked(
     // inside ten minutes.) Shown and not taken is no longer a reason to move a
     // thing in the ranking.
     let since = |v: &Value| v.as_i64().is_some_and(|t| now_ms - t < PASSED_MS);
+    // (A thing the boards know is turned from as that thing, whatever door it
+    // lies by: two things by one door are not both turned from with one of
+    // them. Live, the first night: a bookworm turned from, and the inkling two
+    // steps off by the same door went with it.)
     let turned = |t: &Thing| {
-        since(&st["turned"][t.line.as_str()])
-            || t.key
-                .as_deref()
-                .is_some_and(|k| since(&st["turned_keys"][k]))
+        let by_hand = match t.key.as_deref() {
+            Some(k) => since(&st["turned_keys"][k]),
+            None => since(&st["turned"][t.line.as_str()]),
+        };
+        by_hand
             || st["tried"][card_key(&t.line).as_str()]["at"]
                 .as_i64()
                 .is_some_and(|at| now_ms - at < TRIED_MS)
@@ -1823,7 +1828,7 @@ fn ranked(
             super::rooms::first_stop(world, f.citizen, f.window, from, way)
                 .is_some_and(|(room, need)| !(end_is_fight && room == end && need <= 0.0))
         };
-    let barred = |way: &[String], end_is_fight: bool| {
+    let barred = |way: &[String], end_is_fight: bool, board_sized: bool| {
         let seen = rooms_of(way);
         let at = *seen.last().unwrap_or(&here);
         let end = plain_str(world, at, ROOM, "name").unwrap_or("");
@@ -1831,10 +1836,17 @@ fn ranked(
             .and_then(|r| plain_str(world, *r, ROOM, "name"))
             .is_some_and(|n| bit.as_deref() == Some(n))
             || stop_from(here, way, end, end_is_fight)
+            // (The board sizes its own fight's room, its `pack`: a fight of
+            // the board's is not judged twice. Live, the first night: a
+            // ragpicker the board called the name's, 40 XP two steps off, and
+            // no card for it.)
             || (at != here
                 && !spared
-                && combat::sized_up_hunt(world, f.citizen, f.window, at)
-                    .is_some_and(|(_, said, _)| !said.contains("yours, taken one after another")))
+                && !board_sized
+                && matches!(
+                    combat::sized_up_hunt(world, f.citizen, f.window, at),
+                    Some((_, _, true))
+                ))
     };
     // (Watch 193, the auditor at full hit points: Orchard "travel lane" (an
     // usher's errand), Lane "travel orchard" (a tipstaff's), four rounds: each
@@ -1917,7 +1929,7 @@ fn ranked(
     if half {
         for (e, way) in super::ladder::open_with_ways(world, name) {
             let key = super::ladder::key(e);
-            if barred(&way, true) {
+            if barred(&way, true, false) {
                 continue;
             }
             let Some((line, why)) =
@@ -1950,7 +1962,7 @@ fn ranked(
     let hurt_low = hp < max * 0.5;
     for s in super::audience::board(world, name) {
         let key = format!("aud:{}", s.name);
-        if s.pay <= 0.0 || (!s.way.is_empty() && barred(&s.way, false)) {
+        if s.pay <= 0.0 || (!s.way.is_empty() && barred(&s.way, false, false)) {
             continue;
         }
         let may_walk = telling || hurt_low || Some(&key) == held.as_ref();
@@ -1976,7 +1988,7 @@ fn ranked(
             .filter(|l| !l.way.is_empty() && l.mine <= l.its && l.pack == 0)
         {
             let key = format!("hunt:{}", l.kind);
-            if barred(&l.way, true) {
+            if barred(&l.way, true, true) {
                 continue;
             }
             let (cost, said) = takes(l.room, &l.kind, l.mine);
@@ -2194,7 +2206,7 @@ fn ranked(
         .flatten()
         .filter(|r| *r != here)
         .and_then(|r| super::ladder::way_to(world, name, r))
-        .filter(|w| !w.is_empty() && w.len() <= 8 && !barred(w, false) && !stops_later(w, false))
+        .filter(|w| !w.is_empty() && w.len() <= 8 && !barred(w, false, false) && !stops_later(w, false))
         .filter(|_| !safety.iter().any(|(_, y)| y.contains("Something hunts here")))
         .map(|w| {
             (

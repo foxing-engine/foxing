@@ -27273,9 +27273,11 @@ fn between_fights_the_card_is_one_ranking_of_what_pays() {
     st["passed"]["attack ragpicker"] = json!(w.now().0);
     st["heldoff"]["shallows"] = json!(w.now().0 + 20 * 60_000);
     tutorial::write(&mut w, "dave", st).unwrap();
-    assert_eq!(lines(&w)[0].0, "attack ragpicker");
+    let top = lines(&w)[0].clone();
+    assert_eq!(top.0, "attack ragpicker");
     let mut st = tutorial::state(&w, "dave");
-    st["turned"]["attack ragpicker"] = json!(w.now().0);
+    let rag = ladder::key_in(&w, &top.1).expect("the ragpicker errand's key");
+    st["turned_keys"][rag.as_str()] = json!(w.now().0);
     tutorial::write(&mut w, "dave", st).unwrap();
     let all = lines(&w);
     assert!(
@@ -27325,6 +27327,25 @@ fn the_ranking_walks_no_name_back_where_it_fled_and_leads_with_no_scrap() {
         "{:?}",
         tutorial::ideas(&w, "dave")
     );
+    // D211 a: a thing of the boards' is turned from as that thing, and not as
+    // its door: the line alone, turned from, leaves what lies by that door.
+    let mut st = tutorial::state(&w, "dave");
+    st["turned"]["travel east"] = json!(w.now().0);
+    tutorial::write(&mut w, "dave", st).unwrap();
+    assert!(
+        !walks(&w, "travel east").is_empty(),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
+    let first = tutorial::ideas(&w, "dave")[0].clone();
+    assert!(first.1.contains("Fell a lanternfly"), "{first:?}");
+    let mut st = tutorial::state(&w, "dave");
+    let key = ladder::key_in(&w, &first.1).expect("the errand's key");
+    st["turned_keys"][key.as_str()] = json!(w.now().0);
+    tutorial::write(&mut w, "dave", st).unwrap();
+    assert!(!tutorial::ideas(&w, "dave")[0]
+        .1
+        .contains("Fell a lanternfly"));
     // The card has just had the name leave the Fogbank: nothing leads back in.
     let mut st = tutorial::state(&w, "dave");
     st["bit"] = json!({"room": "The Fogbank", "at": w.now().0});
