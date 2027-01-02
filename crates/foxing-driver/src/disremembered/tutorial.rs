@@ -1825,8 +1825,37 @@ fn ranked(
     };
     let stop_from =
         |from: foxing_store::EntityId, way: &[String], end: &str, end_is_fight: bool| {
-            super::rooms::first_stop(world, f.citizen, f.window, from, way)
-                .is_some_and(|(room, need)| !(end_is_fight && room == end && need <= 0.0))
+            super::rooms::first_stop(world, f.citizen, f.window, from, way).is_some_and(
+                |(room, need)| {
+                    if end_is_fight && room == end && need <= 0.0 {
+                        return false;
+                    }
+                    // (Live, the first night: a ragpicker the board called the
+                    // name's, 40 XP two steps off, and no card: a wisp in the
+                    // Fogbank between would notice a passer.) A room on the way
+                    // where something would notice the name stops the walk there,
+                    // and is a fight: where that room is the name's own as it
+                    // stands, the walk is still a card (the fight is the card there,
+                    // and the walk after it); where it is not, the old rows would
+                    // walk the name out again, and it is none.
+                    if need == -1.0 {
+                        let mut at = from;
+                        for step in way {
+                            let Some(&to) = super::rooms::exits_of(world, at).get(step) else {
+                                break;
+                            };
+                            at = to;
+                            if plain_str(world, at, ROOM, "name") == Some(room.as_str()) {
+                                return matches!(
+                                    combat::sized_up_hunt(world, f.citizen, f.window, at),
+                                    Some((_, _, true))
+                                );
+                            }
+                        }
+                    }
+                    true
+                },
+            )
         };
     let barred = |way: &[String], end_is_fight: bool, board_sized: bool| {
         let seen = rooms_of(way);
