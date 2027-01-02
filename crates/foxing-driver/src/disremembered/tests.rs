@@ -27267,9 +27267,15 @@ fn between_fights_the_card_is_one_ranking_of_what_pays() {
             .map(str::to_string),
         held
     );
-    // Turned from, a thing goes behind all that was not.
+    // D211 a: shown and not taken (put by, as D193 a has it) moves nothing in the
+    // ranking; turned from by the name's own hand, a thing goes behind all else.
     let mut st = tutorial::state(&w, "dave");
     st["passed"]["attack ragpicker"] = json!(w.now().0);
+    st["heldoff"]["shallows"] = json!(w.now().0 + 20 * 60_000);
+    tutorial::write(&mut w, "dave", st).unwrap();
+    assert_eq!(lines(&w)[0].0, "attack ragpicker");
+    let mut st = tutorial::state(&w, "dave");
+    st["turned"]["attack ragpicker"] = json!(w.now().0);
     tutorial::write(&mut w, "dave", st).unwrap();
     let all = lines(&w);
     assert!(
@@ -27359,7 +27365,77 @@ fn the_ranking_walks_no_name_back_where_it_fled_and_leads_with_no_scrap() {
         .iter()
         .position(|(l, _)| l == "attack wisp" || l == "attack")
         .expect("the wisp is still on the card");
-    assert!(i > 0 && all[i].1.contains("small as it is"), "{all:?}");
+    assert!(
+        i > 0 && !all[i].1.contains("it is small, and says so"),
+        "{all:?}"
+    );
     assert!(all[0].1.contains("What level "), "{all:?}");
+    // Where it is all the card has to lead with, it says what it is.
+    let mut st = tutorial::state(&w, "dave");
+    for (l, _) in all.iter().take(i) {
+        st["turned"][l.as_str()] = json!(w.now().0);
+    }
+    tutorial::write(&mut w, "dave", st).unwrap();
+    let all = tutorial::ideas(&w, "dave");
+    if all[0].0 == "attack wisp" {
+        assert!(all[0].1.contains("it is small, and says so"), "{all:?}");
+    }
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watches 191 to 193, the player who only obeys, three times her first
+/// complaint: "redactor paid 0.5, halved a memory"; a censor's errand, "about 19
+/// lost for 19 paid": "put what a fight takes on the card". The card that sends
+/// a name at a kind that takes memories says what it takes, counts it against
+/// the pay, and does not lead with what costs more than it pays.
+#[test]
+fn what_a_fight_takes_is_on_its_card_and_counted_against_its_pay() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    for i in 0..8 {
+        memory::earn_chunk(
+            &mut w,
+            "dave",
+            f.window,
+            &format!("a test {i}"),
+            50.0,
+            1.0,
+            &curves(),
+        )
+        .unwrap();
+    }
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in every {
+        let _ = combat::fill(&mut w, r);
+    }
+    // In Periodicals a censor stands, an errand of the name's (13 XP, whole): its
+    // eye halves one of the three largest memories, about 25 XP as dave stands.
+    let per = rooms::room_by_key(&w, "periodicals").unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(per),
+        },
+    )
+    .unwrap();
+    let all = tutorial::ideas(&w, "dave");
+    let i = all
+        .iter()
+        .position(|(l, _)| l == "attack censor")
+        .expect("the censor is on the card");
+    assert!(
+        all[i]
+            .1
+            .contains("WHAT IT TAKES: one hit in two halves one of your three largest chunks")
+            && all[i]
+                .1
+                .contains("about 25 XP of memory, counted here against what it pays"),
+        "{:?}",
+        all[i]
+    );
+    assert!(i > 0 && !all[0].1.contains("WHAT IT TAKES"), "{all:?}");
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }

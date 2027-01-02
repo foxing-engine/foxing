@@ -1234,6 +1234,12 @@ pub fn on_arrival(
 /// wait. A bite that will not close does close at the Watch-fire, on arriving or
 /// on a `rest` there (a bandage closes it anywhere, and the clock in time). What
 /// to say of it, where a bite was open.
+/// Whether a bite of `citizen`'s is still open (see `fire_closes`).
+pub fn bleeding(world: &World, citizen: EntityId) -> bool {
+    let now = world.now().0 as f64;
+    plain_num(world, citizen, BODY, "bleed_until").is_some_and(|u| u > now)
+}
+
 pub fn fire_closes(world: &mut World, citizen: EntityId) -> Option<String> {
     let now = world.now().0 as f64;
     plain_num(world, citizen, BODY, "bleed_until").filter(|&u| u > now)?;

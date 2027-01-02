@@ -1707,6 +1707,10 @@ struct Thing {
     steps: usize,
     /// What the hold knows it by.
     key: Option<String>,
+    /// The doors to it, in order.
+    way: Vec<String>,
+    /// Whether its end is a fight (a room that hunts may be its end).
+    fight: bool,
 }
 
 /// D210 a (David, 01-01: "d210:a"): between fights the card is ONE ranking.
@@ -1754,16 +1758,23 @@ fn ranked(
     );
     let half = hp >= max * 0.5;
     let tier_of = |l: &str| tiers.iter().find(|x| x.0 == l).map_or(TIER_ELSE, |x| x.1);
-    let turned = |l: &str| {
-        st["passed"][l]
-            .as_i64()
-            .is_some_and(|t| now_ms - t < PASSED_MS)
-            || st["tried"][card_key(l).as_str()]["at"]
+    // D211 a (David, 01-01: "a"): a thing keeps its place until the name itself
+    // turns from it ("something else"), or the world has just refused or answered
+    // it. (Watch 193, the auditor: worse cards up from 34 to 57, reads and scraps
+    // leading. D193 a puts by for twenty minutes whatever was shown and not
+    // taken, and a player off the card one time in three had every errand put by
+    // inside ten minutes.) Shown and not taken is no longer a reason to move a
+    // thing in the ranking.
+    let since = |v: &Value| v.as_i64().is_some_and(|t| now_ms - t < PASSED_MS);
+    let turned = |t: &Thing| {
+        since(&st["turned"][t.line.as_str()])
+            || t.key
+                .as_deref()
+                .is_some_and(|k| since(&st["turned_keys"][k]))
+            || st["tried"][card_key(&t.line).as_str()]["at"]
                 .as_i64()
-                .is_some_and(|t| now_ms - t < TRIED_MS)
+                .is_some_and(|at| now_ms - at < TRIED_MS)
     };
-    let until = st["heldoff"].clone();
-    let off = move |k: &str| until[k].as_i64().is_some_and(|t| t > now_ms);
     let held = held_key(&st, now_ms);
     // (Watch 162: walked to a sheet, and on arrival the button walked out to an
     // errand.) Where a held walk to a room has just ended, what the room offers
@@ -1793,36 +1804,116 @@ fn ranked(
         })
         .map(str::to_string);
     let spared = combat::spared(world, f.citizen);
-    let barred = |way: &[String], end_is_fight: bool| {
-        let (mut at, mut first) = (here, None);
+    let rooms_of = |way: &[String]| {
+        let mut at = here;
+        let mut seen = vec![here];
         for step in way {
             match super::rooms::exits_of(world, at).get(step) {
                 Some(&to) => {
-                    first = first.or(Some(to));
                     at = to;
+                    seen.push(to);
                 }
                 None => break,
             }
         }
-        let end = plain_str(world, at, ROOM, "name").unwrap_or("");
-        first
-            .and_then(|r| plain_str(world, r, ROOM, "name"))
-            .is_some_and(|n| bit.as_deref() == Some(n))
-            || super::rooms::first_stop(world, f.citizen, f.window, here, way)
+        seen
+    };
+    let stop_from =
+        |from: foxing_store::EntityId, way: &[String], end: &str, end_is_fight: bool| {
+            super::rooms::first_stop(world, f.citizen, f.window, from, way)
                 .is_some_and(|(room, need)| !(end_is_fight && room == end && need <= 0.0))
+        };
+    let barred = |way: &[String], end_is_fight: bool| {
+        let seen = rooms_of(way);
+        let at = *seen.last().unwrap_or(&here);
+        let end = plain_str(world, at, ROOM, "name").unwrap_or("");
+        seen.get(1)
+            .and_then(|r| plain_str(world, *r, ROOM, "name"))
+            .is_some_and(|n| bit.as_deref() == Some(n))
+            || stop_from(here, way, end, end_is_fight)
             || (at != here
                 && !spared
                 && combat::sized_up_hunt(world, f.citizen, f.window, at)
                     .is_some_and(|(_, said, _)| !said.contains("yours, taken one after another")))
     };
+    // (Watch 193, the auditor at full hit points: Orchard "travel lane" (an
+    // usher's errand), Lane "travel orchard" (a tipstaff's), four rounds: each
+    // walk read as open from two rooms off and as stopped from one.) A walk the
+    // card leads with is one that is still open from every room along it.
+    let stops_later = |way: &[String], end_is_fight: bool| {
+        let seen = rooms_of(way);
+        let end = seen
+            .last()
+            .and_then(|r| plain_str(world, *r, ROOM, "name"))
+            .unwrap_or("");
+        (1..way.len()).any(|k| {
+            seen.get(k)
+                .is_some_and(|r| stop_from(*r, &way[k..], end, end_is_fight))
+        })
+    };
     // (Watch 192, three seats: "a pigeon, 1 step: about 1 to you" with four
     // unfelled things in the room; "when errands run out, say so; do not offer
     // scraps".) Past a name's first levels, what pays under two points is no
-    // card of its own: it is offered where nothing else is, and says so.
+    // card of its own; nor, at any level, is what takes more than it pays.
     let level = super::memory::level(world, f.window);
-    let scrap = |pay: f64| level >= 30.0 && pay < 2.0;
+    let scrap = |pay: f64| (level >= 30.0 && pay < 2.0) || pay <= 0.0;
+    // (Watches 191 to 193, the obedient player's first complaint three times:
+    // "redactor paid 0.5, halved a memory to 7.9"; a censor's errand, "about 19
+    // lost for 19 paid"; engrossers "paid 3, moved three to five memories
+    // each": "put what a fight takes on the card".) What a kind takes from a
+    // name as it is fought is said on the card that sends the name to it, and
+    // counted against what it pays.
+    let top3 = {
+        let now = world.now();
+        let mut v: Vec<f64> = world
+            .store
+            .children(f.window)
+            .filter(|e| e.kind == "chunk")
+            .filter_map(|e| {
+                world
+                    .store
+                    .read_field(e.id, super::CHUNK, "value", now)
+                    .ok()
+                    .and_then(|x| x.as_f64())
+            })
+            .collect();
+        v.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal));
+        v.truncate(3);
+        if v.is_empty() {
+            0.0
+        } else {
+            v.iter().sum::<f64>() / v.len() as f64
+        }
+    };
+    let takes = |room: foxing_store::EntityId, kind: &str, rounds: f64| -> (f64, String) {
+        use super::stacks::Trick;
+        let Some(c) = combat::creatures_in(world, room)
+            .into_iter()
+            .find(|c| c.1 == kind && super::mind::name(world, c.0).is_none())
+        else {
+            return (0.0, String::new());
+        };
+        let Some(t) = super::stacks::trick_of(world, c.0) else {
+            return (0.0, String::new());
+        };
+        let cost = match t {
+            Trick::Forget => 0.5 * top3,
+            Trick::Clip => 0.1 * top3 * (rounds / 2.0).max(1.0),
+            Trick::Sweat => 0.05 * level,
+            Trick::Enter | Trick::Pinch => 0.0,
+            _ => return (0.0, String::new()),
+        };
+        let said = super::stacks::trick_said_of(world, c.0, t);
+        (
+            cost,
+            if cost >= 0.5 {
+                format!(" WHAT IT TAKES: {said}. As you stand that is about {cost:.0} XP of memory, counted here against what it pays.")
+            } else {
+                format!(" WHAT IT TAKES: {said}.")
+            },
+        )
+    };
     let mut things: Vec<Thing> = Vec::new();
-    let mut put_by: Vec<String> = Vec::new();
     if half {
         for (e, way) in super::ladder::open_with_ways(world, name) {
             let key = super::ladder::key(e);
@@ -1837,34 +1928,36 @@ fn ranked(
             if line == "rest" {
                 continue;
             }
-            if off(&key) && !way.is_empty() {
-                put_by.push(line.clone());
-            }
+            let (cost, said) = super::rooms::room_by_key(world, e.at)
+                .map(|r| takes(r, e.kind, 4.0))
+                .unwrap_or_default();
             things.push(Thing {
                 line,
-                why,
-                pay: super::ladder::prize(e),
+                why: format!("{why}{said}"),
+                pay: super::ladder::prize(e) - cost,
                 steps: way.len(),
                 key: Some(key),
+                way,
+                fight: true,
             });
         }
     }
     let leads = super::hunter::board(world, name);
-    // A walk to a listener is a teller's (three told this visit), or one the
-    // name has taken up.
+    // A walk to a listener is a teller's (three told this visit), one the name
+    // has taken up, or anyone's under half its hit points (Watch 193: ten
+    // minutes of `ladder`, "yours to choose", to a name that was mending).
     let telling = super::memory::tales_this_visit(world, name) >= 3;
+    let hurt_low = hp < max * 0.5;
     for s in super::audience::board(world, name) {
         let key = format!("aud:{}", s.name);
         if s.pay <= 0.0 || (!s.way.is_empty() && barred(&s.way, false)) {
             continue;
         }
-        if !s.way.is_empty() && !telling && Some(&key) != held.as_ref() {
+        let may_walk = telling || hurt_low || Some(&key) == held.as_ref();
+        if !s.way.is_empty() && !may_walk {
             continue;
         }
         let (line, why) = super::audience::card_of(&s);
-        if off(&key) && !s.way.is_empty() {
-            put_by.push(line.clone());
-        }
         things.push(Thing {
             line,
             why,
@@ -1873,6 +1966,8 @@ fn ranked(
             pay: s.pay * 0.5,
             steps: s.way.len(),
             key: Some(key),
+            way: s.way.clone(),
+            fight: false,
         });
     }
     if half {
@@ -1884,19 +1979,18 @@ fn ranked(
             if barred(&l.way, true) {
                 continue;
             }
-            let line = format!("travel {}", l.way[0]);
-            if off(&key) {
-                put_by.push(line.clone());
-            }
+            let (cost, said) = takes(l.room, &l.kind, l.mine);
             things.push(Thing {
-                line,
+                line: format!("travel {}", l.way[0]),
                 why: super::called::an_said(&format!(
-                    "The hunting board (`hunt` lists three): {}.",
+                    "The hunting board (`hunt` lists three): {}.{said}",
                     super::hunter::lead_said(l)
                 )),
-                pay: l.pay,
+                pay: l.pay - cost,
                 steps: l.way.len(),
                 key: Some(key),
+                way: l.way.clone(),
+                fight: true,
             });
         }
     }
@@ -1906,16 +2000,20 @@ fn ranked(
         .filter(|(l, y)| l.starts_with("attack") && y.contains("(yours") && !is_goal(y))
     {
         let kind = l.strip_prefix("attack").unwrap_or("").trim();
-        let pay = leads
+        let lead = leads
             .iter()
-            .find(|x| x.way.is_empty() && (kind.is_empty() || x.kind == kind))
-            .map_or(1.0, |x| x.pay);
+            .find(|x| x.way.is_empty() && (kind.is_empty() || x.kind == kind));
+        let (cost, said) = lead
+            .map(|x| takes(here, &x.kind, x.mine))
+            .unwrap_or_default();
         things.push(Thing {
             line: l.clone(),
-            why: y.clone(),
-            pay,
+            why: format!("{y}{said}"),
+            pay: lead.map_or(1.0, |x| x.pay) - cost,
             steps: 0,
             key: None,
+            way: Vec::new(),
+            fight: true,
         });
     }
     // (Watch 192, the obedient player: walked to a mothwing by the board, and
@@ -1938,15 +2036,18 @@ fn ranked(
             {
                 continue;
             }
+            let (cost, said) = takes(here, &l.kind, l.mine);
             things.push(Thing {
                 line,
                 why: super::called::an_said(&format!(
-                    "The hunting board (`hunt` lists three): {}.",
+                    "The hunting board (`hunt` lists three): {}.{said}",
                     super::hunter::lead_said(l)
                 )),
-                pay: l.pay,
+                pay: l.pay - cost,
                 steps: 0,
                 key: None,
+                way: Vec::new(),
+                fight: true,
             });
         }
     }
@@ -1972,6 +2073,8 @@ fn ranked(
             pay,
             steps: 0,
             key: None,
+            way: Vec::new(),
+            fight: false,
         });
     }
     let is_held = |t: &Thing| t.key.is_some() && t.key == held;
@@ -1998,7 +2101,7 @@ fn ranked(
     // (row 10) is after what the room itself pays (Watch 192, the auditor: "a
     // carry outranked a double listener in the room, three times").
     let first_rows = |l: &str| (tier_of(l) <= 30 && tier_of(l) != 10) || tier_of(l) == 38;
-    let safety: Lines = out
+    let mut safety: Lines = out
         .iter()
         .filter(|(l, y)| first_rows(l) && !is_goal(y) && !is_old_held(l))
         .cloned()
@@ -2013,12 +2116,8 @@ fn ranked(
         .filter(|(l, y)| !first_rows(l) && tier_of(l) != 10 && !is_goal(y) && !is_old_held(l))
         .cloned()
         .partition(|(l, _)| tier_of(l) < 78);
-    // What was turned from, and what was shown and not taken (D193 a), go
-    // behind all else: and are the card again where nothing else is (Watch 192:
-    // `ladder`, "yours to choose", fourteen times, with errands on the list).
-    let (mut back, mut front): (Vec<Thing>, Vec<Thing>) = things
-        .into_iter()
-        .partition(|t| turned(&t.line) || (put_by.contains(&t.line) && !is_held(t)));
+    let (mut back, mut front): (Vec<Thing>, Vec<Thing>) =
+        things.into_iter().partition(|t| turned(t) && !is_held(t));
     let by_pay = |a: &Thing, b: &Thing| {
         b.pay
             .partial_cmp(&a.pay)
@@ -2037,14 +2136,24 @@ fn ranked(
     let mut held_thing: Option<Thing> = None;
     let mut worth: Vec<Thing> = Vec::new();
     let mut thin: Vec<Thing> = Vec::new();
+    let mut looked = 0;
     for t in front {
         if is_held(&t) && t.steps > 0 {
-            held_thing = Some(t);
+            if !stops_later(&t.way, t.fight) {
+                held_thing = Some(t);
+            }
         } else if scrap(t.pay) && !is_held(&t) {
             thin.push(t);
         } else if t.steps == 0 {
             here_now.push(t);
         } else if t.steps < 2 || t.pay >= t.steps as f64 {
+            // The walks that could lead are looked at all the way along.
+            if looked < 4 {
+                if stops_later(&t.way, t.fight) {
+                    continue;
+                }
+                looked += 1;
+            }
             worth.push(t);
         } else {
             thin.push(t);
@@ -2053,7 +2162,66 @@ fn ranked(
     // A thing taken up and in the room leads what else is in it.
     here_now.sort_by(|a, b| is_held(b).cmp(&is_held(a)).then(by_pay(a, b)));
     let said = |t: Thing| (t.line, t.why);
-    let mut all: Lines = safety;
+    // (Watch 193, the obedient player, twice three rounds: Lookout "travel
+    // west", the bog "walk on. East is The Lookout".) In a room that takes from
+    // whoever stands in it, the way on is the way the name was going: the walk
+    // it has taken up, or the best there is; the bog's own door only where the
+    // card has no walk.
+    let mut on = None;
+    if let Some(i) = safety
+        .iter()
+        .position(|(_, y)| y.starts_with("The bog takes whoever lingers here"))
+    {
+        let t = held_thing
+            .take()
+            .or_else(|| (!worth.is_empty()).then(|| worth.remove(0)));
+        if let Some(t) = t {
+            safety.remove(i);
+            on = Some((
+                t.line,
+                format!("The bog takes whoever lingers here: walk on. {}", t.why),
+            ));
+        }
+    }
+    // (Watch 193: "8 minutes of rest; the Watch-fire never offered"; a bleed
+    // waited out for eight more.) A name under half its hit points, or with a
+    // bite that will not close, is shown the Watch-fire where a quiet way to it
+    // is short: a body mends four times as fast there, and the fire closes a
+    // bite at once.
+    let bleeding = combat::bleeding(world, f.citizen);
+    let fire = (!half || bleeding)
+        .then(|| super::rooms::room_by_key(world, "watch-fire"))
+        .flatten()
+        .filter(|r| *r != here)
+        .and_then(|r| super::ladder::way_to(world, name, r))
+        .filter(|w| !w.is_empty() && w.len() <= 8 && !barred(w, false) && !stops_later(w, false))
+        .filter(|_| !safety.iter().any(|(_, y)| y.contains("Something hunts here")))
+        .map(|w| {
+            (
+                format!("travel {}", w[0]),
+                format!(
+                    "You have {hp:.0} of {max:.0} hit points{}. The Watch-fire is {} step{} off ({}): a body mends four times as fast there, and the fire closes a bite that will not close.",
+                    if bleeding { ", and a bite that is still bleeding" } else { "" },
+                    w.len(),
+                    if w.len() == 1 { "" } else { "s" },
+                    w.iter().map(|x| format!("`travel {x}`")).collect::<Vec<_>>().join(", ")
+                ),
+            )
+        });
+    let mut all: Lines = Vec::new();
+    all.extend(on);
+    match fire {
+        Some(fire) => {
+            // Before a `rest` where the name stands; after a way out of harm.
+            let at = safety
+                .iter()
+                .position(|(l, _)| l == "rest")
+                .unwrap_or(safety.len());
+            safety.insert(at, fire);
+            all.extend(safety);
+        }
+        None => all.extend(safety),
+    }
     // The held thing, where it is to be done in this room, in the old rules' own
     // words for it (its fight, its telling, a rest before it): first of the room.
     let held_here = held_old.clone().filter(|old| !old.0.starts_with("travel"));
@@ -2073,26 +2241,23 @@ fn ranked(
     }
     all.extend(worth.into_iter().map(said));
     all.extend(mid);
-    let mut noted = false;
-    for t in thin {
-        let small = scrap(t.pay);
-        let (l, y) = said(t);
-        if noted {
-            all.push((l, y));
-        } else {
-            noted = true;
-            all.push((
-                l,
-                if small {
-                    format!("{y} (Nothing that pays two points or more is within a walk just now, so the card offers this, small as it is; `ladder` and `hunt` list what is farther.)")
-                } else {
-                    format!("{y} (Nothing nearer is on the card, so it offers this for all that it pays under a point a step.)")
-                },
-            ));
-        }
-    }
+    // A thing that pays little says so only where it LEADS the card: the
+    // sentence is about what the card has to put before it (Watch 193, the
+    // auditor: "Nothing that pays two points or more is within a walk", FALSE,
+    // with errands of 13 to 20 XP open).
+    let first_thin = thin.first().map(|t| (t.line.clone(), scrap(t.pay)));
+    all.extend(thin.into_iter().map(said));
     all.extend(last);
     all.extend(back.into_iter().map(said));
+    if let (Some((line, small)), Some(first)) = (first_thin, all.first_mut()) {
+        if first.0 == line {
+            first.1.push_str(if small {
+                " (The card has nothing that pays two points or more, for what it costs, to put before this: it is small, and says so.)"
+            } else {
+                " (Nothing nearer is on the card, so it offers this for all that it pays under a point a step.)"
+            });
+        }
+    }
     // What the world refused here just now is said on the card's first line,
     // whichever line the ranking put there.
     const REFUSED: &str = " (The world refused `";
@@ -5798,6 +5963,24 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
         } else {
             "The card has nothing of its own to put first just now."
         };
+        // (Watch 193, the obedient player, ten minutes: `ladder`, "A walk on any
+        // of them is yours to choose", to a name under half its hit points and
+        // bleeding, which the card walks to nothing.) What there is to do there
+        // is mend, and the card says so.
+        if low {
+            let f = find_citizen(world, name);
+            let (hp, max) = f.as_ref().map_or((0.0, 0.0), |f| {
+                (
+                    combat::hp(world, f.citizen),
+                    combat::max_hp(world, f.citizen),
+                )
+            });
+            let bleeding = f.is_some_and(|f| combat::bleeding(world, f.citizen));
+            return json!({"line": "rest", "why": format!(
+                "You have {hp:.0} of {max:.0} hit points, and under half the card walks you to no fight and no errand: mending is what there is to do. Time mends you wherever nothing hunts and you are not fighting{}. `rest` says how long; the boards still list what is near.",
+                if bleeding { ", once the bite closes: a bandage closes it, and so does the Watch-fire" } else { "" }
+            ), "n": 1, "of": 1});
+        }
         for (line, why) in [
             ("hunt", "This is the hunting board: three fights that are your size, what each pays, and the way to each."),
             ("ladder", "This lists the errands open to you: each pays once a day, and says where."),
@@ -6354,6 +6537,7 @@ pub fn register(world: &mut World) {
                     {
                         if let Some(k) = st["held"]["key"].as_str().map(str::to_string) {
                             st["heldoff"][k.as_str()] = json!(t + PASSED_MS);
+                            st["turned_keys"][k.as_str()] = json!(t);
                             st["held"] = Value::Null;
                             // (Watch 173: "set that down for twenty minutes (it was
                             // leading with travel "The Mudroom")", and ninety
@@ -6370,6 +6554,14 @@ pub fn register(world: &mut World) {
                     }
                     if let Some(l) = &shown {
                         st["passed"][l] = json!(t);
+                        // D211 a: and turned from by the name's own hand, which
+                        // is what moves a thing in the ranking.
+                        st["turned"][l.as_str()] = json!(t);
+                        for k in ["idea_key", "idea_put_by"] {
+                            if let Some(key) = st[k].as_str().map(str::to_string) {
+                                st["turned_keys"][key.as_str()] = json!(t);
+                            }
+                        }
                         // D187 a: a held errand turned from is set down for twenty
                         // minutes, and the card takes up another.
                         if listed.iter().any(|i| &i.0 == l && (i.1.ends_with(super::ladder::HELD_SAYS) || i.1.ends_with(AUD_HELD_SAYS) || i.1.ends_with(HUNT_HELD_SAYS) || i.1.ends_with(ROOM_HELD_SAYS))) {
@@ -6401,6 +6593,7 @@ pub fn register(world: &mut World) {
                             }
                         }
                         st["downed"] = Value::Object(kept.clone());
+                        st["turned"] = Value::Object(kept.clone());
                         st["passed"] = Value::Object(kept);
                         st["turns"] = json!(0);
                         write(w, &name, st.clone())?;
@@ -6450,7 +6643,16 @@ pub fn register(world: &mut World) {
                 let put_by = if would.is_null() {
                     now["why"]
                         .as_str()
-                        .and_then(|y| aud_of(y).map(|n| format!("aud:{n}")))
+                        .and_then(|y| {
+                            aud_of(y)
+                                .map(|n| format!("aud:{n}"))
+                                .or_else(|| hunt_of(y).map(|k| format!("hunt:{k}")))
+                                .or_else(|| {
+                                    y.contains("What level ")
+                                        .then(|| super::ladder::key_in(w, y))
+                                        .flatten()
+                                })
+                        })
                         .map(Value::String)
                         .unwrap_or(Value::Null)
                 } else {
