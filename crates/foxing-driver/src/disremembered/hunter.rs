@@ -215,6 +215,8 @@ pub struct Lead {
     /// The first of its kind, and what it holds is enough for the doubling whole.
     pub doubled: bool,
     pub asleep: bool,
+    /// Past the hour's count of kills paid in full: its pay here is the half.
+    pub past: bool,
     pub mine: f64,
     pub its: f64,
     pub way: Vec<String>,
@@ -262,6 +264,15 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
         }
         edge = next;
     }
+    // The statute's count of kills an hour paid in full, and this name's so far.
+    let now_ms = world.now().0;
+    let kill_cap =
+        super::conclave::statute(world, "kill_cap") as usize + RUNG_KILLS * rung(world, actor);
+    let past_count = super::lately::events(world, super::combat::FELLED)
+        .iter()
+        .filter(|e| e.payload["by"] == actor && now_ms - e.at.0 < 3_600_000)
+        .count()
+        >= kill_cap;
     let mut out: Vec<Lead> = Vec::new();
     for (room, way) in seen {
         let room_name = plain_str(world, room, super::ROOM, "name")
@@ -293,24 +304,30 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
             if way.iter().any(|s| s == "wicket") {
                 continue;
             }
-            let sized = super::memory::sized(world, actor, held.min(cap), false);
+            // The kill's own sum, in the kill's own order: what it holds, halved
+            // past the hour's count (the first of a kind is not), halved again
+            // where it is caught asleep, sized to the name's level, 3 at the least
+            // for a fight of its own size, and twice over for the first of a kind.
+            // (Watch 144, four seats: "hollow 34 to you… the kill paid 16.9, caught
+            // asleep". Watch 193: "about 1 to you", paid 0.1, past the hour's count.)
+            let first = felled(world, f.citizen, &kind) == 0;
+            let past = past_count && !first;
+            let asleep = super::daynight::asleep(world, &kind);
+            let mut xp = held.min(cap);
+            if past {
+                xp *= 0.5;
+            }
+            if asleep {
+                xp *= super::daynight::ASLEEP_SHARE;
+            }
+            let sized = super::memory::sized(world, actor, xp, false);
             let whole = super::plain_num(world, id, CREATURE, "max_hp").unwrap_or(0.0);
             let level = super::memory::level(world, f.window);
-            let (sized, _) = super::combat::kill_least(sized, held.min(cap), whole, level);
-            let first = felled(world, f.citizen, &kind) == 0;
+            let (sized, _) = super::combat::kill_least(sized, xp, whole, level);
             let pay = if first {
-                (sized * super::combat::FIRST_KIND_TIMES).min(held)
+                (sized * super::combat::FIRST_KIND_TIMES).min(xp)
             } else {
                 sized
-            };
-            // (Watch 144, four seats: "hollow 34 to you… the kill paid 16.9, caught
-            // asleep": what is felled off its hours pays half, and the board said
-            // the whole.)
-            let asleep = super::daynight::asleep(world, &kind);
-            let pay = if asleep {
-                pay * super::daynight::ASLEEP_SHARE
-            } else {
-                pay
             };
             let (mine, its) = super::combat::size_up(world, f.citizen, f.window, id);
             out.push(Lead {
@@ -322,8 +339,9 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 // kind)", and the kill paid 10, all the wisp held: said only where
                 // the doubling is whole.)
                 first,
-                doubled: first && sized * super::combat::FIRST_KIND_TIMES <= held + 0.05,
+                doubled: first && sized * super::combat::FIRST_KIND_TIMES <= xp + 0.05,
                 asleep,
+                past,
                 mine,
                 its,
                 way: way.clone(),
@@ -399,7 +417,12 @@ pub fn lead_said(l: &Lead) -> String {
         },
         l.pay,
         if l.doubled { " (that is double, as the first of its kind)" } else if l.first { " (all it holds, as the first of its kind)" } else { "" },
-        if l.asleep { ", half as it sleeps now" } else { "" },
+        match (l.past, l.asleep) {
+            (true, true) => ", halved twice: it sleeps now, and you are past the hour's kills paid in full",
+            (true, false) => ", half as you are past the hour's kills paid in full",
+            (false, true) => ", half as it sleeps now",
+            (false, false) => "",
+        },
         l.mine,
         l.its,
         if l.pack > 0 {

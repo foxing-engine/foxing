@@ -26484,6 +26484,53 @@ fn a_command_that_tells_nothing_is_not_a_thing_told() {
     assert!(ladder::done(&w, f.citizen, "wing-wrack/t"), "five told");
 }
 
+/// Watch 193, three seats: "the card led a 1 XP wisp; `retell` in that room paid
+/// a 15 XP errand." A retelling errand open, a piece kept, and a named listener
+/// in the room that has not heard it: the card's line is the retelling, with the
+/// errand's prize in its reason; and it is off the card when the errand is done.
+#[test]
+fn a_retelling_errand_with_its_listener_in_the_room_is_on_the_card() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let (a, b) = two_named(&mut w, "dave");
+    let (an, bn) = (mind::name(&w, a).unwrap(), mind::name(&w, b).unwrap());
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 300.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let tale = "The lantern would not go out, and so we carried it down to the water. It burned all night under the tide and nobody could say why.";
+    ok(&mut w, "dave", "story", json!([an, tale]));
+    // No piece kept: nothing to retell, and no such line.
+    let all = tutorial::ideas(&w, "dave");
+    assert!(
+        !all.iter().any(|(l, _)| l.starts_with("retell ")),
+        "{all:?}"
+    );
+    ok(&mut w, "dave", "piece", json!(["lantern"]));
+    let prize = ladder::tell_open(&w, "dave", "retelling").expect("the errand is open");
+    let all = tutorial::ideas(&w, "dave");
+    // To a listener of the room: the piece, as a piece, is new to both.
+    let at = all.iter().position(|(l, _)| {
+        *l == format!("retell lantern {an}") || *l == format!("retell lantern {bn}")
+    });
+    assert!(at.is_some(), "{all:?}");
+    let to = all[at.unwrap()].0["retell ".len()..].to_string();
+    let why = &all[at.unwrap()].1;
+    assert!(
+        why.contains("A teller's errand is open to you")
+            && why.contains(&format!("{prize:.0} XP"))
+            && why.contains("has not heard your piece"),
+        "{why}"
+    );
+    // The line is one the world takes as written, and it pays the errand.
+    ok(&mut w, "dave", "retell", json!([to]));
+    assert!(ladder::tell_open(&w, "dave", "retelling").is_none());
+    let all = tutorial::ideas(&w, "dave");
+    assert!(
+        !all.iter().any(|(l, _)| l.starts_with("retell ")),
+        "{all:?}"
+    );
+}
+
 /// L2k: a telling that paid is kept as a piece; a piece is retold in a line, to a
 /// listener once; it grows by its listeners; and it is taught to a name standing by.
 #[test]
@@ -27402,6 +27449,72 @@ fn the_ranking_walks_no_name_back_where_it_fled_and_leads_with_no_scrap() {
         assert!(all[0].1.contains("it is small, and says so"), "{all:?}");
     }
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watch 193, the player who only obeys: "about 1 to you", and the kill paid
+/// 0.1. Past the hour's count of kills paid in full a kill pays half, and the
+/// board's figure was the whole. The board's sum is the kill's own, in its order.
+#[test]
+fn past_the_hours_count_the_board_says_the_half_a_kill_pays() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 60.0, 1.0, &curves()).unwrap();
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let here = rooms::room_by_key(&w, "fogbank").unwrap();
+    let lead = |w: &World| {
+        hunter::board(w, "dave")
+            .into_iter()
+            .find(|l| l.way.is_empty() && l.kind == "wisp")
+            .expect("a wisp on the board, here")
+    };
+    let cap = super::conclave::statute(&w, "kill_cap") as usize;
+    let mut last = 0.0;
+    for n in 0..=cap {
+        for (id, _, _, _) in combat::creatures_in(&w, here) {
+            w.record(Actor::Driver, StoreEvent::EntityRemoved { id })
+                .unwrap();
+        }
+        combat::spawn_one(&mut w, here, combat::def_by_key("wisp").unwrap()).unwrap();
+        w.fixed_now = Some(Timestamp(w.now().0 + 150_000));
+        let said = lead(&w);
+        assert_eq!(
+            said.past,
+            n >= cap,
+            "kill {n}: {}",
+            hunter::lead_said(&said)
+        );
+        let mut out = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        for _ in 0..40 {
+            if out.result["killed"] == json!(true) {
+                break;
+            }
+            out = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        }
+        assert_eq!(out.result["killed"], json!(true), "{}", out.summary);
+        let paid = out.result["xp"].as_f64().unwrap();
+        // The second kill on, the wisp is no first of its kind, and no fight here
+        // costs the name anything: the board's figure is the kill's.
+        if n >= 1 {
+            assert!(
+                (said.pay - paid).abs() < 0.06,
+                "kill {n}: the board said {} and the kill paid {paid}: {}",
+                said.pay,
+                out.summary
+            );
+        }
+        if n == cap {
+            assert!(
+                hunter::lead_said(&said)
+                    .contains("half as you are past the hour's kills paid in full")
+                    && said.pay < last,
+                "{}",
+                hunter::lead_said(&said)
+            );
+            assert!(out.summary.contains("paid half"), "{}", out.summary);
+        }
+        last = said.pay;
+    }
 }
 
 /// Watches 191 to 193, the player who only obeys, three times her first
