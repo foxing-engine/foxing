@@ -27288,3 +27288,78 @@ fn between_fights_the_card_is_one_ranking_of_what_pays() {
     );
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
+
+/// Watch 192, on the ranking's first day: six loops ("travel west", then
+/// "Something hunts here… East", then "travel west" again), and scraps that led
+/// ("a pigeon, 1 step: about 1 to you"). No walk of the card's leads back into a
+/// room the card has just had the name leave; and past a name's first levels a
+/// thing that pays under two points is offered only as what it is.
+#[test]
+fn the_ranking_walks_no_name_back_where_it_fled_and_leads_with_no_scrap() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 80.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in every {
+        let _ = combat::fill(&mut w, r);
+    }
+    let walks = |w: &World, step: &str| -> Vec<(String, String)> {
+        tutorial::ideas(w, "dave")
+            .into_iter()
+            .filter(|(l, y)| {
+                l == step && (y.contains("The hunting board (") || y.contains("What level "))
+            })
+            .collect()
+    };
+    // From the Threshold the boards have things by the east door (the Fogbank).
+    assert!(
+        !walks(&w, "travel east").is_empty(),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
+    // The card has just had the name leave the Fogbank: nothing leads back in.
+    let mut st = tutorial::state(&w, "dave");
+    st["bit"] = json!({"room": "The Fogbank", "at": w.now().0});
+    tutorial::write(&mut w, "dave", st).unwrap();
+    assert!(
+        walks(&w, "travel east").is_empty(),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
+    // Ten minutes on, it may.
+    w.fixed_now = Some(Timestamp(w.now().0 + 11 * 60_000));
+    assert!(
+        !walks(&w, "travel east").is_empty(),
+        "{:?}",
+        tutorial::ideas(&w, "dave")
+    );
+    // At level 300 a wisp pays a scrap: it does not lead the card while anything
+    // else is on it, and where it is offered it says what it is.
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a long year",
+        220.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    hunter::record(&mut w, "dave", f.citizen, "wisp", 20.0, 5.0).unwrap();
+    ok(&mut w, "dave", "travel", json!(["east"]));
+    let wisp = hunter::board(&w, "dave")
+        .into_iter()
+        .find(|l| l.way.is_empty() && l.kind == "wisp")
+        .expect("a wisp on the board, here");
+    assert!(wisp.pay < 2.0, "the test's wisp is a scrap: {}", wisp.pay);
+    let all = tutorial::ideas(&w, "dave");
+    let i = all
+        .iter()
+        .position(|(l, _)| l == "attack wisp" || l == "attack")
+        .expect("the wisp is still on the card");
+    assert!(i > 0 && all[i].1.contains("small as it is"), "{all:?}");
+    assert!(all[0].1.contains("What level "), "{all:?}");
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
