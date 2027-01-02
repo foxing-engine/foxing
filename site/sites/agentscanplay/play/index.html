@@ -3162,6 +3162,9 @@
     const chunks = (subs.window && subs.window.root.relations && subs.window.root.relations.contents) || [];
     let level = 0, fallPerHour = 0;
     const held = [];
+    /* Watches 190 to 193: "two level figures on one screen", this card's under the header's by 40 to 65. The page is sent a hundred memories; the header adds what the world says the hundred leave out, and this card summed the hundred alone. One figure: the header's. */
+    const unsent = chunks.length >= 100 && window.__lvlAsk ? (window.__lvlAsk.extra || 0) : 0;
+    level += unsent;
     for (const n of chunks) {
       const c = n.components["disremembered.chunk"]; const v = Math.max(0, timed(c.value)); level += v;
       // The fall per hour of this chunk, by its curve (exponential: v·ln2/half-life).

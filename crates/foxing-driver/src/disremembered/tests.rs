@@ -26873,7 +26873,7 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
         "dave",
         f.window,
         "a long walk",
-        60.0,
+        300.0,
         1.0,
         &curves(),
     )
@@ -26906,7 +26906,7 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     let mut st = tutorial::state(&w, "dave");
     st["held"] = json!({"key": format!("aud:{name}"), "at": w.now().0});
     tutorial::write(&mut w, "dave", st).unwrap();
-    // At its door: the telling, and no other thing to walk to on the card.
+    // At its door: the telling, before any other thing to walk to on the card.
     let cards = tutorial::ideas(&w, "dave");
     let telling = format!("story {name} \"");
     let at = cards.iter().position(|(l, _)| *l == telling);
@@ -26917,7 +26917,8 @@ fn a_held_listener_and_a_held_fight_lead_the_card_to_their_doors() {
     assert!(
         cards
             .iter()
-            .all(|(l, y)| *l == telling || !y.contains("What level ")),
+            .position(|(_, y)| y.contains("What level "))
+            .map_or(true, |i| i > at.unwrap()),
         "{cards:?}"
     );
     // A room away: the step back to it, held; and a command does not let it go.
@@ -27264,10 +27265,17 @@ fn between_fights_the_card_is_one_ranking_of_what_pays() {
         all[0].0 == "travel north" && all[0].1.contains("Fell a lanternfly in Lantern Row: 4 XP"),
         "{all:?}"
     );
+    // (Two hollows hunt the Shallows together: at level 80 that room is not
+    // the name's, and the board's hollow is no walk of the card's.)
+    assert!(
+        !all.iter()
+            .any(|(_, y)| y.starts_with("The hunting board (`hunt` lists three): a hollow")),
+        "{all:?}"
+    );
     assert!(
         all[1]
             .1
-            .starts_with("The hunting board (`hunt` lists three): a hollow"),
+            .starts_with("The hunting board (`hunt` lists three): a wisp"),
         "{all:?}"
     );
     assert!(
@@ -27451,6 +27459,121 @@ fn the_ranking_walks_no_name_back_where_it_fled_and_leads_with_no_scrap() {
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
 
+/// Watch 194, four seats, a dozen loops: the board sized a fight "yours" by
+/// blows against blows, the card walked the name to it, and in the room the
+/// card sized it "close", said "Something hunts here, and it comes for whoever
+/// stays", and walked the name out; and then in again. ONE RULE
+/// (`combat::room_is_mine`) for the board's word, the card's walk and the row
+/// the room itself writes: a fight the card walks a name to is the card when
+/// the name stands in the room, from half its hit points; and a fight that is
+/// close, or in a room that is not the name's, is no walk of the card's, and the
+/// board says which it is.
+#[test]
+fn a_fight_the_card_walks_a_name_to_is_the_card_in_its_room() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    // Past its first hour the world's leave is over: what hunts, hunts dave.
+    w.fixed_now = Some(Timestamp(w.now().0 + 2 * 3_600_000));
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 260.0, 1.0, &curves()).unwrap();
+    assert!(!combat::spared(&w, f.citizen) && !combat::sheltered(&w, f.citizen));
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in &every {
+        let _ = combat::fill(&mut w, *r);
+    }
+    let flees = |all: &[(String, String)]| {
+        all.first()
+            .is_some_and(|(l, y)| l.starts_with("travel") && y.contains("Something hunts here"))
+    };
+    let (mut walked, mut close, mut hunted) = (0, 0, 0);
+    // From every room of the world, whole and at six tenths: each fight the
+    // card would walk dave to, and each the board lists and the card will not.
+    for (n, from) in every.iter().chain(every.iter()).enumerate() {
+        // The second time round, a name three times the size.
+        if n == every.len() {
+            memory::earn_chunk(&mut w, "dave", f.window, "a year", 700.0, 1.0, &curves()).unwrap();
+        }
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(*from),
+            },
+        )
+        .unwrap();
+        let share = if n % 2 == 0 { 1.0 } else { 0.6 };
+        let max = combat::max_hp(&w, f.citizen);
+        combat::commit_hp(&mut w, f.citizen, (max * share).ceil()).unwrap();
+        if combat::engaged_with(&w, f.citizen).is_some() {
+            continue;
+        }
+        let card = tutorial::ideas(&w, "dave");
+        let leads = hunter::board(&w, "dave");
+        for l in leads.iter().filter(|l| !l.way.is_empty()) {
+            let said = hunter::lead_said(l);
+            let on_card = card
+                .iter()
+                .any(|(_, y)| y.starts_with("The hunting board (") && y.contains(&said));
+            if !l.sure {
+                assert!(
+                    !on_card,
+                    "a fight not surely dave's is a walk of the card's: {said}"
+                );
+                if l.mine <= l.its && l.pack == 0 {
+                    assert!(
+                        said.contains("(close: an even fight as you stand")
+                            || said.contains("what hunts in its room is not"),
+                        "{said}"
+                    );
+                    close += 1;
+                }
+                continue;
+            }
+            if !on_card {
+                continue;
+            }
+            // In its room, as dave stands: the card does not walk him out.
+            w.record(
+                Actor::Driver,
+                StoreEvent::EntityMoved {
+                    id: f.citizen,
+                    parent: Some(l.room),
+                },
+            )
+            .unwrap();
+            let there = tutorial::ideas(&w, "dave");
+            assert!(
+                !flees(&there),
+                "walked to {said}, and in the room (hit points {share} of whole): {:?}",
+                there.first()
+            );
+            walked += 1;
+            if combat::hunter_in(&w, l.room).is_some() {
+                hunted += 1;
+                assert!(
+                    there.first().is_some_and(|(x, _)| x.starts_with("attack")),
+                    "{said}: {:?}",
+                    there.first()
+                );
+            }
+            w.record(
+                Actor::Driver,
+                StoreEvent::EntityMoved {
+                    id: f.citizen,
+                    parent: Some(*from),
+                },
+            )
+            .unwrap();
+        }
+    }
+    assert!(
+        walked >= 10 && hunted >= 1 && close >= 1,
+        "walked {walked}, hunted {hunted}, close {close}"
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
 /// Watch 193, the player who only obeys: "about 1 to you", and the kill paid
 /// 0.1. Past the hour's count of kills paid in full a kill pays half, and the
 /// board's figure was the whole. The board's sum is the kill's own, in its order.
@@ -27527,13 +27650,15 @@ fn what_a_fight_takes_is_on_its_card_and_counted_against_its_pay() {
     let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
     login(&mut w, "dave", "test", PASS).unwrap();
     let f = find_citizen(&w, "dave").unwrap();
-    for i in 0..8 {
+    // Forty small memories: a name strong enough that a censor is its own, and
+    // with little for the censor's eye to halve.
+    for i in 0..40 {
         memory::earn_chunk(
             &mut w,
             "dave",
             f.window,
             &format!("a test {i}"),
-            50.0,
+            20.0,
             1.0,
             &curves(),
         )
@@ -27545,7 +27670,7 @@ fn what_a_fight_takes_is_on_its_card_and_counted_against_its_pay() {
         let _ = combat::fill(&mut w, r);
     }
     // In Periodicals a censor stands, an errand of the name's (13 XP, whole): its
-    // eye halves one of the three largest memories, about 25 XP as dave stands.
+    // eye halves one of the three largest memories, about 10 XP as dave stands.
     let per = rooms::room_by_key(&w, "periodicals").unwrap();
     w.record(
         Actor::Driver,
@@ -27555,21 +27680,40 @@ fn what_a_fight_takes_is_on_its_card_and_counted_against_its_pay() {
         },
     )
     .unwrap();
+    assert!(combat::room_is_mine(&w, f.citizen, f.window, per));
     let all = tutorial::ideas(&w, "dave");
-    let i = all
-        .iter()
-        .position(|(l, _)| l == "attack censor")
-        .expect("the censor is on the card");
     assert!(
-        all[i]
-            .1
-            .contains("WHAT IT TAKES: one hit in two halves one of your three largest chunks")
-            && all[i]
+        all[0].0 == "attack censor"
+            && all[0]
                 .1
-                .contains("about 25 XP of memory, counted here against what it pays"),
-        "{:?}",
-        all[i]
+                .contains("WHAT IT TAKES: one hit in two halves one of your three largest chunks")
+            && all[0]
+                .1
+                .contains("about 10 XP of memory, counted here against what it pays"),
+        "{all:?}"
     );
-    assert!(i > 0 && !all[0].1.contains("WHAT IT TAKES"), "{all:?}");
+    // Three large memories, and the eye would take more than the censor and its
+    // errand pay: the errand's blow is no card at all (the censor keeps to
+    // itself, so the room is no room to leave).
+    for i in 0..3 {
+        memory::earn_chunk(
+            &mut w,
+            "dave",
+            f.window,
+            &format!("a long year {i}"),
+            300.0,
+            1.0,
+            &curves(),
+        )
+        .unwrap();
+    }
+    let all = tutorial::ideas(&w, "dave");
+    assert!(
+        !all.iter()
+            .any(|(l, y)| l == "attack censor" || y.contains("Fell a censor")),
+        "{all:?}"
+    );
+    // And no reason on the card goes out with a figure unfilled.
+    assert!(!all.iter().any(|(_, y)| y.contains("[[")), "{all:?}");
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }

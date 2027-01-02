@@ -3411,6 +3411,59 @@ pub fn sized_up_fight(world: &World, citizen: EntityId, window: EntityId) -> Opt
 }
 
 /// Something that hunts, awake, in this room: the first such.
+/// ONE RULE for "this fight is yours", for the room's own line, the boards and
+/// the card alike. (Watch 194, four seats, a dozen loops: the board sized a
+/// fight "yours" by blows against blows, the card walked the name to it, and in
+/// the room the card sized it "close", said "Something hunts here, and it comes
+/// for whoever stays", and walked the name out; and then in again.) A creature
+/// is a name's where the room's own "Sized up" line would say "yours".
+pub fn creature_is_mine(
+    world: &World,
+    citizen: EntityId,
+    window: EntityId,
+    creature: EntityId,
+) -> bool {
+    if super::company::is_twofold(world, creature) {
+        return false;
+    }
+    let (rounds, stand) = size_up(world, citizen, window, creature);
+    let each = blows_each(world, citizen, creature);
+    let spare = if each.1.is_some() { 1.0 } else { 0.0 };
+    (rounds + spare) * each.0 + 1.0 < stand
+}
+
+/// The same of a room, by what hunts in it: nothing, and it is anyone's; one
+/// hunter, and it is that creature's sizing; two or more, and the room is the
+/// fight ("yours, taken one after another"). The twofold is no one name's.
+pub fn room_is_mine(world: &World, citizen: EntityId, window: EntityId, room: EntityId) -> bool {
+    let hunters: Vec<EntityId> = creatures_in(world, room)
+        .into_iter()
+        .filter(|c| is_aggressive(world, c.0) && !super::mind::shaken(world, c.0))
+        .map(|c| c.0)
+        .collect();
+    // What is fought by telling is not sized by blows: such a room is the
+    // name's unless, as a room, it is "not yours as you stand".
+    let told = |c: &EntityId| {
+        plain_str(world, *c, CREATURE, "name").is_some_and(|k| super::hunter::TOLD_AT.contains(&k))
+    };
+    match hunters.len() {
+        0 => true,
+        _ if hunters
+            .iter()
+            .any(|c| super::company::is_twofold(world, *c)) =>
+        {
+            false
+        }
+        _ if hunters.iter().all(told) => !matches!(
+            sized_up_hunt(world, citizen, window, room),
+            Some((_, _, true))
+        ),
+        1 => creature_is_mine(world, citizen, window, hunters[0]),
+        _ => sized_up_hunt(world, citizen, window, room)
+            .is_some_and(|(_, text, _)| text.contains("yours, taken one after another")),
+    }
+}
+
 pub fn hunter_in(world: &World, room: EntityId) -> Option<(EntityId, String)> {
     creatures_in(world, room)
         .into_iter()

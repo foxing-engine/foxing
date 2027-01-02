@@ -217,6 +217,11 @@ pub struct Lead {
     pub asleep: bool,
     /// Past the hour's count of kills paid in full: its pay here is the half.
     pub past: bool,
+    /// The card's rule (`combat::creature_is_mine`, and the room it stands in
+    /// `combat::room_is_mine`): a fight the card sends a name to.
+    pub sure: bool,
+    /// The creature alone is the name's, whatever else its room holds.
+    pub own: bool,
     pub mine: f64,
     pub its: f64,
     pub way: Vec<String>,
@@ -227,7 +232,7 @@ pub struct Lead {
 /// How far the hunting board looks, in doors.
 pub const BOARD_STEPS: usize = 5;
 /// Kinds fought by telling, which a board of blows does not size.
-const TOLD_AT: &[&str] = &["proofreader", "lampmoth", "erratum", "shusher", "redactor"];
+pub const TOLD_AT: &[&str] = &["proofreader", "lampmoth", "erratum", "shusher", "redactor"];
 
 /// L1h (David, 12-17: "L1e to L1k: all of them"): the fights within
 /// [`BOARD_STEPS`] doors of where a name stands, by what each would pay it now,
@@ -330,6 +335,7 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 sized
             };
             let (mine, its) = super::combat::size_up(world, f.citizen, f.window, id);
+            let own = super::combat::creature_is_mine(world, f.citizen, f.window, id);
             out.push(Lead {
                 room,
                 room_name: room_name.clone(),
@@ -342,6 +348,8 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 doubled: first && sized * super::combat::FIRST_KIND_TIMES <= xp + 0.05,
                 asleep,
                 past,
+                own,
+                sure: own && super::combat::room_is_mine(world, f.citizen, f.window, room),
                 mine,
                 its,
                 way: way.clone(),
@@ -356,8 +364,9 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
     }
     // What is the name's to win first, then by pay, then the nearer.
     out.sort_by(|a, b| {
-        (b.mine <= b.its && b.pack == 0)
-            .cmp(&(a.mine <= a.its && a.pack == 0))
+        b.sure
+            .cmp(&a.sure)
+            .then((b.mine <= b.its && b.pack == 0).cmp(&(a.mine <= a.its && a.pack == 0)))
             .then(
                 b.pay
                     .partial_cmp(&a.pay)
@@ -383,9 +392,7 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
 /// L1g: while a room refills, where the best fight within reach stands now.
 pub fn nearest_said(world: &World, actor: &str) -> Option<String> {
     let leads = board(world, actor);
-    let l = leads
-        .iter()
-        .find(|l| !l.way.is_empty() && l.mine <= l.its)?;
+    let l = leads.iter().find(|l| !l.way.is_empty() && l.sure)?;
     Some(format!(
         " Meanwhile: {} in {}, {} step{}, {:.0} XP to you (`hunt` lists three).",
         super::mind::an(&l.kind),
@@ -427,8 +434,16 @@ pub fn lead_said(l: &Lead) -> String {
         l.its,
         if l.pack > 0 {
             format!(" (but {} hunt there together: as a room it is not yours as you stand, and its door will say so)", l.pack)
-        } else if l.mine <= l.its {
+        } else if l.sure {
             String::new()
+        } else if l.mine <= l.its {
+            // (Watch 194: the board's "yours" was blows against blows; the room
+            // and the card ask a blow to spare, and a room that is the name's.)
+            if l.own {
+                " (yours alone, but what hunts in its room is not, as you stand: the card does not send you there)".to_string()
+            } else {
+                " (close: an even fight as you stand, and the card sends you to none)".to_string()
+            }
         } else {
             " (not yours as you stand)".to_string()
         }
