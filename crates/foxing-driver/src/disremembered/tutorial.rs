@@ -2132,6 +2132,36 @@ fn ranked(
             fight: false,
         });
     }
+    // (Watch 194, the second-language reader, twice, and live after it: walked
+    // eight steps to the Specimen Hall for its sheets, and in the hall the card
+    // said "travel out", to a bookworm.) A sheet under glass pays a memory and
+    // says how much: the sheet in this room, and the cabinet a door off the
+    // hall, are things of the ranking by that pay.
+    let sheet_pay = super::memory::sized(world, name, super::letterform::SHEET_XP, true);
+    for (l, y) in out.iter().filter(|(l, y)| {
+        l == "read sheet"
+            || l.starts_with("solve \"")
+            || (l.starts_with("travel \"") && y.contains("a cabinet of this archive"))
+    }) {
+        let way = l
+            .strip_prefix("travel ")
+            .and_then(|to| super::atlas::room_named(world, to.trim_matches('"')))
+            .and_then(|r| super::ladder::way_to(world, name, r))
+            .unwrap_or_default();
+        if !way.is_empty() && barred(&way, false, false) {
+            continue;
+        }
+        things.push(Thing {
+            line: l.clone(),
+            why: y.clone(),
+            pay: sheet_pay,
+            // (A cabinet is a door off the hall: the hall's own thing.)
+            steps: 0,
+            key: None,
+            way,
+            fight: false,
+        });
+    }
     // (Watch 193, three seats: "the card led a 1 XP wisp; `retell` in that room
     // paid a 15 XP errand", "a retelling completed two errands worth 35 XP, and
     // the card never offered it".) A retelling errand, a piece kept, and a named
@@ -2318,17 +2348,18 @@ fn ranked(
         });
     // A walk the old rules word (a room of sheets, a slip's room, a walk to a
     // room taken up) is held to what the ranking's own walks are held to.
-    let old_walk_barred = |line: &str| {
-        let Some(to) = line.strip_prefix("travel ") else {
-            return false;
-        };
+    let old_way = |line: &str| -> Option<Vec<String>> {
+        let to = line.strip_prefix("travel ")?;
         let to = to.trim_end_matches(" anyway").trim_matches('"');
-        let way = if super::rooms::exits_of(world, here).contains_key(to) {
+        if super::rooms::exits_of(world, here).contains_key(to) {
             Some(vec![to.to_string()])
         } else {
             super::atlas::room_named(world, to).and_then(|r| super::ladder::way_to(world, name, r))
-        };
-        way.is_some_and(|w| !w.is_empty() && (barred(&w, false, false) || stops_later(&w, false)))
+        }
+    };
+    let old_walk_barred = |line: &str| {
+        old_way(line)
+            .is_some_and(|w| !w.is_empty() && (barred(&w, false, false) || stops_later(&w, false)))
     };
     let mut all: Lines = Vec::new();
     all.extend(on);
@@ -2384,10 +2415,13 @@ fn ranked(
     // the old rules word is no card where it would be stopped or ends in a room
     // that would walk the name out; and a walk to a read goes after what the
     // boards pay, small things and all: what is read in this room stays here.
+    // (A step to the next room is the room's own: in the Specimen Hall the
+    // cabinet a sheet lies in is a door off the hall, and is what the name
+    // walked there for.)
     let (mid_walks, mid): (Lines, Lines) = mid
         .into_iter()
         .filter(|(l, _)| !old_walk_barred(l))
-        .partition(|(l, _)| l.starts_with("travel "));
+        .partition(|(l, _)| old_way(l).is_some_and(|w| w.len() > 1));
     all.extend(mid);
     // A thing that pays little says so only where it LEADS the card: the
     // sentence is about what the card has to put before it (Watch 193, the

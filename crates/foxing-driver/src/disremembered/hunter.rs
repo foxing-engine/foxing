@@ -477,8 +477,29 @@ pub fn register(world: &mut World) {
                     .filter(|r| plain_str(w, r.id, super::ROOM, "name") == Some(l.room_name.as_str()))
                     .count()
                     == 1;
+                // (Watch 194, the obedient player: "`travel \"The Carrels\"`
+                // walks there", and the walk was refused: "The Chart Room is not
+                // a room for you as you stand".) The walk's own test, run here:
+                // where a door or a room on the way would refuse a plain walk,
+                // the board says which, and gives the word that walks it.
+                let stop = super::find_citizen(w, &ctx.actor).and_then(|f| {
+                    let here = super::rooms::room_of(w, f.citizen)?;
+                    super::rooms::first_stop(w, f.citizen, f.window, here, &l.way)
+                });
                 if l.way.len() >= 2 && one {
-                    format!(" `travel \"{}\"` walks there.", l.room_name)
+                    match stop {
+                        Some((room, need)) if need > 0.0 => format!(
+                            " `travel \"{}\"` does not set out as you stand: the door of {room} on the way is for level {need:.0} or so. `travel \"{}\" anyway` walks on through it.",
+                            l.room_name, l.room_name
+                        ),
+                        Some((room, need)) if need > -0.5 => format!(
+                            " `travel \"{}\"` does not set out as you stand: {room}{} is not a room for you as you stand. `travel \"{}\" anyway` walks on through it.",
+                            l.room_name,
+                            if room == l.room_name { "" } else { ", on the way," },
+                            l.room_name
+                        ),
+                        _ => format!(" `travel \"{}\"` walks there.", l.room_name),
+                    }
                 } else {
                     String::new()
                 }
@@ -486,10 +507,10 @@ pub fn register(world: &mut World) {
             let lines: Vec<String> = top.iter().enumerate().map(|(i, l)| format!("{}. {}.{}", i + 1, lead_said(l), walk(l))).collect();
             Ok(Outcome::new(
                 format!(
-                    "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is about: it is sized to your level as you stand, and past the hour's count of kills paid in full a kill pays half unless it is a first of its kind. \"Yours\" means you would win it, counting your blows against its blows, before tricks and unlucky misses. `look <kind>` in its room says more.)",
+                    "The hunting board, within {BOARD_STEPS} doors of you, by what each pays you now:\n{}\n(Pay is about: it is sized to your level as you stand, and past the hour's count of kills paid in full a kill pays half unless it is a first of its kind. A fight with no word after its blows is yours with a blow to spare, as its room would size it; \"close\" is an even fight, and the card sends you to none. Tricks and unlucky misses are not counted. `look <kind>` in its room says more.)",
                     lines.join("\n")
                 ),
-                json!({"read": true, "leads": top.iter().map(|l| json!({"kind": l.kind, "room": l.room_name, "steps": l.way.len(), "pay": (l.pay * 10.0).round() / 10.0, "first": l.first, "yours": l.mine <= l.its})).collect::<Vec<_>>()}),
+                json!({"read": true, "leads": top.iter().map(|l| json!({"kind": l.kind, "room": l.room_name, "steps": l.way.len(), "pay": (l.pay * 10.0).round() / 10.0, "first": l.first, "yours": l.sure})).collect::<Vec<_>>()}),
             ))
         }),
     );

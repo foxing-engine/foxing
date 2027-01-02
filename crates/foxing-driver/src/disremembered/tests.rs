@@ -27574,6 +27574,55 @@ fn a_fight_the_card_walks_a_name_to_is_the_card_in_its_room() {
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
 
+/// Watch 194, the second-language reader, twice ("walked eight steps for the
+/// sheets; on arrival the card: travel out"), and live after it. In the
+/// Specimen Hall a sheet under glass is a door off the hall: the card's first
+/// line there is the hall's own (its card, a cabinet), and no walk out to a
+/// fight two rooms off.
+#[test]
+fn in_the_specimen_hall_the_card_is_the_sheets() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    // A young name: past level 30 a sheet is sized under two points, and is
+    // offered as the small thing it is.
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 12.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in every {
+        let _ = combat::fill(&mut w, r);
+    }
+    let hall = rooms::room_by_key(&w, letterform::HALL).unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(hall),
+        },
+    )
+    .unwrap();
+    let all = tutorial::ideas(&w, "dave");
+    let sheet = all
+        .iter()
+        .position(|(_, y)| y.contains("a cabinet of this archive"))
+        .expect("a cabinet is on the card");
+    let out = all
+        .iter()
+        .position(|(_, y)| y.starts_with("The hunting board ("))
+        .unwrap_or(usize::MAX);
+    assert!(sheet < out && sheet <= 1, "{all:?}");
+    // Read the hall's card and walk to the cabinet: its sheet is the card.
+    let (line, _) = all[sheet].clone();
+    let cab = line
+        .trim_start_matches("travel ")
+        .trim_matches('"')
+        .to_string();
+    ok(&mut w, "dave", "travel", json!([cab]));
+    let all = tutorial::ideas(&w, "dave");
+    assert_eq!(all[0].0, "read sheet", "{all:?}");
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
 /// Watch 193, the player who only obeys: "about 1 to you", and the kill paid
 /// 0.1. Past the hour's count of kills paid in full a kill pays half, and the
 /// board's figure was the whole. The board's sum is the kill's own, in its order.
