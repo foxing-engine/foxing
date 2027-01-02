@@ -27681,6 +27681,15 @@ fn asked_for_something_else_the_card_says_when_it_has_nothing_else() {
                 why.contains("this is all the card has from where you stand"),
                 "{line}: {why}"
             );
+            // And the page's own asking for the card, after the reply, has it too.
+            let again = ok(&mut w, "dave", "next", json!(["card"]));
+            assert!(
+                again.result["idea"]["why"]
+                    .as_str()
+                    .is_some_and(|y| y.contains("this is all the card has")),
+                "{}",
+                again.result["idea"]
+            );
         } else {
             other += 1;
             assert!(!why.contains("this is all the card has"), "{line}: {why}");
@@ -27839,6 +27848,8 @@ fn the_card_shown_says_first_what_a_walk_pays_and_how_far() {
     assert!(tutorial::headed("The hunting board (`hunt` lists three): a wisp in The Fogbank, 1 step (`travel east`): about 22 to you (all it holds, as the first of its kind); about 2 of your blows fell it and 13 of its fell you.").starts_with("About 22 XP, 1 step off. The hunting board"));
     assert!(tutorial::headed("The hunting board (`hunt` lists three): a wisp here: about 3 to you; about 2 of your blows fell it and 13 of its fell you.").starts_with("About 3 XP, here. "));
     assert!(tutorial::headed("What level 250 is for: an errand of The Ossuary. Fell a revenant in The Ossuary: 13 XP, whole, once a day (`ladder` lists every door's). The way, by doors your level opens: `travel north`, `travel north`, `travel east`, `travel east` (4 steps).").starts_with("13 XP, 4 steps off. What level 250 is for"));
+    // A danger on the way is before the figure.
+    assert!(tutorial::headed("MIND THE WAY: the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on). What level 250 is for: an errand of The Ossuary. Fell a revenant in The Ossuary: 13 XP, whole, once a day (`ladder` lists every door's). The way, by doors your level opens: `travel north`, `travel east` (2 steps).").starts_with("MIND THE WAY: the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on). 13 XP, 2 steps off. What level 250 is for"));
     // What has no walk and no figure is as it was; and the kind is still read.
     let plain = "A reference slip is pinned here: a reader's question the library pays for.";
     assert_eq!(tutorial::headed(plain), plain);
@@ -27846,6 +27857,130 @@ fn the_card_shown_says_first_what_a_walk_pays_and_how_far() {
         tutorial::hunt_of(&tutorial::headed("The hunting board (`hunt` lists three): a shelf mouse in The Reserve, 3 steps (`travel west`, `travel north`, `travel north`): about 1.0 to you; about 1 of your blows fell it and 30 of its fell you.")),
         Some("shelf mouse".to_string())
     );
+}
+
+/// Watch 195, a hunter: one swing at a hollow, a miss; another name felled it;
+/// and her next `attack` said "There is nothing here to fight", "with no word
+/// who took the hollow". A name in a fight that had landed nothing is told
+/// what became of it.
+#[test]
+fn a_name_whose_fight_another_name_ends_is_told() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    login(&mut w, "tyler", "test", PASS).unwrap();
+    for who in ["dave", "tyler"] {
+        admin(&mut w, "dave", "bring", json!([who, "fogbank"]));
+    }
+    let fog = rooms::room_by_key(&w, "fogbank").unwrap();
+    let wisp = combat::creatures_in(&w, fog)
+        .into_iter()
+        .find(|c| c.1 == "wisp")
+        .map(|c| c.0)
+        .unwrap_or_else(|| {
+            combat::spawn_one(&mut w, fog, combat::def_by_key("wisp").unwrap()).unwrap()
+        });
+    // dave is in the fight, and has landed nothing.
+    let f = find_citizen(&w, "dave").unwrap();
+    let mut c = std::collections::BTreeMap::new();
+    c.insert("engaged".to_string(), Field::Plain(json!(wisp.0)));
+    super::bindery::set_fields(&mut w, Actor::Driver, f.citizen, super::BODY, c).unwrap();
+    let before = w
+        .log
+        .read_all(&w.id, foxing_log::Cursor { after: 0 })
+        .unwrap()
+        .len() as u64;
+    let mut out = ok(&mut w, "tyler", "attack", json!(["wisp"]));
+    for _ in 0..40 {
+        if out.result["killed"] == json!(true) {
+            break;
+        }
+        out = ok(&mut w, "tyler", "attack", json!(["wisp"]));
+    }
+    assert_eq!(out.result["killed"], json!(true), "{}", out.summary);
+    let said = narrative(&w, "dave", before).join(" | ");
+    assert!(
+        said.contains("The wisp you were fighting came apart under tyler's hand before a blow of yours had landed on it"),
+        "{said}"
+    );
+}
+
+/// Watch 196, a name at level 145: eight errands open on the ladder, each an
+/// even fight, and a card that "cycles nothing-pays": STUCK. R668 had the card
+/// send a name to no even fight. An errand is what a level is for: an even one
+/// is on the card of a name that is whole, says that it is even, and is the
+/// card's first line in its room (no walk in and out).
+#[test]
+fn an_even_errand_is_the_cards_for_a_name_that_is_whole() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    w.fixed_now = Some(Timestamp(w.now().0 + 2 * 3_600_000));
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 150.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in &every {
+        let _ = combat::fill(&mut w, *r);
+    }
+    let (mut even, mut hurt_none) = (0, 0);
+    for from in every.iter().step_by(2) {
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(*from),
+            },
+        )
+        .unwrap();
+        let max = combat::max_hp(&w, f.citizen);
+        combat::commit_hp(&mut w, f.citizen, max).unwrap();
+        if combat::engaged_with(&w, f.citizen).is_some() {
+            continue;
+        }
+        let card = tutorial::ideas(&w, "dave");
+        let Some((_, why)) = card
+            .iter()
+            .find(|(_, y)| y.contains("What level ") && y.contains("AN EVEN FIGHT as you stand"))
+            .cloned()
+        else {
+            continue;
+        };
+        // Hurt, the same errand is no card of dave's.
+        combat::commit_hp(&mut w, f.citizen, (max * 0.6).ceil()).unwrap();
+        if !tutorial::ideas(&w, "dave")
+            .iter()
+            .any(|(_, y)| y.contains("AN EVEN FIGHT as you stand"))
+        {
+            hurt_none += 1;
+        }
+        // In its room, as whole as it set out: the fight.
+        let room = why
+            .split(" in ")
+            .nth(1)
+            .and_then(|r| r.split(": ").next())
+            .and_then(|n| atlas::room_named(&w, n))
+            .unwrap_or_else(|| panic!("the errand's room: {why}"));
+        if room == *from {
+            continue;
+        }
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(room),
+            },
+        )
+        .unwrap();
+        combat::commit_hp(&mut w, f.citizen, max).unwrap();
+        let there = tutorial::ideas(&w, "dave");
+        assert!(
+            there.first().is_some_and(|(l, _)| l.starts_with("attack")),
+            "walked to {why}; in its room: {:?}",
+            there.first()
+        );
+        even += 1;
+    }
+    assert!(even >= 3 && hurt_none >= 3, "even {even}, hurt {hurt_none}");
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
 
 /// Watch 193, the player who only obeys: "about 1 to you", and the kill paid

@@ -1201,6 +1201,9 @@ pub fn register(world: &mut World) {
                 ));
                 rows.push(json!({"level": l, "door": room_named(w, e.door), "kind": e.kind, "at": room_named(w, e.at), "prize": prize(e), "state": state}));
             }
+            // (Watch 195, a first-timer: "9 open to you", "three listed, even
+            // after more": six of the nine were a teller's.) How many of each.
+            let fell_open = open;
             let mut tells: Vec<String> = Vec::new();
             for t in TELLS {
                 let l = tell_level(t.0);
@@ -1240,7 +1243,8 @@ pub fn register(world: &mut World) {
             }
             Ok(Outcome::new(
                 format!(
-                    "The ladder, at level {level:.0}: {did} done today, {open} open to you, {} ahead. Each door has two errands, a teller has fourteen more (`ladder tell` is those alone), and each pays once a day, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in {}.)\nThe teller's errands, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rank as a teller multiplies by {} what your level sizes a thing told to (a story, a ballad, a flyting, a plea; a telling that fells a thing of the Reading Rooms is a fight, and counts in the hunter's book and not here). Rungs: {}.",
+                    "The ladder, at level {level:.0}: {did} done today, {open} open to you ({fell_open} to fell, {} a teller's), {} ahead. Each door has two errands, a teller has fourteen more (`ladder tell` is those alone), and each pays once a day, whole and not sized to your level; `where <kind>` gives the way.\n{}\n(A memory earned comes smaller the higher you stand, `help level`: the errands are what a level is for. A level fades overnight, and the ladder opens again at midnight UTC, with the slips: in {}.)\nThe teller's errands, to any listener (the door is the level that opens each; `audience` says who would hear you now):\n{}\nThe teller's ladder, which does not fade: you have told {} thing{} that paid, and your rank as a teller multiplies by {} what your level sizes a thing told to (a story, a ballad, a flyting, a plea; a telling that fells a thing of the Reading Rooms is a fight, and counts in the hunter's book and not here). Rungs: {}.",
+                    open - fell_open,
                     all().len() + TELLS.len() - did - open,
                     lines.join("\n"),
                     opens_in(w),

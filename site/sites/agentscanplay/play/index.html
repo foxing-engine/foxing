@@ -4945,13 +4945,15 @@
       const chunks = (subs.window && subs.window.root.relations && subs.window.root.relations.contents) || [];
       let level = chunks.reduce((a, n) => a + Math.max(0, timed(n.components["disremembered.chunk"].value)), 0);
       /* Watches 154 and 155: "level 241.2" in the header beside "Level 317.09" in chunks. The page is sent a hundred memories and summed those; a name that holds more asks the world for its level (every twenty seconds at most) and adds what the hundred leave out. */
-      { const la = window.__lvlAsk || (window.__lvlAsk = { at: 0, extra: 0 }); if (chunks.length >= 100) { if (Date.now() - la.at > 20000) { la.at = Date.now(); const local = level; wsCommand("chunks", [], true).then((r) => { const L = r && r.result && Number(r.result.level); if (isFinite(L)) la.extra = Math.max(0, L - local); }).catch(() => {}); } level += la.extra; } else la.extra = 0; }
+      { const la = window.__lvlAsk || (window.__lvlAsk = { at: 0, extra: 0 }); if (chunks.length >= 100) { if (Date.now() - la.at > 20000) { la.at = Date.now(); const local = level; wsCommand("chunks", [], true).then((r) => { const L = r && r.result && Number(r.result.level); if (isFinite(L)) { la.extra = Math.max(0, L - local); la.got = true; } }).catch(() => {}); } level += la.extra; } else { la.extra = 0; la.got = true; } }
+      /* (Watch 196, a keyboard, on a reload: "level 307.3 (-108.7)", true 468: the hundred memories sent were shown as the level for the seconds before the world answered.) Until it has, the figure waits. */
+      const lvlPending = chunks.length >= 100 && !window.__lvlAsk.got;
       const frag = document.createDocumentFragment();
-      const since = cz.session_level != null ? level - cz.session_level : null;
+      const since = cz.session_level != null && !lvlPending ? level - cz.session_level : null;
       const have = !!(subs.window && subs.window.root);
       if (have) myLevel = level;
       const movedAt = moved.level && moved.level.at;
-      const lv = cell("level", "level", level.toFixed(1), have ? { num: level, step: 0.5, run: "chunks", title: "chunks: your level is the sum of these" } : { run: "chunks", title: "chunks: your level is the sum of these" });
+      const lv = cell("level", "level", lvlPending ? "\u2026" : level.toFixed(1), have && !lvlPending ? { num: level, step: 0.5, run: "chunks", title: "chunks: your level is the sum of these" } : { run: "chunks", title: "chunks: your level is the sum of these" });
       // A level that drops at a stroke (a memory spent, given or lost) is said in
       // the transcript once, and the figure is lit while its arrow shows.
       // (Watch 55: past level 2,000 plain fading takes a point every five seconds, and each was printed as "a memory spent, given or lost" between a fight's lines. It is said when a memory has in fact gone: there are fewer than there were.)

@@ -3435,6 +3435,48 @@ pub fn creature_is_mine(
     (rounds + spare) * each.0 + 1.0 < stand
 }
 
+/// An even fight or better: what the room's line calls "yours" or "close: an
+/// even fight", and not "not yours as you stand". (Watch 196: a name at level
+/// 145 with eight errands open, each an even fight, and a card with nothing
+/// but lists: the ladder's errands are what a level is for, and an even one is
+/// offered to a name that is whole, as what it is.)
+pub fn creature_is_even(
+    world: &World,
+    citizen: EntityId,
+    window: EntityId,
+    creature: EntityId,
+) -> bool {
+    if super::company::is_twofold(world, creature) {
+        return false;
+    }
+    let (rounds, stand) = size_up(world, citizen, window, creature);
+    let each = blows_each(world, citizen, creature);
+    rounds * each.0 <= stand + 1.0
+}
+
+/// The same of a room: what hunts in it is an even fight or better.
+pub fn room_is_even(world: &World, citizen: EntityId, window: EntityId, room: EntityId) -> bool {
+    let hunters: Vec<EntityId> = creatures_in(world, room)
+        .into_iter()
+        .filter(|c| is_aggressive(world, c.0) && !super::mind::shaken(world, c.0))
+        .map(|c| c.0)
+        .collect();
+    match hunters.len() {
+        0 => true,
+        _ if hunters
+            .iter()
+            .any(|c| super::company::is_twofold(world, *c)) =>
+        {
+            false
+        }
+        1 => creature_is_even(world, citizen, window, hunters[0]),
+        _ => !matches!(
+            sized_up_hunt(world, citizen, window, room),
+            Some((_, _, true))
+        ),
+    }
+}
+
 /// The same of a room, by what hunts in it: nothing, and it is anyone's; one
 /// hunter, and it is that creature's sizing; two or more, and the room is the
 /// fight ("yours, taken one after another"). The twofold is no one name's.
@@ -6236,6 +6278,21 @@ pub fn register(world: &mut World, curves: Curves) {
                 // neither was told whose the memory was. An ordinary creature's is the
                 // feller's, whole; both are told.
                 let shared_kind = is_boss(&cname) || twofold;
+                // (Watch 195, a hunter: one swing, a miss; then "There is nothing
+                // here to fight", "no word who took the hollow".) A name in the
+                // fight that had landed nothing on it is told what became of it.
+                let swung_at: Vec<String> = {
+                    let struck = strikers(w, creature);
+                    super::courthouse::names_in(w, room)
+                        .into_iter()
+                        .filter(|n| *n != ctx.actor && !struck.contains(n))
+                        .filter(|n| {
+                            super::find_citizen(w, n).is_some_and(|o| {
+                                plain_num(w, o.citizen, BODY, "engaged") == Some(creature.0 as f64)
+                            })
+                        })
+                        .collect()
+                };
                 let also: Vec<String> = if shared_kind {
                     Vec::new()
                 } else {
@@ -6568,6 +6625,12 @@ pub fn register(world: &mut World, curves: Curves) {
                         super::ladder::unpaid_said(w, name, &cname, room)
                     ));
                     shared_with.push(json!({"name": name, "chunk": c.0, "xp": (theirs * 10.0).round() / 10.0}));
+                }
+                for name in &swung_at {
+                    narrate(w, name, format!(
+                        "The {cname} you were fighting came apart under {}'s hand before a blow of yours had landed on it: the fight is over, and nothing of it is yours.",
+                        ctx.actor
+                    ));
                 }
                 for name in &owed {
                     narrate(w, name, format!(

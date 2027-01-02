@@ -921,11 +921,16 @@ const AUD_HELD_SAYS: &str =
 
 /// "Wimble", of "The audience board's first: Wimble in The Kept House, …", or of
 /// "3 steps. Wimble the housekeeper is there and wants a story about …".
+/// How a listener's card begins where it is not the board's first. (Watch 195,
+/// the auditor: "The audience board's first: Sallow": "first is Pettifer".)
+const AUD_OTHER: &str = "On the audience board: ";
+
 fn aud_of(why: &str) -> Option<String> {
-    let name = if let Some(at) = why.find("The audience board's first: ") {
-        why[at + "The audience board's first: ".len()..]
-            .split(" in ")
-            .next()
+    let name = if let Some((at, lead)) = ["The audience board's first: ", AUD_OTHER]
+        .iter()
+        .find_map(|lead| why.find(lead).map(|at| (at, *lead)))
+    {
+        why[at + lead.len()..].split(" in ").next()
     } else if let Some(end) = why.find(" is there and wants a story about ") {
         why[..end]
             .rsplit(". ")
@@ -1811,6 +1816,17 @@ fn ranked(
         .is_some_and(|at| now_ms - at < ARRIVED_MS)
         && st["arrived"]["room"].as_str() == plain_str(world, here, ROOM, "name")
     {
+        // (Watch 196, the obedient player: "stay until you are whole", and the
+        // card left the fire at 74 of 83: walked there by the card, the room's
+        // own rows had the card, and had no such row.)
+        let mut out = out;
+        if plain_str(world, here, ROOM, "key") == Some("watch-fire")
+            && hp < max * 0.95
+            && !out.first().is_some_and(|(l, _)| l == "rest")
+        {
+            out.retain(|(l, _)| l != "rest");
+            out.insert(0, ("rest".into(), format!("You are at the Watch-fire with {hp:.0} of {max:.0} hit points, and a body mends four times as fast here as anywhere: stay until you are whole (this says how long). What the card would walk you to is next, and will keep.")));
+        }
         return out;
     }
     // (Watch 192, the ranking's first: three seats, six loops. "travel west",
@@ -1877,7 +1893,7 @@ fn ranked(
                 },
             )
         };
-    let barred = |way: &[String], end_is_fight: bool, _board_sized: bool| {
+    let barred = |way: &[String], end_is_fight: bool, even_ok: bool| {
         let seen = rooms_of(way);
         let at = *seen.last().unwrap_or(&here);
         let end = plain_str(world, at, ROOM, "name").unwrap_or("");
@@ -1892,7 +1908,11 @@ fn ranked(
             // (Watch 194: one rule, `combat::room_is_mine`, for the board, the
             // walk and the room the walk ends in: a walk that ends where the
             // card would say "Something hunts here" and walk the name out is none.)
-            || (at != here && !spared && !combat::room_is_mine(world, f.citizen, f.window, at))
+            // (And an errand's even fight, for a name that is whole: R680.)
+            || (at != here
+                && !spared
+                && !combat::room_is_mine(world, f.citizen, f.window, at)
+                && !(even_ok && combat::room_is_even(world, f.citizen, f.window, at)))
     };
     // (Watch 193, the auditor at full hit points: Orchard "travel lane" (an
     // usher's errand), Lane "travel orchard" (a tipstaff's), four rounds: each
@@ -1987,6 +2007,8 @@ fn ranked(
             },
         )
     };
+    // Whole enough for an even fight: nine tenths of a name's hit points.
+    let whole = hp >= max * 0.9;
     let mut things: Vec<Thing> = Vec::new();
     // The errands whose creature stands in this room: kind, and prize.
     let mut errands_here: Vec<(&str, f64)> = Vec::new();
@@ -1996,7 +2018,7 @@ fn ranked(
             if way.is_empty() {
                 errands_here.push((e.kind, super::ladder::prize(e)));
             }
-            if barred(&way, true, false) {
+            if barred(&way, true, whole) {
                 continue;
             }
             let Some((line, why)) =
@@ -2012,16 +2034,36 @@ fn ranked(
             // first" for a fight not hers at full.) An errand's fight is the
             // card's where the creature is the name's by the one rule.
             let there = super::rooms::room_by_key(world, e.at);
-            if there.is_some_and(|r| {
+            let its = there.and_then(|r| {
                 combat::creatures_in(world, r)
                     .into_iter()
                     .find(|c| c.1 == e.kind && super::mind::name(world, c.0).is_none())
                     .filter(|c| !super::hunter::TOLD_AT.contains(&c.1.as_str()))
-                    .is_some_and(|c| !combat::creature_is_mine(world, f.citizen, f.window, c.0))
-            }) {
+                    .map(|c| c.0)
+            });
+            let mine = its.map_or(true, |c| {
+                combat::creature_is_mine(world, f.citizen, f.window, c)
+            });
+            // (Watch 196, a name at level 145: eight errands open on the
+            // ladder, each an even fight, and the card "cycles nothing-pays":
+            // STUCK.) An errand is what a level is for: an even one is the
+            // card's for a name that is whole, and says that it is even.
+            // (In its own room from seven tenths: what a passing blow leaves.)
+            let even = !mine
+                && (whole || (way.is_empty() && hp >= max * 0.7))
+                && its.is_some_and(|c| combat::creature_is_even(world, f.citizen, f.window, c));
+            if !mine && !even {
                 continue;
             }
             let (cost, said) = there.map(|r| takes(r, e.kind, 4.0)).unwrap_or_default();
+            let said = if even {
+                let (r, s) = its.map_or((0.0, 0.0), |c| {
+                    combat::size_up(world, f.citizen, f.window, c)
+                });
+                format!(" AN EVEN FIGHT as you stand (about {r:.0} of your blows to fell it, {s:.0} of its to fell you): step out of each blow it shows and it is yours; leave if it goes against you.{said}")
+            } else {
+                said
+            };
             things.push(Thing {
                 line,
                 why: format!("{why}{said}"),
@@ -2039,7 +2081,10 @@ fn ranked(
     // to choose", with listeners at double three steps off; the auditor:
     // "rank every listener above scraps", fifteen times.)
     let story_errand = super::ladder::tell_open(world, name, "story");
-    for s in super::audience::board(world, name) {
+    for (nth, s) in super::audience::board_within(world, name, super::audience::CARD_STEPS)
+        .into_iter()
+        .enumerate()
+    {
         let key = format!("aud:{}", s.name);
         if s.pay <= 0.0 {
             continue;
@@ -2048,6 +2093,11 @@ fn ranked(
             continue;
         }
         let (line, why) = super::audience::card_of(&s);
+        let why = if nth == 0 {
+            why
+        } else {
+            why.replacen("The audience board's first: ", AUD_OTHER, 1)
+        };
         // The teller's errand for a wanted story, where it is open and the
         // listener is at double: counted with the listener, and said.
         let errand = story_errand.filter(|_| s.state == "double");
@@ -2242,6 +2292,19 @@ fn ranked(
             }
         }
     }
+    // (Watch 196, a skimmer: "4 XP, 8 steps… Fell an erratum", and the way
+    // crossed the bog: "no warning. Cost 11 hit points": "put the bog in the
+    // card's first line".) A walk of the card's that crosses the bog says so
+    // before anything else.
+    for t in things.iter_mut().filter(|t| t.way.len() > 1) {
+        let seen = rooms_of(&t.way);
+        let crosses = seen[1..seen.len().saturating_sub(1)]
+            .iter()
+            .any(|r| plain_str(world, *r, ROOM, "key") == Some(super::trail::BOG));
+        if crosses {
+            t.why = format!("{DANGER}the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on). {}", t.why);
+        }
+    }
     let is_held = |t: &Thing| t.key.is_some() && t.key == held;
     // What the old rules still say: the held thing in its own words, and all
     // that is not an errand's, a listener's or a board fight's.
@@ -2402,8 +2465,18 @@ fn ranked(
         }
     };
     let old_walk_barred = |line: &str| {
-        old_way(line)
-            .is_some_and(|w| !w.is_empty() && (barred(&w, false, false) || stops_later(&w, false)))
+        old_way(line).is_some_and(|w| {
+            !w.is_empty()
+                && (barred(&w, false, false)
+                    || stops_later(&w, false)
+                    // (Watch 196: "The Ossuary… Look there first: it sizes up
+                    // the fight", three times: "only a twofold I couldn't fell".)
+                    || rooms_of(&w).last().is_some_and(|r| {
+                        combat::creatures_in(world, *r)
+                            .iter()
+                            .any(|c| super::company::is_twofold(world, c.0))
+                    }))
+        })
     };
     // (Watch 195, two seats: "rest" became "travel west" under the thumb at
     // the Watch-fire, as hit points passed half; "left the fire and came back
@@ -2604,7 +2677,12 @@ fn ranked(
         let mut more = String::new();
         if !y.contains(" to you") && !y.contains(" XP") {
             if let Some(l) = leads.iter().find(|l| l.way.is_empty() && l.kind == kind) {
-                more.push_str(&format!(" It pays about {:.0} XP to you.", l.pay));
+                // (Watch 196: "It pays about 0 XP to you", and it paid 0.5.)
+                more.push_str(&if l.pay < 1.95 {
+                    format!(" It pays about {:.1} XP to you.", l.pay)
+                } else {
+                    format!(" It pays about {:.0} XP to you.", l.pay)
+                });
             }
         }
         more.push_str(&takes(here, &kind, 4.0).1);
@@ -4546,7 +4624,36 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         } else {
             hp >= max * 0.5 && combat::room_is_mine(world, f.citizen, f.window, r)
         };
-        if let Some(i) = out[..n]
+        // (R680: an errand's even fight, walked to while whole, is the card in
+        // its room too, from seven tenths: what a passing blow leaves.)
+        let errand_even = (!mine_here
+            && !told_kind
+            && hp >= max * 0.7
+            && combat::room_is_even(world, f.citizen, f.window, r))
+        .then(|| {
+            super::ladder::open_with_ways(world, name)
+                .into_iter()
+                .find(|(e, way)| {
+                    way.is_empty()
+                        && combat::creatures_in(world, r).iter().any(|c| {
+                            c.1 == e.kind
+                                && combat::creature_is_even(world, f.citizen, f.window, c.0)
+                        })
+                })
+                .map(|(e, _)| e.kind)
+        })
+        .flatten();
+        if let Some(kind) = errand_even {
+            let sized = combat::sized_up(world, f.citizen, f.window, r).unwrap_or_default();
+            out.insert(
+                0,
+                (
+                    format!("attack {kind}"),
+                    format!("Something hunts here, and it is the errand you came for: an even fight as you stand. Step out of each blow it shows; leave if it goes against you. {sized}."),
+                ),
+            );
+            here_n += 1;
+        } else if let Some(i) = out[..n]
             .iter()
             .position(|(l, _)| l.starts_with("attack"))
             .filter(|_| mine_here)
@@ -6347,8 +6454,22 @@ fn written(line: &str) -> String {
 /// and what it paid came after the cut.) The card that is shown says first what
 /// a walk pays and how far it is; the reason follows as it was.
 pub(crate) fn headed(why: &str) -> String {
+    // (A danger said before the reason stays before the figure too.)
+    let (danger, why) = match why.strip_prefix(DANGER) {
+        Some(rest) => match rest.find(". ") {
+            Some(at) => (&why[..DANGER.len() + at + 2], &rest[at + 2..]),
+            None => ("", why),
+        },
+        None => ("", why),
+    };
+    format!("{danger}{}", headed_plain(why))
+}
+
+/// What a danger on a card's way begins with.
+const DANGER: &str = "MIND THE WAY: ";
+
+fn headed_plain(why: &str) -> String {
     let steps = |text: &str| -> Option<usize> {
-        // ", 4 steps (" of a board's line; "(4 steps)" of an errand's.
         let at = text.find(" steps").or_else(|| text.find(" step"))?;
         text[..at]
             .rsplit(|c: char| !c.is_ascii_digit())
@@ -6471,7 +6592,18 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
     // (Watch 182, two seats: "Something HUNTS there (a hourhand)", "a axolotl", on
     // the card: its reason went out as it was written, past the mending every
     // reply gets.)
-    json!({"line": all[0].0, "why": super::called::an_said(&headed(&all[0].1)), "n": turned % all.len() + 1, "of": all.len()})
+    // (Watch 196, a skimmer: "travel south", a story's card, "ended my newcomer
+    // grace now and for good".) A walk that ends the world's leave says so first.
+    let ends_leave = all[0].0.starts_with("travel")
+        && find_citizen(world, name).is_some_and(|f| {
+            combat::spared(world, f.citizen) && !combat::spared_walking(world, f.citizen)
+        });
+    let why = if ends_leave {
+        format!("LEAVING THIS ROOM ENDS THE WORLD'S LEAVE: from the next room on, what hunts strikes you first, for good. {}", headed(&all[0].1))
+    } else {
+        headed(&all[0].1)
+    };
+    json!({"line": all[0].0, "why": super::called::an_said(&why), "n": turned % all.len() + 1, "of": all.len()})
 }
 
 /// D205 a, where no walk of the card's own making is left: the best the three
@@ -7084,15 +7216,28 @@ pub fn register(world: &mut World) {
                 // the identical card, four taps: it was all the card had.) Asked
                 // for something else and with nothing else to show, the card
                 // says so.
-                if turn
+                // (Watch 196, the auditor: "slips -> slips: SAME, NOT SAID": the
+                // page asks for the card again after every reply, and that
+                // asking had no word of it.) It is said while that card stands,
+                // for two minutes.
+                let same_again = turn
                     && before_turn
                         .as_deref()
                         .zip(now["line"].as_str())
-                        .is_some_and(|(a, b)| same_line(a, b))
-                {
+                        .is_some_and(|(a, b)| same_line(a, b));
+                if same_again {
+                    st["only"] = json!({"line": now["line"], "at": w.now().0});
+                } else if turn {
+                    st["only"] = Value::Null;
+                }
+                let still_only = st["only"]["line"].is_string()
+                    && st["only"]["line"] == now["line"]
+                    && st["only"]["at"].as_i64().is_some_and(|at| w.now().0 - at < 120_000);
+                if same_again || still_only {
                     let why = now["why"].as_str().unwrap_or("").to_string();
                     if !why.contains("is all the card has") {
-                        now["why"] = json!(format!("{why} (You asked for something else: this is all the card has from where you stand. The boards have the rest: `hunt`, `ladder`, `audience`.)"));
+                        // (Watch 196, three seats: said "past the cut": first, then.)
+                        now["why"] = json!(format!("You asked for something else: this is all the card has from where you stand (the boards have the rest: `hunt`, `ladder`, `audience`). {why}"));
                     }
                 }
                 // D156 a: the first time another name in the room leads the card is

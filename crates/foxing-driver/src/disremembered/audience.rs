@@ -34,6 +34,17 @@ pub struct Seat {
 /// Every listener with a want within `STEPS` doors by a way this name can walk,
 /// what pays most first, then the nearer.
 pub fn board(world: &World, actor: &str) -> Vec<Seat> {
+    board_within(world, actor, STEPS)
+}
+
+/// How far the card looks for a listener: further than the board, which names
+/// the near ones. (Watch 195, at level 440: "waiting said Hesper paid double",
+/// eight doors off, the board "bare", and the card walked five rooms for a
+/// pigeon at a point.)
+pub const CARD_STEPS: usize = 12;
+
+/// The same, within `steps` doors.
+pub fn board_within(world: &World, actor: &str, steps: usize) -> Vec<Seat> {
     let hl = super::Curves::from_env().active_half_life.0 as f64 * super::atlas::ATLAS_HALF_LIVES;
     let Ok(v) = super::footprint::wants(world, actor, hl) else {
         return Vec::new();
@@ -53,7 +64,7 @@ pub fn board(world: &World, actor: &str) -> Vec<Seat> {
                 .iter()
                 .filter_map(|s| s.as_str().map(String::from))
                 .collect();
-            if way.len() > STEPS {
+            if way.len() > steps {
                 return None;
             }
             let m = &w["meter"];
