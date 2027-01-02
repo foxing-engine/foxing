@@ -1139,7 +1139,20 @@ fn held_now(world: &World, name: &str, f: &super::Found, held: &str) -> super::l
                 format!("The fight the card was suggesting, from the hunting board: a {kind}, here. `look` sizes it as you stand. {HUNT_HELD_SAYS}"),
             )
         } else {
-            HeldNow::Gone(format!("the board has no {kind} that is yours now"))
+            // (Watch 195, the obedient player, who had felled four mothwings in
+            // a blow each: "the board has no mothwing that is yours now":
+            // "mothwings now beyond me?") Which it is, is said.
+            let listed = super::hunter::board(world, name)
+                .iter()
+                .any(|l| l.kind == kind);
+            HeldNow::Gone(if listed {
+                format!("the {kind} the hunting board lists is not yours as you stand: an even fight, or a room that is not yours")
+            } else {
+                format!(
+                    "no {kind} is left within {} doors of you: the last is felled, or gone",
+                    super::hunter::BOARD_STEPS
+                )
+            })
         };
     }
     super::ladder::held_now(world, name, held)
@@ -1164,15 +1177,24 @@ const HUNT_HELD_SAYS: &str =
     "You have set out on this, so the card keeps to it until the fight is fought; `next another` drops it.";
 
 /// "longsight", of "The hunting board (`hunt` lists three): a longsight in …".
-fn hunt_of(why: &str) -> Option<String> {
+pub(crate) fn hunt_of(why: &str) -> Option<String> {
     let at = why.find("The hunting board (`hunt` lists three): a")?;
-    why[at..]
-        .split("): ")
-        .nth(1)?
-        .split_whitespace()
-        .nth(1)
-        .map(|k| k.trim_end_matches(':').to_string())
-        .filter(|k| !k.is_empty())
+    // (Watch 195, the auditor: "shelf mouse walk, arrow twice: SAME, SAME". A
+    // kind of two words was known here by its first, so the arrow turned from
+    // "shelf", the hold kept "shelf", and the board had neither.) The kind is
+    // all that stands between the article and " in <room>" or " here".
+    let rest = why[at..].split("): ").nth(1)?;
+    let end = [" in ", " here"]
+        .iter()
+        .filter_map(|m| rest.find(m))
+        .min()?;
+    let kind = rest[..end].trim();
+    let kind = kind
+        .strip_prefix("an ")
+        .or_else(|| kind.strip_prefix("a "))
+        .unwrap_or(kind)
+        .trim();
+    (!kind.is_empty()).then(|| kind.to_string())
 }
 
 /// D187 a: the key of the errand the card holds, while its twenty minutes run.
@@ -1941,10 +1963,25 @@ fn ranked(
             _ => 0.0,
         };
         let said = super::facts::fill(super::stacks::trick_said_of(world, c.0, t)).into_owned();
+        // (Watch 195, the auditor: "WHAT IT TAKES: it says your name back
+        // wrong… and the saying costs you nothing": "something is taken;
+        // nothing is".) What takes a memory is what it TAKES; another trick is
+        // its trick; and a trick that costs nothing is not a thing to say here.
+        if matches!(t, Trick::Chatter) {
+            return (0.0, String::new());
+        }
+        if !matches!(
+            t,
+            Trick::Forget | Trick::Clip | Trick::Sweat | Trick::Enter | Trick::Pinch
+        ) {
+            return (0.0, format!(" ITS TRICK: {said}."));
+        }
         (
             cost,
             if cost >= 0.5 {
-                format!(" WHAT IT TAKES: {said}. As you stand that is about {cost:.0} XP of memory, counted here against what it pays.")
+                // (Watch 194, the second-language reader: "counted here against
+                // what it pays", not understood.)
+                format!(" WHAT IT TAKES: {said}. For you now that is about {cost:.0} XP of memory lost; the card has taken it off what this pays.")
             } else {
                 format!(" WHAT IT TAKES: {said}.")
             },
@@ -2022,9 +2059,10 @@ fn ranked(
             line,
             why,
             // The board's figure is the most it pays; a story is paid by its
-            // words, and four fifths of the most is what the card counts on
-            // (Watches 193 and 194: "5 XP in all", TRUE, six seats).
-            pay: s.pay * 0.8 + errand.unwrap_or(0.0),
+            // words. The card counts on the board's figure (Watches 193 to
+            // 195: "5 XP in all", TRUE, seven seats; and "plain, once: 2 XP"
+            // beside "this pays under two points", of a figure cut by a fifth).
+            pay: s.pay + errand.unwrap_or(0.0),
             steps: s.way.len(),
             key: Some(key),
             way: s.way.clone(),
@@ -2269,9 +2307,15 @@ fn ranked(
     let mut looked = 0;
     // What takes as much as it pays, or more, is no card at all (Watch 194: a
     // censor's errand walked to, "paid 3, cost about 18").
-    back.retain(|t| t.pay > 0.0);
+    // (Watch 195, the obedient player at level 440, past the hour's count of
+    // kills: "about 0 to you, halved twice", five steps, four times; 69 of 77
+    // kills paid a point or less.) And what pays under half a point pays
+    // nothing: the boards are bare of it (D205 a takes the best the boards
+    // HAVE).
+    const NOTHING: f64 = 0.5;
+    back.retain(|t| t.pay >= NOTHING);
     for t in front {
-        if t.pay <= 0.0 && !is_held(&t) {
+        if t.pay < NOTHING && !is_held(&t) {
             continue;
         }
         if is_held(&t) && t.steps > 0 {
@@ -2361,6 +2405,25 @@ fn ranked(
         old_way(line)
             .is_some_and(|w| !w.is_empty() && (barred(&w, false, false) || stops_later(&w, false)))
     };
+    // (Watch 195, two seats: "rest" became "travel west" under the thumb at
+    // the Watch-fire, as hit points passed half; "left the fire and came back
+    // twice inside a minute, once 34 seconds short of full".) At the fire, and
+    // not yet whole, the card is the fire until a name is: it mends four times
+    // as fast there as anywhere.
+    let at_fire = plain_str(world, here, ROOM, "key") == Some("watch-fire")
+        && hp < max * 0.95
+        && !safety
+            .iter()
+            .any(|(l, y)| l == "rest" || y.contains("Something hunts here"));
+    if at_fire {
+        safety.insert(
+            0,
+            (
+                "rest".into(),
+                format!("You are at the Watch-fire with {hp:.0} of {max:.0} hit points, and a body mends four times as fast here as anywhere: stay until you are whole (this says how long). What the card would walk you to is next, and will keep."),
+            ),
+        );
+    }
     let mut all: Lines = Vec::new();
     all.extend(on);
     match fire {
@@ -2444,10 +2507,15 @@ fn ranked(
             // two points or more", on cards whose own reason said 2 to 5.) What
             // is so: what this pays once what it takes is counted, and what the
             // card had to put before it.
-            first.1.push_str(if small {
-                " (This pays under two points once what it takes is counted. The card has nothing in this room, and no walk that pays a point a step, to put before it: it is small, and says so.)"
-            } else {
-                " (The card has nothing in this room, and no walk that pays a point a step, to put before this.)"
+            // (Watch 195, the auditor: "under two points once what it takes is
+            // counted", of a story, which takes nothing; "no walk that pays a
+            // point a step", beside a censor four points three steps off, which
+            // the card had left out for what it takes.)
+            let taken = first.1.contains("XP of memory lost");
+            first.1.push_str(match (small, taken) {
+                (true, true) => " (This pays under two points once what it takes is counted. The card has nothing in this room, and no walk that pays a point a step after what it takes, to put before it: it is small, and says so.)",
+                (true, false) => " (This pays under two points. The card has nothing in this room, and no walk that pays a point a step after what it takes, to put before it: it is small, and says so.)",
+                (false, _) => " (The card has nothing in this room, and no walk that pays a point a step after what it takes, to put before this.)",
             });
         }
     }
@@ -2529,7 +2597,21 @@ fn ranked(
         } else {
             kind.to_string()
         };
-        y.push_str(&takes(here, &kind, 4.0).1);
+        // (Watch 195, the auditor: "attack custodian: winnable; NO pay on
+        // card"; it paid 1.) And what the blow is for, where the card's reason
+        // gave no figure.
+        // (What is added goes before a held card's closing words.)
+        let mut more = String::new();
+        if !y.contains(" to you") && !y.contains(" XP") {
+            if let Some(l) = leads.iter().find(|l| l.way.is_empty() && l.kind == kind) {
+                more.push_str(&format!(" It pays about {:.0} XP to you.", l.pay));
+            }
+        }
+        more.push_str(&takes(here, &kind, 4.0).1);
+        match y.find("You have set out on this") {
+            Some(at) if !more.is_empty() => y.insert_str(at, &format!("{} ", more.trim_start())),
+            _ => y.push_str(&more),
+        }
     }
     // What the world refused here just now is said on the card's first line,
     // whichever line the ranking put there.
@@ -2547,11 +2629,22 @@ fn ranked(
             first.1.push_str(&note);
         }
     }
+    // (Watch 195, a first-timer: "something else" on `attack bookworm`, and
+    // the next card was `attack`, "the same bookworm fight, reworded".) Where
+    // one kind stands here to be fought, a blow at it is one line.
+    let kinds_here: std::collections::BTreeSet<String> = combat::creatures_in(world, here)
+        .into_iter()
+        .filter(|c| super::mind::name(world, c.0).is_none())
+        .map(|c| c.1)
+        .collect();
     let mut seen: Vec<String> = Vec::new();
+    let mut struck = false;
     all.retain(|(l, _)| {
-        if seen.contains(l) {
+        let blow = l == "attack" || l.starts_with("attack ");
+        if seen.contains(l) || (blow && struck && kinds_here.len() <= 1) {
             false
         } else {
+            struck |= blow;
             seen.push(l.clone());
             true
         }
@@ -2843,6 +2936,18 @@ pub fn sent(world: &mut World, name: &str, line: &str, refused: Option<&str>) {
             Some(*from) != super::rooms::room_of(world, f.citizen)
                 && combat::hunter_in(world, *from).is_some()
         });
+        // (Watch 195, the auditor: "the card sends me back to the hourhand I
+        // had just fled": the room a walk is not led back into was noted only
+        // where the CARD had the name leave.) A fight fled by the name's own
+        // hand is the same room to the card, for the same ten minutes.
+        if let (true, Some(room)) = (
+            fled,
+            from.and_then(|r| plain_str(world, r, ROOM, "name").map(str::to_string)),
+        ) {
+            let mut st = state(world, name);
+            st["bit"] = json!({"room": room, "at": world.now().0});
+            let _ = write(world, name, st);
+        }
         // (Watch 185, a phone: a held fight's way ran through a room under water;
         // there the card said "travel north: YOU ARE UNDER WATER", and back north
         // "travel south… keeps to it until the fight is fought": five taps, two
@@ -3111,7 +3216,9 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                     at.min(2),
                     (
                         "retreat".to_string(),
-                        "Something here has seen you and strikes within seconds. This leaves before it lands, for no blow, by a door you do not choose.".to_string(),
+                        // (Watch 195, the auditor: "for no blow", and "the parting
+                        // blow took 7": it had struck by the time she left.)
+                        "Something here has seen you and strikes within seconds. This leaves by a door you do not choose: for no blow if you go before it lands; once it has struck, leaving costs its parting blow.".to_string(),
                     ),
                 );
             }
@@ -3981,7 +4088,15 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             && riddle_open
             && !combat::sheltered(world, f.citizen)
         {
-            out.push(("tell morphos \"".into(), "Morphos is here with a riddle (`look` says it). A right answer is paid. A first wrong one costs nothing and is answered plainer; a second clouds much of what you hold for twenty minutes, and your level falls until it lifts. Saying nothing costs nothing.".into()));
+            // (Watch 195, the obedient player: "A first wrong one costs
+            // nothing", unchanged after hers was used: "nearly twenty clouded
+            // minutes".)
+            let used = super::morphos::standing(world, name).is_some_and(|(_, wrong)| wrong >= 1);
+            out.push(("tell morphos \"".into(), if used {
+                "Morphos is here with a riddle (`look` says it), and you have had your one wrong answer that costs nothing. A right answer is paid; ANOTHER WRONG ONE clouds much of what you hold for twenty minutes, and your level falls until it lifts. Saying nothing costs nothing.".into()
+            } else {
+                "Morphos is here with a riddle (`look` says it). A right answer is paid. A first wrong one costs nothing and is answered plainer; a second clouds much of what you hold for twenty minutes, and your level falls until it lifts. Saying nothing costs nothing.".into()
+            }));
         }
         let mut teller_first = 0usize;
         // L2i: a name that is telling this visit (three things told that paid) is
@@ -6282,7 +6397,9 @@ fn idea(world: &World, name: &str, st: &Value) -> Value {
             ), "n": 1, "of": 1});
         }
         for (line, why) in [
-            ("hunt", "This is the hunting board: three fights that are your size, what each pays, and the way to each."),
+            // (Watch 195: "three fights that are your size… and the way to
+            // each", and all three "does not set out as you stand".)
+            ("hunt", "This is the hunting board: the fights near you, what each pays, how each sizes against you, and the way to each."),
             ("ladder", "This lists the errands open to you: each pays once a day, and says where."),
             // (Watch 184, a first-timer: no card for two minutes after a sheet,
             // the two lists above both read inside three.)
@@ -6745,6 +6862,8 @@ pub fn register(world: &mut World) {
             let name = ctx.actor.clone();
             // "Something else": the card turns to the next idea, and says it.
             let turn = matches!(args.str("another").unwrap_or("").trim().to_lowercase().as_str(), "another" | "else" | "other");
+            // The line the card showed when "something else" was asked.
+            let before_turn = state(w, &name)["idea_last"].as_str().map(str::to_string);
             // (Watch 50: on a road, `next another` repeated the road's step. Asked for
             // something else, it is something else; the road keeps its place.)
             // (Watch 61: on a road and in a fight, plain `next` said the road's step,
@@ -6910,6 +7029,21 @@ pub fn register(world: &mut World) {
                 if put_by_back(&mut st, &now, turn, w.now().0) {
                     write(w, &name, st.clone())?;
                     now = idea(w, &name, &st);
+                }
+                // (Watch 195, three seats, a dozen times: "something else", and
+                // the identical card, four taps: it was all the card had.) Asked
+                // for something else and with nothing else to show, the card
+                // says so.
+                if turn
+                    && before_turn
+                        .as_deref()
+                        .zip(now["line"].as_str())
+                        .is_some_and(|(a, b)| same_line(a, b))
+                {
+                    let why = now["why"].as_str().unwrap_or("").to_string();
+                    if !why.contains("is all the card has") {
+                        now["why"] = json!(format!("{why} (You asked for something else: this is all the card has from where you stand. The boards have the rest: `hunt`, `ladder`, `audience`.)"));
+                    }
                 }
                 // D156 a: the first time another name in the room leads the card is
                 // kept, with nothing yet sent since.

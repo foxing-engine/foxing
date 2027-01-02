@@ -27623,6 +27623,210 @@ fn in_the_specimen_hall_the_card_is_the_sheets() {
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
 }
 
+/// Watch 195, the auditor: "shelf mouse walk, arrow twice: SAME, SAME"; and the
+/// obedient player, of a thing she was felling in a blow: "the board has no
+/// mothwing that is yours now". A board fight's kind is read back out of its
+/// card's reason, for the arrow and the hold: all of it, where it is two words.
+#[test]
+fn a_board_fights_kind_is_read_whole_from_its_card() {
+    let lead = |said: &str| {
+        format!("The hunting board (`hunt` lists three): {said}: about 1 to you; about 1 of your blows fell it and 30 of its fell you.")
+    };
+    assert_eq!(
+        tutorial::hunt_of(&lead(
+            "a shelf mouse in The Reserve, 3 steps (`travel west`, `travel north`, `travel north`)"
+        )),
+        Some("shelf mouse".to_string())
+    );
+    assert_eq!(
+        tutorial::hunt_of(&lead("an usher here")),
+        Some("usher".to_string())
+    );
+    assert_eq!(
+        tutorial::hunt_of(&lead(
+            "a hourhand in The Stopped Clocktower, 1 step (`travel clock`)"
+        )),
+        Some("hourhand".to_string())
+    );
+    assert_eq!(
+        tutorial::hunt_of("What level 50 is for: an errand of The Shallows."),
+        None
+    );
+}
+
+/// Watch 195, three seats, a dozen times: "something else", and the identical
+/// card, four taps running. Where the card has nothing else to turn to, the
+/// card that comes back says that it is all there is.
+#[test]
+fn asked_for_something_else_the_card_says_when_it_has_nothing_else() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let mut last = ok(&mut w, "dave", "next", json!([])).result["idea"]["line"]
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    let (mut same, mut other) = (0, 0);
+    for _ in 0..40 {
+        let out = ok(&mut w, "dave", "next", json!(["another"]));
+        let line = out.result["idea"]["line"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let why = out.result["idea"]["why"].as_str().unwrap_or("").to_string();
+        if line == last {
+            same += 1;
+            assert!(
+                why.contains("this is all the card has from where you stand"),
+                "{line}: {why}"
+            );
+        } else {
+            other += 1;
+            assert!(!why.contains("this is all the card has"), "{line}: {why}");
+        }
+        last = line;
+    }
+    assert!(
+        other >= 5,
+        "the arrow turns the card: {other} turns, {same} the same"
+    );
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watch 195, two seats: "rest" became "travel west" under the thumb at the
+/// Watch-fire as hit points passed half, and a name left the fire 34 seconds
+/// short of whole and was walked back to it. At the fire and not yet whole, the
+/// card is the fire.
+#[test]
+fn at_the_watch_fire_the_card_is_the_fire_until_a_name_is_whole() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 80.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in every {
+        let _ = combat::fill(&mut w, r);
+    }
+    let fire = rooms::room_by_key(&w, "watch-fire").unwrap();
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: f.citizen,
+            parent: Some(fire),
+        },
+    )
+    .unwrap();
+    let max = combat::max_hp(&w, f.citizen);
+    for share in [0.3, 0.55, 0.8] {
+        combat::commit_hp(&mut w, f.citizen, (max * share).ceil()).unwrap();
+        let all = tutorial::ideas(&w, "dave");
+        assert!(
+            all[0].0 == "rest",
+            "at {share} of whole, at the fire: {:?}",
+            all.first()
+        );
+    }
+    combat::commit_hp(&mut w, f.citizen, max).unwrap();
+    let all = tutorial::ideas(&w, "dave");
+    assert!(all[0].0 != "rest", "{:?}", all.first());
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watch 195, the obedient player at level 440, past the hour's count of kills:
+/// "about 0 to you, halved twice", five steps, four times. What pays under
+/// half a point pays nothing, and is no walk of the card's; and under two
+/// points the board's figure is said to a tenth ("about 1", paid 0.3).
+#[test]
+fn what_pays_about_nothing_is_no_walk_of_the_cards() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    w.fixed_now = Some(Timestamp(w.now().0 + 2 * 3_600_000));
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a long year",
+        900.0,
+        1.0,
+        &curves(),
+    )
+    .unwrap();
+    // Every kind is in dave's book: nothing is the first of its kind.
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    for r in &every {
+        let _ = combat::fill(&mut w, *r);
+    }
+    let kinds: std::collections::BTreeSet<String> = every
+        .iter()
+        .flat_map(|r| combat::creatures_in(&w, *r))
+        .map(|c| c.1)
+        .collect();
+    for k in &kinds {
+        hunter::record(&mut w, "dave", f.citizen, k, 20.0, 5.0).unwrap();
+    }
+    // Past the hour's count of kills paid in full: what is left pays the half.
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let fog = rooms::room_by_key(&w, "fogbank").unwrap();
+    let cap = super::conclave::statute(&w, "kill_cap") as usize;
+    for _ in 0..=cap {
+        for (id, _, _, _) in combat::creatures_in(&w, fog) {
+            w.record(Actor::Driver, StoreEvent::EntityRemoved { id })
+                .unwrap();
+        }
+        combat::spawn_one(&mut w, fog, combat::def_by_key("wisp").unwrap()).unwrap();
+        w.fixed_now = Some(Timestamp(w.now().0 + 20_000));
+        let mut out = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        for _ in 0..20 {
+            if out.result["killed"] == json!(true) {
+                break;
+            }
+            out = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        }
+        assert_eq!(out.result["killed"], json!(true), "{}", out.summary);
+    }
+    let (mut nothing, mut tenths) = (0, 0);
+    for from in every.iter().step_by(3) {
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(*from),
+            },
+        )
+        .unwrap();
+        if combat::engaged_with(&w, f.citizen).is_some() {
+            continue;
+        }
+        let card = tutorial::ideas(&w, "dave");
+        for l in hunter::board(&w, "dave")
+            .iter()
+            .filter(|l| !l.way.is_empty())
+        {
+            let said = hunter::lead_said(l);
+            if l.pay < 0.5 {
+                nothing += 1;
+                assert!(
+                    !card.iter().any(|(_, y)| y.contains(&said)),
+                    "a walk for nothing is on the card: {said}"
+                );
+            } else if l.pay < 1.95 {
+                tenths += 1;
+                assert!(
+                    said.contains(&format!("about {:.1} to you", l.pay)),
+                    "{said}"
+                );
+            }
+        }
+    }
+    let _ = nothing;
+    assert!(tenths >= 1, "tenths {tenths}");
+    combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
 /// Watch 193, the player who only obeys: "about 1 to you", and the kill paid
 /// 0.1. Past the hour's count of kills paid in full a kill pays half, and the
 /// board's figure was the whole. The board's sum is the kill's own, in its order.
@@ -27738,7 +27942,7 @@ fn what_a_fight_takes_is_on_its_card_and_counted_against_its_pay() {
                 .contains("WHAT IT TAKES: one hit in two halves one of your three largest chunks")
             && all[0]
                 .1
-                .contains("about 10 XP of memory, counted here against what it pays"),
+                .contains("about 10 XP of memory lost; the card has taken it off what this pays"),
         "{all:?}"
     );
     // Three large memories, and the eye would take more than the censor and its

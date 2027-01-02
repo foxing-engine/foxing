@@ -283,7 +283,29 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
         let room_name = plain_str(world, room, super::ROOM, "name")
             .unwrap_or("a room")
             .to_string();
-        for (id, kind, hp, _) in super::combat::creatures_in(world, room) {
+        // (Watch 195, a hunter: the room and the card, "a hollow falls in about
+        // 5 of your blows", and the board seconds later, "about 3": two hollows,
+        // a stout one and a plain, and the room sizes the harder where the
+        // board sized whichever came first.) Of a kind in a room, the board's
+        // is the hardest, as the room's own line is.
+        let mut there = super::combat::creatures_in(world, room);
+        // (Sized once each, and only where a kind stands here more than once.)
+        let twice = there
+            .iter()
+            .enumerate()
+            .any(|(i, c)| there[..i].iter().any(|d| d.1 == c.1));
+        if twice {
+            let mut keyed: Vec<(f64, _)> = there
+                .into_iter()
+                .map(|c| {
+                    let (r, s) = super::combat::size_up(world, f.citizen, f.window, c.0);
+                    (r - s, c)
+                })
+                .collect();
+            keyed.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+            there = keyed.into_iter().map(|k| k.1).collect();
+        }
+        for (id, kind, hp, _) in there {
             if hp <= 0.0
                 || super::antics::is_walker(&kind)
                 || super::tending::is_resident_kind(&kind)
@@ -364,9 +386,8 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
     }
     // What is the name's to win first, then by pay, then the nearer.
     out.sort_by(|a, b| {
-        b.sure
-            .cmp(&a.sure)
-            .then((b.mine <= b.its && b.pack == 0).cmp(&(a.mine <= a.its && a.pack == 0)))
+        (b.mine <= b.its && b.pack == 0)
+            .cmp(&(a.mine <= a.its && a.pack == 0))
             .then(
                 b.pay
                     .partial_cmp(&a.pay)
@@ -414,15 +435,21 @@ pub fn lead_said(l: &Lead) -> String {
         .map(|e| format!("`travel {e}`"))
         .collect::<Vec<_>>()
         .join(", ");
+    // (Watches 193 to 195: "about 1 to you", paid 0.3; "about 0", paid 1.0:
+    // under two points a whole number is half the figure.)
+    let pay = if l.pay < 1.95 {
+        format!("{:.1}", l.pay)
+    } else {
+        format!("{:.0}", l.pay)
+    };
     format!(
-        "{} {}: about {:.0} to you{}{}; about {:.0} of your blows fell it and {:.0} of its fell you{}",
+        "{} {}: about {pay} to you{}{}; about {:.0} of your blows fell it and {:.0} of its fell you{}",
         super::mind::an(&l.kind),
         if l.way.is_empty() {
             "here".to_string()
         } else {
             format!("in {}, {} step{} ({walk})", l.room_name, l.way.len(), if l.way.len() == 1 { "" } else { "s" })
         },
-        l.pay,
         if l.doubled { " (that is double, as the first of its kind)" } else if l.first { " (all it holds, as the first of its kind)" } else { "" },
         match (l.past, l.asleep) {
             (true, true) => ", halved twice: it sleeps now, and you are past the hour's kills paid in full",
@@ -465,7 +492,19 @@ pub fn register(world: &mut World) {
                     json!({"leads": [], "read": true}),
                 ));
             }
-            let top: Vec<&Lead> = leads.iter().take(3).collect();
+            // (Watch 195, a hunter: "the board does not mention the hollow
+            // here at all": with the card's fights put first, three small sure
+            // things hid every even fight.) The three that pay most of what a
+            // name could win by blows, each with its word; and where none of
+            // the three is one the card would send a name to, the best that is
+            // takes the third place.
+            let mut top: Vec<&Lead> = leads.iter().take(3).collect();
+            if !top.iter().any(|l| l.sure) {
+                if let Some(l) = leads.iter().skip(3).find(|l| l.sure) {
+                    top.pop();
+                    top.push(l);
+                }
+            }
             // (Watches 183 and 184, three phones: "the hunting board: three targets,
             // NO button to walk to any": the way is said door by door, in a bracket
             // a phone folds.) A lead two steps off or more, in a room whose name is

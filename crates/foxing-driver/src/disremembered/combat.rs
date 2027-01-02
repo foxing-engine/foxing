@@ -2972,8 +2972,11 @@ fn fall_said(world: &World, citizen: EntityId, window: EntityId, verdict: &str) 
             return format!("; if it went wrong, a fall would take about {owed:.0} XP");
         }
         format!(
+            // (Watches 193 to 195: "Level 288.4" beside "of the 336 you hold,
+            // shelf and all": "two levels". The shelf's share is said as what
+            // it is.)
             "; a fall here would take about {owed:.0} XP of the {level:.0} you hold{}, and wake you at your door shaken",
-            if shelf >= 1.0 { ", shelf and all" } else { "" }
+            if shelf >= 1.0 { format!(" (your level, and the {shelf:.0} on your shelf)") } else { String::new() }
         )
     }
 }
