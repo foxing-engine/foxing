@@ -1908,6 +1908,11 @@ fn ranked(
             // (Watch 194: one rule, `combat::room_is_mine`, for the board, the
             // walk and the room the walk ends in: a walk that ends where the
             // card would say "Something hunts here" and walk the name out is none.)
+            // (Watches 194 to 197: "a hermit's room under water", "the Barnacle
+            // Vault flooding while the card offered riddles", "two anemones,
+            // and under water".) A walk that ends in a room under the tide is
+            // no card while it is.
+            || (at != here && super::tide::flooded(world, at))
             // (And an errand's even fight, for a name that is whole: R680.)
             || (at != here
                 && !spared
@@ -2034,12 +2039,20 @@ fn ranked(
             // first" for a fight not hers at full.) An errand's fight is the
             // card's where the creature is the name's by the one rule.
             let there = super::rooms::room_by_key(world, e.at);
+            // (The one to fell is the easiest of its kind there, as the ladder
+            // sizes it: an errand asks for one.)
             let its = there.and_then(|r| {
                 combat::creatures_in(world, r)
                     .into_iter()
-                    .find(|c| c.1 == e.kind && super::mind::name(world, c.0).is_none())
+                    .filter(|c| c.1 == e.kind && super::mind::name(world, c.0).is_none())
                     .filter(|c| !super::hunter::TOLD_AT.contains(&c.1.as_str()))
-                    .map(|c| c.0)
+                    .filter(|c| !super::company::is_twofold(world, c.0))
+                    .map(|c| {
+                        let (r, s) = combat::size_up(world, f.citizen, f.window, c.0);
+                        (r - s, c.0)
+                    })
+                    .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+                    .map(|c| c.1)
             });
             let mine = its.map_or(true, |c| {
                 combat::creature_is_mine(world, f.citizen, f.window, c)
@@ -2055,12 +2068,30 @@ fn ranked(
             if !mine && !even {
                 continue;
             }
+            // (Watch 197, the obedient player: the card said "AN EVEN FIGHT",
+            // of the narrow tipstaff; `attack tipstaff` struck the other, "not
+            // yours": thrown out, 15 XP and 42 hit points.) Where more than one
+            // of the kind stands in the room, the blow names the one sized.
+            let line = match its.filter(|_| way.is_empty() && line.starts_with("attack ")) {
+                Some(c)
+                    if combat::creatures_in(world, here)
+                        .iter()
+                        .filter(|x| x.1 == e.kind && super::mind::name(world, x.0).is_none())
+                        .count()
+                        > 1 =>
+                {
+                    format!("attack {}", super::mind::tagged(world, c).trim())
+                }
+                _ => line,
+            };
             let (cost, said) = there.map(|r| takes(r, e.kind, 4.0)).unwrap_or_default();
             let said = if even {
                 let (r, s) = its.map_or((0.0, 0.0), |c| {
                     combat::size_up(world, f.citizen, f.window, c)
                 });
-                format!(" AN EVEN FIGHT as you stand (about {r:.0} of your blows to fell it, {s:.0} of its to fell you): step out of each blow it shows and it is yours; leave if it goes against you.{said}")
+                // (Watch 197: "step out of each blow it shows", of a longsight,
+                // which strikes from anywhere: "only the cover helps".)
+                format!(" AN EVEN FIGHT as you stand (about {r:.0} of your blows to fell it, {s:.0} of its to fell you): answer each blow it shows, as its showing says how, and it is yours; leave if it goes against you.{said}")
             } else {
                 said
             };
@@ -2220,6 +2251,48 @@ fn ranked(
             fight: false,
         });
     }
+    // (Watches 195 and 196, the auditor: "three engrosser kills paid 10.4 and
+    // shelved 20.84"; "`reminisce` never offered: typing it got back about 18
+    // XP".) A memory an engrosser entered into the minutes, with its hand off
+    // the page, is a thing of the card by what it is worth: one line takes it
+    // down from the shelf and back into the name's level.
+    {
+        let mut seen: Vec<u64> = Vec::new();
+        for e in super::lately::events(world, super::stacks::TRICK)
+            .iter()
+            .rev()
+        {
+            if e.payload["trick"] != "entered" || e.payload["citizen"] != name {
+                continue;
+            }
+            let Some(id) = e.payload["chunk"].as_u64().filter(|id| !seen.contains(id)) else {
+                continue;
+            };
+            seen.push(id);
+            let c = foxing_store::EntityId(id);
+            if world.store.entity(c).and_then(|x| x.parent) != Some(f.palace)
+                || super::stacks::minuted_for(world, c).is_some()
+            {
+                continue;
+            }
+            let worth = world
+                .store
+                .read_field(c, super::CHUNK, "value", world.now())
+                .ok()
+                .and_then(|x| x.as_f64())
+                .unwrap_or(0.0);
+            let word = super::called::chunk_word(world, c);
+            things.push(Thing {
+                line: format!("reminisce {word}"),
+                why: format!("An engrosser entered your memory {word} into the minutes, and its hand is off the page now: this takes it down from your shelf and back into your level, worth {worth:.1}."),
+                pay: worth,
+                steps: 0,
+                key: None,
+                way: Vec::new(),
+                fight: false,
+            });
+        }
+    }
     // (Watch 194, the second-language reader, twice, and live after it: walked
     // eight steps to the Specimen Hall for its sheets, and in the hall the card
     // said "travel out", to a bookworm.) A sheet under glass pays a memory and
@@ -2298,11 +2371,42 @@ fn ranked(
     // before anything else.
     for t in things.iter_mut().filter(|t| t.way.len() > 1) {
         let seen = rooms_of(&t.way);
-        let crosses = seen[1..seen.len().saturating_sub(1)]
+        let between = &seen[1..seen.len().saturating_sub(1)];
+        let crosses = between
             .iter()
             .any(|r| plain_str(world, *r, ROOM, "key") == Some(super::trail::BOG));
-        if crosses {
-            t.why = format!("{DANGER}the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on). {}", t.why);
+        // (Watch 197, two seats: "Fulwell wants a story… 4 steps off: 3 sighs
+        // hunting on the way"; "card warns only of the Bog; met sighs,
+        // drowned".) What hunts in a room on the way is said too: it is a
+        // fight the name can win (the walk is no card otherwise), and a fight.
+        let hunted = (!spared)
+            .then(|| {
+                between.iter().find_map(|r| {
+                    let n = combat::creatures_in(world, *r)
+                        .iter()
+                        .filter(|c| {
+                            combat::is_aggressive(world, c.0) && !super::mind::shaken(world, c.0)
+                        })
+                        .count();
+                    (n > 0).then(|| {
+                        (
+                            n,
+                            plain_str(world, *r, ROOM, "name")
+                                .unwrap_or("a room")
+                                .to_string(),
+                        )
+                    })
+                })
+            })
+            .flatten();
+        let said = match (crosses, hunted) {
+            (true, Some((n, room))) => format!("the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on), and {n} hunt{} in {room} on it, a fight you can win as you stand", if n == 1 { "s" } else { "" }),
+            (true, None) => "the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on)".to_string(),
+            (false, Some((n, room))) => format!("{n} hunt{} in {room} on the way, a fight you can win as you stand", if n == 1 { "s" } else { "" }),
+            (false, None) => String::new(),
+        };
+        if !said.is_empty() {
+            t.why = format!("{DANGER}{said}. {}", t.why);
         }
     }
     let is_held = |t: &Thing| t.key.is_some() && t.key == held;
@@ -2347,6 +2451,21 @@ fn ranked(
         .filter(|(l, y)| !first_rows(l) && tier_of(l) != 10 && !is_goal(y) && !is_old_held(l))
         .cloned()
         .partition(|(l, _)| tier_of(l) < 78);
+    // (Watches 195 to 197, every seat that pressed the arrow: "read slip", and
+    // "read slip" again, of seven cards; slips, lore, slips.) D211 a for every
+    // line of the card: what the old rules word goes last, too, when the name
+    // itself has turned from it.
+    let mut old_back: Lines = Vec::new();
+    let mut sift = |v: Lines| -> Lines {
+        let (b, k): (Lines, Lines) = v
+            .into_iter()
+            .partition(|(l, _)| since(&st["turned"][l.as_str()]));
+        old_back.extend(b);
+        k
+    };
+    let carry = sift(carry);
+    let mid = sift(mid);
+    let last = sift(last);
     let (mut back, mut front): (Vec<Thing>, Vec<Thing>) =
         things.into_iter().partition(|t| turned(t) && !is_held(t));
     let by_pay = |a: &Thing, b: &Thing| {
@@ -2522,7 +2641,14 @@ fn ranked(
     let held_shown = match (held_thing, held_old) {
         (_, Some(_)) if held_here.is_some() => true,
         (Some(t), Some(old)) => {
-            all.push((t.line, old.1));
+            // (Watch 197: "a pigeon… You have set out on this": "crosses the
+            // Bog, no MIND THE WAY": the held card's own words had lost it.)
+            let danger = t
+                .why
+                .strip_prefix(DANGER)
+                .and_then(|rest| rest.find(". ").map(|at| &t.why[..DANGER.len() + at + 2]))
+                .unwrap_or("");
+            all.push((t.line.clone(), format!("{danger}{}", old.1)));
             true
         }
         (Some(t), None) => {
@@ -2573,6 +2699,7 @@ fn ranked(
     all.extend(mid_walks);
     all.extend(last);
     all.extend(back.into_iter().map(said));
+    all.extend(old_back);
     all.extend(safety_back);
     if let (Some((line, small)), Some(first)) = (first_thin, all.first_mut()) {
         if first.0 == line {
@@ -2586,9 +2713,9 @@ fn ranked(
             // the card had left out for what it takes.)
             let taken = first.1.contains("XP of memory lost");
             first.1.push_str(match (small, taken) {
-                (true, true) => " (This pays under two points once what it takes is counted. The card has nothing in this room, and no walk that pays a point a step after what it takes, to put before it: it is small, and says so.)",
-                (true, false) => " (This pays under two points. The card has nothing in this room, and no walk that pays a point a step after what it takes, to put before it: it is small, and says so.)",
-                (false, _) => " (The card has nothing in this room, and no walk that pays a point a step after what it takes, to put before this.)",
+                (true, true) => " (This pays under two points once what it takes is counted. The card has nothing in this room that is yours as you stand and pays now, and no walk that pays a point a step after what it takes, to put before it: it is small, and says so.)",
+                (true, false) => " (This pays under two points. The card has nothing in this room that is yours as you stand and pays now, and no walk that pays a point a step after what it takes, to put before it: it is small, and says so.)",
+                (false, _) => " (The card has nothing in this room that is yours as you stand and pays now, and no walk that pays a point a step after what it takes, to put before this.)",
             });
         }
     }
@@ -2661,14 +2788,18 @@ fn ranked(
         let Some(kind) = l.strip_prefix("attack") else {
             continue;
         };
-        if y.contains("WHAT IT TAKES") {
+        if y.contains("WHAT IT TAKES") || y.contains("ITS TRICK") {
             continue;
         }
         let kind = kind.trim().trim_end_matches("anyway").trim();
-        let kind = if kind.is_empty() {
-            hunter_here.clone().unwrap_or_default()
-        } else {
-            kind.to_string()
+        // ("attack narrow tipstaff": the one it names, and its kind.)
+        let aimed = (!kind.is_empty())
+            .then(|| super::mind::find_here(world, here, kind))
+            .flatten();
+        let kind = match aimed.and_then(|c| plain_str(world, c, super::CREATURE, "name")) {
+            Some(k) => k.to_string(),
+            None if kind.is_empty() => hunter_here.clone().unwrap_or_default(),
+            None => kind.to_string(),
         };
         // (Watch 195, the auditor: "attack custodian: winnable; NO pay on
         // card"; it paid 1.) And what the blow is for, where the card's reason
@@ -2686,6 +2817,31 @@ fn ranked(
             }
         }
         more.push_str(&takes(here, &kind, 4.0).1);
+        // (Watch 197, the auditor: the walk's card said "AN EVEN FIGHT", and in
+        // the room the blow's card "says nothing about size".) A blow at what
+        // is only even says so, whichever rule wrote the card.
+        if !y.contains("EVEN FIGHT") && !y.contains("even fight") {
+            let easiest = combat::creatures_in(world, here)
+                .into_iter()
+                .filter(|c| c.1 == kind && super::mind::name(world, c.0).is_none())
+                .filter(|c| !super::hunter::TOLD_AT.contains(&c.1.as_str()))
+                // (What the line names, where it names one; else the first of
+                // the kind, which is what a blow at the kind strikes.)
+                .filter(|c| aimed.map_or(true, |a| a == c.0))
+                .take(1)
+                .map(|c| {
+                    let (r, s) = combat::size_up(world, f.citizen, f.window, c.0);
+                    (r - s, r, s, c.0)
+                })
+                .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            if let Some((_, r, s, c)) = easiest {
+                if !combat::creature_is_mine(world, f.citizen, f.window, c)
+                    && combat::creature_is_even(world, f.citizen, f.window, c)
+                {
+                    more.push_str(&format!(" AN EVEN FIGHT as you stand (about {r:.0} of your blows to fell it, {s:.0} of its to fell you): answer each blow it shows; leave if it goes against you."));
+                }
+            }
+        }
         match y.find("You have set out on this") {
             Some(at) if !more.is_empty() => y.insert_str(at, &format!("{} ", more.trim_start())),
             _ => y.push_str(&more),
@@ -4633,14 +4789,31 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
         .then(|| {
             super::ladder::open_with_ways(world, name)
                 .into_iter()
-                .find(|(e, way)| {
-                    way.is_empty()
-                        && combat::creatures_in(world, r).iter().any(|c| {
-                            c.1 == e.kind
-                                && combat::creature_is_even(world, f.citizen, f.window, c.0)
+                .find_map(|(e, way)| {
+                    if !way.is_empty() {
+                        return None;
+                    }
+                    // The easiest of the kind here, by name where it has twins.
+                    let kin: Vec<_> = combat::creatures_in(world, r)
+                        .into_iter()
+                        .filter(|c| c.1 == e.kind && super::mind::name(world, c.0).is_none())
+                        .collect();
+                    let easiest = kin
+                        .iter()
+                        .map(|c| {
+                            let (a, b) = combat::size_up(world, f.citizen, f.window, c.0);
+                            (a - b, c.0)
                         })
+                        .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))?
+                        .1;
+                    combat::creature_is_even(world, f.citizen, f.window, easiest).then(|| {
+                        if kin.len() > 1 {
+                            super::mind::tagged(world, easiest).trim().to_string()
+                        } else {
+                            e.kind.to_string()
+                        }
+                    })
                 })
-                .map(|(e, _)| e.kind)
         })
         .flatten();
         if let Some(kind) = errand_even {
@@ -6490,9 +6663,16 @@ fn headed_plain(why: &str) -> String {
             .nth(1)
             .and_then(|r| r.split(" to you").next())
             .filter(|p| p.len() <= 6);
+        let more = if why.contains(" WHAT IT TAKES: ") {
+            ", and it takes memory"
+        } else if why.contains(" ITS TRICK: ") {
+            ", and it has a trick"
+        } else {
+            ""
+        };
         return match (pay, why.contains(" here: about "), steps(why)) {
-            (Some(p), true, _) => format!("About {p} XP, here. {why}"),
-            (Some(p), false, Some(n)) => format!("About {p} XP, {}. {why}", far(n)),
+            (Some(p), true, _) => format!("About {p} XP, here{more}. {why}"),
+            (Some(p), false, Some(n)) => format!("About {p} XP, {}{more}. {why}", far(n)),
             _ => why.to_string(),
         };
     }
@@ -6504,8 +6684,54 @@ fn headed_plain(why: &str) -> String {
         let way = why
             .find("The way, by doors your level opens: ")
             .map(|at| &why[at..]);
+        // (Watch 197, a skimmer: "13 XP, 7 steps off", and on arrival "close:
+        // an even fight", and a trick that shows a name out: "the card's two
+        // lines never said".)
+        let more = format!(
+            "{}{}",
+            if why.contains("AN EVEN FIGHT as you stand") {
+                ", an even fight"
+            } else {
+                ""
+            },
+            if why.contains(" WHAT IT TAKES: ") {
+                ", and it takes memory"
+            } else if why.contains(" ITS TRICK: ") {
+                ", and it has a trick"
+            } else {
+                ""
+            }
+        );
         return match (pay, way.and_then(steps)) {
-            (Some(p), Some(n)) => format!("{p} XP, {}. {why}", far(n)),
+            (Some(p), Some(n)) => format!("{p} XP, {}{more}. {why}", far(n)),
+            (Some(p), None) if why.contains("You stand where it is") => {
+                format!("{p} XP, here{more}. {why}")
+            }
+            _ => why.to_string(),
+        };
+    }
+    // (Watch 196, a skimmer: "The audience board's first", of first words
+    // wasted: "line one of every card = verb, place, pay".) A listener's card
+    // begins with the story, what it pays and how far.
+    if let Some(lead) = ["The audience board's first: ", AUD_OTHER]
+        .iter()
+        .find(|lead| why.starts_with(**lead))
+    {
+        let rest = &why[lead.len()..];
+        let who = rest.split_whitespace().next().unwrap_or("");
+        let pay = rest
+            .find("[from you: ")
+            .map(|at| &rest[at + "[from you: ".len()..])
+            .and_then(|m| m.split(" XP").next())
+            .map(|m| m.replace("double: ", "").replace("plain, once: ", ""))
+            .filter(|p| {
+                !p.is_empty() && p.len() <= 10 && p.starts_with(|c: char| c.is_ascii_digit())
+            });
+        let head = rest.split(" wants a story").next().unwrap_or("");
+        let here = head.ends_with(" here");
+        return match (pay, here, steps(head)) {
+            (Some(p), true, _) => format!("A story for {who}: {p} XP, here. {why}"),
+            (Some(p), false, Some(n)) => format!("A story for {who}: {p} XP, {}. {why}", far(n)),
             _ => why.to_string(),
         };
     }
@@ -7044,8 +7270,10 @@ pub fn register(world: &mut World) {
             let name = ctx.actor.clone();
             // "Something else": the card turns to the next idea, and says it.
             let turn = matches!(args.str("another").unwrap_or("").trim().to_lowercase().as_str(), "another" | "else" | "other");
-            // The line the card showed when "something else" was asked.
+            // The line the card showed when "something else" was asked, and
+            // what it was for.
             let before_turn = state(w, &name)["idea_last"].as_str().map(str::to_string);
+            let before_key = state(w, &name)["idea_key"].clone();
             // (Watch 50: on a road, `next another` repeated the road's step. Asked for
             // something else, it is something else; the road keeps its place.)
             // (Watch 61: on a road and in a fight, plain `next` said the road's step,
@@ -7197,6 +7425,16 @@ pub fn register(world: &mut World) {
                         st["turned"] = Value::Object(kept.clone());
                         st["passed"] = Value::Object(kept);
                         st["turns"] = json!(0);
+                        // (Watch 197, two seats: the card come round again was
+                        // the very card just turned from, "14 other offers
+                        // followed".) Come round, the card begins with another
+                        // than the one the name has this moment turned from.
+                        if all.len() > 1 {
+                            if let Some(l) = before_turn.as_deref() {
+                                st["passed"][l] = json!(t);
+                                st["turned"][l] = json!(t);
+                            }
+                        }
                         write(w, &name, st.clone())?;
                     }
                 }
@@ -7216,6 +7454,39 @@ pub fn register(world: &mut World) {
                 // the identical card, four taps: it was all the card had.) Asked
                 // for something else and with nothing else to show, the card
                 // says so.
+                // (Watches 195 to 197, every seat that pressed the arrow: the very
+                // card again, with others behind it: every thing turned from,
+                // and the first of them was first once more.) Asked for
+                // something else, with more than one card to show, the card is
+                // another: what was turned from is forgotten, but for the card
+                // just turned from, and the card begins again without it.
+                if turn
+                    && now["of"].as_u64().unwrap_or(1) > 1
+                    && before_turn
+                        .as_deref()
+                        .zip(now["line"].as_str())
+                        .is_some_and(|(a, b)| same_line(a, b))
+                    && now["why"]
+                        .as_str()
+                        .and_then(|y| hold_key_of(w, &name, &st, w.now().0, y))
+                        .map(Value::String)
+                        .unwrap_or(Value::Null)
+                        == before_key
+                {
+                    let t = w.now().0;
+                    st["turned"] = json!({});
+                    st["turned_keys"] = json!({});
+                    st["passed"] = json!({});
+                    if let Some(l) = before_turn.as_deref() {
+                        st["turned"][l] = json!(t);
+                        st["passed"][l] = json!(t);
+                    }
+                    if let Some(k) = before_key.as_str() {
+                        st["turned_keys"][k] = json!(t);
+                    }
+                    write(w, &name, st.clone())?;
+                    now = idea(w, &name, &st);
+                }
                 // (Watch 196, the auditor: "slips -> slips: SAME, NOT SAID": the
                 // page asks for the card again after every reply, and that
                 // asking had no word of it.) It is said while that card stands,
@@ -7233,7 +7504,11 @@ pub fn register(world: &mut World) {
                 let still_only = st["only"]["line"].is_string()
                     && st["only"]["line"] == now["line"]
                     && st["only"]["at"].as_i64().is_some_and(|at| w.now().0 - at < 120_000);
-                if same_again || still_only {
+                // (Watch 197, two seats, their worst: "this is all the card has",
+                // and "14+ other offers followed, each under it": it was said
+                // whenever the same line came back, and kept for two minutes.)
+                // It is said of a card that is the only one there is.
+                if (same_again || still_only) && now["of"].as_u64().unwrap_or(1) <= 1 {
                     let why = now["why"].as_str().unwrap_or("").to_string();
                     if !why.contains("is all the card has") {
                         // (Watch 196, three seats: said "past the cut": first, then.)

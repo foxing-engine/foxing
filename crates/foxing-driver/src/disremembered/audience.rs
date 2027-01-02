@@ -57,7 +57,7 @@ pub fn board_within(world: &World, actor: &str, steps: usize) -> Vec<Seat> {
         // (Watch 150, three seats: the board's first was Gilder, twice, "does not
         // stop for you: it has somewhere to be", and Lorrin, not where the card
         // said.) A listener away from its home is not on the board.
-        .filter(|w| w["story"].is_string() && w["door"].is_null() && w["home_name"].is_null())
+        .filter(|w| w["story"].is_string() && w["door"].is_null())
         .filter_map(|w| {
             let way: Vec<String> = w["way"]
                 .as_array()?
@@ -65,6 +65,13 @@ pub fn board_within(world: &World, actor: &str, steps: usize) -> Vec<Seat> {
                 .filter_map(|s| s.as_str().map(String::from))
                 .collect();
             if way.len() > steps {
+                return None;
+            }
+            // (Watch 197, the auditor, three times: "nothing in this room", with
+            // Sallow there, whose story paid 2.5; the board "bare".) A listener
+            // away from its home is no walk (it has somewhere to be); standing
+            // in the room with the name, it is a listener.
+            if !w["home_name"].is_null() && !way.is_empty() {
                 return None;
             }
             let m = &w["meter"];

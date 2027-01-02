@@ -433,6 +433,33 @@ fn ladder(text: &str, whole: &str) -> Option<String> {
     } else {
         again
     };
+    // (Watch 197, an errand-runner: "4 to fell", "none listed"; and at level
+    // 227 with 22 done, "None is open to you yet".) The errands open to a name
+    // that it is no match for as it stands are listed too, as what they are.
+    let waits: Vec<String> = text
+        .lines()
+        .filter(|l| l.contains("(open to you, but "))
+        .map(|l| {
+            l.trim()
+                .replace("(open to you, but ", "(")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect();
+    let waits = if waits.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\nOpen, and not for you as you stand:\n{}",
+            waits.join("\n")
+        )
+    };
+    if open.is_empty() && !head.contains(": 0 done today") {
+        return Some(format!(
+            "{head} None is yours to do just now.{waits}\n(A teller's are on `ladder tell`.{again})"
+        ));
+    }
     Some(if open.is_empty() {
         let next = text
             .lines()
@@ -456,7 +483,7 @@ fn ladder(text: &str, whole: &str) -> Option<String> {
         format!("{at}: errands that pay, each once a day, by the level a door asks. None is open to you yet.{next} A teller's first opens at level {tl:.0}: {tw} (`ladder tell` lists a teller's fourteen).{again}")
     } else {
         format!(
-            "{head} Open to you (the door's level, then the errand):\n{}\n(`where <kind>` gives the way.{again})",
+            "{head} Open to you (the door's level, then the errand):\n{}{waits}\n(`where <kind>` gives the way.{again})",
             open.join("\n")
         )
     })

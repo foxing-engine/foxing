@@ -27663,10 +27663,18 @@ fn asked_for_something_else_the_card_says_when_it_has_nothing_else() {
     login(&mut w, "dave", "test", PASS).unwrap();
     ok(&mut w, "dave", "tutorial", json!(["skip"]));
     combat::HEAVY_IN_TESTS.with(|c| c.set(true));
-    let mut last = ok(&mut w, "dave", "next", json!([])).result["idea"]["line"]
-        .as_str()
-        .unwrap_or("")
-        .to_string();
+    let first = ok(&mut w, "dave", "next", json!([]));
+    let mut last = (
+        first.result["idea"]["line"]
+            .as_str()
+            .unwrap_or("")
+            .to_string(),
+        first.result["idea"]["why"]
+            .as_str()
+            .unwrap_or("")
+            .to_string(),
+    );
+    const ONLY: &str = "this is all the card has from where you stand";
     let (mut same, mut other) = (0, 0);
     for _ in 0..40 {
         let out = ok(&mut w, "dave", "next", json!(["another"]));
@@ -27675,29 +27683,34 @@ fn asked_for_something_else_the_card_says_when_it_has_nothing_else() {
             .unwrap_or("")
             .to_string();
         let why = out.result["idea"]["why"].as_str().unwrap_or("").to_string();
-        if line == last {
+        let of = out.result["idea"]["of"].as_u64().unwrap_or(0);
+        // (Watch 197: said of a card that came back with fourteen others behind
+        // it.) The word is said of the one card there is, and of no other.
+        assert_eq!(
+            why.contains(ONLY),
+            of <= 1 && line == last.0,
+            "{line} (of {of}): {why}"
+        );
+        if line == last.0 && why == last.1 {
             same += 1;
-            assert!(
-                why.contains("this is all the card has from where you stand"),
-                "{line}: {why}"
-            );
-            // And the page's own asking for the card, after the reply, has it too.
+            // The very card again is the only card; and the page's own asking
+            // for the card, after the reply, says so too.
+            assert!(of <= 1, "the same card, of {of}: {line}: {why}");
             let again = ok(&mut w, "dave", "next", json!(["card"]));
             assert!(
                 again.result["idea"]["why"]
                     .as_str()
-                    .is_some_and(|y| y.contains("this is all the card has")),
+                    .is_some_and(|y| y.contains(ONLY)),
                 "{}",
                 again.result["idea"]
             );
         } else {
             other += 1;
-            assert!(!why.contains("this is all the card has"), "{line}: {why}");
         }
-        last = line;
+        last = (line, why);
     }
     assert!(
-        other >= 5,
+        other >= 30,
         "the arrow turns the card: {other} turns, {same} the same"
     );
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
@@ -27848,6 +27861,11 @@ fn the_card_shown_says_first_what_a_walk_pays_and_how_far() {
     assert!(tutorial::headed("The hunting board (`hunt` lists three): a wisp in The Fogbank, 1 step (`travel east`): about 22 to you (all it holds, as the first of its kind); about 2 of your blows fell it and 13 of its fell you.").starts_with("About 22 XP, 1 step off. The hunting board"));
     assert!(tutorial::headed("The hunting board (`hunt` lists three): a wisp here: about 3 to you; about 2 of your blows fell it and 13 of its fell you.").starts_with("About 3 XP, here. "));
     assert!(tutorial::headed("What level 250 is for: an errand of The Ossuary. Fell a revenant in The Ossuary: 13 XP, whole, once a day (`ladder` lists every door's). The way, by doors your level opens: `travel north`, `travel north`, `travel east`, `travel east` (4 steps).").starts_with("13 XP, 4 steps off. What level 250 is for"));
+    // A listener's card: the story, its pay, how far.
+    assert!(tutorial::headed("The audience board's first: Wimble in The Kept House, 3 steps (`travel out`, `travel hall`, `travel stoop`) wants a story about the last lamp [from you: double: 5 XP in all, by its words]. (`audience` is the board.)").starts_with("A story for Wimble: 5 XP, 3 steps off. The audience board's first: Wimble"));
+    assert!(tutorial::headed("On the audience board: Sallow here wants a story about a door [from you: plain, once: 2 to 3 XP, and double again at 11:51 UTC]. (`audience` is the board.)").starts_with("A story for Sallow: 2 to 3 XP, here. On the audience board"));
+    // An even fight, and a trick, are in the first words.
+    assert!(tutorial::headed("What level 250 is for: an errand of The Carrels. Fell an usher in The Carrels: 13 XP, whole, once a day (`ladder` lists every door's). The way, by doors your level opens: `travel west` (1 step). AN EVEN FIGHT as you stand (about 7 of your blows to fell it, 7 of its to fell you): answer each blow it shows, as its showing says how, and it is yours; leave if it goes against you. ITS TRICK: one hit in two shows you to another room.").starts_with("13 XP, 1 step off, an even fight, and it has a trick. What level 250"));
     // A danger on the way is before the figure.
     assert!(tutorial::headed("MIND THE WAY: the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on). What level 250 is for: an errand of The Ossuary. Fell a revenant in The Ossuary: 13 XP, whole, once a day (`ladder` lists every door's). The way, by doors your level opens: `travel north`, `travel east` (2 steps).").starts_with("MIND THE WAY: the way crosses the Bog, which takes a fifth of your hit points from whoever lingers there (walk straight on). 13 XP, 2 steps off. What level 250 is for"));
     // What has no walk and no figure is as it was; and the kind is still read.
@@ -27954,8 +27972,9 @@ fn an_even_errand_is_the_cards_for_a_name_that_is_whole() {
         }
         // In its room, as whole as it set out: the fight.
         let room = why
-            .split(" in ")
+            .split("Fell a")
             .nth(1)
+            .and_then(|r| r.split(" in ").nth(1))
             .and_then(|r| r.split(": ").next())
             .and_then(|n| atlas::room_named(&w, n))
             .unwrap_or_else(|| panic!("the errand's room: {why}"));
@@ -27981,6 +28000,63 @@ fn an_even_errand_is_the_cards_for_a_name_that_is_whole() {
     }
     assert!(even >= 3 && hurt_none >= 3, "even {even}, hurt {hurt_none}");
     combat::HEAVY_IN_TESTS.with(|c| c.set(false));
+}
+
+/// Watches 195 and 196, the auditor: "three engrosser kills paid 10.4 and
+/// shelved 20.84"; "`reminisce` never offered: typing it got back about 18 XP".
+/// A memory an engrosser entered into the minutes is on the card once its hand
+/// is off the page, by what it is worth, and the card's line takes it down.
+#[test]
+fn a_memory_an_engrosser_entered_is_on_the_card_when_it_can_come_down() {
+    // (Memories that keep for hours: the minutes hold one for five of them.)
+    let slow = Duration::seconds(36_000);
+    let mut w = open_fading(
+        tempfile::tempdir().unwrap().path(),
+        Timestamp(1_000_000),
+        slow,
+    );
+    login(&mut w, "dave", "test", PASS).unwrap();
+    ok(&mut w, "dave", "tutorial", json!(["skip"]));
+    let f = find_citizen(&w, "dave").unwrap();
+    let keeps = Curves::with_half_life(slow).without_slow_hour();
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 40.0, 1.0, &keeps).unwrap();
+    let c = memory::earn_chunk(&mut w, "dave", f.window, "saffron", 18.0, 1.0, &keeps).unwrap();
+    combat::HEAVY_IN_TESTS.with(|x| x.set(true));
+    // As an engrosser's blow leaves it: on the shelf, and noted in the minutes.
+    w.record(
+        Actor::Driver,
+        StoreEvent::EntityMoved {
+            id: c,
+            parent: Some(f.palace),
+        },
+    )
+    .unwrap();
+    w.note(
+        Actor::Driver,
+        stacks::TRICK,
+        json!({"trick": "entered", "creature": 0, "kind": "engrosser", "citizen": "dave", "chunk": c.0, "source": "saffron"}),
+    )
+    .unwrap();
+    let line = |w: &World| {
+        tutorial::ideas(w, "dave")
+            .into_iter()
+            .find(|(l, _)| l.starts_with("reminisce "))
+    };
+    // Its hand is on the page for five minutes: no card.
+    assert!(line(&w).is_none(), "{:?}", line(&w));
+    w.fixed_now = Some(Timestamp(w.now().0 + stacks::MINUTED_MS + 2_000));
+    let (l, why) = line(&w).expect("the memory is on the card");
+    assert!(
+        why.contains("An engrosser entered your memory") && why.contains("back into your level"),
+        "{why}"
+    );
+    // The card's own line is one the world takes, and the memory is back.
+    let word = l.trim_start_matches("reminisce ").to_string();
+    let before = memory::level(&w, f.window);
+    ok(&mut w, "dave", "reminisce", json!([word]));
+    assert!(memory::level(&w, f.window) > before + 10.0);
+    assert!(line(&w).is_none(), "{:?}", line(&w));
+    combat::HEAVY_IN_TESTS.with(|x| x.set(false));
 }
 
 /// Watch 193, the player who only obeys: "about 1 to you", and the kill paid
