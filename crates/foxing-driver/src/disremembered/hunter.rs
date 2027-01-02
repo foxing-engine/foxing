@@ -206,6 +206,26 @@ pub fn record(
 }
 
 /// L1h: one line of the hunting board.
+/// D212 a: past the hour's count of kills paid in full, how long until a kill
+/// pays whole again (the oldest of the count falls out of the hour).
+pub fn full_again_in(world: &World, actor: &str) -> Option<i64> {
+    let now_ms = world.now().0;
+    let kill_cap =
+        super::conclave::statute(world, "kill_cap") as usize + RUNG_KILLS * rung(world, actor);
+    let mut at: Vec<i64> = super::lately::events(world, super::combat::FELLED)
+        .iter()
+        .filter(|e| e.payload["by"] == actor && now_ms - e.at.0 < 3_600_000)
+        .map(|e| e.at.0)
+        .collect();
+    if kill_cap == 0 || at.len() < kill_cap {
+        return None;
+    }
+    at.sort_unstable();
+    // The count is under the cap again when all but `kill_cap - 1` have aged out.
+    let turns = at[at.len() - kill_cap] + 3_600_000 - now_ms;
+    Some(turns.max(1))
+}
+
 pub struct Lead {
     pub room: EntityId,
     pub room_name: String,
@@ -222,6 +242,10 @@ pub struct Lead {
     pub sure: bool,
     /// The creature alone is the name's, whatever else its room holds.
     pub own: bool,
+    /// D213: not the name's by a blow to spare, and even: its blows to fell it
+    /// no more than the creature's to fell the name, and nothing else hunts its room.
+    /// The card sends a name to one only while the name is whole.
+    pub even: bool,
     pub mine: f64,
     pub its: f64,
     pub way: Vec<String>,
@@ -358,6 +382,17 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
             };
             let (mine, its) = super::combat::size_up(world, f.citizen, f.window, id);
             let own = super::combat::creature_is_mine(world, f.citizen, f.window, id);
+            let sure = own && super::combat::room_is_mine(world, f.citizen, f.window, room);
+            // (Even, and alone in it: two hollows that hunt a room together
+            // are each "4 of your blows, 8 of its", and as a pair a fall.)
+            let even = !own
+                && !super::reading::is_told(&kind)
+                && super::combat::creature_is_even(world, f.citizen, f.window, id)
+                && super::combat::creatures_in(world, room).iter().all(|c| {
+                    c.0 == id
+                        || !super::combat::is_aggressive(world, c.0)
+                        || super::mind::shaken(world, c.0)
+                });
             out.push(Lead {
                 room,
                 room_name: room_name.clone(),
@@ -371,7 +406,8 @@ pub fn board(world: &World, actor: &str) -> Vec<Lead> {
                 asleep,
                 past,
                 own,
-                sure: own && super::combat::room_is_mine(world, f.citizen, f.window, room),
+                sure,
+                even,
                 mine,
                 its,
                 way: way.clone(),
@@ -463,13 +499,15 @@ pub fn lead_said(l: &Lead) -> String {
             format!(" (but {} hunt there together: as a room it is not yours as you stand, and its door will say so)", l.pack)
         } else if l.sure {
             String::new()
+        } else if l.even {
+            " (close: an even fight as you stand; the card sends you to one only while you are whole, or near it)".to_string()
         } else if l.mine <= l.its {
             // (Watch 194: the board's "yours" was blows against blows; the room
             // and the card ask a blow to spare, and a room that is the name's.)
             if l.own {
                 " (yours alone, but what hunts in its room is not, as you stand: the card does not send you there)".to_string()
             } else {
-                " (close: an even fight as you stand, and the card sends you to none)".to_string()
+                " (close, but not yours as you stand: the card does not send you there)".to_string()
             }
         } else {
             " (not yours as you stand)".to_string()

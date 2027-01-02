@@ -2162,12 +2162,22 @@ fn ranked(
         });
     }
     if half {
-        for l in leads.iter().filter(|l| !l.way.is_empty() && l.sure) {
+        // (D213, yes: the card sends a name that is whole to an even fight,
+        // a board's as an errand's, and says that it is even.)
+        for l in leads
+            .iter()
+            .filter(|l| !l.way.is_empty() && (l.sure || (whole && l.even)))
+        {
             let key = format!("hunt:{}", l.kind);
             if barred(&l.way, true, true) {
                 continue;
             }
             let (cost, said) = takes(l.room, &l.kind, l.mine);
+            let said = if l.sure {
+                said
+            } else {
+                format!(" AN EVEN FIGHT as you stand (about {:.0} of your blows to fell it, {:.0} of its to fell you): answer each blow it shows, as its showing says how, and it is yours; leave if it goes against you.{said}", l.mine, l.its)
+            };
             things.push(Thing {
                 line: format!("travel {}", l.way[0]),
                 why: super::called::an_said(&format!(
@@ -2209,7 +2219,10 @@ fn ranked(
     // fight the board sizes the name's own, in the room it stands in, is a
     // thing of the room whether or not the old rules worded it.
     if half {
-        for l in leads.iter().filter(|l| l.way.is_empty() && l.sure) {
+        for l in leads
+            .iter()
+            .filter(|l| l.way.is_empty() && (l.sure || (hp >= max * 0.7 && l.even)))
+        {
             let line = if super::reading::is_told(&l.kind) {
                 format!("story {} \"", l.kind)
             } else {
@@ -2507,8 +2520,15 @@ fn ranked(
     // HAVE).
     const NOTHING: f64 = 0.5;
     back.retain(|t| t.pay >= NOTHING);
+    // (D212 a. Watch 195, three seats; Watch 199, the obedient player: 32 of
+    // 35 kills under 2 XP.) Past a name's first levels the card walks it to
+    // nothing that pays under two points or under a point a step: where that
+    // leaves nothing, the card says when something will pay.
+    let floored =
+        |t: &Thing| level >= 30.0 && t.steps > 0 && (t.pay < 2.0 || t.pay < t.steps as f64);
+    back.retain(|t| !floored(t));
     for t in front {
-        if t.pay < NOTHING && !is_held(&t) {
+        if (t.pay < NOTHING || floored(&t)) && !is_held(&t) {
             continue;
         }
         if is_held(&t) && t.steps > 0 {
@@ -2716,6 +2736,55 @@ fn ranked(
         .map(|t| (t.line.clone(), scrap(t.pay)));
     all.extend(thin.into_iter().map(said));
     all.extend(mid_walks);
+    // (D212 a: "when nothing pays, say when something will, and do not walk
+    // me".) With nothing that pays on the card, its word is `waiting`, and the
+    // reason is said as times; the boards are the cards after it.
+    if all.is_empty() && level >= 30.0 {
+        let now = world.now().0;
+        let clock = |ms: i64| {
+            format!(
+                "{} ({}m)",
+                super::exchange::clock_in(world, ms),
+                (ms + 59_999) / 60_000
+            )
+        };
+        let mut when: Vec<String> = Vec::new();
+        if let Some((who, at)) = super::audience::board(world, name)
+            .iter()
+            .filter(|s| s.state != "double")
+            .filter_map(|s| s.until.filter(|u| *u > now).map(|u| (s.name.clone(), u)))
+            .min_by_key(|x| x.1)
+        {
+            when.push(format!("{who}'s hour turns at {}", clock(at - now)));
+        }
+        if let Some(ms) = super::hunter::full_again_in(world, name) {
+            when.push(format!(
+                "a kill pays in full again at {}: you are past the hour's count, and each pays half till then",
+                clock(ms)
+            ));
+        }
+        let done = super::ladder::all()
+            .iter()
+            .filter(|e| super::ladder::done(world, f.citizen, &super::ladder::key(e)))
+            .count();
+        if done > 0 {
+            when.push(format!(
+                "the {done} errand{} you have done today open{} again in {}",
+                if done == 1 { "" } else { "s" },
+                if done == 1 { "s" } else { "" },
+                super::ladder::opens_in(world)
+            ));
+        }
+        let when = if when.is_empty() {
+            String::new()
+        } else {
+            format!(" What turns next: {}.", when.join("; "))
+        };
+        all.push((
+            "waiting".into(),
+            format!("Nothing within a walk pays two points, or a point a step, as you stand, and the card walks you to nothing smaller.{when} The boards are a tap each: `hunt`, `audience`, `ladder`."),
+        ));
+    }
     all.extend(last);
     all.extend(back.into_iter().map(said));
     all.extend(old_back);
@@ -3520,7 +3589,10 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
         out.retain(|(l, y)| walk_stays(l, y, hunts_here) || (!hunts_here && set_out(y)));
         if out.iter().all(|(l, y)| housekeeping(l, y)) {
             thin.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-            if let Some((_, l, y)) = thin.into_iter().next() {
+            // (D212 a: past a name's first levels the card walks it to nothing
+            // that pays under a point a step; the ranking says `waiting`.)
+            let first_levels = super::memory::level(world, f.window) < 30.0;
+            if let Some((_, l, y)) = thin.into_iter().next().filter(|_| first_levels) {
                 let fig = walk_figures(&y)
                     .map(|(steps, pay)| {
                         format!(
@@ -3534,7 +3606,7 @@ fn last_rules(world: &World, name: &str, mut out: Vec<(String, String)>) -> Vec<
                     })
                     .unwrap_or_default();
                 out.insert(0, (l, format!("{y}{fig}")));
-            } else if !hunts_here {
+            } else if !hunts_here && first_levels {
                 // (Watch 189, a teller: "travel The Specimen Hall, 6 steps…
                 // sheets", with ten listeners at double: none of them was a walk
                 // the card had made, so none was there to be brought back.)
@@ -4438,9 +4510,10 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
             // one; else the best.
             let held_kind = held_key(&st, world.now().0)
                 .and_then(|h| h.strip_prefix("hunt:").map(str::to_string));
+            let whole = combat::hp(world, f.citizen) >= combat::max_hp(world, f.citizen) * 0.9;
             let rows: Vec<_> = super::hunter::board(world, name)
                 .into_iter()
-                .filter(|l| !l.way.is_empty() && l.sure)
+                .filter(|l| !l.way.is_empty() && (l.sure || (whole && l.even)))
                 .collect();
             let pick = rows
                 .iter()
@@ -4835,7 +4908,33 @@ fn ideas_here(world: &World, name: &str) -> (Vec<(String, String)>, usize) {
                 })
         })
         .flatten();
-        if let Some(kind) = errand_even {
+        // (D213, yes: and a board's even fight that pays past the card's floor.)
+        let board_even = (errand_even.is_none()
+            && !mine_here
+            && !told_kind
+            && hp >= max * 0.7
+            && combat::room_is_even(world, f.citizen, f.window, r))
+        .then(|| {
+            let lv = super::memory::level(world, f.window);
+            let hunts = combat::hunter_in(world, r).map(|h| h.1);
+            super::hunter::board(world, name)
+                .into_iter()
+                .filter(|l| l.way.is_empty() && l.even && (lv < 30.0 || l.pay >= 2.0))
+                .find(|l| hunts.as_deref() == Some(l.kind.as_str()))
+                .map(|l| l.kind)
+        })
+        .flatten();
+        if let Some(kind) = board_even {
+            let sized = combat::sized_up(world, f.citizen, f.window, r).unwrap_or_default();
+            out.insert(
+                0,
+                (
+                    format!("attack {kind}"),
+                    format!("Something hunts here: an even fight as you stand, and what it holds is worth the blows. Answer each blow it shows, as its showing says how; leave if it goes against you. {sized}."),
+                ),
+            );
+            here_n += 1;
+        } else if let Some(kind) = errand_even {
             let sized = combat::sized_up(world, f.citizen, f.window, r).unwrap_or_default();
             out.insert(
                 0,

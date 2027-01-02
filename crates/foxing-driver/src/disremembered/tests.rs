@@ -27516,14 +27516,14 @@ fn a_fight_the_card_walks_a_name_to_is_the_card_in_its_room() {
                 .iter()
                 .any(|(_, y)| y.starts_with("The hunting board (") && y.contains(&said));
             if !l.sure {
+                // (D213, yes: an even fight is the card's for a name that is whole.)
                 assert!(
-                    !on_card,
+                    !on_card || l.even,
                     "a fight not surely dave's is a walk of the card's: {said}"
                 );
                 if l.mine <= l.its && l.pack == 0 {
                     assert!(
-                        said.contains("(close: an even fight as you stand")
-                            || said.contains("what hunts in its room is not"),
+                        said.contains("(close") || said.contains("what hunts in its room is not"),
                         "{said}"
                     );
                     close += 1;
@@ -27922,6 +27922,208 @@ fn a_name_whose_fight_another_name_ends_is_told() {
     );
 }
 
+/// D212 a (Watch 195, three seats: "when nothing pays, say when something
+/// will, and do not walk me"; Watch 199: 32 of 35 kills under 2 XP). Past a
+/// name's first levels the card walks it to nothing that pays under two points
+/// or under a point a step; with nothing else, its word is `waiting`, and the
+/// reason is times.
+#[test]
+fn past_its_first_levels_the_card_walks_a_name_to_nothing_small() {
+    let slow = Duration::seconds(360_000);
+    let mut w = open_fading(
+        tempfile::tempdir().unwrap().path(),
+        Timestamp(1_000_000),
+        slow,
+    );
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    w.fixed_now = Some(Timestamp(w.now().0 + 2 * 3_600_000));
+    memory::earn_chunk(
+        &mut w,
+        "dave",
+        f.window,
+        "a long year",
+        900.0,
+        1.0,
+        &Curves::with_half_life(slow).without_slow_hour(),
+    )
+    .unwrap();
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    for r in &every {
+        let _ = combat::fill(&mut w, *r);
+    }
+    let kinds: std::collections::BTreeSet<String> = every
+        .iter()
+        .flat_map(|r| combat::creatures_in(&w, *r))
+        .map(|c| c.1)
+        .collect();
+    for k in &kinds {
+        hunter::record(&mut w, "dave", f.citizen, k, 20.0, 5.0).unwrap();
+    }
+    admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+    let fog = rooms::room_by_key(&w, "fogbank").unwrap();
+    let cap = super::conclave::statute(&w, "kill_cap") as usize;
+    let cap = cap + hunter::RUNG_KILLS * hunter::rung(&w, "dave");
+    assert!(hunter::full_again_in(&w, "dave").is_none());
+    for _ in 0..=cap {
+        for (id, _, _, _) in combat::creatures_in(&w, fog) {
+            w.record(Actor::Driver, StoreEvent::EntityRemoved { id })
+                .unwrap();
+        }
+        combat::spawn_one(&mut w, fog, combat::def_by_key("wisp").unwrap()).unwrap();
+        w.fixed_now = Some(Timestamp(w.now().0 + 20_000));
+        admin(&mut w, "dave", "bring", json!(["dave", "fogbank"]));
+        let max = combat::max_hp(&w, f.citizen);
+        combat::commit_hp(&mut w, f.citizen, max).unwrap();
+        let mut out = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        for _ in 0..20 {
+            if out.result["killed"] == json!(true) {
+                break;
+            }
+            out = ok(&mut w, "dave", "attack", json!(["wisp"]));
+        }
+        assert_eq!(out.result["killed"], json!(true), "{}", out.summary);
+    }
+    let turns = hunter::full_again_in(&w, "dave").expect("past the hour's count");
+    assert!(turns > 0 && turns <= 3_600_000, "{turns}");
+    let (mut small, mut waits) = (0, 0);
+    for from in every.iter().step_by(2) {
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(*from),
+            },
+        )
+        .unwrap();
+        if combat::engaged_with(&w, f.citizen).is_some() {
+            continue;
+        }
+        let card = tutorial::ideas(&w, "dave");
+        for l in hunter::board(&w, "dave")
+            .iter()
+            .filter(|l| !l.way.is_empty() && (l.pay < 2.0 || l.pay < l.way.len() as f64))
+        {
+            small += 1;
+            let said = hunter::lead_said(l);
+            assert!(
+                !card.iter().any(|(_, y)| y.contains(&said)),
+                "a walk under the floor is on the card: {said}: {:?}",
+                card.iter()
+                    .map(|(l, y)| (l, y.chars().take(150).collect::<String>()))
+                    .collect::<Vec<_>>()
+            );
+        }
+        if let Some((l, y)) = card.first() {
+            if y.starts_with("Nothing within a walk pays two points") {
+                waits += 1;
+                assert_eq!(l, "waiting");
+                assert!(y.contains("a kill pays in full again at "), "{y}");
+                assert!(y.contains("`hunt`, `audience`, `ladder`"), "{y}");
+            }
+        }
+    }
+    assert!(
+        small >= 10 && waits >= 1,
+        "walks under the floor: {small}; cards that wait: {waits}"
+    );
+}
+
+/// D213, yes (Watch 195: a hunter who fought eight "close" fights won six; a
+/// fight of a name's own size is where a kill pays). The card sends a name
+/// that is whole to a board's even fight, and says that it is even; hurt, to
+/// none; and in its room the fight is on the card.
+#[test]
+fn an_even_fight_of_the_boards_is_the_cards_for_a_name_that_is_whole() {
+    let mut w = open(tempfile::tempdir().unwrap().path(), Timestamp(1_000_000));
+    login(&mut w, "dave", "test", PASS).unwrap();
+    let f = find_citizen(&w, "dave").unwrap();
+    w.fixed_now = Some(Timestamp(w.now().0 + 2 * 3_600_000));
+    memory::earn_chunk(&mut w, "dave", f.window, "a test", 150.0, 1.0, &curves()).unwrap();
+    combat::HEAVY_IN_TESTS.with(|c| c.set(true));
+    let every: Vec<EntityId> = w.store.of_kind("room").map(|e| e.id).collect();
+    for r in &every {
+        let _ = combat::fill(&mut w, *r);
+    }
+    let (mut even, mut hurt_none, mut there) = (0, 0, 0);
+    for from in every.iter().step_by(2) {
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(*from),
+            },
+        )
+        .unwrap();
+        let max = combat::max_hp(&w, f.citizen);
+        combat::commit_hp(&mut w, f.citizen, max).unwrap();
+        if combat::engaged_with(&w, f.citizen).is_some() {
+            continue;
+        }
+        let card = tutorial::ideas(&w, "dave");
+        let leads = hunter::board(&w, "dave");
+        for l in leads.iter().filter(|l| l.even) {
+            assert!(!l.sure, "{} is both", l.kind);
+        }
+        let Some(l) = leads.iter().find(|l| {
+            l.even
+                && !l.way.is_empty()
+                && card.iter().any(|(_, y)| {
+                    y.contains(&hunter::lead_said(l)) && y.contains("AN EVEN FIGHT as you stand")
+                })
+        }) else {
+            continue;
+        };
+        even += 1;
+        // Hurt, the board's even fight is no card of dave's.
+        combat::commit_hp(&mut w, f.citizen, (max * 0.6).ceil()).unwrap();
+        if !tutorial::ideas(&w, "dave")
+            .iter()
+            .any(|(_, y)| y.starts_with("The hunting board") && y.contains("AN EVEN FIGHT"))
+        {
+            hurt_none += 1;
+        }
+        // In its room, as whole as it set out: the blow is on the card.
+        w.record(
+            Actor::Driver,
+            StoreEvent::EntityMoved {
+                id: f.citizen,
+                parent: Some(l.room),
+            },
+        )
+        .unwrap();
+        combat::commit_hp(&mut w, f.citizen, max).unwrap();
+        if combat::engaged_with(&w, f.citizen).is_some() {
+            continue;
+        }
+        let card = tutorial::ideas(&w, "dave");
+        assert!(
+            card.iter()
+                .any(|(c, _)| c.starts_with("attack") && c.contains(l.kind.as_str()))
+                || card.first().is_some_and(|(c, _)| c.starts_with("attack")),
+            "walked to a {} in {}: {:?}",
+            l.kind,
+            l.room_name,
+            card.iter().take(3).collect::<Vec<_>>()
+        );
+        assert!(
+            !card
+                .first()
+                .is_some_and(|(_, y)| y.contains("is not yours as you stand")),
+            "walked to a {} in {} and out: {:?}",
+            l.kind,
+            l.room_name,
+            card.first()
+        );
+        there += 1;
+    }
+    assert!(
+        even >= 2 && hurt_none == even && there >= 2,
+        "even {even}, hurt {hurt_none}, there {there}"
+    );
+}
+
 /// Watch 196, a name at level 145: eight errands open on the ladder, each an
 /// even fight, and a card that "cycles nothing-pays": STUCK. R668 had the card
 /// send a name to no even fight. An errand is what a level is for: an even one
@@ -27940,7 +28142,7 @@ fn an_even_errand_is_the_cards_for_a_name_that_is_whole() {
         let _ = combat::fill(&mut w, *r);
     }
     let (mut even, mut hurt_none) = (0, 0);
-    for from in every.iter().step_by(2) {
+    for from in every.iter().step_by(1) {
         w.record(
             Actor::Driver,
             StoreEvent::EntityMoved {
